@@ -56,6 +56,27 @@ const RING = [400, 200, 400, 1000];
 /** An alert that YuhShi rings itself is shown without the browser's own shake, so YuhShi gives it one. */
 const SHORT = [200, 100, 200];
 
+/**
+ * An alarm the person set (registers/notice.v1.json alarm) rings again and again until it is stopped, with the sound
+ * chosen for events; where that is the device's own, or none, YuhShi's spare rings, because it was asked for. True when
+ * it is heard. A browser that has not been touched in this visit makes no sound; then the first touch starts it.
+ */
+export async function ringAlarm(owner: string, kind: string): Promise<boolean> {
+  const c = choiceFor(await readChoices(owner).catch(() => ({})), 'events', kind);
+  const most = notice.alarm.ringMinutes * 60;
+  if (!mayPlay()) return false;
+  try {
+    const own = c.tone === 'own' && c.own ? await getSound(owner, c.own) : null;
+    const next = own ? URL.createObjectURL(own.made) : null;
+    start(next ?? SOUND_FILES[spare(c.tone === 'vibrate' ? 'device' : c.tone)](), { times: 0, pattern: RING, most });
+    url = next;
+    return true;
+  } catch {
+    stopTone();
+    return false;
+  }
+}
+
 /** Heard on a tap, as it will ring. */
 export async function hearTone(owner: string, c: Choice): Promise<void> {
   if (c.tone === 'silent') return stopTone();

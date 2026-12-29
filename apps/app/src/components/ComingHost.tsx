@@ -5,10 +5,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { holdKey, notice, type Coming } from '@yuhshi/registers/notice';
+import { holdKey, notice, type Alarm, type Coming } from '@yuhshi/registers/notice';
 import { PlayPrompt, type PromptCue } from '@yuhshi/ui';
 import { onChanged } from '../api';
-import { allComing, CHANGES, forgetComing, here, setComing } from '../coming';
+import { allComing, CHANGES, forgetComing, here, setAlarms, setComing, stopsToTell, toldStop } from '../coming';
 import { useApp } from '../context';
 import { requestCreate } from '../viewer-bus';
 import { openEvent } from '../event-bus';
@@ -63,14 +63,18 @@ export function ComingHost({ me }: { me: string }) {
     let on = true;
     let soon: ReturnType<typeof setTimeout> | undefined;
     const look = async () => {
-      const r = await session.api.get<{ coming: Coming[]; shared: boolean }>(`/v1/me/coming?lang=${lang}`);
+      // An alarm stopped here without internet is told first, so it doesn't come back.
+      for (const s of [...stopsToTell()]) if ((await session.api.post('/v1/me/alarms/stop', { ...s, lang })).ok) toldStop(platform, me, s.id);
+      const r = await session.api.get<{ coming: Coming[]; alarms?: Alarm[]; shared: boolean }>(`/v1/me/coming?lang=${lang}`);
       if (!on || !r.ok || !Array.isArray(r.data.coming)) return;
       shared.current = r.data.shared;
       setComing(platform, me, r.data.coming, !r.data.shared);
+      const alarms = r.data.alarms ?? [];
+      setAlarms(platform, me, alarms, !r.data.shared);
       if (r.data.shared) platform.prefs.remove('yuh_coming');
       const tone = (await readChoices(me).catch(() => ({}) as Awaited<ReturnType<typeof readChoices>>)).events?.tone;
-      const kept = await keepComing(r.data.coming.map(outside), !soundsOn() || tone === 'silent' ? 'quiet' : tone === 'vibrate' ? 'vibrate' : 'device').catch(() => []);
-      if (on && RINGS_CLOSED) void session.api.post('/v1/me/coming/kept', { keeps: kept.map(holdKey) });
+      const kept = await keepComing(r.data.coming.map(outside), !soundsOn() || tone === 'silent' ? 'quiet' : tone === 'vibrate' ? 'vibrate' : 'device', alarms.map((a) => (prefs.discreet ? { ...a, title: w.t('notice.plain') } : a))).catch(() => ({ dates: [], alarms: [] }));
+      if (on && RINGS_CLOSED) void session.api.post('/v1/me/coming/kept', { keeps: [...kept.alarms.map((a) => holdKey({ kind: `alarm-${a.kind}`, subject: a.subject, at: a.at })), ...kept.dates.map(holdKey)].slice(0, notice.coming.most) });
     };
     void look();
     const every = setInterval(() => void look(), notice.coming.lookEveryMinutes * 60_000);
