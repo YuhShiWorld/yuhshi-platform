@@ -1,8 +1,8 @@
 /** In the place of a part of YuhShi that couldn't come (part.tsx): what happened and the way on, never an empty page. */
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 import { space } from '@yuhshi/tokens';
-import { Banner } from '@yuhshi/ui';
+import { Banner, KeyboardScroll } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 
@@ -25,5 +25,6 @@ export function PartMissing({ over, twice, onAgain, onClose }: { over: boolean; 
     onClose?.();
   };
   if (over) return <AppSheet open={!closed} onClose={close} title={w.t('part.title')}>{said}</AppSheet>;
-  return <View style={{ padding: space.lg }}>{said}</View>;
+  // It scrolls: at very large text it is taller than a small phone, and Try again must stay within reach.
+  return <KeyboardScroll style={{ flexGrow: 1, flexShrink: 1 }} contentContainerStyle={{ padding: space.lg }}>{said}</KeyboardScroll>;
 }
