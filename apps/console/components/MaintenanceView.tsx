@@ -80,7 +80,7 @@ function Close({ running, send }: { running: Desk['running']; send: Send }) {
   const shown = checks.filter((c) => tried || c.level === 'attention' || (c.level === 'warning' && c.id !== 'no-back'));
   const at = (field: string) => (tried ? checks.find((c) => c.field === field && c.level === 'error') : undefined);
   const wrong = (field: string) => ({ 'aria-invalid': !!at(field), 'aria-describedby': at(field) ? `${id}-${field}-p` : undefined });
-  const say = (field: string) => (at(field) ? <p id={`${id}-${field}-p`} className="field-problem">{at(field)!.words} {at(field)!.todo}</p> : null);
+  const say = (field: string) => (at(field) ? <p id={`${id}-${field}-p`} className="field-problem">{at(field)!.words} {at(field)!.fix}</p> : null);
   const later = ask.when === 'later';
   const go = async () => {
     setTried(true);
@@ -154,8 +154,8 @@ function Open({ now, desk, send }: { now: Now; desk: Desk; send: Send }) {
   const [refused, setRefused] = useState('');
   const [saved, setSaved] = useState('');
   const checks: Check[] = [];
-  if (now.on && desk.trouble.length) checks.push({ id: 'trouble', level: 'attention', words: 'Part of YuhShi isn’t working yet.', todo: 'Look at the status page and put it right first, so people don’t come back to a fault.' });
-  if (now.on && backState(now, new Date()) === 'longer') checks.push({ id: 'longer', level: 'warning', field: 'backAt', words: 'The time you gave has passed.', todo: 'Open YuhShi, or give a new time below. People read that it is taking a little longer.' });
+  if (now.on && desk.trouble.length) checks.push({ id: 'trouble', level: 'attention', words: 'Part of YuhShi isn’t working yet.', fix: 'Look at the status page and put it right first, so people don’t come back to a fault.' });
+  if (now.on && backState(now, new Date()) === 'longer') checks.push({ id: 'longer', level: 'warning', field: 'backAt', words: 'The time you gave has passed.', fix: 'Open YuhShi, or give a new time below. People read that it is taking a little longer.' });
   const change = async () => {
     const no = await send(`/internal/v1/maintenance/${now.id}`, { did: 'change', backAt: back ? fromBox(back) : null, words }, 'People see the new words now.');
     setRefused(no?.words ?? '');

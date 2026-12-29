@@ -2,6 +2,7 @@
  * Welcome Circle (registers/welcome-circle.v1.json; Master Blueprint 20): what it is, asking to volunteer (the rules, the
  * questions, a person's yes), and for a volunteer the new people who would like a welcome. No counts, no ranking.
  */
+import { need, needChoice, needTick } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -162,7 +163,7 @@ function Joining({ onDone }: { onDone: (d: State) => void }) {
       <TextField label={w.t('welcome.note')} hint={w.t('welcome.noteHint')} value={note} onChangeText={setNote} maxLength={R.volunteer.noteMax} multiline testID="welcome-note" />
       <Check flush label={w.t('welcome.agree')} checked={agreed} onChange={setAgreed} testID="welcome-agree" />
       {problem ? <Banner tone="warning" icon="failed" message={problem} /> : null}
-      <Button variant="primary" label={w.t('welcome.send')} disabled={!all || !agreed} loading={busy} onPress={() => void send()} testID="welcome-send" />
+      <Button variant="primary" label={w.t('welcome.send')} needs={[need(all, w.t('need.questions')), needTick(w, agreed, { label: w.t('welcome.agree'), field: 'welcome-agree' })]} loading={busy} onPress={() => void send()} testID="welcome-send" />
     </View>
   );
 }

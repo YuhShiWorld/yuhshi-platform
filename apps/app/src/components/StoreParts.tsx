@@ -2,6 +2,7 @@
  * The parts every YuhStore screen shares (approved preview, 2026-12-08): an app's icon, its row, and the one way to choose
  * what an app can use: each thing its own switch, off at the start, with what it can never use said beside it.
  */
+import { needChoice } from '../needs';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -114,7 +115,7 @@ export function UsesSheet({ app, first = false, onClose, onDone }: { app: { id: 
   if (first)
     foot = (
       <View style={{ gap: space.sm }}>
-        <Button fullWidth label={w.t('store.allowChosen')} disabled={!on.length} loading={busy === 'allow'} onPress={() => void send('allow')} testID="store-uses-allow" />
+        <Button fullWidth label={w.t('store.allowChosen')} needs={[needChoice(w, on.length)]} loading={busy === 'allow'} onPress={() => void send('allow')} testID="store-uses-allow" />
         <Button fullWidth variant="secondary" label={w.t('store.later')} loading={busy === 'later'} onPress={() => void send('later')} testID="store-uses-later" />
       </View>
     );

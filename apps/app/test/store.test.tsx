@@ -63,7 +63,8 @@ describe('YuhStore', () => {
     const sheet = await screen.findByTestId('store-uses-never', {}, slow);
     expect(sheet.textContent).toContain('never');
     for (const u of ['languages', 'save']) expect(box(u).checked).toBe(false);
-    expect(screen.getByTestId('store-uses-allow').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByTestId('store-uses-allow'));
+    expect(await screen.findByTestId('store-uses-allow-needs')).toBeTruthy();
     fireEvent.click(box('save'));
     fireEvent.click(screen.getByTestId('store-uses-allow'));
     await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/allow'))?.body).toEqual({ allow: ['save'] }), slow);
@@ -209,7 +210,9 @@ describe('YuhStore', () => {
   it('developers read the rules and choose a name before anything else', async () => {
     const { api } = await open('/market/apps/making', { 'GET /v1/store/making': { developer: { ageChecked: true, rulesRead: false, name: null, paused: null, verified: false, maySell: false }, apps: [] }, 'POST /v1/store/making/rules': {} });
     const go = await screen.findByTestId('store-rules-go', {}, slow);
-    expect(go.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(go);
+    expect(await screen.findByTestId('store-rules-go-needs')).toBeTruthy();
+    expect(api.calls.some((c) => c.path.endsWith('/rules'))).toBe(false);
     expect(screen.queryByTestId('store-new')).toBeNull();
     fireEvent.change(screen.getByTestId('store-dev-name'), { target: { value: 'LinguaWorks' } });
     fireEvent.click(screen.getByTestId('store-rules-read'));

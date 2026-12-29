@@ -11,6 +11,7 @@ import { isolate, money } from '../market';
 import { chosenJob, workProblem, type WorkJob, type WorkSeller } from '../work';
 import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
+import { need, needOnline } from '../needs';
 
 const Q = W.quote;
 type Draft = { key: number; title: string; what: string; price: string; days: string; rounds: string };
@@ -91,7 +92,7 @@ export function WorkQuote({ nav }: { nav: Navigate }) {
           {many && total ? <Text variant="body.primary" style={{ fontWeight: '700' }} testID="work-q-total">{w.t('work.total', { price: money(w, total, Q.currency) })}</Text> : null}
           {problem && !/^(stages\.\d|note)/.test(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="work-quote-problem" /> : null}
           <View style={{ gap: space.sm }}>
-            <Button fullWidth icon="send" label={w.t('work.q.send')} disabled={snap.connection === 'offline' || keeps?.ready === false} loading={busy} onPress={() => void send()} testID="work-q-send" />
+            <Button fullWidth icon="send" label={w.t('work.q.send')} needs={[needOnline(w, snap.connection), need(keeps?.ready !== false, w.t('work.checksFirst'))]} loading={busy} onPress={() => void send()} testID="work-q-send" />
             <Text variant="meta.footnote" tone="secondary">{w.t('work.q.valid')}</Text>
           </View>
         </View>

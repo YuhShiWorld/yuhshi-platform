@@ -4,6 +4,7 @@
  * which say honestly what they wait for. The form saves as you go, shows what you keep of each price, and says what is
  * still missing. What people already see stays on sale while a change waits.
  */
+import { need, needChoice, needTick } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -68,7 +69,7 @@ export function MarketSelling({ nav }: { nav: Navigate }) {
                   <Text key={k} variant="body.primary">{w.t(`market.rule.${k}` as WordKey)}</Text>
                 ))}
                 <Check flush label={w.t('market.rulesRead')} checked={read} onChange={setRead} testID="market-rules-read" />
-                <Button fullWidth label={w.t('market.startSelling')} disabled={!read} loading={busy} onPress={() => void post('/v1/market/selling/rules')} testID="market-rules-go" />
+                <Button fullWidth label={w.t('market.startSelling')} needs={[needTick(w, read, { label: w.t('market.rulesRead'), field: 'market-rules-read' })]} loading={busy} onPress={() => void post('/v1/market/selling/rules')} testID="market-rules-go" />
               </View>
             </Card>
           ) : s ? (
@@ -360,8 +361,8 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
           {problem && !['category', 'title', 'about', 'files', 'data', 'sample', 'pictures', 'prices', 'price', 'culture', 'whatsNew'].includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="market-edit-problem" /> : null}
           {note ? <Banner tone="success" icon="check" message={note} testID="market-edit-note" /> : null}
           <View style={{ gap: space.sm }}>
-            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} disabled={!category || busy !== null || l?.state === 'waiting'} onPress={() => void send()} testID="market-edit-send" />
-            <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={!category || busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="market-edit-save" />
+            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} disabled={busy !== null} needs={[need(l?.state !== 'waiting', w.t('need.beingChecked')), needChoice(w, category, { label: w.t('market.fact.category'), field: 'market-edit-category' })]} onPress={() => void send()} testID="market-edit-send" />
+            <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={busy !== null} needs={[needChoice(w, category, { label: w.t('market.fact.category'), field: 'market-edit-category' })]} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="market-edit-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t('market.checkedBy')}</Text>
             {l?.hasLive && !l.takenDown ? <Button fullWidth variant="secondary" icon={l.paused ? 'play' : 'pause'} label={w.t(l.paused ? 'market.resume' : 'market.pause')} loading={busy === 'pause'} disabled={busy !== null} onPress={() => void pause(!l.paused)} testID="market-edit-pause" /> : null}
             {l ? (

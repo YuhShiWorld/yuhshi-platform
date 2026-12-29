@@ -772,7 +772,7 @@ SHARE_CHECK = r"""
   if (name === 'm2-share-tiktok') {
     const post = q('share-post-vid_M2');
     if (!post) problems.push('Post to TikTok is missing');
-    else if (post.getAttribute('aria-disabled') !== 'true') problems.push('Post to TikTok can be tapped before choosing who can see it');
+    else if (!q('share-post-vid_M2-needs')) problems.push('Post to TikTok does not say to choose who can see it first');
     if (!q('share-tiktok-who-vid_M2')) problems.push('who can see it on TikTok is missing');
     if (q('share-tiktok-stitch-vid_M2')) problems.push('Stitch is offered though the account has it off');
     for (const id of ['share-post-open-shp_1', 'share-post-again-shp_3']) if (!q(id)) problems.push(`${id} is missing`);

@@ -3,6 +3,7 @@
  * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhCourse. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
+import { need, needChoice } from '../needs';
 import { BringButton } from '../components/BringHost';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { ThingAlertsButton } from '../components/ThingAlerts';
@@ -506,7 +507,7 @@ function RatingSheet({ kind, id, onClose, onChange }: { kind: 'lesson' | 'course
           <View style={{ gap: space.md }}>
             <StarRating value={stars} onChange={(n) => { setStars(n); setSaved(false); }} words={scale} label={w.t('learn.yourRating')} testID="rate-stars" />
             <TextField label={w.t('learn.ratingWords')} hint={w.t('learn.ratingWordsHint')} value={words} onChangeText={(t) => { setWords(t); setSaved(false); }} multiline maxLength={L.ratings.wordsMaxChars} counter testID="rate-words" />
-            <Button fullWidth label={w.t(data.yours ? 'learn.ratingChange' : 'learn.rate')} disabled={!stars} loading={busy} onPress={() => void send()} testID="rate-send" />
+            <Button fullWidth label={w.t(data.yours ? 'learn.ratingChange' : 'learn.rate')} needs={[need(!!stars, w.t('need.stars'))]} loading={busy} onPress={() => void send()} testID="rate-send" />
             {saved ? <Banner tone="success" icon="check" message={w.t('learn.ratingSaved')} testID="rate-saved" /> : null}
             {data.yours ? <Button fullWidth variant="ghost" icon="delete" label={w.t('learn.ratingRemove')} onPress={() => void remove()} testID="rate-remove" /> : null}
           </View>

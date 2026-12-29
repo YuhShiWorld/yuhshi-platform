@@ -4,6 +4,7 @@
  * another device or a QR code, recoveries in progress (stop one), recent sign-ins for 90 days, and "Someone else got
  * into my account". Sensitive changes go through "Confirm it's you"; stopping a recovery and pausing never do.
  */
+import { need, needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -179,7 +180,7 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
               <TextField label={w.t('signIn.phoneNumber')} hint={w.t('signIn.phoneHint')} value={contact} onChangeText={setContact} inputMode="tel" keyboardType="phone-pad" autoComplete="tel" testID="security-contact" />
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-              <Button label={w.t('safe.sendCode')} loading={busy === `send-${channel}`} disabled={!contact.trim()} onPress={() => void sendContact(channel)} testID="security-contact-send" />
+              <Button label={w.t('safe.sendCode')} loading={busy === `send-${channel}`} needs={[needWords(w, contact, { label: w.t('signIn.email'), field: 'security-contact' })]} onPress={() => void sendContact(channel)} testID="security-contact-send" />
               <Button variant="ghost" label={w.t('common.cancel')} onPress={() => setOpen(null)} />
             </View>
           </>
@@ -286,7 +287,7 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
             <View style={{ gap: space.md, paddingBlock: space.md }}>
               <TextField label={w.t('password.new')} hint={w.t('password.rules')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" testID="security-password" />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-                <Button label={w.t('password.save')} loading={busy === 'password'} disabled={!password} onPress={() => void act('password', () => withConfirm(() => session.api.put('/v1/me/password', { password })), 'password.saved').then((r) => r.ok && setPassword(''))} testID="security-password-save" />
+                <Button label={w.t('password.save')} loading={busy === 'password'} needs={[needWords(w, password, { label: w.t('password.new'), field: 'security-password' })]} onPress={() => void act('password', () => withConfirm(() => session.api.put('/v1/me/password', { password })), 'password.saved').then((r) => r.ok && setPassword(''))} testID="security-password-save" />
                 {s.password.set ? <Button variant="ghost" label={w.t('password.remove')} loading={busy === 'password-remove'} onPress={() => void act('password-remove', () => withConfirm(() => session.api.del('/v1/me/password')), 'password.removed')} /> : null}
               </View>
             </View>
@@ -323,7 +324,7 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
                   testID={`friend-${f.userId}`}
                 />
               ))}
-              <Button label={w.t('friends.save')} disabled={chosen.length !== 3} loading={busy === 'friends'} onPress={() => void act('friends', () => withConfirm(() => session.api.put('/v1/me/recovery-friends', { friendIds: chosen })), 'friends.saved')} testID="friends-save" />
+              <Button label={w.t('friends.save')} needs={[need(chosen.length === 3, w.t('need.three'))]} loading={busy === 'friends'} onPress={() => void act('friends', () => withConfirm(() => session.api.put('/v1/me/recovery-friends', { friendIds: chosen })), 'friends.saved')} testID="friends-save" />
             </View>
           </Padded>
         ) : null}

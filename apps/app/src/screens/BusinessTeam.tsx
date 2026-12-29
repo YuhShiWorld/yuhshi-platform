@@ -24,6 +24,7 @@ import { asPrice } from '../price-words';
 import { breakable, isolate } from '../text-breaks';
 import { useOrg } from './Business';
 import type { Navigate } from './Shell';
+import { need, needChange } from '../needs';
 
 type Plans = { items: OrgPlanItem[]; currency: string };
 type Sheet = { kind: 'ask' | 'seats' | 'leave' | 'close' } | { kind: 'person' | 'out' | 'hand'; person: OrgMember } | null;
@@ -271,7 +272,7 @@ function SeatsSheet({ org, busy, onClose, onSet, onAdd }: { org: Org; busy: bool
       open
       title={w.t('biz.changeSeats')}
       onClose={onClose}
-      footer={<Button fullWidth loading={busy} disabled={wrong !== null || same} label={more > 0 ? w.tn('biz.addSeats', more, { count: w.number(more) }) : w.t('biz.save')} onPress={() => {
+      footer={<Button fullWidth loading={busy} needs={[need(wrong === null, wrong ?? ''), wrong === null && needChange(w, !same)]} label={more > 0 ? w.tn('biz.addSeats', more, { count: w.number(more) }) : w.t('biz.save')} onPress={() => {
         // The keyboard goes first, so what opens next has the whole screen.
         Keyboard.dismiss();
         if (more > 0) onAdd(more);

@@ -2,6 +2,7 @@
  * One Gift Circle (registers/gift-circles.v1.json): the gift, who it is for and why, who is in, and putting in a part with
  * YuhPoints or in the one checkout. How full it is shows in words and quarters; who gave how much shows nowhere.
  */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { circleSaleId } from '@yuhshi/registers/gift-circles';
@@ -143,7 +144,7 @@ export function GiftCircle({ nav }: { nav: Navigate }) {
       >
         <Text variant="body.primary">{w.t(sure === 'end' ? 'circle.endSure' : 'circle.backSure')}</Text>
       </AppSheet>
-      <AppSheet open={asking} title={w.t('circle.askWho')} onClose={() => setAsking(false)} footer={left.length ? <Button fullWidth label={w.t('circle.askThem')} disabled={!ask.length} loading={busy === 'ask'} onPress={() => void run('ask', () => session.api.post(`/v1/gift-circles/${c.id}/ask`, { ids: ask }), w.t('circle.askedNow')).then(() => setAsking(false))} testID="circle-ask-send" /> : undefined} testID="circle-ask-sheet">
+      <AppSheet open={asking} title={w.t('circle.askWho')} onClose={() => setAsking(false)} footer={left.length ? <Button fullWidth label={w.t('circle.askThem')} needs={[needChoice(w, ask.length)]} loading={busy === 'ask'} onPress={() => void run('ask', () => session.api.post(`/v1/gift-circles/${c.id}/ask`, { ids: ask }), w.t('circle.askedNow')).then(() => setAsking(false))} testID="circle-ask-send" /> : undefined} testID="circle-ask-sheet">
         {!friends ? <Skeleton shape="list" /> : left.length ? (
           <PeoplePick people={left} chosen={ask} most={c.mayAsk ?? 0} onPick={(p) => setAsk((a) => (a.includes(p.userId) ? a.filter((x) => x !== p.userId) : [...a, p.userId]))} testID="circle-ask" />
         ) : <Text variant="body.primary" testID="circle-no-friends">{w.t('circle.allAsked')}</Text>}

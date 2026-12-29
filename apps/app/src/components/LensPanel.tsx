@@ -3,6 +3,7 @@
  * under them the culture lenses the advisors approved, each with where it is from, what it means and who drew it, and a way to say
  * something is wrong. Nothing shows about culture lenses while there are none. Last, what is behind the person.
  */
+import { needWords } from '../needs';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -122,7 +123,7 @@ function About({ id, lines }: { id: string; lines: string[] }) {
       {open ? (
         <View style={{ gap: space.sm, paddingTop: space.xs }}>
           <TextField label={w.t('lens.what')} value={words} onChangeText={setWords} multiline maxLength={lenses.culture.limits.note} testID="lens-tell-words" />
-          <Button size="sm" label={w.t('lens.send')} disabled={words.trim().length < 5} loading={busy} onPress={() => void send()} testID="lens-tell-send" />
+          <Button size="sm" label={w.t('lens.send')} needs={[needWords(w, words, { label: w.t('lens.what'), field: 'lens-tell-words' }, 5)]} loading={busy} onPress={() => void send()} testID="lens-tell-send" />
         </View>
       ) : !said ? (
         <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="report" label={w.t('lens.wrong')} onPress={() => setOpen(true)} testID="lens-tell" /></View>

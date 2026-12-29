@@ -6,6 +6,7 @@
  * the bottom, Report and Block always one tap away. Built now (rule 47): it works the moment YuhShi's room server is on,
  * and says so honestly until then.
  */
+import { needChoice } from '../needs';
 import { CallWindow } from './CallWindow';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -560,7 +561,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || !target} loading={busy} onPress={() => void report()} testID="now-report-send" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'now-report-reason' }), needChoice(w, target, { label: w.t('group.reportWho'), field: 'pub-report-who' })]} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
 
@@ -569,7 +570,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             {!target && others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="pub-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.t('pub.blockNote')}</Text>
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target} loading={busy} onPress={() => void block()} testID="group-block-send" />
+            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} needs={[needChoice(w, target, { label: w.t('group.reportWho'), field: 'pub-report-who' })]} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
       </KeyboardRoom>

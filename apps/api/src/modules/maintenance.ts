@@ -97,7 +97,7 @@ export function maintenanceModule(ctx: AppContext) {
       };
       const now = ctx.now();
       const stop = stops(closeChecks(ask, now, await running(ctx)), ask.seen)[0];
-      if (stop) return fail(reply, 'invalid', `${stop.words} ${stop.todo}`, { field: stop.field ?? stop.id });
+      if (stop) return fail(reply, 'invalid', `${stop.words} ${stop.fix}`, { field: stop.field ?? stop.id });
       if (!isScope(ask.scope) || !isReason(ask.reason)) return fail(reply, 'invalid', 'Choose what to close, and why.');
       const id = randomUUID();
       const starts = ask.when === 'now' ? now.toISOString() : ask.startsAt!;

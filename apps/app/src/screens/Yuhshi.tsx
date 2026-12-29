@@ -1,3 +1,4 @@
+import { need, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
@@ -167,7 +168,7 @@ function CountryCheck({ nav }: { nav: Navigate }) {
             <Button
               label={w.t('yuhshi.useCountry', { country: w.country(country) })}
               loading={busy}
-              disabled={snap.connection === 'offline'}
+              needs={[needOnline(w, snap.connection)]}
               onPress={async () => {
                 setBusy(true);
                 const r = await session.api.post('/v1/me/country', { country });
@@ -265,7 +266,7 @@ function StartForm({ nav, newHere }: { nav: Navigate; newHere: boolean }) {
             testID="yuhshi-prompt"
             options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.filter((p) => !skip.includes(p.id)).map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
           />}
-          <Button fullWidth label={w.t('yuhshi.ask')} disabled={(meet === 'passport-friends' && !friend) || (meet === 'shared-language' && !snap.me?.languages?.length) || (meet === 'shared-curiosity' && !topic)} onPress={() => void ask()} testID="yuhshi-ask" />
+          <Button fullWidth label={w.t('yuhshi.ask')} needs={[meet === 'passport-friends' && need(!!friend, w.t('need.person')), meet === 'shared-language' && need(!!snap.me?.languages?.length, w.t('need.languages')), meet === 'shared-curiosity' && need(!!topic, w.t('need.topic'), 'yuhshi-topic')]} onPress={() => void ask()} testID="yuhshi-ask" />
         </View>
       </Padded>
     </Section>
@@ -419,7 +420,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
               <View style={{ gap: space.sm }}>
                 <TextField label={w.t('turns.fix')} hint={w.t('turns.fixHint', { time: clockOf(left), name: who })} value={fixing.words} onChangeText={(v) => setFixing({ step: t.step, words: v })} multiline maxLength={exchanges.turns.textMaxChars} autoFocus testID={`turn-fix-words-${x.id}-${t.step}`} />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                  <Button size="sm" label={w.t('edits.save')} disabled={!fixing.words.trim()} onPress={() => void turnAction(t.step, { action: 'edit', words: fixing.words.trim() })} testID={`turn-fix-save-${x.id}-${t.step}`} />
+                  <Button size="sm" label={w.t('edits.save')} needs={[needWords(w, fixing.words, { label: w.t('turns.fix'), field: `turn-fix-words-${x.id}-${t.step}` })]} onPress={() => void turnAction(t.step, { action: 'edit', words: fixing.words.trim() })} testID={`turn-fix-save-${x.id}-${t.step}`} />
                   <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setFixing(null)} />
                 </View>
               </View>
@@ -880,7 +881,7 @@ function LanguagesPicker() {
         size="sm"
         variant="secondary"
         label={w.t('languages.save')}
-        disabled={snap.connection === 'offline'}
+        needs={[needOnline(w, snap.connection)]}
         onPress={async () => {
           if (!chosen.length) return setNote({ tone: 'warning', text: w.t('languages.needed') });
           const r = await session.api.post('/v1/me/languages', { languages: chosen });

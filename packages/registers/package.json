@@ -29,6 +29,7 @@
     "./speak": "./src/speak.ts",
     "./calendars": "./src/calendars.ts",
     "./checks": "./src/checks.ts",
+    "./form-checks": "./src/form-checks.ts",
     "./maintenance": "./src/maintenance.ts",
     "./world-days": "./src/world-days.ts",
     "./voices": "./src/voices.ts",

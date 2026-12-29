@@ -12,6 +12,7 @@
  *   when they will reach someone (the same rule as sending). Undo send and Undo after deleting last 5 seconds; on a
  *   keyboard, ↑ in an empty box edits your last comment.
  */
+import { needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -548,7 +549,7 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
         <View style={{ gap: space.sm }}>
           <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(x) => c.setEditing({ id: item.id, words: x })} multiline numberOfLines={2} testID={`comment-edit-words-${item.id}`} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" label={w.t('edits.save')} disabled={!c.editing.words.trim()} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
+            <Button size="sm" label={w.t('edits.save')} needs={[needWords(w, c.editing.words, { label: w.t('edits.editComment'), field: `comment-edit-words-${item.id}` })]} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
             <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />
           </View>
         </View>

@@ -27,7 +27,7 @@ export function Checks({ checks, seen, onSeen, tried, idOf }: { checks: Check[];
             <ul>
               {of.map((c) => (
                 <li key={c.id}>
-                  <strong>{c.words}</strong> {c.todo}
+                  <strong>{c.words}</strong> {c.fix}
                   {c.field && level === 'error' ? <> <button type="button" className="link" onClick={() => { const el = document.getElementById(idOf(c.field!)); el?.scrollIntoView({ block: 'center' }); el?.focus(); }}>Go there</button></> : null}
                   {level === 'attention' ? <label className="check"><input type="checkbox" checked={seen.includes(c.id)} onChange={(e) => onSeen(e.target.checked ? [...seen, c.id] : seen.filter((x) => x !== c.id))} /> I’ve seen this, go on</label> : null}
                 </li>

@@ -2,10 +2,10 @@
 
 /**
  * One condition that isn't met. `error`: it can't be sent until this is right. `attention`: it can, after a yes. `warning`:
- * only said. `words` is what is wrong, `todo` what to do about it, `field` the box it is about.
+ * only said. `words` is what is wrong, `fix` what to do about it, `field` the box it is about.
  */
 export type CheckLevel = 'error' | 'attention' | 'warning';
-export type Check = { id: string; level: CheckLevel; words: string; todo: string; field?: string };
+export type Check = { id: string; level: CheckLevel; words: string; fix: string; field?: string };
 export const LEVELS: readonly CheckLevel[] = ['error', 'attention', 'warning'];
 
 /** What still stops it: every error, and attention nobody has said yes to. */

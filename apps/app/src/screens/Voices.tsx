@@ -2,6 +2,7 @@
  * One word, fifty voices (registers/voices.v1.json; Master Blueprint D4): one word in up to fifty languages, watched as one
  * film. Say it in your language, then put it in with your own tap; take it out at any time.
  */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -92,7 +93,7 @@ function FilmCard({ f, busy, onWatch, onPut, onOut }: { f: Film; busy: string | 
             {f.ready.map((v) => (
               <View key={v.videoId} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
                 <Text variant="body.primary" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>{v.title || w.t('voices.yours')}</Text>
-                <Button size="sm" variant="primary" label={w.t('voices.put')} disabled={!chosen} loading={busy === v.videoId} onPress={() => onPut(v.videoId, chosen!)} testID={`voices-put-${v.videoId}`} />
+                <Button size="sm" variant="primary" label={w.t('voices.put')} needs={[needChoice(w, chosen)]} loading={busy === v.videoId} onPress={() => onPut(v.videoId, chosen!)} testID={`voices-put-${v.videoId}`} />
               </View>
             ))}
           </View>

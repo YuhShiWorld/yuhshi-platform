@@ -1,4 +1,6 @@
-import type { ComponentRef, ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { goToField, markNeeds, type Need } from '../needs';
+import { Needs } from './Needs';
 import { floatClearFor } from './FloatingPlayer';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { control, space } from '@yuhshi/tokens';
@@ -20,6 +22,11 @@ export interface ButtonProps {
   /** For a button that shows progress (screen readers hear the percent). */
   accessibilityValue?: { min: number; max: number; now: number };
   disabled?: boolean;
+  /**
+   * What has to be true before it sends (rule "before-sending"). Use this rather than `disabled` for anything the person can
+   * put right: pressed too early, the button says what is missing, marks the boxes and goes to the first.
+   */
+  needs?: ReadonlyArray<Need | null | false | undefined>;
   /** Shows a spinner, keeps the label for screen readers and blocks repeat taps. */
   loading?: boolean;
   fullWidth?: boolean;
@@ -34,10 +41,49 @@ export interface ButtonProps {
   testID?: string;
 }
 
-export function Button({
+export function Button({ needs, ...rest }: ButtonProps) {
+  return needs ? <NeedingButton {...rest} needs={needs.filter((n): n is Need => !!n)} /> : <PlainButton {...rest} />;
+}
+
+function NeedingButton({ needs, onPress, ...rest }: Omit<ButtonProps, 'needs'> & { needs: Need[] }) {
+  const owner = useRef({}).current;
+  const [tried, setTried] = useState(false);
+  const [seen, setSeen] = useState<string[]>([]);
+  const unmet = needs.filter((n) => !n.ok);
+  const stops = unmet.filter((n) => (n.level ?? 'error') === 'error' || (n.level === 'attention' && !seen.includes(n.words)));
+  // Errors speak once someone has tried; what they can't see for themselves is said straight away.
+  const shown = unmet.filter((n) => tried || (n.level ?? 'error') !== 'error');
+  const marks = JSON.stringify(tried ? unmet.filter((n) => (n.level ?? 'error') === 'error').map((n) => [n.field, n.words]) : []);
+  useEffect(() => {
+    markNeeds(owner, (JSON.parse(marks) as [string | undefined, string][]).map(([field, words]) => ({ ok: false, words, ...(field ? { field } : {}) })));
+  }, [owner, marks]);
+  useEffect(() => () => markNeeds(owner, []), [owner]);
+  const both = (
+    <>
+      <Needs needs={shown} seen={seen} onSeen={setSeen} loud={tried} testID={rest.testID ? `${rest.testID}-needs` : undefined} />
+      <PlainButton
+        {...rest}
+        onPress={() => {
+          if (!stops.length) {
+            setTried(false);
+            return onPress();
+          }
+          setTried(true);
+          const first = stops.find((n) => n.field);
+          // After the boxes are marked, so what is wrong is there when the person arrives.
+          if (first) setTimeout(() => goToField(first.field!), 0);
+        }}
+      />
+    </>
+  );
+  // A button beside others keeps its own place in the row, with what it needs above it, never as one more thing in the row.
+  return rest.fullWidth ? both : <View style={{ alignSelf: 'flex-start', maxWidth: '100%', gap: space.sm }}>{both}</View>;
+}
+
+function PlainButton({
   label, onPress, variant = 'primary', size = 'md', icon, leading, accessibilityValue, disabled = false, loading = false,
   fullWidth = false, accessibilityHint, accessibilityLabel, selected, bold = false, testID,
-}: ButtonProps) {
+}: Omit<ButtonProps, 'needs'>) {
   const { colors } = useTheme();
   // A main button switched on (Keep up → Keeping up) goes quiet grey, like YouTube's Subscribed.
   const c = selected && variant === 'primary' ? selectedColors(colors) : buttonColors(colors, variant);

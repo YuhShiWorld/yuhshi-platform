@@ -8,6 +8,7 @@ import { Button } from './Button';
 import { borderWidth, control, iconSize, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
+import { useNeeded } from '../needs';
 import { Text } from './Text';
 import { Icon } from './Icon';
 import { Segmented } from './Segmented';
@@ -93,8 +94,25 @@ export function choiceIsSegmented(options: ReadonlyArray<{ label: string; lang?:
   return layout === 'auto' && options.length >= 2 && options.length <= 4 && options.every((o) => [...o.label].length <= 20 && !o.lang);
 }
 
-/** One choice from a short list (radio group): words and a tick, never colour alone. */
-export function Choice<T extends string>({ label, options: given, value, onChange, testID, flush = false, layout = 'auto', search: asked, order = 'az', first, jumpLabel }: ChoiceProps<T>) {
+/** One choice from a short list (radio group): words and a tick, never colour alone. A button that waits for it says so under it. */
+export function Choice<T extends string>(p: ChoiceProps<T>) {
+  const needed = useNeeded(p.testID);
+  const { colors } = useTheme();
+  const { rowInline } = useSpacing();
+  return (
+    <>
+      <ChoiceOf {...p} wrong={!!needed} />
+      {needed ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, paddingHorizontal: p.flush ? 0 : rowInline }} testID={`${p.testID}-error`}>
+          <View style={{ marginTop: space.xxs }}><Icon name="failed" size={16} color={colors.state.error.text} /></View>
+          <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }}>{needed}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function ChoiceOf<T extends string>({ wrong, label, options: given, value, onChange, testID, flush = false, layout = 'auto', search: asked, order = 'az', first, jumpLabel }: ChoiceProps<T> & { wrong: boolean }) {
   const { colors, rtl, lang, menuWords, menuPins } = useTheme();
   // The person's own pins (up to 3) in long A–Z menus: held down to pin or unpin, shown in their own group first.
   const pinnable = order === 'az' && !!menuPins && !!testID && given.length >= MENU_JUMP_FROM;
@@ -184,8 +202,8 @@ export function Choice<T extends string>({ label, options: given, value, onChang
         style={({ pressed }) => ({
           minHeight: control.height,
           borderRadius: control.radius,
-          borderWidth: control.borderWidth,
-          borderColor: open ? colors.brand.text : colors.border.control,
+          borderWidth: wrong ? borderWidth.focus : control.borderWidth,
+          borderColor: wrong ? colors.state.error.text : open ? colors.brand.text : colors.border.control,
           paddingHorizontal: control.paddingInline,
           // A long name on two or three lines never touches the edge.
           paddingVertical: space.xs,

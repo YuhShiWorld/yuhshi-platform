@@ -8,6 +8,7 @@ import { timesAround } from '../lib/blog';
 import { countryName } from '../lib/model';
 import { ALL_COUNTRIES } from '../lib/places';
 import { breakable } from './CasesView';
+import { Go } from './Go';
 
 /**
  * Open roles and newsroom stories on yuhshi.com (registers/company-pages.v1.json): one person writes, a second one
@@ -271,15 +272,15 @@ function Editor({ item: i, announce, onChange, onClose }: { item: Item; announce
           ) : (
             <>
               {i.state === 'draft' ? (
-                <button type="button" className="button primary" disabled={busy || stop} onClick={() => void act('send', 'Sent. A second person approves it.')}>
+                <Go busy={busy} needs={[...checks.filter((c) => c.blocks).map((c) => [false, c.words] as const)]} onClick={() => void act('send', 'Sent. A second person approves it.')}>
                   Send for approval
-                </button>
+                </Go>
               ) : null}
               {reviewer ? (
                 <>
-                  <button type="button" className="button primary" disabled={busy || stop} onClick={() => void act('approve', 'Approved.')}>
+                  <Go busy={busy} needs={[...checks.filter((c) => c.blocks).map((c) => [false, c.words] as const)]} onClick={() => void act('approve', 'Approved.')}>
                     Approve
-                  </button>
+                  </Go>
                   <button type="button" className="button secondary" disabled={busy} onClick={() => void act('return', 'Sent back.')}>
                     Send back
                   </button>

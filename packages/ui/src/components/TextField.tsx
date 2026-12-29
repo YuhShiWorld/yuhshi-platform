@@ -9,6 +9,7 @@ import { Text } from './Text';
 import { Icon } from './Icon';
 import { EyeButton, HIDDEN_DOTS, useCopyIcon, useShown, type CopyAction } from './ShowHide';
 import { SpeakButton, SpeakNote, speakable, useSpeakInto } from './Speak';
+import { useFocuser, useNeeded } from '../needs';
 import { useFieldGroup, useFieldReveal } from '../keyboard';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
@@ -29,7 +30,9 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
   copy?: CopyAction;
 }
 
-export function TextField({ label, hint, error, counter = false, secret, copy, onFocus, onBlur, secureTextEntry, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error: given, counter = false, secret, copy, onFocus, onBlur, secureTextEntry, ...rest }: TextFieldProps) {
+  const needed = useNeeded(rest.testID);
+  const error = given ?? needed;
   const c = useCopyIcon(copy);
   const { compact } = useSpacing();
   const { colors, hideWords } = useTheme();
@@ -49,6 +52,7 @@ export function TextField({ label, hint, error, counter = false, secret, copy, o
   const mic = speaking.can && (near || speaking.state !== 'off');
   // The field stays above the keyboard while it is typed in (rule "keyboard").
   const reveal = useFieldReveal();
+  useFocuser(rest.testID, () => box.current?.focus());
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const name = useRef<ComponentRef<typeof View>>(null);

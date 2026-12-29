@@ -2,6 +2,7 @@
  * YuhPartners (registers/yuhpartners.v1.json): what each way of working together gives, asking for it, the link, and what
  * it brought. Never who came or what anyone bought: how many pay is said from five on, and money is one sum a month.
  */
+import { needOnline, needTick, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -97,7 +98,7 @@ export function PartnersHome({ nav }: { nav: Navigate }) {
       <AppSheet open={leaving !== null} title={w.t('partners.leave')} onClose={() => setLeaving(null)} testID="partners-leave-sheet">
         <View style={{ gap: space.md }}>
           <Text variant="body.primary">{w.t(leaving?.state === 'waiting' ? 'partners.leaveWaiting' : 'partners.leaveBody')}</Text>
-          <Button fullWidth variant="destructive" label={w.t('partners.leave')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void leave()} testID="partners-leave-sure" />
+          <Button fullWidth variant="destructive" label={w.t('partners.leave')} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void leave()} testID="partners-leave-sure" />
         </View>
       </AppSheet>
     </Page>
@@ -176,7 +177,7 @@ function AskSheet({ programme, was, businesses, nav, onClose, onDone }: { progra
     if (!r.ok) return setProblem({ field: r.field, message: partnersProblem(w, r)! });
     onDone(r.data);
   };
-  const footer = none ? undefined : <Button fullWidth label={w.t('partners.send')} loading={busy} disabled={!rules || !words.trim() || snap.connection === 'offline'} onPress={() => void send()} testID="partners-send" />;
+  const footer = none ? undefined : <Button fullWidth label={w.t('partners.send')} loading={busy} needs={[needTick(w, rules, { label: w.t('partners.rulesRead'), field: 'partners-rules' }), needWords(w, words, { label: w.t(programme === 'integration' ? 'partners.idea' : 'partners.where'), field: 'partners-words' }), needOnline(w, snap.connection)]} onPress={() => void send()} testID="partners-send" />;
   return (
     <AppSheet open title={programmeName(programme)} onClose={onClose} {...(footer ? { footer } : {})} testID="partners-ask-sheet">
       {none ? (

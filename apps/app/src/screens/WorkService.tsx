@@ -1,4 +1,5 @@
 /** One service in YuhWork: who offers it, what people get, examples, and how asking and paying work before anyone asks. */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -30,7 +31,7 @@ export function ReportSheet({ open, title, onClose, onSend }: { open: boolean; t
     <AppSheet open={open} title={title} onClose={onClose} testID="work-report-sheet">
       <View style={{ gap: space.md }}>
         <Choice order={{ fixed: 'scale' }} layout="list" flush label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="work-report-reason" />
-        <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} onPress={() => onSend(reason!)} testID="work-report-send" />
+        <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'work-report-reason' })]} onPress={() => onSend(reason!)} testID="work-report-send" />
       </View>
     </AppSheet>
   );

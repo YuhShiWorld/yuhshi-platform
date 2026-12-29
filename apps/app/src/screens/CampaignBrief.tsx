@@ -1,4 +1,5 @@
 /** One brief for a creator: what is asked, what they would receive, how it goes, and applying. Applying is free and only the business sees it. */
+import { needOnline, needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { campaign as R } from '@yuhshi/registers/campaign';
@@ -87,7 +88,7 @@ export function CampaignBrief({ nav }: { nav: Navigate }) {
               {videos.length ? <Many label={w.t('camp.samples')} all={w.t('camp.addVideo')} every={w.t('camp.noVideos')} value={samples} onChange={(v) => setSamples(v.slice(0, R.apply.samples))} options={videos.map((v) => ({ value: v.id, label: isolate(v.title || w.t('search.video')) }))} search={w.t('camp.samples')} testID="brief-samples" /> : null}
               {problem && problem.field !== 'words' ? <Banner tone="warning" icon="failed" message={problem.message} testID="brief-problem" /> : null}
               <View style={{ gap: space.sm }}>
-                <Button fullWidth icon="send" label={w.t('camp.apply')} disabled={words.trim().length < R.apply.wordsMin || snap.connection === 'offline'} loading={busy} onPress={() => void apply()} testID="brief-apply" />
+                <Button fullWidth icon="send" label={w.t('camp.apply')} needs={[needWords(w, words, { label: w.t('camp.applyWords'), field: 'brief-apply-words' }, R.apply.wordsMin), needOnline(w, snap.connection)]} loading={busy} onPress={() => void apply()} testID="brief-apply" />
                 <Text variant="meta.footnote" tone="secondary">{w.t('camp.applyNote', { brand: isolate(b.brand) })}</Text>
               </View>
             </View>

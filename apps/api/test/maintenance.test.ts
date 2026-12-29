@@ -92,7 +92,7 @@ it('says what is missing and what to do, and asks for a yes where something woul
   const busy = closeChecks(base, now, { calls: 1, paying: 1 });
   expect(stops(busy, []).map((c) => c.id)).toEqual(['calls', 'paying']);
   expect(stops(busy, ['calls', 'paying'])).toEqual([]);
-  for (const c of busy) expect(c.todo.length).toBeGreaterThan(10);
+  for (const c of busy) expect(c.fix.length).toBeGreaterThan(10);
   await db.query("INSERT INTO now_calls (id, a_id, b_id, started_at) VALUES ('cal_1', 'usr_kofi', 'usr_ama', $1)", [clock.toISOString()]);
   const no = await post('/internal/v1/maintenance', base);
   expect([no.statusCode, no.json().field]).toEqual([422, 'calls']);

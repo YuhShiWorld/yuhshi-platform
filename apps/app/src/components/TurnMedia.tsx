@@ -21,6 +21,7 @@ import type { EndKind } from '../create/video/paint';
 import { useSaveRing } from '../save/use-save-ring';
 import { secondsOf } from '../video-length';
 import { pickSoundFile, watchChooser, type ChosenSound } from '../pick-file';
+import { needOnline } from '../needs';
 
 /**
  * Photo, video and sound-file turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3,
@@ -119,7 +120,7 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, draw, take, ba
   if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start || take ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
+      {start || take ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );
@@ -171,7 +172,7 @@ export function SoundFileButton({ exchangeId, onAdded, start, base, quiet }: { e
   if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start ? null : <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.addSound')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`sound-${exchangeId}`} />}
+      {start ? null : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="audio" label={w.t('turn.addSound')} loading={busy} onPress={() => void pick()} testID={`sound-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );
@@ -367,7 +368,7 @@ export function VideoButton({ exchangeId, onAdded, start, take, base, quiet }: {
   if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start || take ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
+      {start || take ? null : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );

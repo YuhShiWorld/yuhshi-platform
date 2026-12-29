@@ -22,6 +22,7 @@ import { CART_ICON } from './CartButton';
 import { problemWords } from './Checkout';
 import { Padded, Page, useWide } from './Chrome';
 import { PictureImage } from './Still';
+import { need, needOnline } from '../needs';
 
 /** Remembered while YuhCart is open: what changed since the last look, kept in sight until it is closed. */
 type Changed = Map<string, Pick<CartItem, 'wasMinor' | 'wasWhen'>>;
@@ -114,7 +115,7 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
       fullWidth
       icon="lock"
       label={cart.totalMinor ? w.t('cart.pay', { price: shown(cart.totalMinor) }) : paying.length && cart.totalMinor === 0 ? w.t('pay.buttonFree') : w.t('pay.title')}
-      disabled={offline || !paying.length || cart.totalMinor === null || small}
+      needs={[needOnline(w, offline ? 'offline' : 'online'), need(paying.length > 0, w.t('need.cart')), offline || !paying.length ? false : need(cart.totalMinor !== null && !small, w.t('need.cartTotal'))]}
       onPress={() => void pay(null)}
       testID="cart-pay"
     />

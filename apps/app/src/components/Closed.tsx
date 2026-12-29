@@ -3,12 +3,12 @@
  * crossed, why, about when it is back, and that what someone made is safe. Get help now works here without a connection.
  */
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, Platform, ScrollView, View } from 'react-native';
+import { Animated, Easing, Platform, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { WordKey } from '@yuhshi/i18n';
 import { backState, type Maintenance } from '@yuhshi/registers/maintenance';
 import { fusion, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Logo, ProgressSpark, Text, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Card, KeyboardScroll, Logo, ProgressSpark, Text, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { askClosed, isClosed, noticeOf, putAway, useClosed, useMinute } from '../maintenance';
 import { openOutside } from '../outside';
@@ -86,7 +86,7 @@ export function ClosedPage({ m, onStay }: { m: Maintenance; onStay: (() => void)
   const time = day ? w.date(day, { hour: '2-digit', minute: '2-digit', ...(day.toDateString() === new Date(now).toDateString() ? {} : { day: 'numeric', month: 'short' }) }) : '';
   return (
     <View ref={top} accessibilityViewIsModal {...({ role: 'dialog', 'aria-modal': true, 'aria-label': w.t('maintenance.title'), tabIndex: -1 } as object)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 200, backgroundColor: colors.background.canvas, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) }} testID="closed">
-      <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: edge, paddingVertical: space.xxl }}>
+      <KeyboardScroll contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: edge, paddingVertical: space.xxl }}>
         <View style={{ width: '100%', maxWidth: parts.maintenance.width, alignItems: 'center', gap: space.lg }}>
           <Logo surface="splash" height={compact ? 32 : 44} lite={lite} />
           {helping ? (
@@ -122,7 +122,7 @@ export function ClosedPage({ m, onStay }: { m: Maintenance; onStay: (() => void)
             </>
           )}
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   );
 }

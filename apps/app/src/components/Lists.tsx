@@ -6,6 +6,7 @@
  * public list needs the age check. Saving never tells the creator. Public lists show on the person's profile and in
  * their person card; others see only the videos in them they may see (the server decides).
  */
+import { need, needChange, needWords } from '../needs';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
@@ -155,7 +156,7 @@ function NewList({ onMade, onCancel, testID }: { onMade: (l: ListView) => void; 
         testID={`${testID}-name`}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button label={w.t('lists.make')} disabled={!clean || tooLong} onPress={() => void make()} testID={`${testID}-make`} />
+        <Button label={w.t('lists.make')} needs={[needWords(w, clean, { label: w.t('lists.name'), field: `${testID}-name` }), need(!tooLong, w.t('lists.nameTooLong', { n: L.nameMaxChars }), `${testID}-name`)]} onPress={() => void make()} testID={`${testID}-make`} />
         <Button variant="ghost" label={w.t('common.cancel')} onPress={onCancel} testID={`${testID}-cancel`} />
       </View>
     </View>
@@ -334,7 +335,7 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
               size="sm"
               variant="secondary"
               label={w.t('lists.rename')}
-              disabled={!clean || tooLong || clean === list.name}
+              needs={[needWords(w, clean, { label: w.t('lists.name'), field: 'list-settings-name' }), need(!tooLong, w.t('lists.nameTooLong', { n: L.nameMaxChars }), 'list-settings-name'), !!clean && needChange(w, clean !== list.name)]}
               onPress={() => {
                 void change('list.changed', { list: list.id, name: clean });
                 onChanged({ ...list, name: clean });

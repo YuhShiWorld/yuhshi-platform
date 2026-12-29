@@ -5,6 +5,7 @@
  * shows how far your newest message has come and what they are doing now (signs); there is no count, no last seen and
  * no gift button.
  */
+import { needChange, needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, View } from 'react-native';
 import type { ScrollView } from 'react-native';
@@ -455,7 +456,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           <View style={{ gap: space.md }}>
             <TextField label={w.t('chat.editField')} hint={w.t('edits.timeLeft', { time: clockTime(left(editing.m)) })} value={editing.words} onChangeText={(x) => setEditing({ m: editing.m, words: x })} multiline numberOfLines={3} maxLength={C.message.maxChars} {...(editing.problem ? { error: editing.problem } : {})} testID="chat-edit-words" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" label={w.t('edits.save')} disabled={!editing.words.trim() || editing.words.trim() === editing.m.words} onPress={() => void saveEdit()} testID="chat-edit-save" />
+              <Button size="sm" label={w.t('edits.save')} needs={[needWords(w, editing.words), needChange(w, editing.words.trim() !== editing.m.words)]} onPress={() => void saveEdit()} testID="chat-edit-save" />
               <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setEditing(null)} testID="chat-edit-cancel" />
             </View>
           </View>

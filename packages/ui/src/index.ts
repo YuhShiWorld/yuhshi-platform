@@ -11,6 +11,8 @@ export * from './components/Text';
 export * from './components/Icon';
 export * from './components/Flag';
 export * from './components/Button';
+export * from './components/Needs';
+export { goToField, type Need } from './needs';
 export * from './components/IconButton';
 export * from './components/Card';
 export * from './components/TextField';

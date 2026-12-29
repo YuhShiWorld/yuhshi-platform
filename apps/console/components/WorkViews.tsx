@@ -5,6 +5,7 @@ import { work as W } from '@yuhshi/registers/work';
 import { call } from '../lib/api';
 import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Announce } from './MarketViews';
 import { FileCheckWords, type FileCheck } from './FileCheckWords';
+import { Go } from './Go';
 
 /**
  * The YuhWork desk (session M3). Content staff check every service before anyone sees it. Safety staff take a service
@@ -75,7 +76,7 @@ function ServiceCard({ s, announce, done }: { s: Waiting; announce: Announce; do
           {problem ? <p className="error" role="alert">{problem}</p> : null}
           <div className="row">
             <button type="button" className="button primary" disabled={Boolean(busy)} aria-busy={busy === 'yes'} onClick={() => void send('yes', path, { approve: true }, `Approved. ${s.title} is in YuhWork.`)}>Approve</button>
-            <button type="button" className="button secondary" disabled={Boolean(busy) || !reason.trim()} aria-busy={busy === 'no'} onClick={() => void send('no', path, { approve: false, reason }, 'Declined. The person reads your reason and can send it again.')}>Decline</button>
+            <Go look="secondary" busy={Boolean(busy)} working={busy === 'no'} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('no', path, { approve: false, reason }, 'Declined. The person reads your reason and can send it again.')}>Decline</Go>
           </div>
         </>
       )}
@@ -141,7 +142,7 @@ function SafetyCard({ s, announce, done }: { s: Found; announce: Announce; done:
             <textarea id={id} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
-          <div className="row"><button type="button" className="button danger" disabled={Boolean(busy) || !reason.trim()} aria-busy={Boolean(busy)} onClick={() => void send('down', `/internal/v1/work/services/${s.id}/take-down`, { reason }, `${s.title} is taken down. Agreed work goes on.`)}>Take down</button></div>
+          <div className="row"><Go look="danger" busy={Boolean(busy)} working={Boolean(busy)} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('down', `/internal/v1/work/services/${s.id}/take-down`, { reason }, `${s.title} is taken down. Agreed work goes on.`)}>Take down</Go></div>
         </>
       )}
     </li>

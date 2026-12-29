@@ -19,6 +19,7 @@ import { Recover } from './Recover';
 import { QrCode } from '../components/QrCode';
 import { Footer } from '../components/Footer';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
+import { needOnline } from '../needs';
 
 type Channel = 'email' | 'phone';
 type Step =
@@ -397,7 +398,7 @@ export function SignIn() {
   if (step.kind === 'two-step') {
     const keyHere = step.keys && platform.kind === 'web' && passkeysSupported();
     const keyButton = (
-      <Button fullWidth icon="lock" variant={step.app ? 'secondary' : 'primary'} label={w.t('twoStep.useKey')} loading={busy === 'security-key'} disabled={offline} onPress={() => void twoStepKey()} testID="two-step-key" />
+      <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth icon="lock" variant={step.app ? 'secondary' : 'primary'} label={w.t('twoStep.useKey')} loading={busy === 'security-key'} onPress={() => void twoStepKey()} testID="two-step-key" />
     );
     return stepPage(
       w.t('twoStep.title'),
@@ -418,7 +419,7 @@ export function SignIn() {
           onSubmitEditing={() => void finishTwoStep()}
           testID="two-step-code"
         />
-        <Button fullWidth variant={step.app || !keyHere ? 'primary' : 'secondary'} label={w.t('code.continue')} loading={busy === 'two-step'} disabled={offline} onPress={() => void finishTwoStep()} testID="two-step-continue" />
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant={step.app || !keyHere ? 'primary' : 'secondary'} label={w.t('code.continue')} loading={busy === 'two-step'} onPress={() => void finishTwoStep()} testID="two-step-continue" />
         {keyHere && step.app ? keyButton : null}
         {shared ? null : <Text variant="body.secondary" tone="secondary">{w.t('twoStep.trustNote')}</Text>}
         <Button fullWidth variant="ghost" label={w.t('recover.cantSignIn')} onPress={() => reset({ kind: 'recover' })} testID="two-step-recover" />
@@ -446,8 +447,8 @@ export function SignIn() {
           onSubmitEditing={() => void finishCode()}
           testID="code"
         />
-        <Button fullWidth label={w.t('code.continue')} loading={busy === 'finish'} disabled={offline} onPress={() => void finishCode()} testID="code-continue" />
-        {!step.viaUsername ? <Button fullWidth variant="secondary" label={w.t('code.sendAgain')} loading={busy === 'code'} disabled={offline} onPress={() => void sendCode(true)} testID="code-again" /> : null}
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('code.continue')} loading={busy === 'finish'} onPress={() => void finishCode()} testID="code-continue" />
+        {!step.viaUsername ? <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" label={w.t('code.sendAgain')} loading={busy === 'code'} onPress={() => void sendCode(true)} testID="code-again" /> : null}
         <Button fullWidth variant="ghost" label={step.channel === 'email' ? w.t('signIn.differentEmail') : w.t('signIn.differentPhone')} onPress={() => reset()} />
       </>,
     );
@@ -460,7 +461,7 @@ export function SignIn() {
       <>
         <AccountField label={w.t('password.who')} hint={w.t('password.whoHint')} value={identifier} onChangeText={setIdentifier} testID="password-who" />
         <TextField label={w.t('password.label')} error={fieldError} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" onSubmitEditing={() => void signInWithPassword()} testID="password" />
-        <Button fullWidth label={w.t('password.signIn')} loading={busy === 'password'} disabled={offline} onPress={() => void signInWithPassword()} testID="password-continue" />
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('password.signIn')} loading={busy === 'password'} onPress={() => void signInWithPassword()} testID="password-continue" />
         <Button fullWidth variant="ghost" label={w.t('recover.cantSignIn')} onPress={() => reset({ kind: 'recover' })} testID="cant-sign-in" />
       </>,
     );
@@ -472,7 +473,7 @@ export function SignIn() {
       'signin-username',
       <>
         <HandleField label={w.t('signIn.username')} hint={w.t('signIn.usernameHint')} status={fieldError ? { state: 'problem', message: fieldError } : { state: 'idle' }} value={identifier} onChangeText={setIdentifier} onSubmitEditing={() => void sendByUsername()} testID="username" />
-        <Button fullWidth label={w.t('signIn.withUsername')} onPress={() => void sendByUsername()} loading={busy === 'username'} disabled={offline} testID="continue-username" />
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('signIn.withUsername')} onPress={() => void sendByUsername()} loading={busy === 'username'} testID="continue-username" />
       </>,
     );
   }
@@ -486,7 +487,7 @@ export function SignIn() {
         <>
           <Text variant="body.primary">{w.t('device.intro')}</Text>
           <AccountField label={w.t('password.who')} hint={w.t('device.whoHint')} error={fieldError} value={identifier} onChangeText={setIdentifier} onSubmitEditing={() => void startDevice('other')} testID="device-who" />
-          <Button fullWidth label={w.t('device.ask')} loading={busy === 'device'} disabled={offline} onPress={() => void startDevice('other')} testID="device-ask" />
+          <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('device.ask')} loading={busy === 'device'} onPress={() => void startDevice('other')} testID="device-ask" />
         </>,
       );
     }
@@ -570,12 +571,12 @@ export function SignIn() {
 
           {showPasskey ? (
             <View style={{ gap: space.xs }}>
-              <Button fullWidth label={w.t('signIn.withPasskey')} variant="secondary" icon="lock" loading={busy === 'passkey'} disabled={offline} onPress={() => void passkey()} testID="continue-passkey" />
+              <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('signIn.withPasskey')} variant="secondary" icon="lock" loading={busy === 'passkey'} onPress={() => void passkey()} testID="continue-passkey" />
               {last('passkey')}
             </View>
           ) : null}
-          <Button fullWidth variant="secondary" label={w.t('device.button')} disabled={offline} onPress={() => reset({ kind: 'device', mode: 'other' })} testID="continue-other-device" />
-          {platform.kind === 'web' ? <Button fullWidth variant="secondary" label={w.t('qr.button')} loading={busy === 'device'} disabled={offline} onPress={() => void startDevice('qr')} testID="continue-qr" /> : null}
+          <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" label={w.t('device.button')} onPress={() => reset({ kind: 'device', mode: 'other' })} testID="continue-other-device" />
+          {platform.kind === 'web' ? <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" label={w.t('qr.button')} loading={busy === 'device'} onPress={() => void startDevice('qr')} testID="continue-qr" /> : null}
           <Button fullWidth variant="ghost" label={w.t('signIn.withPassword')} onPress={() => reset({ kind: 'password' })} testID="continue-password" />
           <Button fullWidth variant="ghost" label={w.t('signIn.useUsername')} onPress={() => reset({ kind: 'username' })} testID="continue-username-start" />
 
@@ -590,7 +591,7 @@ export function SignIn() {
                 .filter((p) => outside.includes(p))
                 .map((p) => (
                   <View key={p} style={{ gap: space.xs }}>
-                    <Button fullWidth label={w.t(OUTSIDE_KEYS[p]!)} variant="secondary" loading={busy === p} disabled={offline} onPress={() => void outsideStart(p)} testID={`continue-${p}`} />
+                    <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t(OUTSIDE_KEYS[p]!)} variant="secondary" loading={busy === p} onPress={() => void outsideStart(p)} testID={`continue-${p}`} />
                     {last(p)}
                   </View>
                 ))}

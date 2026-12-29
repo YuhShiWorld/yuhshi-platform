@@ -2,6 +2,7 @@
  * Your portfolio (registers/portfolios.v1.json): the pieces and their order, a few words, and who can see it. Only you, until
  * you say otherwise. What was typed is kept on the device, also with no connection, until it is saved.
  */
+import { needChange, needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { PORTFOLIO_AUDIENCES, portfolios as R, type PortfolioAudience, type PortfolioThing } from '@yuhshi/registers/portfolios';
@@ -130,7 +131,7 @@ export function PortfolioHome({ nav }: { nav: Navigate }) {
             {full ? <Text variant="body.secondary" tone="secondary">{w.t('pf.full', { n: w.number(R.piecesMax) })}</Text> : (
               <View style={{ gap: space.sm }}>
                 <Button fullWidth icon="add" label={w.t('pf.addMade')} onPress={() => editPiece(nav, null)} testID="pf-add" />
-                <Button fullWidth variant="secondary" label={w.t('pf.addThing')} disabled={offline} onPress={() => void fromYuhshi()} testID="pf-add-thing" />
+                <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" label={w.t('pf.addThing')} onPress={() => void fromYuhshi()} testID="pf-add-thing" />
               </View>
             )}
           </View>
@@ -152,7 +153,7 @@ export function PortfolioHome({ nav }: { nav: Navigate }) {
             <TextField label={w.t('pf.line')} hint={w.t('pf.lineHint')} value={f.line} onChangeText={(line) => { setF({ ...f, line }); setSaved(false); }} maxLength={R.words.lineMax} counter {...err('line')} testID="pf-line" />
             <TextField label={w.t('pf.about')} value={f.about} onChangeText={(about) => { setF({ ...f, about }); setSaved(false); }} multiline maxLength={R.words.aboutMax} counter {...err('about')} testID="pf-about" />
             <Many label={w.t('pf.kinds')} all={w.t('pf.addKind')} every={w.t('pf.noKinds')} value={f.kinds} onChange={(kinds) => { setF({ ...f, kinds: kinds.slice(0, R.kindsMax) }); setSaved(false); }} options={work.categories.map((c) => ({ value: c.id, label: kindWords(w, c.id) }))} testID="pf-kinds" />
-            <Button fullWidth variant={changed ? 'primary' : 'secondary'} label={w.t(saved && !changed ? 'pf.saved' : 'pf.save')} loading={busy === 'words'} disabled={!changed || offline} onPress={() => void put('words', f).then(setSaved)} testID="pf-save" />
+            <Button fullWidth variant={changed ? 'primary' : 'secondary'} label={w.t(saved && !changed ? 'pf.saved' : 'pf.save')} loading={busy === 'words'} needs={[needChange(w, changed), needOnline(w, offline ? 'offline' : 'online')]} onPress={() => void put('words', f).then(setSaved)} testID="pf-save" />
           </View>
         </View>
       </Padded>
@@ -282,7 +283,7 @@ export function PieceEdit({ nav }: { nav: Navigate }) {
             {problem?.field === 'pictures' ? <Text variant="meta.footnote" color={colors.state.error.text}>{problem.message}</Text> : null}
           </View>
           <View style={{ gap: space.sm }}>
-            <Button fullWidth label={w.t('pf.save')} loading={busy === 'save'} disabled={busy !== null || offline || !changed || !f.title.trim()} onPress={() => void save('save').then((ok) => ok && nav.back())} testID="piece-save" />
+            <Button fullWidth label={w.t('pf.save')} loading={busy === 'save'} disabled={busy !== null} needs={[needOnline(w, offline ? 'offline' : 'online'), needChange(w, changed), needWords(w, f.title, { label: w.t('pf.f.title'), field: 'piece-title' })]} onPress={() => void save('save').then((ok) => ok && nav.back())} testID="piece-save" />
             {p ? <Button fullWidth variant="secondary" icon="delete" label={w.t('pf.remove')} disabled={busy !== null || offline} onPress={() => setRemoving(true)} testID="piece-remove" /> : null}
           </View>
         </View>

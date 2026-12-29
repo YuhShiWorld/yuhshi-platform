@@ -4,6 +4,7 @@
  * the milestones you have reached, and Your Sky with the Fusion Moment of every finished YuhShi. Only you see it. It opens
  * without a connection from what this device kept.
  */
+import { needChange, needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg';
@@ -270,7 +271,7 @@ function PlacePage({ nav, p, art, memory, unkept, onClose, onKept }: { nav: Navi
       ) : null}
       <TextField label={w.t('passport.memory')} hint={w.t('passport.memoryHint')} value={words} onChangeText={(t) => { setWords(t); unkept[p.country] = t; setNote(null); }} multiline maxLength={P.memories.maxChars} counter testID="passport-memory" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button size="sm" label={w.t('passport.memoryKeep')} disabled={words.trim() === memory.trim()} onPress={() => void keep()} testID="passport-memory-keep" />
+        <Button size="sm" label={w.t('passport.memoryKeep')} needs={[needChange(w, words.trim() !== memory.trim())]} onPress={() => void keep()} testID="passport-memory-keep" />
         <Button size="sm" variant="secondary" icon="yuh-atlas" label={w.t('passport.openPlace', { country: name })} onPress={() => { onClose(); openPlace(nav, p.country); }} testID="passport-open-place" />
       </View>
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="passport-memory-note">{note}</Text> : null}
@@ -374,7 +375,7 @@ function MomentSheet({ moment, onClose, onChange }: { moment: Moment | null; onC
           <View style={{ gap: space.sm }}>
             <TextField label={w.t('passport.cardWord')} hint={w.t('passport.cardWordHint', { name })} value={word} onChangeText={setWord} maxLength={P.card.wordMaxChars} counter error={problem ?? undefined} testID="card-word" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" label={w.t('passport.cardAsk')} disabled={!word.trim()} loading={busy === 'word'} onPress={() => void send('word', { word })} testID="card-ask" />
+              <Button size="sm" label={w.t('passport.cardAsk')} needs={[needWords(w, word, { label: w.t('passport.cardWord'), field: 'card-word' })]} loading={busy === 'word'} onPress={() => void send('word', { word })} testID="card-ask" />
               {writing ? <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setWriting(false)} testID="card-cancel" /> : null}
             </View>
           </View>

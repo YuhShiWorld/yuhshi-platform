@@ -1,3 +1,4 @@
+import { need, needChoice, needOnline } from '../needs';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { DropsSide } from '../components/Drops';
 import { PaidLabel } from '../components/PaidLabel';
@@ -3171,7 +3172,7 @@ function SetEnd({ nav, set, busy, offline, others, place, onAgain, onCountry, on
       {/* People have stopped watching: one ad at the end of a set, never inside it (registers/ads.v1.json places.end). */}
       {offline ? null : <AdSlot nav={nav} place="end" />}
       <View style={{ gap: space.md }}>
-        <Button fullWidth label={w.t('video.again')} loading={busy} disabled={offline} onPress={onAgain} testID="video-again" />
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('video.again')} loading={busy} onPress={onAgain} testID="video-again" />
         <Button fullWidth variant="secondary" label={w.t('video.different')} disabled={offline || busy} onPress={onDifferent} testID="video-different" />
         <Button fullWidth variant="secondary" label={w.t('video.startYuhshi')} onPress={onYuhshi} testID="video-start-yuhshi" />
       </View>
@@ -3519,7 +3520,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
           {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
           {sending ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-sending-pieces">{w.t('video.sendingPieces', { done: Math.min(sending.total, sending.done + 1), total: sending.total })}</Text> : null}
-          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={Boolean(titleMention || descriptionMention) || soundMarks.length > 0 || (card ? false : offline || !chosen || !fits.length)} onPress={() => void post()} testID="post-send" />
+          <Button fullWidth label={w.t('video.postButton')} loading={busy} needs={[need(!titleMention, titleMention ?? '', 'post-title'), need(!descriptionMention, descriptionMention ?? '', 'post-description'), need(!soundMarks.length, w.t('need.sound')), !card && needOnline(w, offline ? 'offline' : 'online'), !card && need(!!chosen, w.t('need.video')), !card && !!chosen && need(!!fits.length, w.t('need.fits'))]} onPress={() => void post()} testID="post-send" />
         </>
       }
     >
@@ -3704,7 +3705,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                 ) : (
                   <>
                     <Text variant="body.secondary" tone="secondary" testID="post-captions-state">{captions ? w.tn('captions.lines', captionCount(captions)) : w.t('captions.noneYet')}</Text>
-                    <Button variant="secondary" icon="captions" label={captions ? w.t('captions.change') : w.t('captions.write')} disabled={!fileSource} onPress={() => setWriting(true)} testID="post-captions" />
+                    <Button variant="secondary" icon="captions" label={captions ? w.t('captions.change') : w.t('captions.write')} needs={[need(!!fileSource, w.t('need.video'))]} onPress={() => setWriting(true)} testID="post-captions" />
                   </>
                 )}
               </View>
@@ -3851,7 +3852,7 @@ export function MyVideos({ nav }: { nav: Navigate }) {
                 {choosing ? (
                   <>
                     <Text variant="body.secondary" style={{ flexGrow: 1 }} accessibilityLiveRegion="polite" testID="mine-chosen">{w.tn('edits.chosen', choosing.length)}</Text>
-                    <Button size="sm" label={w.t('edits.bulkEdit')} disabled={!choosing.length} onPress={() => setBulk(true)} testID="mine-bulk" />
+                    <Button size="sm" label={w.t('edits.bulkEdit')} needs={[needChoice(w, choosing.length)]} onPress={() => setBulk(true)} testID="mine-bulk" />
                     <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setChoosing(null)} testID="mine-choose-cancel" />
                   </>
                 ) : (
@@ -4048,7 +4049,7 @@ function MineThumbnail({ v, onClose, onSaved }: { v: Mine; onClose: () => void; 
       <ThumbnailPicker blob={null} seconds={v.seconds} shape={shapeOf(v)} value={value} onChange={setValue} testID={`mine-thumbnail-picker-${v.id}`} />
       <Button
         label={w.t('thumbnail.save')}
-        disabled={busy || snap.connection === 'offline'}
+        disabled={busy} needs={[needOnline(w, snap.connection)]}
         onPress={async () => {
           setBusy(true);
           setNote(null);
@@ -4147,7 +4148,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
       icon="send"
       label={direct?.account === 'tiktok' && !privacy ? w.t('share.direct.chooseWho') : w.t('share.direct.post', { platform: name(p) })}
       loading={busy !== null}
-      disabled={offline || (direct?.account === 'tiktok' && !privacy)}
+      needs={[needOnline(w, offline ? 'offline' : 'online'), direct?.account === 'tiktok' && need(!!privacy, w.t('share.direct.chooseWho'))]}
       onPress={() => void postNow()}
       testID={`share-post-${v.id}`}
     />
@@ -4232,7 +4233,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
             <View style={{ gap: space.xs }}>
               {link.state === 'again' ? <Banner tone="warning" icon="failed" message={w.t('share.direct.again', { account: acct })} testID={`share-direct-again-${v.id}`} /> : <Text variant="meta.footnote" tone="secondary">{w.t('share.direct.connectHint', { account: acct })}</Text>}
               <View style={{ alignItems: 'flex-start' }}>
-                <Button size="sm" variant="secondary" icon="link" label={w.t('share.direct.connect', { account: acct })} loading={connecting} disabled={offline} onPress={() => void connect()} testID={`share-connect-${v.id}`} />
+                <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="link" label={w.t('share.direct.connect', { account: acct })} loading={connecting} onPress={() => void connect()} testID={`share-connect-${v.id}`} />
               </View>
             </View>
           )}

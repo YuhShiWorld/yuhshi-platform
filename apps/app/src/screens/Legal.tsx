@@ -6,6 +6,7 @@ import { control, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page } from '../components/Chrome';
+import { needOnline } from '../needs';
 
 /**
  * Copyright, trademark and brand notices (W4, G6; registers/cases.v1.json). Open before sign-in, because rights
@@ -117,7 +118,7 @@ export function LegalNoticeForm() {
       {kind ? (
         <>
           <Fields names={needs} values={values} set={(k, v) => setValues((o) => ({ ...o, [k]: v }))} problem={problem} testID="legal" />
-          <Button fullWidth label={w.t('legal.send')} loading={busy} disabled={offline} onPress={() => void send()} testID="legal-send" />
+          <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('legal.send')} loading={busy} onPress={() => void send()} testID="legal-send" />
         </>
       ) : null}
     </View>
@@ -173,7 +174,7 @@ export function CounterNoticeBox({ decisionId }: { decisionId: string }) {
         {offline || error ? <Banner tone="warning" icon={offline ? 'offline' : 'failed'} message={error ?? w.t('legal.needsConnection')} /> : null}
         <Fields names={names} values={values} set={(k, v) => setValues((o) => ({ ...o, [k]: v }))} problem={problem} testID={`counter-${decisionId}`} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-          <Button label={w.t('legal.send')} loading={busy} disabled={offline} onPress={() => void send()} testID={`counter-send-${decisionId}`} />
+          <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} label={w.t('legal.send')} loading={busy} onPress={() => void send()} testID={`counter-send-${decisionId}`} />
           <Button label={w.t('common.cancel')} variant="ghost" onPress={() => setOpen(false)} />
         </View>
       </View>

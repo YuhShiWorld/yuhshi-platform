@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { aboutOf, areasOf, mayBackUp, support as S, supportServices } from '@yuhshi/registers/support';
 import { call } from '../lib/api';
 import { TEAMS } from './SupportLive';
+import { Go } from './Go';
 
 /**
  * Where tickets go (registers/support.v1.json routing; owner, 2026-12-25): the names of services and areas, putting a
@@ -41,8 +42,9 @@ export const serviceIds = (names: Names) => byName(supportServices.map((s) => s.
 export const areaIds = (names: Names, service: string) => byName(areasOf(service).map((a) => a.id), names.areas);
 
 /** Service, then area. */
-export function AboutSelects({ names, value, onChange, all }: { names: Names; value: { service: string; area: string }; onChange: (v: { service: string; area: string }) => void; /** In a filter: "All". */ all?: boolean }) {
-  const field = useId();
+export function AboutSelects({ names, value, onChange, all, id }: { names: Names; value: { service: string; area: string }; onChange: (v: { service: string; area: string }) => void; /** In a filter: "All". */ all?: boolean; id?: string }) {
+  const own = useId();
+  const field = id ?? own;
   return (
     <>
       <div className="field">
@@ -67,14 +69,15 @@ export function AboutSelects({ names, value, onChange, all }: { names: Names; va
 
 /** A ticket sorted wrongly, put right. */
 export function Resort({ names, now, inChat, step }: { names: Names; now: { service?: string | null; area?: string | null }; inChat: boolean; step: (path: string, body: object, said: string) => Promise<boolean> }) {
+  const field = useId();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ service: now.service ?? '', area: now.area ?? '' });
   if (!open) return <div><button type="button" className="button quiet" onClick={() => { setV({ service: now.service ?? '', area: now.area ?? '' }); setOpen(true); }}>Change what it’s about</button></div>;
   return (
     <form className="stack-sm" onSubmit={async (e) => { e.preventDefault(); if (await step('/about', v, inChat ? 'Changed. The chat stays with you.' : 'Changed. It goes to the right team.')) setOpen(false); }}>
-      <AboutSelects names={names} value={v} onChange={setV} />
+      <AboutSelects id={field} names={names} value={v} onChange={setV} />
       <p className="muted">{inChat ? 'The chat stays with you. Pass it on if another team should have it.' : 'It goes to the team for this at once.'} Staff see a note of it; the person doesn’t.</p>
-      <div className="row"><button type="submit" className="button primary" disabled={!v.area}>Save</button><button type="button" className="button secondary" onClick={() => setOpen(false)}>Cancel</button></div>
+      <div className="row"><Go needs={[[!!v.service, 'Choose the service.', `${field}-service`], [!!v.area, 'Choose what it is about.', `${field}-area`]]} type="submit">Save</Go><button type="button" className="button secondary" onClick={() => setOpen(false)}>Cancel</button></div>
     </form>
   );
 }

@@ -2,6 +2,7 @@
  * Group YuhShi (registers/group-yuhshi.v1.json; Master Blueprint L23): 3 to 6 people from different countries who asked
  * for it play one round. The host card says what happens now; clues show together, then everyone guesses. No score.
  */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -164,7 +165,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
                 {g.status === 'guesses' && c.guess === null ? (
                   <>
                     <Guess id={c.of} game={game} choices={c.choices} who={name} value={guesses[c.of] ?? ''} onChange={(v) => setGuesses((old) => ({ ...old, [c.of]: v }))} />
-                    <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('game.sendGuess')} disabled={!guess} loading={busy === c.of} onPress={() => void act(c.of, () => session.api.post(`${base}/guess`, { of: c.of, guess }))} testID={`group-guess-${c.of}`} /></View>
+                    <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('game.sendGuess')} needs={[needChoice(w, guess)]} loading={busy === c.of} onPress={() => void act(c.of, () => session.api.post(`${base}/guess`, { of: c.of, guess }))} testID={`group-guess-${c.of}`} /></View>
                   </>
                 ) : (
                   <View style={{ gap: space.xxs }} testID={`group-answer-${c.of}`}>
@@ -222,7 +223,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
         <View style={{ gap: space.md }}>
           <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="group-report-reason" flush />
           <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="group-report-block" flush />
-          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy === 'report'} onPress={() => {
+          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'group-report-reason' })]} loading={busy === 'report'} onPress={() => {
             const target = reporting?.userId;
             void act('report', () => session.api.post(`${base}/report`, { target, reason, alsoBlock })).then((ok) => {
               if (!ok) return;

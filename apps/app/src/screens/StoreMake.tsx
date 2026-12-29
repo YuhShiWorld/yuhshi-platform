@@ -3,6 +3,7 @@
  * app and every new version; what people already have keeps running while a change waits. A price needs YuhMarket's
  * seller checks; free apps need nothing more.
  */
+import { need, needTick, needWords } from '../needs';
 import type { TogetherWay } from '@yuhshi/registers/together';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -67,7 +68,7 @@ export function StoreMaking({ nav }: { nav: Navigate }) {
                 {(['ask', 'data', 'honest', 'pay', 'everyone', 'check'] as const).map((k) => <Text key={k} variant="body.primary">{w.t(`store.rule.${k}` as WordKey)}</Text>)}
                 <TextField label={w.t('store.devName')} value={name} onChangeText={setName} maxLength={60} error={nameProblem ?? undefined} testID="store-dev-name" />
                 <Check flush label={w.t('store.rulesRead')} checked={read} onChange={setRead} testID="store-rules-read" />
-                <Button fullWidth label={w.t('store.start')} disabled={!read || name.trim().length < 2} loading={busy} onPress={() => void start()} testID="store-rules-go" />
+                <Button fullWidth label={w.t('store.start')} needs={[needTick(w, read, { label: w.t('store.rulesRead'), field: 'store-rules-read' }), needWords(w, name, { label: w.t('store.devName'), field: 'store-dev-name' }, 2)]} loading={busy} onPress={() => void start()} testID="store-rules-go" />
               </View>
             </Card>
           ) : d ? (
@@ -348,7 +349,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="success" icon="check" message={note} testID="store-edit-note" /> : null}
           {f.kind ? (
             <View style={{ gap: space.sm }}>
-              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} disabled={busy !== null || a?.state === 'waiting'} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
+              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} disabled={busy !== null} needs={[need(a?.state !== 'waiting', w.t('need.beingChecked'))]} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
               <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="store-edit-save" />
               <Text variant="meta.footnote" tone="secondary">{w.t('store.checkedBy')}</Text>
               {a?.hasLive ? <Button fullWidth variant="secondary" label={w.t('store.seePage')} onPress={() => openApp(nav, a.id)} testID="store-edit-page" /> : null}
