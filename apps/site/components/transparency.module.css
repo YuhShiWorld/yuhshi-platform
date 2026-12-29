@@ -1,0 +1,6 @@
+/* The figures of a transparency report: one line each, the number at the end, never wider than the page. */
+.about { color: var(--yh-text-secondary); }
+.table { width: 100%; border-collapse: collapse; margin-block-start: var(--yh-space-sm); }
+.table th, .table td { padding-block: var(--yh-space-sm); border-block-end: 1px solid var(--yh-border-subtle); text-align: start; vertical-align: top; font-weight: 400; }
+.table td { text-align: end; padding-inline-start: var(--yh-space-lg); font-variant-numeric: tabular-nums; }
+.table tfoot th, .table tfoot td { font-weight: 600; border-block-end: 0; }

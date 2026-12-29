@@ -45,6 +45,16 @@ WELCOME = {'ok': True, 'people': [
 TWINS = {'ok': True, 'twins': [{'id': 't1', 'a_city': 'Douala', 'a_country': 'CM', 'b_city': 'Osaka', 'b_country': 'JP', 'day': '2027-03-06', 'state': 'waiting', 'mine': False, 'past': False}, {'id': 't2', 'a_city': 'San Miguel de Tucumán', 'a_country': 'AR', 'b_city': 'Thiruvananthapuram', 'b_country': 'IN', 'day': '2027-04-10', 'state': 'approved', 'mine': True, 'past': False}]}
 CLOSED = {'on': True, 'scope': 'all', 'reason': 'better', 'words': 'Your videos are moving too.', 'startsAt': AT, 'backAt': '2026-12-24T10:00:00.000Z', 'id': 'mnt_1', 'door': 'k' * 24}
 
+TABLES = [{'id': 'reports', 'title': 'What people reported', 'about': 'By the reason they chose. One thing can be reported by several people.', 'lines': [{'name': 'Scam or asking for money', 'n': 1284}, {'name': 'Harassment or bullying', 'n': 310}, {'name': 'Someone may hurt themselves', 'n': None}, {'name': 'Threats or violence', 'n': None}]},
+          {'id': 'videos', 'title': 'Videos taken down', 'about': 'By the rule they broke, whether our own checks or a report found them.', 'lines': [{'name': 'No scams', 'n': 96}], 'total': 96},
+          {'id': 'copyright', 'title': 'Copyright and trademark notices', 'about': 'Sent by the people who own the work or the mark.', 'lines': []}]
+REPORT = {'half': '2027-1', 'by': '2027-08-30', 'words': 'Most reports were about scams. We now hold back links in first messages from new accounts.', 'why': '', 'state': 'draft', 'at': AT, 'shownAt': None, 'changedAt': None, 'figures': {'reports': {'scam': 1284}}, 'tables': TABLES, 'mine': False}
+
+
+def reports(state):
+    mine = {'transparency': {}, 'transparency-wrong': {'words': '', 'figures': {}}, 'transparency-review': {'state': 'review'}, 'transparency-again': {'shownAt': AT, 'why': 'We added a line about appeals.'}}
+    return {'ok': True, 'now': {'half': '2027-2', 'by': '2028-03-01'}, 'items': [{**REPORT, **mine[state]}] if state in mine else [], 'steps': [{'half': '2027-1', 'did': 'return', 'note': 'Say what changed for people.', 'by': 'amara.ngozi.ada.okafor.eze', 'at': AT}]}
+
 
 def maintenance(state):
     return {'ok': True, 'now': CLOSED if state == 'maintenance-closed' else None, 'running': {'calls': 2 if state != 'maintenance-closed' else 0, 'paying': 0}, 'trouble': ['media'] if state == 'maintenance-closed' else [],
@@ -55,7 +65,7 @@ problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in (os.environ['ONLY'].split(',') if os.environ.get('ONLY') else ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty', 'twins', 'twins-wrong', 'twins-empty', 'maintenance', 'maintenance-wrong', 'maintenance-later', 'maintenance-closed')):
+        for state in (os.environ['ONLY'].split(',') if os.environ.get('ONLY') else ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty', 'twins', 'twins-wrong', 'twins-empty', 'maintenance', 'maintenance-wrong', 'maintenance-later', 'maintenance-closed', 'transparency', 'transparency-none', 'transparency-wrong', 'transparency-review', 'transparency-again')):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -67,6 +77,8 @@ with sync_playwright() as p:
                     data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'content', 'maintenance']}
                 elif '/internal/v1/maintenance' in url:
                     data = maintenance(state)
+                elif '/internal/v1/transparency' in url:
+                    data = reports(state)
                 elif '/internal/v1/status' in url:
                     data = {'ok': False, 'code': 'invalid', 'message': 'Choose what it is about.', 'field': 'parts'} if request.method == 'POST' else {'ok': True, 'status': STATUS}
                 elif '/internal/v1/first-meetings' in url:
@@ -96,6 +108,17 @@ with sync_playwright() as p:
                     page.get_by_role('button', name='Report…').click()
                     page.get_by_role('button', name='Send the report').click()
                     page.get_by_role('alert').get_by_text('Choose who it is about.').wait_for()
+            elif state.startswith('transparency'):
+                page.get_by_role('tab', name='Transparency reports').click()
+                page.get_by_text('Counting now').wait_for()
+                if state != 'transparency-none':
+                    page.get_by_text('The figures, as people read them').click()
+                if state == 'transparency-wrong':
+                    page.get_by_role('button', name='Send for approval').click()
+                    page.get_by_role('alert').get_by_text('Put this right').wait_for()
+                if state == 'transparency-review':
+                    page.get_by_role('button', name='Send back').click()
+                    page.get_by_role('alert').get_by_text('Say what to change.').wait_for()
             elif state.startswith('maintenance'):
                 page.get_by_role('tab', name='Maintenance').click()
                 page.get_by_text('What was done').wait_for()

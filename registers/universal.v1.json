@@ -705,6 +705,10 @@
   {
    "id": "day-pick",
    "rule": "Days and times (owner, 2026-12-29: \"make calendar rather that such ... long list for date\", \"This should apply across the entire YuhShi ecosystem\"): a day or a time is never chosen from a list. A day is one field that opens a month (`DayField`), a first and a last day stand side by side with one calendar, and a time is its hour, then its minutes (`TimeField`). Weeks that are over take no room, the week starts as it does where the reader lives, and the arrow keys move in it. Minimal first: what most people never change is one line that opens."
+  },
+  {
+   "id": "transparency",
+   "rule": "YuhShi's transparency report (registers/transparency.v1.json): twice a year yuhshi.com/transparency says what people reported, what YuhShi removed and why, how appeals went and what authorities asked for. The figures are totals of a day, counted by the clock once the day is over and before anything is deleted; nobody can change them, and nothing says who, where or what. From 1 to 4 reads \"fewer than 5\", never so that it can be worked out. One person writes the words, another approves them; a correction says why. A new way of removing something is counted in COUNTS."
   }
  ]
 }
