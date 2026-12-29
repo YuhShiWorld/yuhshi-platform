@@ -57,6 +57,7 @@ export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<s
     preferredLanguages: () => init.languages ?? ['en-GB'],
     region: () => init.region ?? 'NG',
     lowMemory: () => false,
+    onWifi: () => null,
     meteredData: () => false,
     reducedData: () => false,
     connection: () => mode,

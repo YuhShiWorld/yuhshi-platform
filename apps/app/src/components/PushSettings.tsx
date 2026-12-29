@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { CALLS_QUIET, NOTICE_MODES, type CallsQuiet, type NoticeMode } from '@yuhshi/registers/notice';
-import { push as P, type PushPrefs } from '@yuhshi/registers/push';
+import { ANSWERS, push as P, type PushPrefs } from '@yuhshi/registers/push';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
@@ -19,6 +19,7 @@ import { AlertHealth } from './AlertHealth';
 import { useInsideName } from './InsideApp';
 import { openInstall, useInstallWay } from './InstallHost';
 import { NoService } from './NoService';
+import { ReadyAnswers } from './ReadyAnswers';
 import { TryOut } from './TryOut';
 import { FromTo, QuietWeek, useHours } from './QuietWeek';
 import { setRingPrefs } from '../tones/ring-prefs';
@@ -32,6 +33,8 @@ declare module '../settings' {
   interface Prefs {
     /** The card about alerts was answered with Not now (device only). */
     pushAsked?: boolean;
+    /** Something waits for Wi-Fi on this device (device only). */
+    remindWifi?: boolean;
   }
 }
 type View_ = { key: string; shared: boolean; prefs: PushPrefs; devices: { id: string; kind: string; name: string | null; here: boolean }[] };
@@ -169,6 +172,7 @@ export function PushSettings({ onSounds, onEmails }: { onSounds?: () => void; on
           </View>
         </Padded>
         <Check label={w.t('push.names')} hint={w.t('push.namesHint')} checked={p.names} onChange={(names) => set({ names })} testID="push-names" />
+        <ReadyAnswers value={p.answers ?? ANSWERS} onChange={(answers) => set({ answers })} />
         <Check label={w.t('push.sounds')} hint={w.t('push.soundsHint')} checked={p.sounds} onChange={(sounds) => set({ sounds })} testID="push-sounds" />
         <EasierToNotice />
         {p.sounds && onSounds ? <Row icon="sound" title={w.t('tones.title')} detail={w.t('tones.row')} onPress={onSounds} testID="push-tones" /> : null}

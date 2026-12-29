@@ -123,7 +123,7 @@ export function notificationsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const now = ctx.now();
-      const rows = await ctx.db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null; remind_at: string | Date | null; under: string | null; why: Why | null; still: boolean | null }>(
+      const rows = await ctx.db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null; remind_at: string | Date | null; remind_wifi: boolean; under: string | null; why: Why | null; still: boolean | null }>(
         `SELECT n.*, p.id IS NOT NULL AND p.ended_at IS NULL AS still FROM notifications n LEFT JOIN pub_streams p ON n.kind = 'pub-live' AND p.id = n.link->>'pubId' WHERE n.user_id = $1
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE n.actor_id IS NOT NULL AND ((b.blocker_id = $1 AND b.blocked_id = n.actor_id) OR (b.blocker_id = n.actor_id AND b.blocked_id = $1)))
            -- A Live that ended before it was opened leaves the list: there is nothing left to join, and a recording is only its host's.
@@ -133,7 +133,7 @@ export function notificationsModule(ctx: AppContext) {
       );
       // What stands under one cause isn't a line of its own; it comes with that line.
       const held = rows.filter((r) => r.under);
-      let items = grouped(rows.filter((r) => !r.under).map((r) => ({ id: r.id, kind: r.kind, subject: r.subject, actor: r.actor_id, link: r.link, why: r.why, live: r.still === true, remindAt: r.remind_at ? new Date(r.remind_at).toISOString() : null, at: new Date(r.at).toISOString(), readAt: r.read_at ? new Date(r.read_at).toISOString() : null })));
+      let items = grouped(rows.filter((r) => !r.under).map((r) => ({ id: r.id, kind: r.kind, subject: r.subject, actor: r.actor_id, link: r.link, why: r.why, live: r.still === true, remindAt: r.remind_at ? new Date(r.remind_at).toISOString() : null, wifi: r.remind_wifi, at: new Date(r.at).toISOString(), readAt: r.read_at ? new Date(r.read_at).toISOString() : null })));
       // Several Keep ups Live at once are one line, never how many (Keep up settings, improvement 28).
       const live = items.filter((i) => i.kind === 'pub-live' && i.live);
       if (live.length > 1) items = items.filter((i) => i === live[0] || !live.includes(i));
@@ -147,7 +147,7 @@ export function notificationsModule(ctx: AppContext) {
         unread: items.filter((i) => i.unread).length,
         items: items.map((i) => (live.length > 1 && i === live[0]
           ? { id: SEVERAL, kind: i.kind, subject: SEVERAL, at: i.at, unread: live.some((x) => x.unread), others: 0, several: true, link: {}, person: null, actions: [], why: null, remindAt: null }
-          : { id: i.id, kind: i.kind, subject: i.subject, at: i.at, unread: i.unread, others: i.others, link: i.link, ...(i.kind === 'service-trouble' ? { held: held.filter((h) => h.under === i.id).slice(0, NOTICE.waiting.most).map((h) => ({ id: h.id, kind: h.kind, subject: h.subject, at: new Date(h.at).toISOString(), unread: !h.read_at, others: 0, link: h.link, person: h.actor_id ? (who.get(h.actor_id) ?? null) : null, actions: [], why: h.why, remindAt: null })) } : {}), person: i.actor ? (who.get(i.actor) ?? null) : null, actions: may.get(i.id) ?? [], why: i.why, fewer: less.has(i.id), remindAt: i.remindAt })),
+          : { id: i.id, kind: i.kind, subject: i.subject, at: i.at, unread: i.unread, others: i.others, link: i.link, ...(i.kind === 'service-trouble' ? { held: held.filter((h) => h.under === i.id).slice(0, NOTICE.waiting.most).map((h) => ({ id: h.id, kind: h.kind, subject: h.subject, at: new Date(h.at).toISOString(), unread: !h.read_at, others: 0, link: h.link, person: h.actor_id ? (who.get(h.actor_id) ?? null) : null, actions: [], why: h.why, remindAt: null })) } : {}), person: i.actor ? (who.get(i.actor) ?? null) : null, actions: may.get(i.id) ?? [], why: i.why, fewer: less.has(i.id), remindAt: i.remindAt, ...(i.wifi ? { remindWifi: true } : {}) })),
       });
     });
 

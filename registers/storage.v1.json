@@ -1087,6 +1087,15 @@
    "change": {
     "en": "Added to your settings on this device: that nothing brings alerts to this phone or browser, found when you turned them on. Never sent."
    }
+  },
+  {
+   "date": "2026-12-29",
+   "items": [
+    "yuh_prefs"
+   ],
+   "change": {
+    "en": "Added to your settings on this device: that something waits to remind you on Wi-Fi. Cleared once this device is on Wi-Fi."
+   }
   }
  ],
  "sharedPhone": {

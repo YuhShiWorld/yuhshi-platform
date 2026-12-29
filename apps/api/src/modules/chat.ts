@@ -7,6 +7,7 @@ import { chat as C, momentOf, quickReactions, signOf } from '@yuhshi/registers/c
 import { canDeleteForEveryone, canEditWords, editSecondsLeft, edits as EDITS, showsEdited } from '@yuhshi/registers/edits';
 import { isPaused, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { media } from '@yuhshi/registers/media';
+import { LANGUAGES, words as phrases } from '@yuhshi/i18n';
 import { sizeFor } from '@yuhshi/scan';
 import { requireUser } from '../auth';
 import { awayFor } from '../kindly';
@@ -40,7 +41,7 @@ const iso = (d: string | Date) => new Date(d).toISOString();
 interface Message {
   id: string; chat_id: string; sender_id: string; words: string; attachment_kind: string | null; attachment_id: string | null;
   reaction_kind: 'sticker' | 'flag' | null; reaction_id: string | null; reply_to: string | null;
-  about_kind: string | null; about_id: string | null; about_at: number | null; asked: string | null; lang: string | null;
+  about_kind: string | null; about_id: string | null; about_at: number | null; asked: string | null; lang: string | null; ready: string | null;
   at: string | Date; received_at: string | Date | null; seen_at: string | Date | null; read_shared: boolean; edited_at: string | Date | null; edits: number; removed_at: string | Date | null; hidden_for: string[];
 }
 
@@ -50,6 +51,18 @@ export async function canChat(db: Db, a: string, b: string): Promise<boolean> {
   const mutual = await db.query('SELECT 1 FROM keep_up x JOIN keep_up y ON y.user_id = x.creator_id AND y.creator_id = x.user_id WHERE x.user_id = $1 AND x.creator_id = $2', [a, b]);
   return mutual.length > 0 && !(await blockedEitherWay(db, a, b));
 }
+
+/** Why this person can't write to the other one now; null when they can. */
+export async function whyNotWrite(db: Db, me: string, other: string, now: Date): Promise<string | null> {
+  const u = (await db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [me]))[0];
+  if (!u?.real_name || !u.display_name) return 'Add your real name and the name people will see. Your real name stays private.';
+  if (!u.age_checked_at) return 'Finish the age check to meet and message people. It takes a minute.';
+  const limit = await activeLimit(db, me, now);
+  if (limit) return `You can't do this ${limit.until ? `until ${limit.until.slice(0, 10)}` : 'now'}. Safety in Settings shows why and how to appeal.`;
+  return (await canChat(db, me, other)) ? null : NOT_BOTH;
+}
+/** What a message says to a reader: a ready answer in the reader's own language, anything else as it was written. */
+export const saidTo = (m: { words: string; ready: string | null }, lang: string | null): string => (m.ready && lang && LANGUAGES.some((l) => l.code === lang) ? phrases(lang).t(`chat.ready.${m.ready}` as never) : m.words);
 
 const pair = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
 export async function chatOf(db: Db, a: string, b: string): Promise<string | null> {
@@ -103,17 +116,10 @@ export function chatModule(ctx: AppContext) {
     const writer = async (req: FastifyRequest, reply: FastifyReply) => {
       const p = await both(req, reply);
       if (!p) return null;
-      const u = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [p.me]))[0];
-      const stop = (code: Parameters<typeof fail>[1], words: string) => {
-        fail(reply, code, words);
-        return null;
-      };
-      if (!u?.real_name || !u.display_name) return stop('forbidden', 'Add your real name and the name people will see. Your real name stays private.');
-      if (!u.age_checked_at) return stop('forbidden', 'Finish the age check to meet and message people. It takes a minute.');
-      const limit = await activeLimit(ctx.db, p.me, ctx.now());
-      if (limit) return stop('forbidden', `You can't do this ${limit.until ? `until ${limit.until.slice(0, 10)}` : 'now'}. Safety in Settings shows why and how to appeal.`);
-      if (!(await canChat(ctx.db, p.me, p.other))) return stop('forbidden', NOT_BOTH);
-      return p;
+      const why = await whyNotWrite(ctx.db, p.me, p.other, ctx.now());
+      if (!why) return p;
+      fail(reply, 'forbidden', why);
+      return null;
     };
     const messageFor = async (me: string, id: string) => {
       const m = isId(id, 'message') ? (await ctx.db.query<Message & { a_id: string; b_id: string }>('SELECT m.*, c.a_id, c.b_id FROM chat_messages m JOIN chats c ON c.id = m.chat_id WHERE m.id = $1 AND (c.a_id = $2 OR c.b_id = $2)', [id, me]))[0] : undefined;
@@ -133,7 +139,7 @@ export function chatModule(ctx: AppContext) {
     });
 
     // Your chats, the newest first: who, the last thing said, and a dot when it is new (never a number).
-    app.get('/v1/chat/list', async (req, reply) => {
+    app.get<{ Querystring: { lang?: string } }>('/v1/chat/list', async (req, reply) => {
       const me = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!me) return reply;
       const rows = await ctx.db.query<Message & { other: string; fresh: boolean }>(
@@ -157,7 +163,7 @@ export function chatModule(ctx: AppContext) {
           person: who.get(r.other) ?? null,
           unread: r.fresh && !away.has(r.other),
           last: {
-            id: r.id, mine: r.sender_id === me, at: iso(r.at), removed: !!r.removed_at, words: r.removed_at ? '' : r.words.slice(0, 200),
+            id: r.id, mine: r.sender_id === me, at: iso(r.at), removed: !!r.removed_at, words: r.removed_at ? '' : saidTo(r, req.query.lang ?? null).slice(0, 200),
             what: r.removed_at ? 'removed' : r.reaction_id ? 'reaction' : r.words ? 'words' : (r.attachment_kind ?? 'words'),
             ...(r.sender_id === me && !r.removed_at ? { sign: signOf(r, choices.get(me)!.read && choices.get(r.other)!.read) } : {}),
           },
@@ -190,7 +196,7 @@ export function chatModule(ctx: AppContext) {
       const page = rows.slice(0, C.pageSize).reverse();
       const T = ctx.providers.translate;
       if (T && lang) {
-        for (const m of page.filter((r) => r.lang === null && r.words && !r.removed_at && r.sender_id === other)) {
+        for (const m of page.filter((r) => r.lang === null && r.words && !r.ready && !r.removed_at && r.sender_id === other)) {
           m.lang = (await T.detect(m.words).catch(() => null)) ?? 'und';
           await ctx.db.query('UPDATE chat_messages SET lang = $2 WHERE id = $1', [m.id, m.lang]);
         }
@@ -215,13 +221,13 @@ export function chatModule(ctx: AppContext) {
           const q = m.reply_to ? quoted.get(m.reply_to) : undefined;
           return {
             ...base,
-            words: m.words,
+            words: saidTo(m, lang),
             // When Read isn't shared, an edited message of mine always says so: "Edited" never tells what the sign leaves out.
             edited: mine && !shares ? !!m.edited_at : showsEdited({ editedAt: m.edited_at ? iso(m.edited_at) : null, firstSeenAt: m.seen_at ? iso(m.seen_at) : null }),
             ...(mine ? { sign: signOf(m, shares) } : m.seen_at ? {} : { fresh: true }),
             ...(attached.has(m.id) ? { attachment: attached.get(m.id) } : {}),
             ...(m.reaction_id ? { reaction: { kind: m.reaction_kind, id: m.reaction_id } } : {}),
-            ...(q ? { replyTo: { id: q.id, mine: q.sender_id === me, words: q.removed_at || q.hidden_for.includes(me) ? '' : q.words.slice(0, 160), removed: !!q.removed_at || q.hidden_for.includes(me), what: q.reaction_id ? 'reaction' : (q.attachment_kind ?? 'words') } } : {}),
+            ...(q ? { replyTo: { id: q.id, mine: q.sender_id === me, words: q.removed_at || q.hidden_for.includes(me) ? '' : saidTo(q, lang).slice(0, 160), removed: !!q.removed_at || q.hidden_for.includes(me), what: q.reaction_id ? 'reaction' : (q.attachment_kind ?? 'words') } } : {}),
             ...(m.about_id ? { about: { kind: m.about_kind, id: m.about_id, at: m.about_at, ...(m.about_kind === 'yarn' ? { open: yarns.get(m.about_id) === true } : {}) } } : {}),
             ...(m.asked ? { asked: m.asked } : {}),
             ...(!mine && T && lang && m.lang && m.lang !== 'und' && m.lang !== lang && theirs?.translate !== false ? { lang: m.lang } : {}),
@@ -340,7 +346,7 @@ export function chatModule(ctx: AppContext) {
       if (words === m.words) return reply.send({ ok: true, edited: false });
       await ctx.db.transaction(async (tx) => {
         await tx.query('INSERT INTO chat_versions (message_id, words, saved_at) VALUES ($1, $2, $3)', [m.id, m.words, now.toISOString()]);
-        await tx.query('UPDATE chat_messages SET words = $2, edited_at = $3, edits = edits + 1, lang = NULL WHERE id = $1', [m.id, words, now.toISOString()]);
+        await tx.query('UPDATE chat_messages SET words = $2, edited_at = $3, edits = edits + 1, lang = NULL, ready = NULL WHERE id = $1', [m.id, words, now.toISOString()]);
       });
       return reply.send({ ok: true, edited: true });
     });
@@ -364,7 +370,7 @@ export function chatModule(ctx: AppContext) {
       await ctx.db.transaction(async (tx) => {
         if (m.words) await tx.query('INSERT INTO chat_versions (message_id, words, saved_at) VALUES ($1, $2, $3)', [m.id, m.words, now.toISOString()]);
         await tx.query('DELETE FROM chat_translations WHERE message_id = $1', [m.id]);
-        await tx.query("UPDATE chat_messages SET removed_at = $2, words = '', attachment_kind = NULL, attachment_id = NULL, reaction_kind = NULL, reaction_id = NULL, about_kind = NULL, about_id = NULL, about_at = NULL, asked = NULL WHERE id = $1", [m.id, now.toISOString()]);
+        await tx.query("UPDATE chat_messages SET removed_at = $2, words = '', attachment_kind = NULL, attachment_id = NULL, reaction_kind = NULL, reaction_id = NULL, about_kind = NULL, about_id = NULL, about_at = NULL, asked = NULL, ready = NULL WHERE id = $1", [m.id, now.toISOString()]);
       });
       await dropCommentMedia(ctx, { commentId: m.id });
       return reply.send({ ok: true });
@@ -497,6 +503,28 @@ export function chatModule(ctx: AppContext) {
       return reply.send({ ok: true, messages: [...before.reverse(), m, ...after].map(view), earlier: versions.map((v) => ({ words: v.words, at: iso(v.saved_at) })) });
     });
   };
+}
+
+/**
+ * Ready answers whose few seconds to undo are over (NOTICE 120): each becomes an ordinary message. When the two can't
+ * write to each other any more, nothing goes and the notice is new again, so nobody believes they have answered.
+ */
+export async function sendAnswers(ctx: AppContext): Promise<{ sent: number }> {
+  const now = ctx.now();
+  let sent = 0;
+  for (const { id } of await ctx.db.query<{ id: string }>('SELECT id FROM ready_answers WHERE goes_at <= $1 ORDER BY goes_at LIMIT 200', [now.toISOString()])) {
+    await ctx.db.transaction(async (tx) => {
+      const a = (await tx.query<{ user_id: string; other_id: string; ready: string; lang: string; reads: string[] }>('DELETE FROM ready_answers WHERE id = $1 RETURNING *', [id]))[0];
+      if (!a) return;
+      if (await whyNotWrite(tx, a.user_id, a.other_id, now)) return void (await tx.query('UPDATE notifications SET read_at = NULL WHERE user_id = $1 AND id = ANY($2)', [a.user_id, a.reads]));
+      const chatId = await openChatRow(tx, a.user_id, a.other_id, now);
+      await tx.query('INSERT INTO chat_messages (id, chat_id, sender_id, words, ready, at) VALUES ($1, $2, $3, $4, $5, $6)', [id, chatId, a.user_id, saidTo({ words: '', ready: a.ready }, a.lang), a.ready, now.toISOString()]);
+      await tx.query('UPDATE chats SET last_at = $2 WHERE id = $1', [chatId, now.toISOString()]);
+      await tell(tx, { to: a.other_id, from: a.user_id, kind: 'chat', chatId, now });
+      sent += 1;
+    });
+  }
+  return { sent };
 }
 
 /** Earlier words of edited and removed messages go after 30 days, unless the message is in an open report. */

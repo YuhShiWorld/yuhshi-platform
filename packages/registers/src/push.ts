@@ -35,6 +35,8 @@ export interface PushPrefs {
   mode: NoticeMode;
   /** Who may ring in quiet hours. */
   callsQuiet: CallsQuiet;
+  /** The ready answers offered on message alerts. */
+  answers: AnswerAction[];
 }
 const hour = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 23;
 
@@ -52,7 +54,7 @@ const busy = (x: unknown): PushPrefs['busy'] | undefined => {
 /** What is kept, whatever was sent: anything not valid falls back to how it was, or to the start. */
 export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
   const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
-  const base: PushPrefs = was ?? { quiet: null, quietDays: {}, busy: null, calm: [], names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: notice.modes.start as NoticeMode, callsQuiet: notice.quietThrough.calls.start as CallsQuiet };
+  const base: PushPrefs = was ?? { quiet: null, quietDays: {}, busy: null, calm: [], names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: notice.modes.start as NoticeMode, callsQuiet: notice.quietThrough.calls.start as CallsQuiet, answers: [...ANSWERS] };
   return {
     quiet: g.quiet === null ? null : (span(g.quiet) ?? base.quiet),
     quietDays: g.quietDays && typeof g.quietDays === 'object' ? Object.fromEntries(WEEKDAYS.flatMap((d) => {
@@ -71,6 +73,7 @@ export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
     holidayUntil: g.holidayUntil === null ? null : typeof g.holidayUntil === 'string' && !Number.isNaN(Date.parse(g.holidayUntil)) ? new Date(g.holidayUntil).toISOString() : base.holidayUntil,
     mode: isMode(g.mode) ? g.mode : base.mode,
     callsQuiet: isCallsQuiet(g.callsQuiet) ? g.callsQuiet : base.callsQuiet,
+    answers: Array.isArray(g.answers) ? ANSWERS.filter((a) => (g.answers as unknown[]).includes(a)) : base.answers,
   };
 }
 
@@ -162,7 +165,27 @@ export function isPushAddress(url: unknown): url is string {
 }
 
 /** `answer` and `decline` are only on a ringing call (apps/api/src/modules/ring.ts), never on a notice. */
-export type AlertAction = 'join' | 'remind-1h' | 'watch-later' | 'pause' | 'answer' | 'decline';
+export type AnswerAction = keyof typeof push.actions.answers.of;
+export type ReadyAnswer = (typeof push.actions.answers.of)[AnswerAction];
+export const ANSWERS = Object.keys(push.actions.answers.of) as AnswerAction[];
+export const isAnswer = (x: unknown): x is AnswerAction => (ANSWERS as unknown[]).includes(x);
+export const readyOf = (a: AnswerAction): ReadyAnswer => push.actions.answers.of[a];
+
+export type RemindWhen = 'hour' | 'tonight' | 'morning' | 'wifi';
+/** When Remind me can be, by the device's own clock. `onWifi` null: the device doesn't say. */
+export function remindChoices(kind: string, now: Date, onWifi: boolean | null): { when: RemindWhen; at: Date }[] {
+  const R = push.actions.remind;
+  const hour_ = { when: 'hour' as const, at: new Date(now.getTime() + push.actions.remindMinutes * 60_000) };
+  if ((push.liveKinds as string[]).includes(kind)) return [hour_];
+  const at = (h: number, days = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, h);
+  return [
+    hour_,
+    ...(now.getHours() < R.tonightUntil ? [{ when: 'tonight' as const, at: at(R.tonight) }] : []),
+    { when: 'morning', at: at(R.morning, now.getHours() < R.morning - 1 ? 0 : 1) },
+    ...(onWifi === false ? [{ when: 'wifi' as const, at: new Date(now.getTime() + R.wifiDays * 86_400_000) }] : []),
+  ];
+}
+export type AlertAction = AnswerAction | 'join' | 'remind-1h' | 'watch-later' | 'pause' | 'answer' | 'decline';
 export const RING_ACTIONS: AlertAction[] = ['answer', 'decline'];
 const ACTIONS = push.actions.of as Partial<Record<string, AlertAction[]>>;
 /** The buttons an alert or a notice of this kind can have, in order; the server leaves out those that don't fit it. */

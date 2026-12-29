@@ -1,5 +1,6 @@
 """Screen checks of NOTICE: the Sounds screen, making a sound of your own, installing, and how much comes through (registers/notice.v1.json)."""
 import io
+import json
 from datetime import datetime, timedelta, timezone
 import math
 import struct
@@ -28,6 +29,8 @@ STATES += [(P + 'install-' + n, '/settings', True, P + 'install-' + n) for n in 
 STATES += [(P + 'no-service' + n, '/settings/notifications', True, P + 'no-service' + n) for n in ('', '-on', '-no-email', '-check', '-found')]
 STATES += [(P + 'push-which', '/settings/notifications', True, P + 'push-which')]
 STATES += [(P + 'start-' + n, '/signin', False, P + 'start-' + n) for n in ('mini', 'cant', 'slow')]
+STATES += [(P + n, '/notifications', True, P + n) for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]
+STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) for n in ('', '-none')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -49,9 +52,16 @@ def answer(api, method, path, req):
         return None
     if path.endswith('/act'):
         ar = 'ar' in (req.post_data or '').split('lang')[-1][:8]
+        if setup == P + 'answered':
+            return 200, {'ok': True, 'undo': 10, 'said': 'تُرسل «أنا في الطريق» بعد ثوانٍ قليلة' if ar else '“On my way” goes in a few seconds'}
+        if setup == P + 'reminded':
+            return 200, {'ok': True, 'undo': 10, 'said': 'يصلك هذا مرة أخرى يوم الأربعاء ٨:٠٠ ص' if ar else 'You get this again on Wednesday 8:00 AM'}
         return 200, {'ok': True, 'undo': 10, 'said': ('مقاطع YuhGlints الجديدة: مرة في اليوم من الآن' if ar else 'New YuhGlints: once a day from now on') if 'fewer' in (req.post_data or '') else ('حُفظ في المشاهدة لاحقًا' if ar else 'Saved to Watch later')}
     if path == '/v1/notifications' and setup in (P + 'fewer', P + 'fewer-done', P + 'undo-line'):
         return 200, {'ok': True, 'unread': 1, 'items': [{'id': 'ntf_f1', 'kind': 'keep-up-new', 'subject': 'usr_n2', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, 'actions': ['watch-later', 'pause', 'remind-1h'], 'why': {'because': 'choice', 'what': 'glints'}, 'fewer': True, 'remindAt': None}]}
+    if path == '/v1/notifications' and setup in [P + n for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]:
+        chat = 'answer' in setup
+        return 200, {'ok': True, 'unread': 1, 'items': [{'id': 'ntf_r1', 'kind': 'chat' if chat else 'keep-up-new', 'subject': 'usr_n2', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {'chatWith': 'usr_n2'} if chat else {}, 'person': {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, 'actions': ['say-on-way', 'say-later', 'say-yes', 'say-no'] if chat else ['watch-later', 'pause', 'remind-1h'], 'why': None if chat else {'because': 'choice', 'what': 'glints'}, 'fewer': False, 'remindAt': '2027-01-06T08:00:00.000Z' if setup.endswith('later') else None}]}
     if setup.startswith(P + 'top'):
         who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
         kofi, long = who('3', 'Kofi Boateng', 'kofi.b'), who('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze')
@@ -105,8 +115,9 @@ def answer(api, method, path, req):
     if path == '/v1/me/push/tones':
         return 200, {'ok': True, 'tones': {}}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
+        said = json.loads(req.post_data or '{}') if method == 'POST' else {}
         return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}] if not setup.endswith(('-off', '-blocked', '-samsung', '-iphone', 'stopped', 'try-card', 'try-first')) else [],
-                     'prefs': {'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen', 'calm': ['stamp', 'reply'], 'quietDays': {'friday': {'from': 23, 'to': 10}, 'saturday': None} if 'week' in setup else {}, 'busy': {'days': ['monday', 'tuesday', 'thursday'], 'from': 8, 'to': 16} if setup.endswith('week-busy') else None}}
+                     'prefs': {**({'answers': said['answers']} if 'answers' in said else {}), 'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen', 'calm': ['stamp', 'reply'], 'quietDays': {'friday': {'from': 23, 'to': 10}, 'saturday': None} if 'week' in setup else {}, 'busy': {'days': ['monday', 'tuesday', 'thursday'], 'from': 8, 'to': 16} if setup.endswith('week-busy') else None}}
     return None
 
 
@@ -155,6 +166,24 @@ def prepare(page, setup):
             page.keyboard.type('kmp7q xw4rt')
             tid('home-code-go').click()
             page.wait_for_timeout(500)
+    elif n in ('answers', 'answered', 'remind', 'reminded', 'remind-later'):
+        # A phone on mobile data, so Wi-Fi is offered too.
+        page.add_init_script("Object.defineProperty(navigator, 'connection', { configurable: true, value: { type: 'cellular', effectiveType: '4g', saveData: false, addEventListener() {}, removeEventListener() {} } })")
+        page.reload()
+        tid('note-more-ntf_r1').click()
+        tid({'answers': 'notice-answers', 'answered': 'notice-answers', 'remind-later': 'notice-remind-off'}.get(n, 'notice-remind')).wait_for()
+        if n in ('answered', 'reminded'):
+            tid('notice-do-say-on-way' if n == 'answered' else 'notice-remind-morning').click()
+            tid('notice-undo').wait_for()
+    elif n.startswith('ready'):
+        page.add_init_script("window.__yuhPush = 'on'")
+        page.reload()
+        tid('push-ready').click()
+        tid('ready-sheet').first.wait_for()
+        if n == 'ready-none':
+            for a in ('on-way', 'later', 'yes', 'no'):
+                tid('ready-' + a).click()
+                page.wait_for_timeout(100)
     elif n.startswith('no-service'):
         page.add_init_script("window.__yuhPush = 'off'; localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), alerts: { noService: true }, pushAsked: true }))")
         page.reload()
