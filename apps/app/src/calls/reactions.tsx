@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, View } from 'react-native';
 import { cinemaFor, control, parts, space } from '@yuhshi/tokens';
-import { Flag, Text } from '@yuhshi/ui';
+import { Check, Flag, Text } from '@yuhshi/ui';
 import { calls } from '@yuhshi/registers/calls';
 import type { WordKey } from '@yuhshi/i18n';
 import { AppSheet } from '../components/AppSheet';
@@ -15,6 +15,8 @@ import type { CaptionLink } from './live-captions';
  * room, and nothing about them is kept or counted.
  */
 const R = calls.reactions;
+/** One that came from YuhShi's server: who sent it and when. */
+export type Reacted = { userId: string; name: string | null; country: string | null; id: CallReaction; at: string };
 export type CallReaction = (typeof R.all)[number]['id'];
 export type Shown = { key: number; id: CallReaction; from: string };
 const IDS = new Set<string>(R.all.map((x) => x.id));
@@ -65,6 +67,40 @@ export function useCallReactions(link: CaptionLink | null, o: { me: string; hidd
   return { shown: shown.filter((x) => !o.hidden?.has(x.from)), send };
 }
 
+/**
+ * Where most people only watch and send nothing through the room itself, reactions go to YuhShi's server and come back
+ * with what the room already asks for. This is that road in the shape of a link, so the rest is the same everywhere.
+ */
+export function useServedReactions(sendOne: (id: CallReaction) => void, fresh: readonly Reacted[] | null | undefined) {
+  const { w } = useApp();
+  const heard = useRef(new Set<(raw: string, from: string) => void>());
+  const by = useRef(new Map<string, Reacted>());
+  const go = useRef(sendOne);
+  go.current = sendOne;
+  const link = useMemo<CaptionLink>(() => ({
+    send: (raw) => {
+      const id = readReaction(raw);
+      if (id) go.current(id);
+    },
+    listen: (fn) => {
+      heard.current.add(fn);
+      return () => void heard.current.delete(fn);
+    },
+  }), []);
+  const nameOf = useCallback((id: string) => by.current.get(id)?.name ?? w.t('video.someone'), [w]);
+  const countryOf = useCallback((id: string) => by.current.get(id)?.country ?? null, []);
+  const reactions = useCallReactions(link, { me: 'you', quiet: true, nameOf });
+  // Newest first from the server: shown in the order they were sent, each once.
+  useEffect(() => {
+    for (const x of [...(fresh ?? [])].reverse()) {
+      if (by.current.get(x.userId)?.at === x.at) continue;
+      by.current.set(x.userId, x);
+      heard.current.forEach((f) => f(reactionMessage(x.id), x.userId));
+    }
+  }, [fresh]);
+  return { ...reactions, nameOf, countryOf };
+}
+
 /** One reaction's picture. "Two countries" is the flags of the two people, or of the one who sent it. */
 function Art({ id, size, flags }: { id: CallReaction; size: number; flags: readonly string[] }) {
   const r = R.all.find((x) => x.id === id)! as { emoji?: string; sticker?: string };
@@ -94,11 +130,12 @@ export function CallReactions({ quiet = false, shown, me, nameOf, flagsOf }: { q
   );
 }
 
-export function ReactSheet({ open, onClose, onPick, flags }: { open: boolean; onClose: () => void; onPick: (id: CallReaction) => void; flags: readonly string[] }) {
+export function ReactSheet({ open, onClose, onPick, flags, host }: { /** For the host of a room: on or off for everyone. */ host?: { on: boolean; onChange: (on: boolean) => void }; open: boolean; onClose: () => void; onPick: (id: CallReaction) => void; flags: readonly string[] }) {
   const { w } = useApp();
   return (
     <AppSheet open={open} title={w.t('call.react.title')} onClose={onClose} testID="call-react-sheet">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
+      {host ? <Check label={w.t('pub.reactions')} hint={w.t('room.reactionsHint')} checked={host.on} onChange={host.onChange} testID="react-for-all" /> : null}
+      {host && !host.on ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
         {R.all.map((r) => (
           <Pressable
             key={r.id}
@@ -115,7 +152,7 @@ export function ReactSheet({ open, onClose, onPick, flags }: { open: boolean; on
             <Text variant="meta.footnote" tone="secondary" style={{ textAlign: 'center' }}>{w.t(`call.react.${r.id}` as WordKey)}</Text>
           </Pressable>
         ))}
-      </View>
+      </View>}
     </AppSheet>
   );
 }

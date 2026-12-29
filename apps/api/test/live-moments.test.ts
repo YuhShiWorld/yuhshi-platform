@@ -6,6 +6,7 @@ import { TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestText
 import { liveMoments as L } from '@yuhshi/registers/live-moments';
 import { newId } from '@yuhshi/contracts';
 import { sweepLiveMoments } from '../src/modules/live-moments';
+import { sweepRoomReactions } from '../src/room-reactions';
 import { buildServer, type AppContext } from '../src/server';
 import { MemoryFileStore } from '@yuhshi/providers';
 
@@ -246,5 +247,49 @@ describe('a game YuhAssist hosts', () => {
       seen.push((await call('POST', host, `${at}/ask`, { kind: 'game', game: 'choice' })).ask.game.about);
     }
     expect(new Set(seen).size).toBe(L.games.pairs.length);
+  });
+});
+
+describe('reactions in rooms', () => {
+  it('goes to everyone in the room for a few seconds, listeners too, never the newest twice or across a block', async () => {
+    const [host, ama, ana, tom] = [await member('kofi', 'GH'), await member('ama', 'NG'), await member('ana', 'BR'), await member('tom', 'GB')] as [Who, Who, Who, Who];
+    const { id, at } = await event(host, [ama, ana]);
+    const room = `/v1/live/event/${id}`;
+    expect((await call('POST', tom, `${room}/react`, { react: 'wave' })).status).toBe(404);
+    expect((await call('POST', ama, `${room}/react`, { react: 'heart' })).status).toBe(422);
+    expect((await call('POST', ama, `${room}/react`, { react: 'wave' })).status).toBe(200);
+    // Again within a moment: the first one stays.
+    await call('POST', ama, `${room}/react`, { react: 'idea' });
+    expect((await call('GET', host, at)).reactions).toMatchObject({ on: true, list: [{ userId: ama.userId, name: 'ama', country: 'NG', id: 'wave' }] });
+    expect((await call('GET', ama, at)).reactions.list).toEqual([]);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, ama.userId, now()]);
+    expect((await call('GET', ana, at)).reactions.list).toEqual([]);
+    later(1);
+    expect((await call('GET', host, at)).reactions.list).toEqual([]);
+    await sweepRoomReactions(ctx());
+    expect(await db.query('SELECT 1 FROM room_reactions')).toHaveLength(0);
+  });
+  it('only the host turns them off for everyone, and nothing sent before stays', async () => {
+    const [host, ama] = [await member('kofi', 'GH'), await member('ama', 'NG')] as [Who, Who];
+    const at = await spaceRoom(host, [ama]);
+    const room = at.replace('/moments', '');
+    await call('POST', ama, `${room}/react`, { react: 'clapping' });
+    expect((await call('POST', ama, `${room}/reactions`, { on: false })).status).toBe(403);
+    expect((await call('POST', host, `${room}/reactions`, { on: false })).on).toBe(false);
+    expect(await db.query('SELECT 1 FROM room_reactions')).toHaveLength(0);
+    expect((await call('POST', ama, `${room}/react`, { react: 'wave' })).status).toBe(409);
+    expect((await call('GET', ama, at)).reactions).toEqual({ on: false, list: [] });
+    expect((await call('POST', host, `${room}/reactions`, { on: true })).on).toBe(true);
+    expect((await call('POST', ama, `${room}/react`, { react: 'wave' })).status).toBe(200);
+  });
+  it('leaves a YuhPub to its own chat, and shows nothing of someone the host took out', async () => {
+    const [host, ama, ana] = [await member('kofi', 'GH'), await member('ama', 'NG'), await member('ana', 'BR')] as [Who, Who, Who];
+    const live = await pub(host, [ama]);
+    expect((await call('GET', host, live)).reactions).toBeNull();
+    expect((await call('POST', ama, `${live.replace('/moments', '')}/react`, { react: 'wave' })).status).toBe(404);
+    const { id, at } = await event(host, [ama, ana]);
+    await call('POST', ama, `/v1/live/event/${id}/react`, { react: 'wave' });
+    await db.query('UPDATE yuh_event_people SET removed_at = $2 WHERE user_id = $1', [ama.userId, now()]);
+    expect((await call('GET', ana, at)).reactions.list).toEqual([]);
   });
 });

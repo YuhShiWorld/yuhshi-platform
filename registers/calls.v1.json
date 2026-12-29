@@ -537,7 +537,13 @@
     "where": [
       "YuhHop",
       "YuhGo",
-      "G-YuhGo"
+      "G-YuhGo",
+      "YuhPub",
+      "YuhEvents",
+      "YuhSpace rooms",
+      "Live classes",
+      "YuhExplore sessions",
+      "Tutoring"
     ],
     "all": [
       {
@@ -578,11 +584,9 @@
     "atOnce": 4,
     "size": 32,
     "kept": "Nothing: straight between the phones, or through the room's own server, and gone after a moment. Never counted.",
-    "waitsFor": [
-      "YuhEvents and YuhSpace rooms, for the people who only listen"
-    ],
     "freshMs": 6000,
-    "inYuhPub": "Everyone watching may react; the host can turn reactions off for everyone in People. The server holds only each person's newest one while the live is on."
+    "inYuhPub": "Everyone watching may react; the host can turn reactions off for everyone in People. The server holds only each person's newest one while the live is on.",
+    "inRooms": "In YuhEvents, YuhSpace rooms, live classes and YuhExplore sessions everyone in the room may react, listeners too; the host can turn reactions off for everyone where they are sent. The server holds only each person's newest one, for minutes at most."
   },
   "hideForMe": {
     "source": "Owner, 2026-12-08: \"Hide someone for me\" in groups.",

@@ -17,6 +17,7 @@ import { gameView, isLiveGame, nextRound, type GameRound } from '@yuhshi/registe
 import { playbackGainDb } from '@yuhshi/loudness';
 import { labelsForText } from '@yuhshi/scan';
 import { requireUser } from '../auth';
+import { reactionDoors, reactionsFor } from '../room-reactions';
 import { fail, type AppContext } from '../server';
 import { isOn } from '../stage-room';
 import { clearBetween } from './notifications';
@@ -173,12 +174,13 @@ export function liveMomentsModule(ctx: AppContext) {
         playing: p.playing, at: partyAt({ playing: p.playing, at: Number(p.at_seconds), since: new Date(p.since).getTime() }, now.getTime(), Number(v.seconds)),
       };
     }
-    return { ok: true, youAreHost: isHost, ask, party };
+    return { ok: true, youAreHost: isHost, ask, party, reactions: await reactionsFor(ctx, h, HIDDEN[h.room]) };
   }
 
   return async (app: FastifyInstance) => {
     type P = { Params: { room: string; id: string } };
     const at = '/v1/live/:room/:id/moments';
+    reactionDoors(app, ctx, here, hosting);
     app.get<P>(at, async (req, reply) => {
       const h = await here(req, reply);
       return h ? reply.send(await view(h)) : reply;

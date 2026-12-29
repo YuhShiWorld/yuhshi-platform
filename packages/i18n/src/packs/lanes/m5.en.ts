@@ -3270,6 +3270,7 @@ export const m5En = {
   'call.react.stamp': "Passport stamp",
   'call.react.countries': "Two countries",
   'pub.reactions': "Reactions",
+  'room.reactionsHint': "Everyone here can send one. Turn this off and nobody can.",
   'pub.reactionsHint': "Everyone watching can send one. Turn this off and nobody can.",
   'pub.shareLabel': "Share this YuhPub",
   'pub.shareWords': "Live on YuhShi now",

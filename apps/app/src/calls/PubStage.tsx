@@ -29,7 +29,7 @@ import { Picker } from '../components/Picker';
 import { signWords } from '../chat-signs';
 import { PREVIEW } from '../settings';
 import { CallCaptions } from './CallCaptions';
-import { CallReactions, pairFlags, reactionMessage, ReactSheet, useCallReactions, type CallReaction } from './reactions';
+import { CallReactions, pairFlags, ReactSheet, useServedReactions, type Reacted } from './reactions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
@@ -152,17 +152,9 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   }, [at, session]);
 
   // Reactions come with the chat, from YuhShi's server: people who only watch send nothing through the room itself.
-  const heardReact = useRef(new Set<(raw: string, from: string) => void>());
-  const reactedBy = useRef(new Map<string, { at: string; name: string | null; country: string | null }>());
-  const reactLink = useMemo<CaptionLink>(() => ({
-    send: (raw) => void session.api.post(`${at}/react`, { react: (JSON.parse(raw) as { react: string }).react }),
-    listen: (fn) => {
-      heardReact.current.add(fn);
-      return () => void heardReact.current.delete(fn);
-    },
-  }), [session, at]);
+  const [fresh, setFresh] = useState<readonly Reacted[]>([]);
   const myCountry = snap.me?.country ?? null;
-  const reactions = useCallReactions(reactLink, { me: 'you', quiet: true, nameOf: (id) => reactedBy.current.get(id)?.name ?? w.t('video.someone') });
+  const reactions = useServedReactions((id) => void session.api.post(`${at}/react`, { react: id }), fresh);
   const canReact = live && !gone && pub?.reactions !== false;
 
   // Live chat: newest lines since the last look.
@@ -172,17 +164,13 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     let timer: ReturnType<typeof setTimeout> | undefined;
     let after = '';
     const poll = async () => {
-      const r = await session.api.get<{ lines: PubLine[]; reactions?: Array<{ userId: string; name: string | null; country: string | null; id: CallReaction; at: string }> }>(`${at}/chat${after ? `?after=${encodeURIComponent(after)}` : ''}`);
+      const r = await session.api.get<{ lines: PubLine[]; reactions?: Reacted[] }>(`${at}/chat${after ? `?after=${encodeURIComponent(after)}` : ''}`);
       if (!on) return;
       if (r.ok && r.data.lines.length) {
         after = r.data.lines[r.data.lines.length - 1]!.at;
         setLines((old) => [...old, ...r.data.lines.filter((l) => !old.some((o) => o.id === l.id))].slice(-P.chat.keep));
       }
-      if (r.ok) for (const x of [...(r.data.reactions ?? [])].reverse()) {
-        if (reactedBy.current.get(x.userId)?.at === x.at) continue;
-        reactedBy.current.set(x.userId, x);
-        heardReact.current.forEach((f) => f(reactionMessage(x.id), x.userId));
-      }
+      if (r.ok && r.data.reactions?.length) setFresh(r.data.reactions);
       timer = setTimeout(() => void poll(), POLL);
     };
     void poll();
@@ -491,7 +479,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     ) : null}
                   </KeyboardScroll>
                 )}
-                {canReact ? <CallReactions quiet shown={compact ? reactions.shown.slice(-1) : reactions.shown} me="you" nameOf={(id) => reactedBy.current.get(id)?.name ?? w.t('video.someone')} flagsOf={(id) => pairFlags(id === 'you' ? myCountry : reactedBy.current.get(id)?.country, [pub?.host.country, myCountry])} /> : null}
+                {canReact ? <CallReactions quiet shown={compact ? reactions.shown.slice(-1) : reactions.shown} me="you" nameOf={reactions.nameOf} flagsOf={(id) => pairFlags(id === 'you' ? myCountry : reactions.countryOf(id), [pub?.host.country, myCountry])} /> : null}
               </View>
 
               {!gone ? (
