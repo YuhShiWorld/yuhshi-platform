@@ -17,7 +17,7 @@ export function hashToken(token: string): string {
 export const SESSION_DAYS = 30;
 /** The sign-in cookie on app.yuhshi.com (storage register, L15). */
 export const SESSION_COOKIE = storage.sessionCookie.name;
-export type SignInMethod = 'email-link' | 'username' | 'passkey' | 'google' | 'microsoft' | 'apple' | 'email-code' | 'phone-code' | 'password' | 'other-device' | 'qr' | 'recovery';
+export type SignInMethod = 'email-link' | 'username' | 'passkey' | 'google' | 'microsoft' | 'apple' | 'email-code' | 'phone-code' | 'password' | 'other-device' | 'qr' | 'home-code' | 'recovery';
 
 export interface Session {
   userId: string;

@@ -401,6 +401,40 @@ describe('approve on another device, and QR sign-in', () => {
   });
 });
 
+describe('a code for the Home Screen of the same iPhone (NOTICE 116)', () => {
+  const make = (token: string) => app.inject({ method: 'POST', url: '/v1/me/home-code', headers: auth(token) });
+  const use = (code: string) => app.inject({ method: 'POST', url: '/v1/auth/home-code', payload: { code, deviceName: 'Safari on iPhone' } });
+  it("is made only after Confirm it's you, works once, however it is typed, and only the newest", async () => {
+    const ama = await signUp('ama@example.com', 'ama.m');
+    expect((await make(ama.sessionToken)).json().code).toBe('confirmNeeded');
+    await confirmWithPassword(ama.sessionToken);
+    const first = (await make(ama.sessionToken)).json();
+    const second = (await make(ama.sessionToken)).json();
+    expect(second.code).toMatch(/^[BCDFGHJKMNPQRTVWXY346789]{10}$/);
+    expect(JSON.stringify(await db.query('SELECT * FROM device_approvals'))).not.toContain(second.code);
+    expect((await use(first.code)).statusCode).toBe(422);
+    expect((await use('')).statusCode).toBe(422);
+    const there = await use(`${second.code.slice(0, 5).toLowerCase()} ${second.code.slice(5)}`);
+    expect(there.json().userId).toBe(ama.userId);
+    expect((await use(second.code)).statusCode).toBe(422);
+    // It never shows as a device that waits, and nobody can fetch it like one.
+    expect((await app.inject({ url: '/v1/me/approvals', headers: auth(ama.sessionToken) })).json().approvals).toEqual([]);
+  });
+  it('ends with its time, with the device it was made on, and is never made on a shared one', async () => {
+    const ama = await signUp('ama@example.com', 'ama.m');
+    await confirmWithPassword(ama.sessionToken);
+    const late = (await make(ama.sessionToken)).json().code;
+    clock = new Date(clock.getTime() + 10 * 60_000 + 1);
+    expect((await use(late)).statusCode).toBe(422);
+    await confirmWithPassword(ama.sessionToken);
+    const gone = (await make(ama.sessionToken)).json().code;
+    await db.query('UPDATE sessions SET shared = true WHERE user_id = $1', [ama.userId]);
+    expect((await make(ama.sessionToken)).statusCode).toBe(403);
+    await db.query('UPDATE sessions SET shared = false, revoked_at = $2 WHERE user_id = $1', [ama.userId, clock.toISOString()]);
+    expect((await use(gone)).statusCode).toBe(422);
+  });
+});
+
 describe('Settings › Security checkup', () => {
   it('shows each way in, masked, with recent sign-ins for 90 days', async () => {
     const ama = await signUp('ama@example.com', 'ama.m', '+2348031234567');

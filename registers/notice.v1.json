@@ -863,6 +863,37 @@
   "withinMinutes": 10,
   "calmMinutes": 30
  },
+ "inside": {
+  "what": "YuhShi opened from a link inside another app (point 114). Those apps show pages in a window of their own, where installing, alerts and signing in with Google usually don't work. YuhShi says so and how to open it in the browser, and never offers an install there. The name is read only to say which app, on the device, and is never sent.",
+  "apps": {
+   "facebook": "Facebook",
+   "google": "Google",
+   "instagram": "Instagram",
+   "line": "LINE",
+   "linkedin": "LinkedIn",
+   "messenger": "Messenger",
+   "pinterest": "Pinterest",
+   "reddit": "Reddit",
+   "snapchat": "Snapchat",
+   "threads": "Threads",
+   "tiktok": "TikTok",
+   "wechat": "WeChat",
+   "x": "X"
+  }
+ },
+ "phones": {
+  "what": "Phone makers that stop apps to save battery, so alerts that are allowed still don't come (point 115). Steps in the alert check. The maker is read on the device where it can be told, can be chosen by hand, and is never sent.",
+  "makers": {
+   "huawei": { "name": "Huawei, Honor", "steps": ["list", "switch"] },
+   "oppo": { "name": "Oppo, realme, OnePlus", "steps": ["list", "switch"] },
+   "samsung": { "name": "Samsung", "steps": ["list", "list"] },
+   "tecno": { "name": "Tecno, Infinix, itel", "steps": ["switch-off", "switch"] },
+   "vivo": { "name": "vivo, iQOO", "steps": ["switch", "list"] },
+   "xiaomi": { "name": "Xiaomi, Redmi, POCO", "steps": ["switch", "list"] },
+   "other": { "name": null, "steps": ["list", "list"] }
+  },
+  "sources": "Looked up on 29 December 2026: consumer.huawei.com and honor.com support, dontkillmyapp.com (Tecno, vivo, Xiaomi, general), help pages of AdGuard, Freedom and Alfred for the others. To be tried once on real phones."
+ },
  "health": {
   "what": "Do alerts reach this device? What the device allows, whether YuhShi can reach it, what holds alerts back now, and a real test: it says arrived only when the alert came, and works only when the person says they saw it.",
   "testWaitSeconds": 15,

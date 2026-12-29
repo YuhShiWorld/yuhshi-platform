@@ -89,7 +89,7 @@ export async function tellSignIns(ctx: AppContext): Promise<{ told: number }> {
   const rows = await ctx.db.query<{ id: string; user_id: string; method: string }>(
     `SELECT s.id, s.user_id, s.method FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.created_at > $1 AND s.revoked_at IS NULL AND u.signup_completed_at < s.created_at
-        AND (s.method = 'recovery' OR NOT EXISTS (SELECT 1 FROM sessions o WHERE o.user_id = s.user_id AND o.created_at < s.created_at AND o.device_name IS NOT DISTINCT FROM s.device_name))
+        AND (s.method IN ('recovery', 'home-code') OR NOT EXISTS (SELECT 1 FROM sessions o WHERE o.user_id = s.user_id AND o.created_at < s.created_at AND o.device_name IS NOT DISTINCT FROM s.device_name))
         AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = s.user_id AND n.kind IN ('new-sign-in', 'account-recovered') AND n.subject = s.id)`,
     [new Date(now.getTime() - 10 * 60_000).toISOString()],
   );

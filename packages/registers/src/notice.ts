@@ -168,3 +168,28 @@ export type CausePart = keyof typeof register.cause.of;
 export const CAUSE_PARTS = Object.keys(register.cause.of) as CausePart[];
 /** The part of YuhShi that a notice of this kind can't do without. */
 export const causeOf = (kind: string): CausePart | null => CAUSE_PARTS.find((p) => (register.cause.of[p] as string[]).includes(kind)) ?? null;
+
+// Opened inside another app, and phones that stop apps.
+export type InsideApp = keyof typeof register.inside.apps;
+const INSIDE: readonly [RegExp, InsideApp][] = [
+  [/Instagram/, 'instagram'], [/Barcelona/, 'threads'], [/FB_IAB\/Messenger|FBAN\/Messenger|MessengerForiOS|MessengerLite/, 'messenger'], [/FBAN|FBAV|FB_IAB/, 'facebook'],
+  [/musical_ly|trill_|BytedanceWebview|AppName\/ultralite|TikTok/i, 'tiktok'], [/Snapchat/, 'snapchat'], [/LinkedInApp/, 'linkedin'], [/Pinterest\//, 'pinterest'], [/\bTwitter/, 'x'], [/MicroMessenger/, 'wechat'], [/\bLine\//, 'line'], [/Reddit\//, 'reddit'], [/\bGSA\//, 'google'],
+];
+/** The app this page is shown inside; `other` is one whose name isn't known; null is a browser. Ask only where YuhShi isn't opened from the Home Screen. */
+export function insideApp(ua: string): InsideApp | 'other' | null {
+  const named = INSIDE.find(([r]) => r.test(ua));
+  if (named) return named[1];
+  // Android marks such a window; on an iPhone every real browser says Safari and those windows don't.
+  return /Android/.test(ua) && /; wv\)/.test(ua) ? 'other' : /iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua) ? 'other' : null;
+}
+export const insideName = (a: InsideApp | 'other'): string | null => (a === 'other' ? null : register.inside.apps[a]);
+
+export type Maker = keyof typeof register.phones.makers;
+export const MAKERS = Object.keys(register.phones.makers) as Maker[];
+export const maker = (m: Maker): { name: string | null; steps: FixPicture[] } => register.phones.makers[m] as { name: string | null; steps: FixPicture[] };
+const MODELS: readonly [RegExp, Maker][] = [
+  [/\b(tecno|infinix|itel)\b/i, 'tecno'], [/\b(xiaomi|redmi|poco|mi \d|mix \d|m2\d{3}[a-z]|2\d{3,}[a-z0-9]{3,})/i, 'xiaomi'], [/\b(samsung|sm-[a-z]\d|galaxy)/i, 'samsung'],
+  [/\b(huawei|honor|[a-z]{3}-(al|l|lx|nx|an|tl)\d)/i, 'huawei'], [/\b(oppo|realme|oneplus|cph\d|rmx\d|ph[a-z]\d{3})/i, 'oppo'], [/\b(vivo|iqoo|v\d{4}[a-z]?\b)/i, 'vivo'],
+];
+/** Whose steps to show, from what the phone says about itself (its maker or model). It can always be changed by hand. */
+export const makerOf = (says: string): Maker | null => MODELS.find(([r]) => r.test(says))?.[1] ?? null;
