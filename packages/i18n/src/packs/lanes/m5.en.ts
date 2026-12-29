@@ -2004,7 +2004,7 @@ export const m5En = {
   'ads.left.worth': "What one result brings you outside YuhShi (US$)",
   'ads.left.worthHint': "Only for results you don’t sell in YuhShi.",
   'ads.left.save': "Save",
-  'ads.left.hint': "Only you see this. Money given back later isn’t taken off.",
+  'ads.left.hint': "Only you see this. Returns are taken off for 60 days.",
   'ads.r.watched': "Video watched",
   'ads.r.places': "Places taken",
   'dayPick.previous': "Previous month",

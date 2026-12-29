@@ -2176,7 +2176,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'ads.left.worth': "ما تجلبه لك النتيجة الواحدة خارج YuhShi (دولار أمريكي)",
   'ads.left.worthHint': "فقط للنتائج التي لا تبيعها في YuhShi.",
   'ads.left.save': "حفظ",
-  'ads.left.hint': "أنت وحدك ترى هذا. المال الذي يُعاد لاحقًا لا يُخصم.",
+  'ads.left.hint': "أنت وحدك ترى هذا. تُخصم المرتجعات لمدة 60 يومًا.",
   'ads.r.watched': "مشاهدة الفيديو",
   'ads.r.places': "أماكن محجوزة",
   'dayPick.previous': "الشهر السابق",
