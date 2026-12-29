@@ -19,7 +19,7 @@ describe('service pages', () => {
   });
   it('its button opens a screen the app has', () => {
     const screens = navigation.screens.map((s) => ('path' in s ? s.path : null));
-    for (const s of Object.values(services)) expect(screens).toContain(new URL(s.door.to).pathname);
+    for (const s of Object.values(services)) if (s.door) expect(screens).toContain(new URL(s.door.to).pathname);
   });
   it('says the prices of the price list', () => {
     const says = JSON.stringify(services);

@@ -29,7 +29,7 @@ import { useApp } from '../context';
 import { onHardToFind } from '../hard-to-find';
 import { floatsOver, setFloatFoot, setFloatPictureOk, setMini, useMini } from '../mini-player';
 import { openYarns } from '../yarns';
-import { MyPhrases } from '../components/Phrases';
+import { MyPhrases, UsefulPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { AboutScreen, ReadingBar } from '../components/AboutScreen';
 import { useJumpKeys } from '../jump-keys';
@@ -243,7 +243,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.video':
       return <VideoSettings />;
     case 'world.phrasebook':
-      return <TabHome tab="phrasebook" top={<MyPhrases />} />;
+      return <TabHome tab="phrasebook" top={<><MyPhrases /><UsefulPhrases /></>} />;
     case 'tab.profile':
       return <Profile nav={nav} />;
     case 'settings':

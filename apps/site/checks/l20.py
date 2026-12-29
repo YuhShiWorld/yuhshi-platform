@@ -18,6 +18,11 @@ os.makedirs(OUT, exist_ok=True)
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0].replace('#root *', 'body *')
 # '/#pledge-flag': the pledge form with a long country chosen, so its flag sits in the box (decision 10).
 PAGES = ['/', '/#pledge-flag', '/facts', '/cookies', '/privacy-choices', '/nowhere', '/@ama.mensah/lists/k7m2p9qa', '/blog', '/blog/topics/safety', '/blog/corrections', '/blog/videos-now-fill-the-whole-screen', '/feedback', '/letter', '/emails/stop?key=abcdefghijklmnopqrstuvwx&choice=learning', '/letter/confirm?token=a', '/letter/settings?key=a&stop=1', '/support', '/support/case?key=a', '/help', '/yuhcheck', '/status', '/countries', '/countries/south-africa', '/countries/united-states', '/countries/saint-vincent-and-the-grenadines', '/countries/nowhere', '/open-source', '/open-source#all', '/#day-soon', '/#day-on', '/yuhcheck#day-on', '/events', '/events/language-cafe-01jdx4q2m8n5p6r7s8t9v0w1y2']
+# The pages about each service, the documents and the company (2026-12-29).
+NEW = ['/exchanges', '/passport', '/chat', '/missions', '/world', '/discover', '/phrasebook', '/search', '/studio', '/wallet', '/learn', '/explore', '/assistant', '/translate', '/lite', '/kind-words', '/account', '/age-checks', '/report', '/report-vulnerability', '/legal/terms', '/legal/privacy', '/legal/guidelines', '/brand', '/accessibility', '/compliance']
+PAGES += NEW
+if os.environ.get('ONLY'):
+    PAGES = [x for x in PAGES if x in os.environ['ONLY'].split(',')] or NEW
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -48,7 +53,7 @@ with sync_playwright() as p:
                 pg.locator('.day-soon' if path.endswith('soon') else '.day-on').wait_for()
             problems = pg.evaluate(CHECK)
             tag = f"site{path.replace('/', '-').replace('#', '-').replace('?', '-').replace('&', '-').replace('=', '-')}-{w}-{scheme}-x{z}"
-            pg.screenshot(path=os.path.join(OUT, tag + '.png'))
+            pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=bool(os.environ.get('ONLY')))
             # The not-found page answers 404 on purpose; that is its only expected console message.
             errs = [e for e in errs if not (path.endswith('nowhere') and '404' in e)]
             # With no server behind the site, a page about one thing says so and answers 503 (rule "every-door").

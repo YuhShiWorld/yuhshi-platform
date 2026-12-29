@@ -22,10 +22,12 @@ export function ServicePage({ id, lang }: { id: ServiceId; lang: string }) {
             </li>
           ))}
         </ul>
-        <div className={page.group}>
-          <a className="button primary" href={s.door.to}>{s.door.label}</a>
-          <p className="blog-meta">{s.door.note}</p>
-        </div>
+        {s.door ? (
+          <div className={page.group}>
+            <a className="button primary" href={s.door.to}>{s.door.label}</a>
+            <p className="blog-meta">{s.door.note}</p>
+          </div>
+        ) : null}
         {s.parts.map((x) => (
           <section key={x.title}>
             <h2>{x.title}</h2>

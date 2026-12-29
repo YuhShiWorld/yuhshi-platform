@@ -13,12 +13,14 @@ import { tutoring } from '@yuhshi/registers/tutoring';
 import { talent } from '@yuhshi/registers/talent';
 import { welcomeCircle } from '@yuhshi/registers/welcome-circle';
 
-export type ServiceId = 'yuhmpay' | 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios' | 'tutoring' | 'welcome-circle';
+import { peopleServices, type PeopleServiceId } from './services-people';
+
+export type ServiceId = PeopleServiceId | 'yuhmpay' | 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios' | 'tutoring' | 'welcome-circle';
 export type ServicePage = {
   title: string; lead: string;
   cards: ReadonlyArray<{ title: string; big?: string; words: string; points: readonly string[] }>;
   /** The door into the app, at a screen it really has. */
-  door: { to: string; label: string; note: string };
+  door?: { to: string; label: string; note: string };
   parts: ReadonlyArray<{ title: string; points: readonly string[] }>;
   /** Pages of yuhshi.com that belong beside it. */
   beside: ReadonlyArray<{ page: string; label: string }>;
@@ -33,6 +35,7 @@ const S = insights.survey;
 const T = insights.taking;
 
 export const services: Record<ServiceId, ServicePage> = {
+  ...peopleServices,
   yuhmpay: {
     title: 'YuhMPay',
     lead: 'How paying works on YuhShi: one checkout for everything, and what the button says is what you pay.',

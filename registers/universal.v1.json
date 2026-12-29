@@ -757,6 +757,10 @@
   {
    "id": "video-stream",
    "rule": "Video that follows the connection (registers/video.v1.json stream): YuhShi's own server makes a video's sizes and its sound apart, and the player moves between them by itself, never above the size the person chose. The first video of a visit starts at once from its file; the next load only their first seconds. A video without sizes yet, a browser that can't, or a list that fails plays the file from the same moment, without a word. Listen only fetches the sound alone, says how much it is before, and ends with that video. A private or deleted video's sizes are as closed as its file and go with it."
+  },
+  {
+   "id": "legal-pages",
+   "rule": "Legal pages (registers/legal.v1.json; Address Framework, owner 2026-12-09): yuhshi.com/legal/terms, /legal/privacy and /legal/guidelines show a document only once a lawyer approved it and its day has come; until then the page says so and gives the points in short, only from what is built. A version people agreed to is never changed or taken away: a new one gets its own day, says what changed, and the old one keeps its address. English is binding. YuhShi can't be marked open without all three. Every service has a page on yuhshi.com that says only what is built, with its numbers from the registers."
   }
  ]
 }

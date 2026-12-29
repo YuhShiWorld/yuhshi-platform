@@ -23,6 +23,7 @@ import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { SaidPhrase } from '../components/Phrases';
 import { PREVIEW } from '../settings';
 import { channelLink, useLiveCaptions } from '../calls/live-captions';
 import { screenAllowed, useScreenShare } from '../calls/screen-share';
@@ -975,7 +976,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
               </View>
             ) : null}
             {phrases.lines.map((line, i) => (
-              <Phrase key={i} line={line} lang={phrases.lang} meaning={w.t(`now.phrase.${NOW.phrasebook.ids[i]}` as WordKey)} />
+              <SaidPhrase key={i} line={line} lang={phrases.lang} meaning={w.t(`now.phrase.${NOW.phrasebook.ids[i]}` as WordKey)} />
             ))}
             <Text variant="meta.footnote" tone="secondary">{w.t('now.phrasesHear')}</Text>
           </KeyboardScroll>
@@ -983,28 +984,6 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
         <OverCall />
       </KeyboardRoom>
     </Modal>
-  );
-}
-
-/** One phrase: tap to hear it, in the other person's language, with what it means in yours. */
-function Phrase({ line, lang, meaning }: { line: string; lang: string; meaning: string }): ReactNode {
-  const { colors } = useTheme();
-  // The phrase keeps its own direction inside an Arabic screen (and the other way round).
-  const dir = { writingDirection: lang === 'ar' ? 'rtl' : 'ltr', textAlign: lang === 'ar' ? 'right' : 'left' } as const;
-  const say = () => {
-    if (Platform.OS !== 'web' || typeof speechSynthesis === 'undefined') return;
-    const u = new SpeechSynthesisUtterance(line);
-    u.lang = lang;
-    speechSynthesis.speak(u);
-  };
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${line}. ${meaning}`} onPress={say} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm }}>
-      <Icon name="pronounce" color={colors.brand.text} />
-      <View style={{ flex: 1 }}>
-        <Text variant="label.control" style={dir} {...({ lang } as object)}>{line}</Text>
-        <Text variant="meta.footnote" tone="secondary">{meaning}</Text>
-      </View>
-    </Pressable>
   );
 }
 
