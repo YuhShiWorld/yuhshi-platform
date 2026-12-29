@@ -3,7 +3,7 @@ import /etc/caddy/more/*.caddy
 app.{$DOMAIN} {
 	reverse_proxy 127.0.0.1:8081
 }
-{$DOMAIN}, status.{$DOMAIN}, partners.{$DOMAIN} {
+{$DOMAIN}, status.{$DOMAIN}, partners.{$DOMAIN}, pay.{$DOMAIN} {
 	reverse_proxy 127.0.0.1:8082
 }
 # Other companies' servers only: the API opens nothing else on this name.

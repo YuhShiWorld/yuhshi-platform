@@ -32,6 +32,10 @@ CERTS = {'k7fq2m9xabcd': {'kind': 'course', 'name': 'Amara Ngozi Adaeze Okafor-E
 SHOT = base64.b64decode('UklGRloDAABXRUJQVlA4IE4DAABQJQCdASpAAfAAPu12uFSpp6WjJDFIUTAdiWVu4XNA/p9a8ferQ5t5ud1fSO3drPF6tqH2A4uZ7B+6qq+24CJUxa4tVw0z4Zi12+Mxa4tVw0z4aITAPUxa4tVxFs4OY+Cpcl3HNYM79Wk67Hn9Uk9zcMxa4c2RcEOx65AS7ejB2y/U75OQVOc5WSb0MtI19uLD+DmpzoaAsMOiXMcBLyYs7hecFghWn0VNM1LtWNM+GX/2rnqvhT2InmBf+BtzU50KqyYAno0/KvIE6HBYrJ5VvrDNqHPFg5zoaZ7TTBsBr2brhK22nmUV3FtzU50Kn451+3Fa+Ew1UEVCxU5iuGmfDODKDt3yqxZ6OmAPCTRivxa2JHjRLi1XDTPhp6raE+GYtcWq4adE5OQVOdDTPhmLXFgAAP797Kf+hW4fQKpa/Wdv5gFpuChgD4IAFL4sdcOYm2tUJbOvY8GMps8qbLNnZMOgHsPR4ys8amvyHDqf5A1nSuTiCOvfHKUUPSe6Np13AyWuK/6FfIx7l3sm4G8eHoEKA/rEwFkW8p+sGMq9eCOW4BUzRpOKq4AUnuHfxfe3x+9Xv8V5lWd//Sp++ArLwhrutvL0JMDrePNbb9EJl6gQTZRnStWEMsvT7PcRxVsieoRfoLJUzFa514OY0RCjRyteFvBpc0Jzhoyt5L+oH1OefvnpZIoWzqE6dVBXtyXLPgasvmRO+m880pE281Ne9OO0KsfAwUqAQlSYh7aAcIogPA8CskJhR+NQ/cFGdzde6SeC5A8pKIvDaCzJ1yuVxkWzVy4EVOBHasky7ap0gDAFyeFrEJkN5pdBSNkWFQuQY99DPGoW2hQRnpHsHsi3VjlPxuwzJU+bSbCWJ82n9GxUeFHBeOemY8bSWB/0wmSq0ng7rbYZ23KnTgtilZCwwPNICdNYB2oAecOVZeYJ6HINOiFCjqFTER3bOABLTvkB7pqpzv2fKdQiYV3VaRSQPEvliP8dvJAnEuBtivmBBA+2GpmvkZvqfJPdJ+FHBQAImzah7fdwJG5lsbIjzPYPahYNbWirqFQQQq+x0CkQnNyekAmxoZWOSIYSOAz/K2rK9wXqK2oj7mT7rXuqukY+K0lMszbHACmUAAAAAAA=')
 
 
+RECEIPTS = {'k7fq2m9xabcdefgh': {'at': '2026-12-23T10:05:00.000Z', 'until': '2027-01-22T10:05:00.000Z', 'currency': 'USD', 'test': True, 'amountMinor': 2999, 'backMinor': 1000, 'items': [
+    {'orderId': 'ord_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'title': 'Kente patterns for screens and paper, twelve colours', 'qty': 1, 'option': 'For work', 'amountMinor': 1999, 'taxMinor': 260, 'back': False, 'seller': {'username': 'amara.ngozi', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze'}},
+    {'orderId': 'ord_01JDX4Q2M8N5P6R7S8T9V0W1Y3', 'title': 'أمسية القهوة', 'qty': 2, 'option': None, 'amountMinor': 1000, 'taxMinor': 0, 'back': True, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}}]}}
+
 class Api(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -42,6 +46,8 @@ class Api(BaseHTTPRequestHandler):
         code = path.removeprefix('partners/')
         if code in WHO:
             return self.say(200, {'ok': True, 'partner': WHO[code]})
+        if path.removeprefix('receipts/') in RECEIPTS:
+            return self.say(200, {'ok': True, 'receipt': RECEIPTS[path.removeprefix('receipts/')]})
         if path.removeprefix('certificates/') in CERTS:
             return self.say(200, {'ok': True, 'certificate': CERTS[path.removeprefix('certificates/')]})
         if path == 'people/ama.mensah/portfolio':
@@ -64,7 +70,7 @@ class Api(BaseHTTPRequestHandler):
 
 PAGES = {'about': '/partners', 'developers': '/developers', 'api': '/developers/api', 'affiliate': '/partner/k7fq2m9x', 'reseller': '/partner/r4tw8hzn', 'gone': '/partner/zzzz2222',
          'certificates': '/certificates', 'cert-course': '/certificate/k7fq2m9xabcd', 'cert-language': '/certificate/r4tw8hznabcd', 'cert-gone': '/certificate/zzzz2222abcd', 'extras': '/pricing/extras',
-         'business': '/business', 'campaigns': '/campaigns', 'insights': '/insights', 'talent': '/talent', 'surveys': '/surveys', 'opportunities': '/opportunities', 'welcome': '/welcome-circle', 'projects': '/projects', 'portfolios': '/portfolios', 'tutoring': '/tutoring', 'portfolio': '/@ama.mensah/portfolio', 'portfolio-gone': '/@kofi.sounds/portfolio'}
+         'pay': '/pay', 'receipt': 'pay:/r/K7FQ2M9XABCDEFGH', 'receipt-gone': 'pay:/r/zzzz2222abcdefgh', 'business': '/business', 'campaigns': '/campaigns', 'insights': '/insights', 'talent': '/talent', 'surveys': '/surveys', 'opportunities': '/opportunities', 'welcome': '/welcome-circle', 'projects': '/projects', 'portfolios': '/portfolios', 'tutoring': '/tutoring', 'portfolio': '/@ama.mensah/portfolio', 'portfolio-gone': '/@kofi.sounds/portfolio'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -86,11 +92,12 @@ try:
         b = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
         for name, path in PAGES.items():
             for w, scheme, z in SIZES:
-                c = b.new_context(viewport={'width': w // z, 'height': 844 // z}, device_scale_factor=z, color_scheme=scheme)
+                c = b.new_context(viewport={'width': w // z, 'height': 844 // z}, device_scale_factor=z, color_scheme=scheme, extra_http_headers={'x-forwarded-host': 'pay.yuhshi.com'} if path.startswith('pay:') else {})
                 pg = c.new_page()
                 errs = []
                 pg.on('console', lambda m, errs=errs: errs.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
-                pg.goto(BASE + path)
+                # pay.yuhshi.com is the same site behind another name (apps/edge tells it which).
+                pg.goto(BASE + path.removeprefix('pay:'))
                 pg.wait_for_timeout(400)
                 tag = f'partners-{name}-{w}-{scheme}-x{z}'
                 for d in pg.locator('details').all():
@@ -101,7 +108,7 @@ try:
                 if name == 'portfolio' and not pg.evaluate("async () => { const all = [...document.querySelectorAll('main img, li img')]; await Promise.all(all.map((i) => i.decode().catch(() => null))); return all.length > 1 && all.every((i) => i.naturalWidth > 0); }"):
                     problems.append('a picture did not load')
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone', 'portfolio', 'portfolio-gone')):
+                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone', 'portfolio', 'portfolio-gone', 'receipt', 'receipt-gone')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:

@@ -1740,4 +1740,17 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX pub_streams_code ON pub_streams (code) WHERE code IS NOT NULL;
     `,
   },
+  {
+    // A receipt shown to someone else through a secret address that ends by itself (registers/billing.v1.json receipts.link).
+    id: 'm5_039_receipt_links',
+    sql: `
+      CREATE TABLE pay_receipt_links (
+        code       text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        receipt_id text        NOT NULL,
+        until      timestamptz NOT NULL,
+        UNIQUE (user_id, receipt_id)
+      );
+    `,
+  },
 ];

@@ -12,6 +12,7 @@ import { fail, type AppContext } from '../server';
 import { DOLLARS, dollarsOnly, inLocal, localMoney, type LocalMoney } from '../rates';
 import { claimsStop } from '../bank-claims';
 import { chargeOf, giveBack } from '../refunds';
+import { sharedReceipts } from './receipt-links';
 import { chargeWay, isOver, keepWay, noteTime, renewalsOf, sweepRenewals, untilOf, waysOf, type PriceNow, type RenewWith, type Renewal } from '../renewals';
 import { sendReceipts } from '../pay-mail';
 import { closedWords, featureOn, offFor } from '../switches';
@@ -67,6 +68,24 @@ const view = (o: OrderRow) => ({
   at: iso(o.created_at),
   paidAt: iso(o.paid_at),
 });
+
+/** Someone's receipts, newest first: one for each payment, with every thing in it, who sold it, its price and the tax in it. */
+export async function receiptsOf(ctx: AppContext, userId: string) {
+  const rows = await ctx.db.query<OrderRow>(`SELECT ${COLUMNS} FROM pay_orders WHERE user_id = $1 AND (status IN ('paid', 'needs-attention', 'refunding', 'refunded') OR (status = 'released' AND bundle_id IS NOT NULL)) ORDER BY coalesce(paid_at, created_at) DESC, id DESC LIMIT 200`, [userId]);
+  const sellers = await people(ctx.db, [...new Set(rows.flatMap((o) => (o.seller_id ? [o.seller_id] : [])))], ctx.now());
+  const receipts = new Map<string, { id: string; at: string | null; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Array<ReturnType<typeof view> & { option: string | null; taxMinor: number; seller: { username: string | null; displayName: string | null } | null }> }>();
+  for (const o of rows) {
+    const id = o.bundle_id ?? o.id;
+    const r = receipts.get(id) ?? { id, at: iso(o.paid_at ?? o.created_at), currency: chargeOf(o).currency, test: o.environment === 'test', amountMinor: 0, backMinor: 0, items: [] };
+    receipts.set(id, r);
+    if (o.status !== 'released') r.amountMinor += chargeOf(o).minor;
+    if (o.status === 'refunded' || o.status === 'refunding') r.backMinor += o.back_minor == null ? chargeOf(o).minor : Number(o.back_minor);
+    const s = o.seller_id ? sellers.get(o.seller_id) : null;
+    r.items.push({ ...view(o), option: o.option, taxMinor: o.amount_minor ? Math.round((o.tax_minor * chargeOf(o).minor) / o.amount_minor) : 0, seller: s ? { username: s.username, displayName: s.displayName } : null });
+  }
+  // A payment where nothing could be given was never charged: it has no receipt.
+  return [...receipts.values()].filter((r) => r.items.some((i) => i.status !== 'released'));
+}
 
 /** Why something can't be bought by this person now. The app has its own words for each; `refused` brings its own. */
 export type NotFor = 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused' | 'gone' | 'soldOut' | 'country' | 'cancelled';
@@ -602,20 +621,8 @@ export function billingModule(ctx: AppContext) {
     app.get('/v1/me/receipts', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const rows = await ctx.db.query<OrderRow>(`SELECT ${COLUMNS} FROM pay_orders WHERE user_id = $1 AND (status IN ('paid', 'needs-attention', 'refunding', 'refunded') OR (status = 'released' AND bundle_id IS NOT NULL)) ORDER BY coalesce(paid_at, created_at) DESC, id DESC LIMIT 200`, [userId]);
-      const sellers = await people(ctx.db, [...new Set(rows.flatMap((o) => (o.seller_id ? [o.seller_id] : [])))], ctx.now());
-      const receipts = new Map<string, { id: string; at: string | null; currency: string; test: boolean; amountMinor: number; backMinor: number; items: object[] }>();
-      for (const o of rows) {
-        const id = o.bundle_id ?? o.id;
-        const r = receipts.get(id) ?? { id, at: iso(o.paid_at ?? o.created_at), currency: chargeOf(o).currency, test: o.environment === 'test', amountMinor: 0, backMinor: 0, items: [] };
-        receipts.set(id, r);
-        if (o.status !== 'released') r.amountMinor += chargeOf(o).minor;
-        if (o.status === 'refunded' || o.status === 'refunding') r.backMinor += o.back_minor == null ? chargeOf(o).minor : Number(o.back_minor);
-        const s = o.seller_id ? sellers.get(o.seller_id) : null;
-        r.items.push({ ...view(o), option: o.option, taxMinor: o.amount_minor ? Math.round((o.tax_minor * chargeOf(o).minor) / o.amount_minor) : 0, seller: s ? { username: s.username, displayName: s.displayName } : null });
-      }
-      // A payment where nothing could be given was never charged: it has no receipt.
-      return reply.send({ ok: true, receipts: [...receipts.values()].filter((r) => r.items.some((i) => (i as { status: string }).status !== 'released')).slice(0, 100) });
+      const [all, shared] = [await receiptsOf(ctx, userId), await sharedReceipts(ctx, userId)];
+      return reply.send({ ok: true, receipts: all.slice(0, 100).map((r) => ({ ...r, shared: shared.get(r.id) ?? null })) });
     });
 
     // Test mode only, with the built-in test partner: finishes a payment as the partner's page would. No money exists here.

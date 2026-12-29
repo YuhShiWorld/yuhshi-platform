@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
+import { billing } from '@yuhshi/registers/billing';
 import { space } from '@yuhshi/tokens';
 import { CopyLine, Banner, Button, Row, Skeleton, Text } from '@yuhshi/ui';
 import { noteWords } from '../components/Checkout';
@@ -13,13 +14,14 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
 import type { PayOrder } from '../pay';
+import { shareInvite } from '../invite';
 import { isolate } from '../text-breaks';
 import { asPrice } from '../price-words';
 import { writeToSupport } from '../support';
 import type { Navigate } from './Shell';
 
 type Item = PayOrder & { option: string | null; taxMinor: number; seller: { username: string | null; displayName: string | null } | null };
-export type Receipt = { id: string; at: string; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Item[] };
+export type Receipt = { id: string; at: string; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Item[]; /** The secret address someone else may open, while it lasts. */ shared?: { link: string; until: string } | null };
 
 /** The order's number in groups of four, so it can be read out, and breaks between groups at very large text. */
 export const orderNumber = (id: string) => (id.replace(/^ord_/, '').match(/.{1,4}/g) ?? []).join(' ');
@@ -30,6 +32,35 @@ export function Receipts({ nav }: { nav: Navigate }) {
   const [list, setList] = useState<Receipt[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState<Receipt | null>(null);
+  const [busy, setBusy] = useState<'share' | 'stop' | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const show = (r: Receipt | null) => {
+    setSaid(null);
+    setOpen(r);
+  };
+  const put = (id: string, shared: Receipt['shared']) => {
+    setList((l) => l?.map((r) => (r.id === id ? { ...r, shared: shared ?? null } : r)) ?? null);
+    setOpen((r) => (r?.id === id ? { ...r, shared: shared ?? null } : r));
+  };
+  // Shown to someone else through a secret address that ends by itself (registers/billing.v1.json receipts.link).
+  const share = async (r: Receipt) => {
+    setBusy('share');
+    setSaid(null);
+    const made = await session.api.post<{ shared: NonNullable<Receipt['shared']> }>(`/v1/me/receipts/${r.id}/link`);
+    setBusy(null);
+    if (!made.ok) return setSaid(made.kind === 'offline' ? w.t('receipts.offline') : (made.message ?? w.t('common.somethingWrong')));
+    put(r.id, made.data.shared);
+    const how = await shareInvite(made.data.shared.link, w.t('receipts.shareWords'));
+    if (how === 'copied') setSaid(w.t('pub.linkCopied'));
+  };
+  const stop = async (r: Receipt) => {
+    setBusy('stop');
+    const gone = await session.api.del(`/v1/me/receipts/${r.id}/link`);
+    setBusy(null);
+    if (!gone.ok) return setSaid(gone.kind === 'offline' ? w.t('receipts.offline') : (gone.message ?? w.t('common.somethingWrong')));
+    put(r.id, null);
+    setSaid(w.t('receipts.stopped'));
+  };
   const load = useCallback(async () => {
     const r = await session.api.get<{ receipts: Receipt[] }>('/v1/me/receipts');
     if (r.ok) setList(r.data.receipts);
@@ -50,7 +81,7 @@ export function Receipts({ nav }: { nav: Navigate }) {
       ) : list.length ? (
         <Section>
           {list.map((r) => (
-            <Row key={r.id} icon="pay-receipt" title={nameOf(r)} detail={[money(r.amountMinor, r.currency), w.date(r.at)].join(' · ')} onPress={() => setOpen(r)} testID={`receipt-${r.id}`} />
+            <Row key={r.id} icon="pay-receipt" title={nameOf(r)} detail={[money(r.amountMinor, r.currency), w.date(r.at)].join(' · ')} onPress={() => show(r)} testID={`receipt-${r.id}`} />
           ))}
         </Section>
       ) : (
@@ -59,7 +90,7 @@ export function Receipts({ nav }: { nav: Navigate }) {
         </Padded>
       )}
       {open ? (
-        <AppSheet open title={w.date(open.at)} onClose={() => setOpen(null)} testID="receipt">
+        <AppSheet open title={w.date(open.at)} onClose={() => show(null)} testID="receipt">
           <View style={{ gap: space.lg }}>
             {open.items.map((i) => {
               const by = i.seller?.displayName ?? (i.seller?.username ? `@${i.seller.username}` : null);
@@ -84,6 +115,12 @@ export function Receipts({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.xs }}>
               <Total label={w.t('receipts.paid')} value={money(open.amountMinor, open.currency)} testID="receipt-paid" />
               {open.backMinor ? <Total label={w.t('receipts.back')} value={money(open.backMinor, open.currency)} testID="receipt-back" /> : null}
+            </View>
+            <View style={{ gap: space.sm }}>
+              <Button fullWidth icon="share" label={w.t('receipts.share')} loading={busy === 'share'} onPress={() => void share(open)} testID="receipt-share" />
+              <Text variant="body.secondary" tone="secondary" testID="receipt-share-about">{w.t(open.shared ? 'receipts.sharedUntil' : 'receipts.shareAbout', open.shared ? { date: w.date(open.shared.until) } : { days: w.number(billing.receipts.link.days) })}</Text>
+              {open.shared ? <Button fullWidth variant="secondary" label={w.t('receipts.stop')} loading={busy === 'stop'} onPress={() => void stop(open)} testID="receipt-stop" /> : null}
+              {said ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="receipt-said">{said}</Text> : null}
             </View>
             <Button fullWidth variant="secondary" icon="text" label={w.t('support.getHelp')} onPress={() => { setOpen(null); writeToSupport(nav, { service: 'yuhwallet', area: 'receipt', item: open.items.length === 1 ? open.items[0]!.orderId : null }); }} testID="receipt-help" />
             {open.test ? <Text variant="meta.footnote" tone="secondary" testID="receipt-test">{w.t('receipts.test')}</Text> : null}

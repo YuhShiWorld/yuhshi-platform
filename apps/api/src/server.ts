@@ -151,7 +151,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     // The same routes and answers over HTTP/2 without TLS; Fastify types that server apart.
     ...(opts.h2c ? ({ http2: true } as object) : {}),
-    logger: opts.logger ? { serializers: { req: (r: { method: string; url: string }) => ({ method: r.method, path: r.url.split('?')[0] }) } } : false,
+    logger: opts.logger ? { serializers: { req: (r: { method: string; url: string }) => ({ method: r.method, path: r.url.split('?')[0]!.replace(/(\/public\/receipts\/).+/, '$1…') }) } } : false,
     bodyLimit: 256 * 1024,
   });
   const ctx: AppContext = {

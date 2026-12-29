@@ -154,6 +154,6 @@ systemctl enable -q --now yuhshi-backup.timer
 
 echo
 echo "YuhShi is running. Add these names where yuhshi.com's DNS is kept, all as A records to $ip:"
-for n in "" app. api. status. partners. rooms. relay.; do echo "  $n$DOMAIN"; done
+for n in "" app. api. status. partners. pay. rooms. relay.; do echo "  $n$DOMAIN"; done
 echo "Then open https://app.$DOMAIN. Its password: $PRIVATE_PASSWORD"
 echo "For sign-in emails, run: bash $home/infra/anywhere/settings.sh"

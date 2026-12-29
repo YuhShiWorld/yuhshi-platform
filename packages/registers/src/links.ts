@@ -7,6 +7,8 @@ export const links = addressesRegister.items;
 const C = addressesRegister.items.code;
 export type ItemKind = (typeof addressesRegister.items.kinds)[number]['id'];
 export const PUBLIC_ORIGIN = `https://${addressesRegister.hosts.public}`;
+/** A receipt shown to someone else (Address Framework section 6). In small letters; read in any case. */
+export const receiptLink = (code: string): string => `https://${addressesRegister.hosts.pay}${addressesRegister.pay.receipt.replace('{code}', code)}`;
 
 const ALPHABET = C.alphabet;
 const BLOCKED = C.blocked.map((w) => w.toLowerCase());

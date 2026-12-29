@@ -200,6 +200,7 @@ STATES = [
     ('m5-cart-released', '/profile/wallet?order=pay_1', True, 'm5-cart-released'),
     ('m5-receipts', '/profile/receipts', True, 'm5-receipts'),
     ('m5-receipts-one', '/profile/receipts', True, 'm5-receipts-one'),
+    ('m5-receipts-one-shared', '/profile/receipts', True, 'm5-receipts-one-shared'),
     ('m5-receipts-empty', '/profile/receipts', True, 'm5-receipts-empty'),
     ('m5-receipts-one-bank', '/profile/receipts', True, 'm5-receipts-one-bank'),
     # Tickets for YuhEvents, YuhAddon Event Extras and recordings.
@@ -691,6 +692,8 @@ def said(st, method, path):
                      'places': [{'id': 'MTN', 'name': 'MTN MoMo', 'kind': 'mobile', 'branches': False}, {'id': 'BK|1', 'name': 'Bank of Kigali', 'kind': 'bank', 'branches': True}, *[{'id': f'B{n}', 'name': x, 'kind': 'bank', 'branches': False} for n, x in enumerate(['Access Bank Rwanda', 'BPR Bank Rwanda', 'Cogebanque', 'Ecobank Rwanda', 'Equity Bank Rwanda', 'Guaranty Trust Bank Rwanda', 'I and M Bank Rwanda', 'NCBA Bank Rwanda', 'Unguka Bank', 'Urwego Bank'])]]}
     if path == '/v1/me/paying/renewals':
         return 200, paying('m5-paying-stopped')
+    if path.startswith('/v1/me/receipts/') and path.endswith('/link'):
+        return 200, {'ok': True, 'shared': {'link': 'https://pay.yuhshi.com/r/k7fq2m9xabcdefgh', 'until': '2027-01-22T10:05:00.000Z'}}
     if path == '/v1/me/receipts' and st == 'm5-receipts-one-bank':
         # One thing in the payment is being looked at, another was given back by the bank.
         return 200, {'ok': True, 'receipts': [{'id': 'pay_1', 'at': '2026-12-23T10:05:00.000Z', 'currency': 'USD', 'test': False, 'amountMinor': 2999, 'backMinor': 1000, 'items': [{**RECEIPT[0], 'bankLooks': True}, {**RECEIPT[1], 'status': 'refunded', 'why': 'bank', 'note': 'Your bank gave you this money back.'}]}]}
@@ -1044,9 +1047,14 @@ def prepare(page, setup):
         return
     if setup.startswith('m5-receipts'):
         page.get_by_test_id('receipts-empty' if setup == 'm5-receipts-empty' else 'receipt-pay_1').wait_for()
-        if setup in ('m5-receipts-one', 'm5-receipts-one-bank'):
+        if setup in ('m5-receipts-one', 'm5-receipts-one-bank', 'm5-receipts-one-shared'):
             page.get_by_test_id('receipt-pay_1').click()
             page.get_by_test_id('receipt-paid').wait_for()
+            if setup == 'm5-receipts-one-shared':
+                page.get_by_test_id('receipt-share').click()
+                page.get_by_test_id('receipt-stop').wait_for()
+                page.get_by_test_id('receipt-stop').scroll_into_view_if_needed()
+                page.wait_for_timeout(300)
         page.wait_for_timeout(400)
         return
     if setup.startswith('m5-cart') and setup not in ('m5-cart-done', 'm5-cart-paying', 'm5-cart-released'):

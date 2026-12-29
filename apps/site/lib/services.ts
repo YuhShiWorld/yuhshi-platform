@@ -3,6 +3,7 @@
  * number comes from the register or the price list that the app and the server use, so a page can never promise something else.
  */
 import { creatorShares, ecosystemPrices } from '@yuhshi/contracts';
+import { billing } from '@yuhshi/registers/billing';
 import { business } from '@yuhshi/registers/business';
 import { campaign } from '@yuhshi/registers/campaign';
 import { insights } from '@yuhshi/registers/insights';
@@ -12,7 +13,7 @@ import { tutoring } from '@yuhshi/registers/tutoring';
 import { talent } from '@yuhshi/registers/talent';
 import { welcomeCircle } from '@yuhshi/registers/welcome-circle';
 
-export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios' | 'tutoring' | 'welcome-circle';
+export type ServiceId = 'yuhmpay' | 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios' | 'tutoring' | 'welcome-circle';
 export type ServicePage = {
   title: string; lead: string;
   cards: ReadonlyArray<{ title: string; big?: string; words: string; points: readonly string[] }>;
@@ -32,6 +33,22 @@ const S = insights.survey;
 const T = insights.taking;
 
 export const services: Record<ServiceId, ServicePage> = {
+  yuhmpay: {
+    title: 'YuhMPay',
+    lead: 'How paying works on YuhShi: one checkout for everything, and what the button says is what you pay.',
+    cards: [
+      { title: 'When you buy', words: 'Prices are in the money of the country on your account, with any tax already in them.', points: ['You see the whole price before you pay', 'Pay for several things at once with YuhCart', 'Your card or bank details go only to a licensed payment partner, never to YuhShi'] },
+      { title: 'When something renews', big: 'Off until you switch it on', words: 'A plan or a monthly app ends on its day unless you say otherwise.', points: [`We tell you ${billing.renewals.tellDaysBefore.monthly} days before a month renews and ${billing.renewals.tellDaysBefore.yearly} days before a year does`, 'One tap stops it, and you keep what you paid for until its last day'] },
+      { title: 'When you sell', words: 'The partner holds the money until the buyer has received what they bought. Then it is yours to send to yourself.', points: ['You see your share before you set a price', `Send it from ${usd(billing.payouts.minimumUsd * 100)}, to a bank account or mobile money in your own name`, 'Any fee of the partner is shown first'] },
+    ],
+    door: { to: `${APP}/profile/wallet`, label: 'Open YuhWallet', note: 'Paying opens country by country. The app says when it is open in yours.' },
+    parts: [
+      { title: 'Your receipts', points: ['Every payment has one, by email and in YuhWallet.', `You can show a receipt to someone, for example your employer. The address says what was paid for, never your name, and ends after ${billing.receipts.link.days} days or when you stop it.`] },
+      { title: 'When something goes wrong', points: ['If you didn’t get what you paid for, ask for your money back in the order. If you and the seller can’t agree, a person at YuhShi decides.', 'Money comes back the way you paid, in the same currency and the same amount.'] },
+      { title: 'What never happens', points: ['Nobody from YuhShi asks for your card number, PIN or password, in a message or a call.', 'YuhShi doesn’t hold your money or keep your card number. Licensed partners do the paying.', 'Nothing is ticked for you, and no countdown hurries you.'] },
+    ],
+    beside: [{ page: 'compare-plans', label: 'Prices' }, { page: 'yuhmarket', label: 'YuhMarket' }, { page: 'yuhsafe', label: 'Staying safe' }],
+  },
   yuhbusiness: {
     title: 'YuhBusiness',
     lead: 'One place on YuhShi for people who work together: a shop, a school, a museum, an agency, a charity. Making a business is free.',
