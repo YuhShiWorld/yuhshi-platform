@@ -112,7 +112,7 @@ function Points({ points }: { points: string[] }) {
       {points.map((x) => (
         <View key={x} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
           <Icon name="check" size={16} color={colors.brand.text} />
-          <Text variant="body.secondary" style={{ flex: 1 }}>{x}</Text>
+          <Text variant="body.secondary" style={{ flex: 1, minWidth: 0 }}>{x}</Text>
         </View>
       ))}
     </View>
