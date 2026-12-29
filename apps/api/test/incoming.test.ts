@@ -163,6 +163,56 @@ describe('moving a call', () => {
     await act(kofi, c.id, 'signal', { kind: 'offer', body: { sdp: 'new' }, line: 1 });
     expect((await now(computer)).signals).toEqual([{ kind: 'offer', body: { sdp: 'new' } }]);
   });
+  it('keeps the camera and microphone as they were, and waits while it is recorded', async () => {
+    const [ama, kofi] = [await person('ama'), await person('kofi')];
+    await both(ama, kofi);
+    const computer = await signIn(ama.email);
+    const c = await ring(kofi, ama);
+    await act(ama, c.id, 'answer');
+    await db.query("INSERT INTO drop_recordings (kind, call_ref, started_at, started_by) VALUES ('yuhgo', $1, $2, $3)", [c.id, clock.toISOString(), kofi.id]);
+    expect((await act(ama, c.id, 'move')).statusCode).toBe(409);
+    await db.query('UPDATE drop_recordings SET stopped_at = $1', [clock.toISOString()]);
+    expect((await act(ama, c.id, 'move', { on: true, camera: false, mic: true })).statusCode).toBe(200);
+    expect((await act(computer, c.id, 'take')).json().as).toEqual({ camera: false, mic: true });
+  });
+  it('a G-YuhGo goes on on another device: the person never leaves the room, and only the new device gets a pass', async () => {
+    const [ama, kofi, esi] = [await person('ama'), await person('kofi'), await person('esi')];
+    await both(kofi, ama);
+    await both(kofi, esi);
+    const [computer, shared] = [await signIn(ama.email), await signIn(ama.email)];
+    await db.query('UPDATE sessions SET shared = true WHERE id = (SELECT id FROM sessions ORDER BY created_at DESC, id DESC LIMIT 1)');
+    const id = (await send('POST', '/v1/go/rooms', kofi, { people: [ama.id, esi.id] })).json().room.id as string;
+    const on = (w: Who, what: string, body: object = {}) => send('POST', `/v1/go/rooms/${id}/${what}`, w, body);
+    const room = async (w: Who) => (await send('GET', `/v1/go/rooms/${id}`, w)).json().room;
+    const pass = async (w: Who) => (await send('GET', `/v1/go/rooms/${id}/pass`, w)).statusCode;
+    await on(ama, 'join');
+    expect((await on(computer, 'join')).statusCode).toBe(409);
+    expect((await on(computer, 'take')).statusCode).toBe(409);
+    expect((await on(computer, 'move')).statusCode).toBe(409);
+    expect((await on(ama, 'move', { on: true, camera: true, mic: false })).statusCode).toBe(200);
+    expect((await rings(ama)).movingRoom).toBeNull();
+    expect((await rings(shared)).movingRoom).toBeNull();
+    expect((await on(shared, 'take')).statusCode).toBe(403);
+    expect((await rings(esi)).movingRoom).toBeNull();
+    expect((await rings(computer)).movingRoom).toEqual({ roomId: id });
+    const taken = (await on(computer, 'take')).json();
+    expect(taken).toMatchObject({ as: { camera: true, mic: false }, room: { movedAway: false, yourState: 'in' } });
+    expect((await room(ama)).movedAway).toBe(true);
+    expect([await pass(ama), await pass(computer)]).toEqual([409, 200]);
+    // Leave pressed on the device it just left ends nothing.
+    await on(ama, 'leave');
+    expect((await room(kofi)).people.find((p: { userId: string }) => p.userId === ama.id).state).toBe('in');
+    // Once taken it is offered no more; and only for a while.
+    expect((await on(shared, 'take')).statusCode).toBe(403);
+    expect((await on(ama, 'take')).statusCode).toBe(409);
+    await on(computer, 'move');
+    later(CALLS.incoming.move.offerSeconds + 1);
+    expect((await rings(ama)).movingRoom).toBeNull();
+    expect((await on(ama, 'take')).statusCode).toBe(409);
+    // Block and Report work from either device.
+    await on(ama, 'block', { target: kofi.id });
+    expect((await room(computer)).yourState).toBe('removed');
+  });
   it('is offered for a while only', async () => {
     const [ama, kofi] = [await person('ama'), await person('kofi')];
     await both(ama, kofi);

@@ -9,6 +9,7 @@
  */
 import { holdHop, useHeldHop } from '../calls/held';
 import { CallWindow } from '../calls/CallWindow';
+import { useMove } from '../calls/move';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -411,14 +412,14 @@ export function VideoTile({ stream, src, muted, mirror, soft, label, testID, who
  * The call. When both people ring each other at the same moment the two become one, so what is on can become the other
  * person's call (`onMet`). `camera` false: answered with sound only, and the camera stays shut until it is turned on.
  */
-export function CallStage({ call, ...rest }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void; camera?: boolean }) {
+export function CallStage({ call, ...rest }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void; camera?: boolean; mic?: boolean }) {
   const [met, setMet] = useState<CallView | null>(null);
   const on = met ?? call;
   return <Stage key={on.id} call={on} onMet={setMet} {...rest} />;
 }
 
 /** The other picture fills the screen, yours sits small in a corner; tools stay one tap away. */
-function Stage({ call, plus, onDone, onMet, camera: withCamera = true }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void; onMet: (c: CallView) => void; camera?: boolean }) {
+function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: withMic = true }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void; onMet: (c: CallView) => void; camera?: boolean; mic?: boolean }) {
   const { w, session, snap, prefs } = useApp();
   // The call is always on its picture (OnVideo below), so its own words use the dark viewing colours too.
   const cinema = cinemaFor('dark');
@@ -480,7 +481,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true }: { call:
   const localNow = useRef(outgoing);
   localNow.current = outgoing;
   // Always one tap away (MVP2 10.3): your microphone, your camera and the call's sound, plus a short break.
-  const [micOn, setMicOn] = useState(true);
+  const [micOn, setMicOn] = useState(withMic);
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
   const floatSince = useRef(Date.now()).current;
@@ -550,18 +551,13 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true }: { call:
     },
   });
   // A YuhGo can go on on another device (registers/calls.v1.json incoming.move).
-  const canMove = go && both && !ringing;
-  const [moving, setMoving] = useState(false);
-  const move = async () => {
+  const canMove = go && both && !ringing && !rec.on;
+  const offer = useMove({ api: session.api, path: `/v1/now/calls/${call.id}`, can: canMove, camera: camOn, mic: micOn });
+  const { moving } = offer;
+  const move = () => {
     setSheet(null);
-    const r = await session.api.post(`/v1/now/calls/${call.id}/move`, { on: !moving });
-    if (r.ok) setMoving(!moving);
+    return offer.toggle();
   };
-  useEffect(() => {
-    if (!moving) return;
-    const t = setTimeout(() => setMoving(false), CALLS.incoming.move.offerSeconds * 1000);
-    return () => clearTimeout(t);
-  }, [moving]);
   const foldTools = (recordTile || lens.can || canMove) && width < 600;
   const recordWords = rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether';
   useEffect(() => {

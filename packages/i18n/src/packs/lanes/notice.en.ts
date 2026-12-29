@@ -324,6 +324,7 @@ export const noticeEn = {
   'ring.wrote': "Sent to {name} in YuhChat.",
   'ring.failed': "That didn’t work. Check your connection.",
   'ring.moving': "Your call with {name}",
+  'ring.movingGroup': "Your G-YuhGo",
   'ring.movingLine': "Go on here? It leaves your other device.",
   'ring.here': "Continue here",
   'ring.notHere': "Not here",

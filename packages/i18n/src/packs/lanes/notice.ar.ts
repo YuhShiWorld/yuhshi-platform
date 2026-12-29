@@ -322,6 +322,7 @@ export const noticeAr: Record<keyof typeof noticeEn, string> = {
   'ring.wrote': "أُرسل إلى {name} عبر YuhChat.",
   'ring.failed': "لم ينجح ذلك. تحقق من اتصالك.",
   'ring.moving': "مكالمتك مع {name}",
+  'ring.movingGroup': "مكالمتك الجماعية G-YuhGo",
   'ring.movingLine': "هل تكمل هنا؟ ستنتقل من جهازك الآخر.",
   'ring.here': "المتابعة هنا",
   'ring.notHere': "ليس هنا",

@@ -49,6 +49,26 @@ export async function roomVideoToday(db: Db, userId: string, now: Date): Promise
   return Number(r[0]?.s ?? 0);
 }
 
+/** How a call is offered to another device: whether its camera and microphone are on, kept as one word. */
+export const moveAs = (body: { camera?: unknown; mic?: unknown } | null | undefined): string => `${body?.camera === false ? '-' : 'c'}${body?.mic === false ? '-' : 'm'}`;
+export const movedAs = (as: string | null | undefined) => ({ camera: as?.[0] !== '-', mic: as?.[1] !== '-' });
+
+export const isShared = async (db: Db, session: string): Promise<boolean> => (await db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [session]))[0]?.shared === true;
+
+/** Recording for a YuhDrop now: each device records its own person, so the call stays on this one until it stops. */
+export const isRecording = async (db: Db, kind: 'yuhgo' | 'g-yuhgo', ref: string): Promise<boolean> =>
+  (await db.query('SELECT 1 FROM drop_recordings WHERE kind = $1 AND call_ref = $2 AND stopped_at IS NULL', [kind, ref])).length > 0;
+
+/** This person's G-YuhGo waiting to go on on this device: who hosts it, or the first other person where they do. */
+export async function roomMoving(ctx: AppContext, userId: string, session: string) {
+  const r = (await ctx.db.query<{ room_id: string }>(
+    `SELECT p.room_id FROM go_room_people p JOIN go_rooms r ON r.id = p.room_id
+     WHERE p.user_id = $1 AND p.state = 'in' AND r.ended_at IS NULL AND p.move_until > $2 AND p.session <> $3`,
+    [userId, ctx.now().toISOString(), session],
+  ))[0];
+  return r && !(await isShared(ctx.db, session)) ? { roomId: r.room_id } : null;
+}
+
 /** A G-YuhGo ringing for this person: who is calling and how many others are in it. Never who declined. */
 export async function roomInvite(ctx: AppContext, userId: string) {
   const at = await inRoom(ctx.db, userId, ctx.now());

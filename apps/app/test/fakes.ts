@@ -153,6 +153,8 @@ export interface FakeApi {
   /** A second YuhGo ringing while another call is on, and one of yours waiting to go on here. */
   ringing: Record<string, unknown> | null;
   moving: Record<string, unknown> | null;
+  movingRoom: { roomId: string } | null;
+  takenAs?: { camera: boolean; mic: boolean };
   /** YuhGo: how the last call ended, when there is none now. */
   lastCall: Record<string, unknown> | null;
   /** YuhGo: the server says ok but sends no call (a broken answer the app must survive). */
@@ -222,6 +224,7 @@ export function fakeApi(): FakeApi {
     callNow: null,
     ringing: null,
     moving: null,
+    movingRoom: null,
     lastCall: null,
     goNoCall: false,
     room: null,
@@ -666,11 +669,11 @@ export function fakeApi(): FakeApi {
         }
         if (action === 'decline') api.roomInvite = null;
         if (['leave', 'end', 'report', 'block'].includes(action)) api.room = null;
-        return json(200, { ok: true, room: api.room });
+        return json(200, { ok: true, room: api.room, ...(action === 'take' ? { as: api.takenAs ?? { camera: true, mic: true } } : {}) });
       }
       if (p === '/v1/go/ringing' && method === 'GET') {
         const c = api.ringing ?? (api.callNow?.ringing && !api.callNow.youCalled ? api.callNow : null);
-        return json(200, { ok: true, call: c, invite: c ? null : api.roomInvite, moving: api.moving });
+        return json(200, { ok: true, call: c, invite: c ? null : api.roomInvite, moving: api.moving, movingRoom: api.movingRoom });
       }
       if (p === '/v1/now/call' && method === 'GET') return json(200, { ok: true, call: api.callNow, signals: [], lastCall: api.lastCall, invite: api.callNow ? null : api.roomInvite });
       if (p.startsWith('/v1/now/calls/') && p.endsWith('/answer') && method === 'POST') {
