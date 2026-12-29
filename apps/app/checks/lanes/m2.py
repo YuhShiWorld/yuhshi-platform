@@ -87,6 +87,8 @@ STATES = [
     ('m2-goodbye', '/now', True, 'm2-goodbye'),
     ('m2-goodbye-group', '/discover', True, 'm2-goodbye-group'),
     ('m2-ending', '/discover', True, 'm2-ending'),
+    # Reactions in a YuhPub, from people watching.
+    ('m2-react-pub', '/keepups', True, 'm2-react-pub'),
 ]
 DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
 SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
@@ -104,7 +106,7 @@ def _screen_open(page, more):
         page.get_by_test_id(more).click()
         page.get_by_test_id('call-screen').last.click()
     page.get_by_test_id('call-screen-sheet').wait_for()
-LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-react-pub': 'pub-viewer', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -188,6 +190,10 @@ def answer(api, method, path, req):
         n = lambda i, kind, subject, link=None, person=None: {'id': f'ntf_w{i}', 'kind': kind, 'subject': subject, 'at': f'2026-12-24T0{9 - i}:40:00.000Z', 'unread': i < 3, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None}
         kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
         return (200, {'ok': True, 'unread': 3, 'items': [n(0, 'drop-ask', 'drp_1', {'dropId': 'drp_1'}, kofi), n(1, 'market-harmful', 'lst_1'), n(2, 'report-shared', 'irp_1'), n(3, 'survey-answered', 'svy_1'), n(4, 'survey-moved', 'svy_2')]})
+    if mine == 'm2-react-pub' and path.endswith('/chat') and method == 'GET':
+        now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+        return (200, {'ok': True, 'lines': [{'id': 'pch_1', 'userId': 'usr_go3', 'name': 'Priya Raman', 'isHost': False, 'words': 'Watching from Chennai!', 'at': '2026-12-18T10:01:00.000Z'}] if 'after=' not in req.url else [],
+                      'reactions': [{'userId': 'usr_go2', 'name': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'NG', 'id': 'clapping', 'at': now}, {'userId': 'usr_go3', 'name': 'Priya Raman', 'country': 'IN', 'id': 'countries', 'at': now}]})
     if re.match(r'^/v1/calls/[^/]+/goodbye$', path):
         one = {'userId': 'usr_x1', 'username': 'joao.pedro', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'keeping': False}
         if mine == 'm2-goodbye-group':
@@ -466,6 +472,15 @@ def prepare(page, setup):
         page.get_by_test_id('call-screen-go').click()
         page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
         page.wait_for_timeout(500)
+        return
+    if setup == 'm2-react-pub':
+        page.get_by_test_id('keepups-pub-pub_1').click() if page.get_by_test_id('keepups-pub-pub_1').count() else page.get_by_text('Kente weaving live from Bonwire').first.click()
+        page.get_by_test_id('pub-room').wait_for()
+        page.get_by_test_id('pub-react').click()
+        page.get_by_test_id('call-react-wave').click()
+        page.get_by_test_id('call-reaction-wave').wait_for()
+        page.get_by_test_id('call-reaction-clapping').wait_for(timeout=8000)
+        page.wait_for_timeout(400)
         return
     if setup in ('m2-react-sheet', 'm2-react', 'm2-react-group', 'm2-hide', 'm2-hidden', 'm2-goodbye', 'm2-goodbye-group', 'm2-ending'):
         tid = page.get_by_test_id

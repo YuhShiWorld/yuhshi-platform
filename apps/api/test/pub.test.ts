@@ -169,6 +169,34 @@ describe('YuhPub (registers/pub.v1.json)', () => {
     expect((await get(kofi.sessionToken, `/v1/pub/${id}`)).statusCode).toBe(404);
   });
 
+  it('shows a few of the newest reactions with who sent them, until the host turns them off or the live ends', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'plus' });
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'CM');
+    const efua = await person('efua@example.com', 'efua.a', 'GH');
+    const id = (await post(ama.sessionToken, '/v1/pub', { audience: 'public' })).json().pub.id as string;
+    for (const x of [kofi, efua]) await get(x.sessionToken, `/v1/pub/${id}`);
+    const seen = async (t: string) => (await get(t, `/v1/pub/${id}/chat`)).json().reactions as Array<{ userId: string; id: string; country: string }>;
+    expect((await post(kofi.sessionToken, `/v1/pub/${id}/react`, { react: 'heart' })).statusCode).toBe(422);
+    expect((await post(kofi.sessionToken, `/v1/pub/${id}/react`, { react: 'wave' })).statusCode).toBe(200);
+    await post(kofi.sessionToken, `/v1/pub/${id}/react`, { react: 'idea' });
+    expect(await seen(ama.sessionToken)).toMatchObject([{ userId: kofi.userId, id: 'wave', country: 'CM' }]);
+    // Your own is on your own screen already.
+    expect(await seen(kofi.sessionToken)).toEqual([]);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [efua.userId, kofi.userId, clock.toISOString()]);
+    expect(await seen(efua.sessionToken)).toEqual([]);
+    clock = new Date(clock.getTime() + 7000);
+    expect(await seen(ama.sessionToken)).toEqual([]);
+    expect((await post(kofi.sessionToken, `/v1/pub/${id}/reactions`, { on: false })).statusCode).toBe(404);
+    await post(kofi.sessionToken, `/v1/pub/${id}/react`, { react: 'hand' });
+    expect((await post(ama.sessionToken, `/v1/pub/${id}/reactions`, { on: false })).json().pub.reactions).toBe(false);
+    expect((await post(kofi.sessionToken, `/v1/pub/${id}/react`, { react: 'wave' })).statusCode).toBe(409);
+    await post(ama.sessionToken, `/v1/pub/${id}/reactions`, { on: true });
+    clock = new Date(clock.getTime() + 1000);
+    await post(kofi.sessionToken, `/v1/pub/${id}/react`, { react: 'wave' });
+    await post(ama.sessionToken, `/v1/pub/${id}/leave`, {});
+    expect((await db.query('SELECT 1 FROM pub_people WHERE reaction IS NOT NULL')).length).toBe(0);
+  });
+
   it('counts minutes by people watching and ends when they run out; a private YuhPub reaches only the invited', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'plus' });
     const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');

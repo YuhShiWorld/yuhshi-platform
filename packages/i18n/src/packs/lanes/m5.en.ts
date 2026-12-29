@@ -2958,6 +2958,8 @@ export const m5En = {
   'call.react.hand': "Raised hand",
   'call.react.stamp': "Passport stamp",
   'call.react.countries': "Two countries",
+  'pub.reactions': "Reactions",
+  'pub.reactionsHint': "Everyone watching can send one. Turn this off and nobody can.",
   'pub.shareLabel': "Share this YuhPub",
   'pub.shareWords': "Live on YuhShi now",
   'pub.shareWordsTitle': "Live on YuhShi now: {title}",

@@ -1753,4 +1753,14 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Reactions in a YuhPub (registers/calls.v1.json reactions): each person's newest one, only while the live is on.
+    id: 'm5_040_pub_reactions',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN reactions boolean NOT NULL DEFAULT true;
+      ALTER TABLE pub_people ADD COLUMN reaction text;
+      ALTER TABLE pub_people ADD COLUMN reacted_at timestamptz;
+      CREATE INDEX pub_people_reacted ON pub_people (stream_id, reacted_at) WHERE reacted_at IS NOT NULL;
+    `,
+  },
 ];

@@ -8,7 +8,7 @@
  */
 import { CallWindow } from './CallWindow';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
-import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
@@ -28,6 +28,7 @@ import { Picker } from '../components/Picker';
 import { signWords } from '../chat-signs';
 import { PREVIEW } from '../settings';
 import { CallCaptions } from './CallCaptions';
+import { CallReactions, pairFlags, reactionMessage, ReactSheet, useCallReactions, type CallReaction } from './reactions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
@@ -117,7 +118,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
   useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block' | 'lens'>(null);
+  const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block' | 'lens' | 'react'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [line, setLine] = useState<PubLine | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
@@ -160,6 +161,20 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     };
   }, [at, session]);
 
+  // Reactions come with the chat, from YuhShi's server: people who only watch send nothing through the room itself.
+  const heardReact = useRef(new Set<(raw: string, from: string) => void>());
+  const reactedBy = useRef(new Map<string, { at: string; name: string | null; country: string | null }>());
+  const reactLink = useMemo<CaptionLink>(() => ({
+    send: (raw) => void session.api.post(`${at}/react`, { react: (JSON.parse(raw) as { react: string }).react }),
+    listen: (fn) => {
+      heardReact.current.add(fn);
+      return () => void heardReact.current.delete(fn);
+    },
+  }), [session, at]);
+  const myCountry = snap.me?.country ?? null;
+  const reactions = useCallReactions(reactLink, { me: 'you', quiet: true, nameOf: (id) => reactedBy.current.get(id)?.name ?? w.t('video.someone') });
+  const canReact = live && !gone && pub?.reactions !== false;
+
   // Live chat: newest lines since the last look.
   useEffect(() => {
     if (!live) return;
@@ -167,11 +182,16 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     let timer: ReturnType<typeof setTimeout> | undefined;
     let after = '';
     const poll = async () => {
-      const r = await session.api.get<{ lines: PubLine[] }>(`${at}/chat${after ? `?after=${encodeURIComponent(after)}` : ''}`);
+      const r = await session.api.get<{ lines: PubLine[]; reactions?: Array<{ userId: string; name: string | null; country: string | null; id: CallReaction; at: string }> }>(`${at}/chat${after ? `?after=${encodeURIComponent(after)}` : ''}`);
       if (!on) return;
       if (r.ok && r.data.lines.length) {
         after = r.data.lines[r.data.lines.length - 1]!.at;
         setLines((old) => [...old, ...r.data.lines.filter((l) => !old.some((o) => o.id === l.id))].slice(-P.chat.keep));
+      }
+      if (r.ok) for (const x of [...(r.data.reactions ?? [])].reverse()) {
+        if (reactedBy.current.get(x.userId)?.at === x.at) continue;
+        reactedBy.current.set(x.userId, x);
+        heardReact.current.forEach((f) => f(reactionMessage(x.id), x.userId));
       }
       timer = setTimeout(() => void poll(), POLL);
     };
@@ -475,6 +495,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     ) : null}
                   </KeyboardScroll>
                 )}
+                {canReact ? <CallReactions quiet shown={compact ? reactions.shown.slice(-1) : reactions.shown} me="you" nameOf={(id) => reactedBy.current.get(id)?.name ?? w.t('video.someone')} flagsOf={(id) => pairFlags(id === 'you' ? myCountry : reactedBy.current.get(id)?.country, [pub?.host.country, myCountry])} /> : null}
               </View>
 
               {!gone ? (
@@ -516,7 +537,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                 sendLabel={w.t('pub.send')}
                 maxLength={P.chat.maxChars}
                 note={chatNote}
-                tools={<IconButton icon={emoji && touch ? 'keyboard' : 'add'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="pub-emoji" />}
+                tools={<>{canReact ? <IconButton icon="rail-react" accessibilityLabel={w.t('call.react.label')} onPress={() => { setEmoji(false); setSheet('react'); }} testID="pub-react" /> : null}<IconButton icon={emoji && touch ? 'keyboard' : 'add'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="pub-emoji" /></>}
                 panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="pub-emojis" /> : null}
                 onPanelClose={() => setEmoji(false)}
                 panelCloseLabel={w.t('composer.backToTyping')}
@@ -531,6 +552,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
         {pub && !gone ? <MomentSheets m={moments} room="pub" host={nameOf(pub.host)} /> : null}
         {/* The host's people: who is on screen (take off) and who is watching (ask on screen, take out). */}
         <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
+        <ReactSheet open={sheet === 'react'} onClose={() => setSheet(null)} onPick={reactions.send} flags={pairFlags(myCountry, [pub?.host.country])} />
         <AppSheet open={sheet === 'people'} title={w.t('pub.people')} onClose={() => setSheet(null)} testID="pub-people-sheet">
           <View>
             {pub?.onScreen.filter((p) => p.userId !== pub.host.userId).map((p) => (
@@ -550,6 +572,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             ) : (
               <Text variant="body.secondary" tone="secondary" testID="pub-people-none">{w.t('pub.nobodyYet')}</Text>
             )}
+            {pub ? <Check label={w.t('pub.reactions')} hint={w.t('pub.reactionsHint')} checked={pub.reactions !== false} onChange={(on) => { setPub((v) => (v ? { ...v, reactions: on } : v)); void post('reactions', { on }).then(apply); }} testID="pub-reactions" /> : null}
             <Text variant="meta.footnote" tone="secondary">{w.t('pub.guestsNote', { n: String(P.guests.max) })}</Text>
           </View>
         </AppSheet>

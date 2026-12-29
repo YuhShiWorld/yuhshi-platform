@@ -3198,6 +3198,8 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'call.react.hand': "يد مرفوعة",
   'call.react.stamp': "ختم جواز السفر",
   'call.react.countries': "بلدان",
+  'pub.reactions': "التفاعلات",
+  'pub.reactionsHint': "يمكن لكل من يشاهد إرسال تفاعل. أوقفها فلا يستطيع أحد.",
   'pub.shareLabel': "شارك هذا الـYuhPub",
   'pub.shareWords': "مباشر الآن على YuhShi",
   'pub.shareWordsTitle': "مباشر الآن على YuhShi: {title}",

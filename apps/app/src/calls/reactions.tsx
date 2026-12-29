@@ -7,7 +7,6 @@ import type { WordKey } from '@yuhshi/i18n';
 import { AppSheet } from '../components/AppSheet';
 import { StickerArt } from '../components/StickerArt';
 import { useApp } from '../context';
-import { isolate } from '../text-breaks';
 import type { CaptionLink } from './live-captions';
 
 /**
@@ -41,7 +40,7 @@ export function mayShow(last: Map<string, number>, from: string, now: number): b
 export const pairFlags = (mine: string | null | undefined, all: readonly (string | null | undefined)[]): string[] =>
   [mine, all.find((c) => c && c !== mine)].filter((c): c is string => !!c);
 
-export function useCallReactions(link: CaptionLink | null, o: { me: string; hidden?: ReadonlySet<string>; nameOf: (id: string) => string }) {
+export function useCallReactions(link: CaptionLink | null, o: { me: string; hidden?: ReadonlySet<string>; /** A crowd: shown, never read aloud one after another. */ quiet?: boolean; nameOf: (id: string) => string }) {
   const { w } = useApp();
   const [shown, setShown] = useState<Shown[]>([]);
   const last = useRef(new Map<string, number>());
@@ -52,7 +51,7 @@ export function useCallReactions(link: CaptionLink | null, o: { me: string; hidd
     if (now.current.hidden?.has(from) || !mayShow(last.current, from, Date.now())) return;
     const key = ++n.current;
     setShown((s) => [...s.filter((x) => x.from !== from), { key, id, from }].slice(-R.atOnce));
-    if (from !== now.current.me && Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(w.t('call.react.from', { name: now.current.nameOf(from), what: w.t(`call.react.${id}` as WordKey) }));
+    if (!now.current.quiet && from !== now.current.me && Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(w.t('call.react.from', { name: now.current.nameOf(from), what: w.t(`call.react.${id}` as WordKey) }));
     setTimeout(() => setShown((s) => s.filter((x) => x.key !== key)), R.showMs);
   }, [w]);
   useEffect(() => link?.listen((raw, from) => {
@@ -79,16 +78,16 @@ function Art({ id, size, flags }: { id: CallReaction; size: number; flags: reado
 }
 
 /** Over the pictures, never over a tool, and it takes no touches. */
-export function CallReactions({ shown, me, nameOf, flagsOf }: { shown: readonly Shown[]; me: string; nameOf: (id: string) => string; flagsOf: (id: string) => readonly string[] }) {
+export function CallReactions({ quiet = false, shown, me, nameOf, flagsOf }: { quiet?: boolean; shown: readonly Shown[]; me: string; nameOf: (id: string) => string; flagsOf: (id: string) => readonly string[] }) {
   const { w } = useApp();
   const cinema = cinemaFor('dark');
   if (!shown.length) return null;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', start: space.xs, top: '30%', maxWidth: '80%', gap: space.xs, alignItems: 'flex-start' }} accessibilityLiveRegion="polite" testID="call-reactions">
+    <View pointerEvents="none" style={{ position: 'absolute', start: space.xs, top: '30%', maxWidth: '80%', gap: space.xs, alignItems: 'flex-start' }} accessibilityLiveRegion={quiet ? 'none' : 'polite'} testID="call-reactions">
       {shown.map((s) => (
         <View key={s.key} accessible accessibilityLabel={w.t('call.react.from', { name: s.from === me ? w.t('group.you') : nameOf(s.from), what: w.t(`call.react.${s.id}` as WordKey) })} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: cinema.glassSolid, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, paddingHorizontal: space.sm, paddingVertical: space.xxs, maxWidth: '100%' }} testID={`call-reaction-${s.id}`}>
           <Art id={s.id} size={R.size} flags={flagsOf(s.from)} />
-          <Text variant="meta.footnote" color={cinema.ink} bold numberOfLines={1} style={{ flexShrink: 1 }}>{s.from === me ? w.t('group.you') : isolate(nameOf(s.from))}</Text>
+          <Text variant="meta.footnote" color={cinema.ink} bold numberOfLines={1} style={{ flexShrink: 1 }} {...({ dir: 'auto' } as object)}>{s.from === me ? w.t('group.you') : nameOf(s.from)}</Text>
         </View>
       ))}
     </View>

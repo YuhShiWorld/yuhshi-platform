@@ -10,6 +10,8 @@ export type PubView = {
   youAreHost: boolean;
   startedAt: string;
   live: boolean;
+  /** The host may turn reactions off for everyone. */
+  reactions?: boolean;
   /** The address anyone may share, for a Public YuhPub while it is live. */
   link?: string | null;
   ended: { at: string; reason: string | null } | null;

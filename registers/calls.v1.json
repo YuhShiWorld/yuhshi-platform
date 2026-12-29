@@ -579,8 +579,10 @@
     "size": 32,
     "kept": "Nothing: straight between the phones, or through the room's own server, and gone after a moment. Never counted.",
     "waitsFor": [
-      "YuhPub and rooms: reactions the host can turn off"
-    ]
+      "YuhEvents and YuhSpace rooms, for the people who only listen"
+    ],
+    "freshMs": 6000,
+    "inYuhPub": "Everyone watching may react; the host can turn reactions off for everyone in People. The server holds only each person's newest one while the live is on."
   },
   "hideForMe": {
     "source": "Owner, 2026-12-08: \"Hide someone for me\" in groups.",
