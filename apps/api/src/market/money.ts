@@ -4,7 +4,7 @@
  * the app; the item is given in the payment's own transaction, or not at all.
  */
 import type { Db } from '@yuhshi/db';
-import { ecosystemPrices } from '@yuhshi/contracts';
+import { ecosystemPrices, isId } from '@yuhshi/contracts';
 import { readSaleId, shareOf, type SaleWay } from '@yuhshi/registers/market';
 import type { PayKind } from '@yuhshi/registers/billing';
 import { teamItem } from '@yuhshi/registers/store';
@@ -13,6 +13,7 @@ import { fulfilSale, listingOf, salePrice } from '../modules/market';
 import { appOf, appSalePrice, fulfilApp } from '../modules/store';
 import { fulfilStage, stagePrice } from '../modules/work';
 import { orgById } from '../orgs';
+import { askPrice, fulfilAsk } from './licences';
 import type { AppContext } from '../server';
 import { givePlaces, placesPrice } from '../store/team';
 
@@ -20,6 +21,11 @@ import { givePlaces, placesPrice } from '../store/team';
 const within = (ctx: AppContext, tx: Db): AppContext => ({ ...ctx, db: { ...tx, transaction: (fn) => fn(tx) } });
 
 onPrice('listing', async (ctx, id, buyerId) => {
+  // A licence of its own, at the price its maker named (licences.ts).
+  if (isId(id, 'licenceAsk')) {
+    const p = await askPrice(ctx.db, id, buyerId, ctx.now());
+    return p ? { title: p.title, option: 'Licence of its own', amountMinor: p.amount, sellerId: p.sellerId, sellerShare: shareOf('commercial') } : { refuse: 'This licence can’t be bought any more.', why: 'gone' };
+  }
   const sale = readSaleId(id);
   const p = sale && (await salePrice(ctx.db, sale.listingId, sale.way, buyerId));
   if (!sale || !p) return { refuse: 'This item can’t be bought right now.' };
@@ -41,10 +47,16 @@ const WAY: Record<SaleWay, string> = { once: 'Bought once', personal: 'Personal 
 /** What renews runs until the day the checkout worked out, time already paid for included, at every renewal alike. */
 const paid = (ctx: AppContext, tx: Db, o: PaidOrder) => ({ ctx: within(ctx, tx), buy: { userId: o.userId, amount: o.amountMinor, currency: o.currency, paymentRef: o.orderId, sellerGets: o.sellerMinor, until: o.until ?? null } });
 onPaid('listing', async ({ ctx, tx, order }) => {
+  if (isId(order.id, 'licenceAsk')) {
+    // It ran out, or the item went, in the last second: the money goes back by itself.
+    if (!(await askPrice(tx, order.id, order.userId, ctx.now(), true))) throw new CantGive('This licence can no longer be bought.', 'gone');
+    await fulfilAsk(tx, ctx.now(), { askId: order.id, holderId: order.userId, amount: order.amountMinor, currency: order.currency, paymentRef: order.orderId, sellerGets: order.sellerMinor });
+    return;
+  }
   const sale = readSaleId(order.id);
   // Taken off sale in the last second: the money goes back by itself.
   const l = sale && (await listingOf(tx, sale.listingId));
-  if (!sale || !l?.live || l.taken_down_at || l.state === 'removed') throw new CantGive('This item was taken off sale just before you paid.');
+  if (!sale || !l?.live || l.only_licence || l.taken_down_at || l.state === 'removed') throw new CantGive('This item was taken off sale just before you paid.');
   const p = paid(ctx, tx, order);
   await fulfilSale(p.ctx, { ...p.buy, listingId: sale.listingId, way: sale.way });
 });

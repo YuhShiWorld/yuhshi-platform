@@ -20,6 +20,7 @@ import { languageLabel, languageOptions } from '../lists';
 import { categoryName, chosenListing, isolate, money, openEditor, openOrder, problemWords, type MyListing, type OrderView, type SellerState } from '../market';
 import { pickItemFile, pickPreviewPicture, sendItemFile } from '../market-upload';
 import { orderLine } from './MarketLibrary';
+import { LicensingSide } from '../components/LicensingSide';
 import type { Navigate } from './Shell';
 import { need, needChoice, needTick } from '../needs';
 
@@ -367,6 +368,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
                 ) : null}
               </View>
               <Check flush label={w.t('market.worksOffline')} checked={offline} onChange={setOffline} testID="market-edit-offline" />
+              {l?.hasLive ? <LicensingSide id={l.id} nav={nav} /> : null}
               {l ? <OnSite kind="market" id={l.id} /> : null}
               {l?.hasLive ? <TextField label={w.t('market.whatChanged')} hint={w.t('market.whatChangedHint')} value={whatsNew} onChangeText={setWhatsNew} maxLength={L.whatsNewMax} multiline counter error={err('whatsNew')} testID="market-edit-new" /> : null}
             </>

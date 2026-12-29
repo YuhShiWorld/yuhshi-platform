@@ -27,6 +27,9 @@ export const idPrefixes = {
   appeal: 'apl',
   consent: 'cns',
   listing: 'lst',
+  /** A YuhMarket licence, and a request for one of its own. */
+  licence: 'lic',
+  licenceAsk: 'lca',
   order: 'ord',
   payment: 'pay',
   /** A way to pay someone asked to keep (build session M5). */

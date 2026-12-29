@@ -386,6 +386,82 @@
    "path": "/market/order"
   },
   {
+   "id": "discover.market-licensing",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Licensing"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/licensing"
+  },
+  {
+   "id": "discover.market-licence-ask",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-licensing",
+   "title": {
+    "en": "Ask for your own"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/licensing/ask"
+  },
+  {
+   "id": "discover.market-licence",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-library",
+   "title": {
+    "en": "Your licence"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/library/licence"
+  },
+  {
+   "id": "discover.market-licence-request",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-library",
+   "title": {
+    "en": "Request for a licence"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/library/request"
+  },
+  {
    "id": "discover.market-selling",
    "kind": "screen",
    "tab": "discover",

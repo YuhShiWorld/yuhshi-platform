@@ -16,7 +16,9 @@ export interface SoundSection {
   title: string;
   artist: string;
   kind: RightsKind;
+  /** Never blocks: the person registered it themselves, or has a licence for it from the one who did (market.v1.json licensing.sound). */
+  cleared?: 'own' | 'licence';
 }
 
 /** Sections that still need a fix (library songs are cleared and never block). */
-export const blocking = (sections: readonly SoundSection[]) => sections.filter((s) => s.kind !== 'library');
+export const blocking = (sections: readonly SoundSection[]) => sections.filter((s) => s.kind !== 'library' && !s.cleared);

@@ -30,6 +30,20 @@ STATES = [
     ('m3-item-month', '/market', True, 'm3-item-month'),
     ('m3-lists', '/profile', True, 'm3-lists'),
     ('m3-library', '/market/library', True, 'm3'),
+    ('m3-lic', '/market/licensing', True, 'm3-lic'),
+    ('m3-lic-only', '/market/licensing', True, 'm3-lic-only'),
+    ('m3-lic-none', '/market/licensing', True, 'm3-lic-none'),
+    ('m3-lic-offline', '/market/licensing', True, 'm3-lic-offline'),
+    ('m3-lic-wider', '/market', True, 'm3-lic-wider'),
+    ('m3-lic-mine', '/market/library', True, 'm3-lic-mine'),
+    ('m3-lic-one', '/market/library/licence?id=lic_1', True, 'm3-lic-one'),
+    ('m3-lic-own', '/market/library/licence?id=lic_2', True, 'm3-lic-own'),
+    ('m3-lic-ask', '/market/licensing/ask?id=lst_2', True, 'm3-lic-ask'),
+    ('m3-lic-waiting', '/market/library/request?id=lca_1', True, 'm3-lic-waiting'),
+    ('m3-lic-priced', '/market/library/request?id=lca_2', True, 'm3-lic-priced'),
+    ('m3-lic-paid', '/market/library/request?id=lca_4', True, 'm3-lic-paid'),
+    ('m3-lic-maker', '/market/library/request?id=lca_3', True, 'm3-lic-maker'),
+    ('m3-lic-side', '/market/selling', True, 'm3-lic-side'),
     ('m3-library-empty', '/market/library', True, 'm3-empty'),
     ('m3-orders', '/market/library', True, 'm3-orders'),
     ('m3-order', '/market/library', True, 'm3-order'),
@@ -350,8 +364,50 @@ def answer_modes(setup):
     return 200, {'ok': True, 'state': 'away' if away else 'here', 'asks': asks, 'reach': [AMARA] if away else [], 'mode': {'private': away, 'state': 'away' if away else 'here', 'until': '2027-01-08T17:00:00.000Z' if away else None, 'reason': 'travelling' if away else None, 'week': week, 'reach': [AMARA['userId']] if away else [], 'parts': {'country': 'everyone', 'languages': 'everyone', 'lists': 'keep-ups', 'collections': 'everyone'}}}
 
 
+LIC = lambda c: {k: c[k] for k in ('id', 'category', 'picture', 'preview', 'title', 'seller')}
+
+
+def licence(i, kind, c, **more):
+    return {'id': f'lic_{i}', 'number': ['YL-7KQ4-M2XD', 'YL-3HNB-W8RT', 'YL-9CFA-J5VE'][i - 1], 'kind': kind, 'item': LIC(c), 'what': None, 'place': None, 'length': None, 'only': False, 'videos': False, 'at': '2026-12-20T10:00:00.000Z', 'until': None,
+            'runs': True, 'shown': False, 'named': False, 'orderId': 'ord_1', **more}
+
+
+WANTS = 'The song under a short film about fishermen on the lagoon, for festivals and then online.'
+
+
+def licence_ask(i, state, role='asker', c=None, **more):
+    return {'id': f'lca_{i}', 'role': role, 'item': LIC(c or CARDS[1]), 'other': LONG if role == 'maker' else KOFI, 'what': WANTS, 'place': 'several', 'length': '3y', 'only': False, 'videos': True, 'state': state, 'why': None, 'price': None, 'currency': 'USD',
+            'gets': None, 'goodUntil': None, 'answerBy': '2027-01-04T10:00:00.000Z', 'licenceId': None, 'at': '2026-12-28T10:00:00.000Z', **more}
+
+
+def answer_licences(setup, method, path):
+    if path == '/v1/market/licensing':
+        if setup == 'm3-lic-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now. Try again in a moment.'}
+        own = setup == 'm3-lic-only'
+        rows = [] if setup == 'm3-lic-none' else [{**LIC(c), 'price': None if own else p, 'currency': 'USD'} for c, p in ((CARDS[1], 999), (CARDS[4], 2499), (CARDS[3], 14900))]
+        return 200, {'ok': True, 'groups': [] if not rows else ['music-audio', 'art-photos', 'design'], 'more': bool(rows) and not own, 'items': rows}
+    if path == '/v1/market/licences':
+        rows = [licence(1, 'commercial', CARDS[1], shown=setup == 'm3-lic-one', named=setup == 'm3-lic-one'), licence(2, 'own', CARDS[2], what=WANTS, place='several', length='3y', only=True, until='2029-12-20T10:00:00.000Z'), licence(3, 'personal', CARDS[3], runs=False)]
+        return 200, {'ok': True, 'licences': rows}
+    asks = [licence_ask(1, 'asked'), licence_ask(2, 'priced', price=45000, goodUntil='2027-01-05T10:00:00.000Z', c=CARDS[4], only=True), licence_ask(3, 'asked', 'maker', only=True), licence_ask(4, 'paid', licenceId='lic_2'), licence_ask(5, 'closed', why='maker-no', c=CARDS[2])]
+    if path == '/v1/market/licence-asks':
+        return 200, {'ok': True, 'asks': [asks[2], licence_ask(6, 'priced', 'maker', price=45000, gets=40500, goodUntil='2027-01-05T10:00:00.000Z')] if setup == 'm3-lic-side' else [a for a in asks if a['role'] == 'asker']}
+    if path.startswith('/v1/market/licence-asks/'):
+        return 200, {'ok': True, 'ask': next((a for a in asks if a['id'] == path.split('/')[4]), asks[0])}
+    if path.endswith('/licence-asks'):
+        return 200, {'ok': True, 'item': LIC(CARDS[1]), 'takes': True, 'sound': True, 'open': None}
+    if path.endswith('/licensing'):
+        return 200, {'ok': True, 'may': True, 'takes': True, 'only': {'until': '2029-12-20T10:00:00.000Z'} if setup == 'm3-lic-side' else None}
+    return None
+
+
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path.startswith('/v1/market/') and ('licen' in path):
+        said = answer_licences(setup, method, path)
+        if said:
+            return said
     if setup.startswith('m3-person'):
         said = answer_person(setup, method, path)
         if said:
@@ -428,8 +484,9 @@ def answer(api, method, path, req):
     m = re.match(r'^/v1/market/items/(lst_\d)$', path)
     if m:
         c = next(x for x in CARDS if x['id'] == m.group(1))
+        held = {'has': True, 'held': ['personal'], 'asks': True} if setup == 'm3-lic-wider' else {}
         more = {'clip': {'kind': 'audio', 'seconds': 30, 'width': None, 'height': None}, 'pictures': []} if c['preview'] == 'audio' else {'sample': 'Aa Bb Cc 123 Ẹ káàárọ̀'} if c['preview'] == 'sample' else {}
-        return 200, {'ok': True, 'item': item(c, **more)}
+        return 200, {'ok': True, 'item': item(c, **more, **held)}
     if path == '/v1/market/library':
         return 200, {'ok': True, 'items': [] if setup == 'm3-empty' else [
             {**CARDS[2], 'way': 'once', 'gotAt': '2026-12-20T10:00:00.000Z', 'until': None, 'orderId': 'ord_1', 'files': [{'id': 'fil_9', 'name': 'The night market of Onitsha, parts one to six.epub', 'bytes': 24000000, 'ext': 'epub', 'check': 'harmful'}], 'whatsNew': {'note': 'Part six is here.', 'at': '2026-12-22T10:00:00.000Z'}},
@@ -629,7 +686,44 @@ def prepare_modes(page, setup):
     page.wait_for_timeout(400)
 
 
+def prepare_licences(page, setup):
+    tap = lambda tid: page.get_by_test_id(tid).first.click()
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+    if setup in ('m3-lic', 'm3-lic-only', 'm3-lic-none', 'm3-lic-offline'):
+        see({'m3-lic-none': 'licence-none', 'm3-lic-offline': 'licence-problem'}.get(setup, 'licence-items'))
+        if setup == 'm3-lic-only':
+            tap('licence-use-only')
+            page.wait_for_timeout(500)
+    if setup == 'm3-lic-wider':
+        tap('market-item-lst_4')
+        see('market-ways')
+        page.get_by_test_id('market-ask-licence').scroll_into_view_if_needed()
+    if setup == 'm3-lic-mine':
+        tap('market-library-tab-licences')
+        see('licence-lic_1')
+    if setup in ('m3-lic-one', 'm3-lic-own'):
+        see('licence-paper')
+        if setup == 'm3-lic-one':
+            page.get_by_test_id('licence-see').scroll_into_view_if_needed()
+    if setup == 'm3-lic-ask':
+        see('licence-send')
+        tap('licence-send')
+        see('licence-what-error')
+    if setup in ('m3-lic-waiting', 'm3-lic-priced', 'm3-lic-paid', 'm3-lic-maker'):
+        see('licence-asked')
+        if setup == 'm3-lic-maker':
+            page.get_by_test_id('licence-price').fill('450')
+    if setup == 'm3-lic-side':
+        tap('market-listing-lst_m2')
+        see('licence-side')
+        page.get_by_test_id('licence-side').scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if setup.startswith('m3-lic'):
+        return prepare_licences(page, setup)
     if setup.startswith('m3-person'):
         return prepare_person(page, setup)
     if setup.startswith('m3-modes'):

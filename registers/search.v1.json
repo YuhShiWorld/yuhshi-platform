@@ -358,6 +358,7 @@
      }
     }
    },
+   "licensing": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Licensing on YuhMarket: music, photos, patterns", "description": "Which licence you need for your channel, a client, an advert or a product, how to ask a maker for one of its own, and how to check that a licence is real."}}},
    "certificates": {
     "index": true,
     "structuredData": ["Organization", "BreadcrumbList"],
