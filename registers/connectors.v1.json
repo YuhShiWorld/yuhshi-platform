@@ -1262,30 +1262,30 @@
   },
   {
    "id": "google-cloud",
-   "name": "Google Cloud",
+   "name": "Google (translation and Android alerts)",
    "roles": [
-    "hosting",
     "translation",
-    "ai",
-    "secret-vault"
+    "alerts",
+    "ai"
    ],
-   "status": "decided",
+   "status": "ready",
    "countries": "global",
-   "integration": "workload-identity",
+   "integration": "service-account",
    "fields": [
     {
-     "id": "projectId",
-     "label": "Project ID",
-     "secret": false
+     "id": "serviceAccount",
+     "label": "Service account key (the whole .json file)",
+     "secret": true,
+     "hint": "In Google: IAM, Service accounts, Keys, Add key, JSON. Paste everything in the file"
     }
    ],
    "fieldsConfirmed": true,
    "webhook": false,
    "sandbox": false,
    "apply": "https://console.cloud.google.com",
-   "docs": "https://cloud.google.com/docs",
-   "test": "manual",
-   "note": "Signs in with the service's own identity, so no key file is pasted."
+   "docs": "https://cloud.google.com/translate/docs",
+   "test": "google-translation",
+   "note": "Owner, 2026-12-29: Google for everything the build needs except hosting. One key for two things: translation (switch on the Cloud Translation API and give the account the role Cloud Translation API User) and alerts to the Android app (the same project in Firebase, with the role Firebase Cloud Messaging API Admin). Translation needs a billing account: the first 500,000 characters a month cost nothing, then US$20 for each million (checked 2026-12-29)."
   },
   {
    "id": "cloudflare-r2",

@@ -1,6 +1,7 @@
 /** Starts the API. DATABASE_URL selects PostgreSQL; without it a temporary in-memory database is used (laptop only). */
+import { connectedTranslator } from './google';
 import { migrate, pgliteDb, postgresDb } from '@yuhshi/db';
-import { CloudStorageFileStore, googleTranslator, MemoryVault, SecretManagerVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { CloudStorageFileStore, MemoryVault, SecretManagerVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { partnerPayments } from './pay-partners';
 import { partnerIdentityCheck, partnerTextMessages } from './partners';
 import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
@@ -51,6 +52,8 @@ const vault = vaultKind === 'google' ? new SecretManagerVault({ projectId: proje
 // Text messages and the ID check go through the partners switched on per country when YUHSHI_PARTNERS=on (L21);
 // otherwise, on a laptop, through the test partners.
 const partners = process.env.YUHSHI_PARTNERS === 'on' ? { db, vault, environment, fetch: (u: string, i?: RequestInit) => fetch(u, i), siteOrigin } : null;
+const translation = connectedTranslator({ db, vault, environment, fetch: (u, i) => fetch(u, i) });
+await translation.look().catch(() => undefined);
 const app = await buildServer({
   db,
   vault,
@@ -64,9 +67,10 @@ const app = await buildServer({
     textMessages: partners ? partnerTextMessages(partners) : new TestTextMessageProvider(),
     identityCheck: partners ? partnerIdentityCheck(partners) : new TestIdentityCheckProvider(),
     imageScan,
-    // "See in English" on YuhComments: Google Cloud Translation on Cloud Run (GOOGLE_CLOUD_PROJECT is set there);
-    // without it the button is not offered.
-    ...(project ? { translate: googleTranslator({ projectId: project, fetch: (u, i) => fetch(u, i) }) } : {}),
+    // "See in English" and every other translation: Google, once its key is in the Console; without it nothing offers it.
+    get translate() {
+      return translation.engine;
+    },
   },
   siteOrigin,
   environment,
@@ -106,6 +110,7 @@ setInterval(() => void app.jobs.sweepQuietRooms().catch((err) => app.log.error(e
 // YuhPass monthly bonus points (and YuhPass Life's welcome) once each calendar month, checked every hour.
 setInterval(() => void app.jobs.sweepPlanPoints().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 setInterval(() => void app.jobs.sweepNowEvidence().catch((err) => app.log.error(err)), 24 * 60 * 60 * 1000).unref();
+setInterval(() => void translation.look().catch((err) => app.log.error(err)), 60 * 1000).unref();
 // The build sessions' own timed work (src/lanes).
 for (const j of app.laneJobs) setInterval(() => void j.run().catch((err) => app.log.error(err)), j.every).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });
