@@ -64,20 +64,19 @@ def prepare(page, setup):
             return tid('pub-invited-outside').wait_for()
         if k == '-host':
             return page.wait_for_timeout(500)
-        # Small screens keep the door in the people sheet.
-        door = tid('live-outside').or_(tid('pub-people')).first
-        door.wait_for()
         if k == '-guest':
+            # Someone on screen has the line in place of the icon where there is little room.
             tid('live-outside').or_(tid('pub-invited-outside')).first.wait_for()
-            if tid('pub-invited-outside').count():
-                tid('pub-invited-outside').click()
-                return tid('outside-guest-sheet').wait_for()
+            tid('live-outside' if tid('live-outside').count() else 'pub-invited-outside').click()
+            return tid('outside-guest-sheet').wait_for()
+        # Small screens keep the door in the people sheet.
+        tid('pub-people').wait_for()
         if tid('live-outside').count():
             tid('live-outside').click()
         else:
             tid('pub-people').click()
             tid('live-outside-row').click()
-        tid('outside-guest-sheet' if k == '-guest' else 'outside-live-sheet').wait_for()
+        tid('outside-live-sheet').wait_for()
         if k == '-sheet':
             tid('outside-now').wait_for()
         return page.wait_for_timeout(400)

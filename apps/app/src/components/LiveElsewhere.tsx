@@ -372,7 +372,7 @@ export function OutsideSheet({ m, host, isPublic }: { m: Outside; host: boolean;
 export function EarlierOutside() {
   const { w } = useApp();
   const { places } = usePlaces(true);
-  if (!places?.earlier.length) return null;
+  if (!places?.earlier?.length) return null;
   return (
     <Section title={w.t('liveTo.earlier')} hint={w.t('liveTo.earlierHint')}>
       {places.earlier.map((e) => (
