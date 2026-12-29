@@ -15,7 +15,7 @@ jobs:
   server:
     name: Own server
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: Room on the machine's disk

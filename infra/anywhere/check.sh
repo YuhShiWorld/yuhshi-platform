@@ -11,8 +11,8 @@ try() { # what, command
   for i in $(seq 1 60); do if out=$("${@:2}" 2>&1); then echo "OK    $1"; return; fi; sleep 5; done
   echo "NOT   $1: $(echo "$out" | tail -5)"; bad=1
 }
-code() { [ "$(curl -sk --resolve "$1:443:$ip" -o /dev/null -w '%{http_code}' "https://$1$2")" = "$3" ]; }
-inapi() { compose exec -T api node --import tsx --input-type=module -e "$1"; }
+code() { [ "$(curl -sk -m 20 --resolve "$1:443:$ip" -o /dev/null -w '%{http_code}' "https://$1$2")" = "$3" ]; }
+inapi() { compose exec -T api timeout 90 node --import tsx --input-type=module -e "$1"; }
 try "The app asks for the password" code "app.$DOMAIN" /home 401
 try "The public site asks for the password" code "$DOMAIN" /pricing 401
 try "The API answers other companies' servers" code "api.$DOMAIN" /health 200
@@ -42,7 +42,7 @@ try "The virus signatures renew themselves" compose exec -T scan pgrep freshclam
 inner=$(sed -n 's/^listening-ip=//p' /etc/yuhshi/turnserver.conf)
 # Another name each time: the relay gives one person 12 places at most, and a try takes a few minutes to let go of its own.
 turn() { user="$(( $(date +%s) + 600 )):check$RANDOM"; pass=$(printf '%s' "$user" | openssl dgst -sha1 -hmac "$RELAY_SECRET" -binary | base64)
-  r=$(compose exec -T relay turnutils_uclient "$@" -y -n 5 -m 1 -u "$user" -w "$pass" "$inner"); echo "$r"; echo "$r" | grep -q 'tot_recv_msgs=[1-9]'; }
+  r=$(compose exec -T relay timeout 40 turnutils_uclient "$@" -y -n 5 -m 1 -u "$user" -w "$pass" "$inner"); echo "$r"; echo "$r" | grep -q 'tot_recv_msgs=[1-9]'; }
 try "The relay" turn -p 3478
 try "The relay over TLS" turn -t -S -p 5349
 exit $bad
