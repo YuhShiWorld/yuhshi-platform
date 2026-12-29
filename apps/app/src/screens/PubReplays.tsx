@@ -9,6 +9,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Row, Skeleton, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { EarlierOutside } from '../components/LiveElsewhere';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 
@@ -76,6 +77,7 @@ export function PubReplays() {
           ))
         )}
       </Section>
+      <EarlierOutside />
       <AppSheet open={Boolean(open)} title={open?.title ?? w.t('replays.untitled')} onClose={() => setOpen(null)} testID="pub-replay-sheet">
         {open ? (
           <View style={{ gap: space.md }}>

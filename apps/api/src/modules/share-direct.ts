@@ -15,6 +15,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendToStream } from '@yuhshi/db';
 import { vaultName } from '@yuhshi/providers';
+import { liveElsewhere } from '@yuhshi/registers/live-elsewhere';
 import { platformById, platforms, directFor, type AccountId } from '@yuhshi/registers/platforms';
 import { appOrigin, requireSession } from '../auth';
 import { seal, unseal } from '../seal';
@@ -28,7 +29,7 @@ const CHECK_MS = 10_000;
 const CHECKS = 180;
 const KEEP_DAYS = 30;
 
-type Link = { user_id: string; account: string; external_id: string; handle: string | null; sealed: string; state: string; expires_at: string | Date | null };
+export type Link = { user_id: string; account: string; external_id: string; handle: string | null; sealed: string; state: string; expires_at: string | Date | null };
 type Post = {
   id: string; user_id: string; video_id: string; destination: string; account: AccountId; place: string; part: number; parts: number; caption: string; title: string;
   options: Record<string, unknown>; file_key: string | null; state: string; remote: string | null; remote_id: string | null; link: string | null; problem: string | null; tries: number;
@@ -37,7 +38,7 @@ type Post = {
 const newPostId = () => `shp_${randomBytes(12).toString('base64url')}`;
 
 /** The app's keys for one platform, or null while they are not set (Not set up yet). */
-async function keysFor(ctx: AppContext, a: AccountId): Promise<Keys | null> {
+export async function keysFor(ctx: AppContext, a: AccountId): Promise<Keys | null> {
   const clientId = await ctx.vault.get(vaultName(`share-${a}`, ctx.environment, 'clientId'));
   const clientSecret = await ctx.vault.get(vaultName(`share-${a}`, ctx.environment, 'clientSecret'));
   return clientId && clientSecret ? { clientId, clientSecret } : null;
@@ -79,7 +80,7 @@ async function saveLink(ctx: AppContext, userId: string, a: AccountId, who: { id
 }
 
 /** A connection's tokens, refreshed first when they are about to run out. */
-async function freshTokens(ctx: AppContext, l: Link): Promise<Tokens | null> {
+export async function freshTokens(ctx: AppContext, l: Link): Promise<Tokens | null> {
   const t = await tokensOf(ctx, l);
   if (!t) return null;
   const a = l.account as AccountId;
@@ -211,7 +212,7 @@ export function shareDirectModule(ctx: AppContext) {
     });
 
     // Connect: the platform's own sign-in, with PKCE where it takes it; the state lives ten minutes.
-    app.post<{ Params: { account: string } }>('/v1/share/links/:account', async (req, reply) => {
+    app.post<{ Params: { account: string }; Body: { live?: unknown } | null }>('/v1/share/links/:account', async (req, reply) => {
       const me = await who(req, reply);
       if (!me) return reply;
       const a = accountOf(req.params.account, reply);
@@ -220,8 +221,10 @@ export function shareDirectModule(ctx: AppContext) {
       if (!keys) return fail(reply, 'unavailable', `Posting straight to ${accountRule(a).name} is not set up yet. Your videos go to its share screen until then.`);
       const state = randomBytes(24).toString('base64url');
       const { verifier, challenge } = pkcePair();
+      // Going live there needs a wider permission on some platforms; it is asked only by someone who goes live.
+      const more = req.body?.live === true && a in liveElsewhere.accounts ? ((liveElsewhere.accounts as Record<string, { scopes?: string[] }>)[a]!.scopes ?? []) : [];
       await db.query('INSERT INTO share_asks (state, user_id, account, verifier, created_at) VALUES ($1, $2, $3, $4, $5)', [state, me, a, verifier, ctx.now().toISOString()]);
-      return reply.send({ ok: true, url: authorizeUrl(a, keys, backUrl(ctx, a), state, challenge) });
+      return reply.send({ ok: true, url: authorizeUrl(a, keys, backUrl(ctx, a), state, challenge, more) });
     });
 
     // The platform sends the person back here; no YuhShi session is needed, the state says who it was.

@@ -1,4 +1,5 @@
 import { lookup } from 'node:dns';
+import { lookup as find } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { isIP, type LookupFunction } from 'node:net';
@@ -26,6 +27,20 @@ export function privateAddress(ip: string): boolean {
     return x === '::' || x === '::1' || /^f[cd]/.test(x) || /^fe[89ab]/.test(x) || x.startsWith('ff') || x.startsWith('64:ff9b') || x.startsWith('2001:db8');
   }
   return true;
+}
+
+/** How a name is looked up; tests put their own here. */
+export const names = { find: async (host: string): Promise<string[]> => (await find(host, { all: true })).map((a) => a.address) };
+/** Whether a machine someone named is out on the public internet: every address it has, and there must be one. */
+export async function publicHost(host: string): Promise<boolean> {
+  const h = host.replace(/^\[|\]$/g, '');
+  if (isIP(h)) return !privateAddress(h);
+  try {
+    const all = await names.find(h);
+    return all.length > 0 && !all.some(privateAddress);
+  } catch {
+    return false;
+  }
 }
 
 /** Looks a name up and refuses it when any of its addresses is private. */

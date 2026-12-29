@@ -47,11 +47,15 @@ import { flushMeter } from '../meter';
 import { giftCirclesModule } from '../modules/gift-circles';
 import { certificatesModule } from '../modules/certificates';
 import { sweepCircles } from '../gift-circles';
+import { sweepOutside } from '../pub-outside';
+import { pubOutsideModule } from '../modules/pub-outside';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, portfoliosModule, tutoringModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, portfoliosModule, tutoringModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule, pubOutsideModule],
   jobs: [
+    // Also live on: how each place is doing, and nothing left running after a YuhPub.
+    { name: 'pub-outside', every: 60_000, run: sweepOutside },
     // The staff page's totals: what was counted since the last minute, and once an hour which countries are over budget.
     { name: 'meter', every: 60_000, run: flushMeter },
     { name: 'control', every: 60 * 60_000, run: sweepControl },
