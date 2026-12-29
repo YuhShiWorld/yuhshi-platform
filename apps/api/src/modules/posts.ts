@@ -20,6 +20,7 @@ import { noRoomFor } from '../kept-files';
 import { awayFor, notAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
+import { askForSize, dropStream, isStreamFile, masterList, streamKey, type Made } from '../video-stream';
 import { bestThumbnailTime, intake, intakeFile, joinClips, longRunMs, pictureTint, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
 import { decode, sizeFor } from '@yuhshi/scan';
 import { sizeKey, uploadPicture, widths } from './photos';
@@ -93,6 +94,8 @@ export type Post = {
   width: number;
   height: number;
   copies: Copies;
+  /** Its sizes and sounds in pieces, once made (video-stream.ts). */
+  stream?: Made | null;
   rule: string | null;
   reviewed_by: string | null;
   appealed: boolean;
@@ -326,6 +329,7 @@ async function makeThumbnail(ctx: AppContext, scanner: ImageScanner, v: Post, pa
 }
 
 async function dropFiles(ctx: AppContext, copies: Copies) {
+  if (copies.main) await dropStream(ctx, copies.main.key);
   for (const c of [copies.main, copies.small, copies.still, copies.thumb]) if (c) await ctx.files.remove(c.key);
 }
 
@@ -786,6 +790,8 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     creator: creator ?? null,
     // Sizes let the app say how much data a video uses before it plays (Data Saver).
     copies: v.copies.main ? { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null } : { main: { bytes: 0, height: 0 }, small: null },
+    // It can follow the connection, and be listened to alone (megabytes, said before it plays).
+    ...(v.stream ? { stream: { listenBytes: v.stream.sounds.find((s) => s.id === 'listen')?.bytes ?? null } } : {}),
     // A text YuhYarn: the words and the colour card, drawn by the app (nothing to download).
     card: v.card ?? null,
     // Data Saver shows this still (a few KB) before the video plays.
@@ -1048,6 +1054,23 @@ export function postsModule(ctx: AppContext) {
       const c = req.query.copy === 'small' && v.copies.small ? v.copies.small : v.copies.main;
       // Read from storage only the part the player asks for (long YuhSagas are never loaded whole).
       return (await serveStored(req, reply, ctx.files, c.key, c.type)) ?? missing();
+    });
+
+    // The same video in pieces that follow the connection (registers/video.v1.json stream), for the same people. `most`: the
+    // size their own choice allows; `want`: one their player would use that may not be made yet.
+    app.get<{ Params: { id: string; file: string }; Querystring: { most?: string; want?: string } }>('/v1/videos/:id/stream/:file', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const missing = () => fail(reply, 'notFound', 'There is nothing here.');
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v?.stream || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return missing();
+      const { file } = req.params;
+      if (file === 'video.m3u8') {
+        if (req.query.want) await askForSize(ctx.db, v.id, req.query.want);
+        return reply.header('content-type', 'application/vnd.apple.mpegurl').header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').send(masterList(v.stream, Number(req.query.most) || Infinity));
+      }
+      if (!isStreamFile(file)) return missing();
+      return (await serveStored(req, reply, ctx.files, streamKey(v.copies.main.key, file), file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp4')) ?? missing();
     });
 
     // The still before a Data Saver tap: the same people who may watch, nothing else.
