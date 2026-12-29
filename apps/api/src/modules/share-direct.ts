@@ -12,16 +12,25 @@
  * - nothing read from the platform but who the account is and whether the post went up, with its address.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { appendFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { appendToStream } from '@yuhshi/db';
 import { vaultName } from '@yuhshi/providers';
+import { video } from '@yuhshi/registers/video';
 import { platformById, platforms, directFor, type AccountId } from '@yuhshi/registers/platforms';
 import { appOrigin, requireSession } from '../auth';
+import { putPath } from '../large-files';
 import { seal, unseal } from '../seal';
 import { fail, type AppContext } from '../server';
 import { accountRule, authorizeUrl, exchange, isAccount, pkcePair, PlatformError, refresh, send, tiktokCreator, whoIs, type Keys, type Step, type Tokens } from '../share/accounts';
 
+/** The largest file for a platform, and the largest one upload: what stands in front of YuhShi takes at most 100 MB at a time. */
 const LIMIT = 256 * 1024 * 1024;
+const PIECES = (video.posting as unknown as { pieces: { singleUpToBytes: number; pieceBytes: number } }).pieces;
+const AT_ONCE = PIECES.singleUpToBytes;
+const SET_ID = /^[a-z0-9-]{8,64}$/;
 const STATE_MS = (platforms.accounts as unknown as { stateMinutes: number }).stateMinutes * 60_000;
 const FILE_MS = 24 * 3_600_000;
 const CHECK_MS = 10_000;
@@ -186,7 +195,8 @@ const view = (p: Post) => ({ id: p.id, destination: p.destination, place: p.plac
 export function shareDirectModule(ctx: AppContext) {
   return async function (app: FastifyInstance) {
     const db = ctx.db;
-    app.addContentTypeParser(['video/mp4', 'application/octet-stream'], { parseAs: 'buffer', bodyLimit: LIMIT }, (_req, body, done) => done(null, body));
+    app.addContentTypeParser(['video/mp4', 'application/octet-stream'], { parseAs: 'buffer', bodyLimit: AT_ONCE + 1024 }, (_req, body, done) => done(null, body));
+    app.addContentTypeParser('application/x-yuhshi-piece', { parseAs: 'buffer', bodyLimit: PIECES.pieceBytes + 1024 }, (_req, body, done) => done(null, body));
     const who = async (req: FastifyRequest, reply: FastifyReply) => (await requireSession(db, ctx.now(), req, reply))?.userId ?? null;
     const accountOf = (x: string, reply: FastifyReply): AccountId | null => {
       if (isAccount(x)) return x;
@@ -274,8 +284,27 @@ export function shareDirectModule(ctx: AppContext) {
       }
     });
 
+    // One piece of a file too big for one upload. Kept with the pieces of other videos: /v1/videos/uploads/pieces says
+    // which have arrived, and ones never finished go after a day.
+    app.post<{ Querystring: { set?: string; n?: string }; Body: Buffer }>('/v1/share/pieces', { bodyLimit: PIECES.pieceBytes + 1024 }, async (req, reply) => {
+      const me = await who(req, reply);
+      if (!me) return reply;
+      const set = String(req.query.set ?? '');
+      const n = Number(req.query.n);
+      if (!SET_ID.test(set) || !Number.isInteger(n) || n < 0 || n >= Math.ceil(LIMIT / PIECES.pieceBytes)) return fail(reply, 'invalid', 'This video is too large to post straight from YuhShi. Use the share screen.', { field: 'n' });
+      if (!Buffer.isBuffer(req.body) || !req.body.length || req.body.length > PIECES.pieceBytes) return fail(reply, 'invalid', 'The video did not arrive. Try again.');
+      if (!(await db.query("SELECT 1 FROM share_links WHERE user_id = $1 AND state = 'on' LIMIT 1", [me])).length) return fail(reply, 'conflict', 'Connect an account first.');
+      const key = `pieces/${me}/${set}/${n}`;
+      await ctx.files.put(key, new Uint8Array(req.body), 'application/octet-stream');
+      await db.query(
+        "INSERT INTO video_upload_pieces (set_id, owner_id, format, n, storage_key, bytes, created_at) VALUES ($1, $2, 'share', $3, $4, $5, $6) ON CONFLICT (owner_id, set_id, n) DO UPDATE SET storage_key = EXCLUDED.storage_key, bytes = EXCLUDED.bytes, created_at = EXCLUDED.created_at",
+        [set, me, n, key, req.body.length, ctx.now().toISOString()],
+      );
+      return reply.status(201).send({ ok: true, n });
+    });
+
     // Post: one part of the member's own video, made on the phone, to the place chosen. It goes on by itself.
-    app.post<{ Querystring: Record<string, string | undefined>; Body: Buffer }>('/v1/share/posts', { bodyLimit: LIMIT }, async (req, reply) => {
+    app.post<{ Querystring: Record<string, string | undefined>; Body: Buffer | { set?: unknown; count?: unknown } }>('/v1/share/posts', { bodyLimit: AT_ONCE + 1024 }, async (req, reply) => {
       const me = await who(req, reply);
       if (!me) return reply;
       const q = req.query;
@@ -291,9 +320,12 @@ export function shareDirectModule(ctx: AppContext) {
       if (v.music) return fail(reply, 'conflict', 'This video has YuhShi library music, which is not cleared for other platforms. Use the share screen, which leaves it out.');
       const link = (await db.query<Link>('SELECT * FROM share_links WHERE user_id = $1 AND account = $2', [me, direct.account]))[0];
       if (!link || link.state !== 'on') return fail(reply, 'conflict', `Connect ${accountRule(direct.account).name} first.`);
-      const bytes = req.body;
-      if (!Buffer.isBuffer(bytes) || bytes.length < 1024) return fail(reply, 'invalid', 'The video did not arrive. Try again.');
-      if (bytes.subarray(4, 8).toString('latin1') !== 'ftyp') return fail(reply, 'invalid', 'This is not an MP4 video.');
+      const whole = Buffer.isBuffer(req.body) ? req.body : null;
+      const inPieces = whole ? null : { set: String((req.body as { set?: unknown } | undefined)?.set ?? ''), count: Number((req.body as { count?: unknown } | undefined)?.count) };
+      const isMp4 = (b: Uint8Array) => Buffer.from(b.subarray(4, 8)).toString('latin1') === 'ftyp';
+      const NOT_MP4 = 'This is not an MP4 video.';
+      if (whole ? whole.length < 1024 : !SET_ID.test(inPieces!.set) || !Number.isInteger(inPieces!.count) || inPieces!.count < 1) return fail(reply, 'invalid', 'The video did not arrive. Try again.');
+      if (whole && !isMp4(whole)) return fail(reply, 'invalid', NOT_MP4);
       const options: Record<string, unknown> = {};
       if (direct.account === 'tiktok') {
         if (!q.privacy) return fail(reply, 'invalid', 'Choose who can see it on TikTok.', { field: 'privacy' });
@@ -302,18 +334,43 @@ export function shareDirectModule(ctx: AppContext) {
       // A video made for a business says so on the platform too (rule 92): first in its words, and through the
       // platform's own paid-partnership switch where it has one.
       if (v.paid_by) options.paid = v.paid_by;
-      const id = newPostId();
+      // One set of pieces makes one post, however often its last step is asked for: nothing goes up twice.
+      const id = inPieces ? `shp_${createHash('sha256').update(`${me}/${inPieces.set}`).digest('base64url').slice(0, 16)}` : newPostId();
       const key = `share/${me}/${id}.mp4`;
-      await ctx.files.put(key, new Uint8Array(bytes), 'video/mp4');
+      if (whole) await ctx.files.put(key, new Uint8Array(whole), 'video/mp4');
+      else {
+        const made = (await db.query<Post>('SELECT * FROM share_posts WHERE id = $1 AND user_id = $2', [id, me]))[0];
+        if (made) return reply.status(201).send({ ok: true, post: view(made) });
+        const rows = await db.query<{ n: number; storage_key: string; bytes: string | number }>("SELECT n, storage_key, bytes FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2 AND format = 'share' ORDER BY n", [me, inPieces!.set]);
+        const missing = () => fail(reply, 'invalid', 'Some parts of the video did not arrive. Sending them again.', { field: 'pieces' });
+        if (rows.length !== inPieces!.count || rows.some((r, n) => r.n !== n)) return missing();
+        if (rows.reduce((n, r) => n + Number(r.bytes), 0) > LIMIT) return fail(reply, 'invalid', 'This video is too large to post straight from YuhShi. Use the share screen.');
+        // Put together on disk, never whole in memory.
+        const dir = await mkdtemp(join(tmpdir(), 'yuhshi-share-'));
+        try {
+          for (const r of rows) {
+            const part = await ctx.files.get(r.storage_key);
+            if (!part) return missing();
+            if (r.n === 0 && !isMp4(part.bytes)) return fail(reply, 'invalid', NOT_MP4);
+            await appendFile(join(dir, 'in'), part.bytes, { mode: 0o600 });
+          }
+          await putPath(ctx.files, key, join(dir, 'in'), 'video/mp4');
+        } finally {
+          await rm(dir, { recursive: true, force: true });
+        }
+      }
       const now = ctx.now().toISOString();
       const words = (q.caption ?? '').slice(0, 5000);
       const caption = v.paid_by ? `Paid partnership with ${v.paid_by}${words ? `\n${words}` : ''}` : words;
       const title = (q.title ?? v.title ?? '').slice(0, 200) + (parts > 1 ? ` (${part}/${parts})` : '');
       await db.query(
         `INSERT INTO share_posts (id, user_id, video_id, destination, account, place, part, parts, caption, title, options, file_key, state, next_at, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'waiting', $13, $13)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'waiting', $13, $13) ON CONFLICT (id) DO NOTHING`,
         [id, me, q.video, dest.id, direct.account, direct.place, part, parts, caption, title, JSON.stringify(options), key, now],
       );
+      if (inPieces) {
+        for (const r of await db.query<{ storage_key: string }>('DELETE FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2 RETURNING storage_key', [me, inPieces.set])) await ctx.files.remove(r.storage_key).catch(() => undefined);
+      }
       // Its first step at once; the sweep carries it on.
       setTimeout(() => void shareStep(ctx, id).catch(() => undefined), 0);
       return reply.status(201).send({ ok: true, post: { id, destination: dest.id, place: direct.place, part, parts, state: 'waiting', link: null, problem: null } });
