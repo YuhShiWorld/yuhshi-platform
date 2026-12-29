@@ -4,7 +4,7 @@ import { idPrefixes } from '@yuhshi/contracts';
 import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import { visitAllows, visitApart, type AdDevice, type AdExtra, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
+import { visitAllows, visitApart, type AdDevice, type AdExtra, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdRole, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -21,6 +21,7 @@ export type AdView = {
   /** How it pays, amounts that wait until tomorrow, and still learning (registers/ads.v1.json ways, gather, learning). */ bidWay?: AdWay; targetCents?: number | null; later?: { dailyCents?: number; bidCents?: number; targetCents?: number } | null; learning?: { views: number; of: number } | null;
   /** More headlines and texts, other languages, the part of a video, AI and rights (registers/ads.v1.json moreWords, versions, cut, drafts, rights). */ headlines?: string[]; texts?: string[]; versions?: AdVersion[]; cut?: { from: number; seconds: number } | null; aiPicture?: boolean; rights?: AdRight[];
   /** A poll, question or countdown, and the totals of its answers once there are enough (registers/ads.v1.json extra). */ extra?: AdExtra | null; answers?: number[] | null;
+  /** Looking after it (registers/ads.v1.json running): what this person may do, practice, finished by a maker, sent before, how far its taps fell, far more taps than usual. */ may?: AdRole | null; practice?: boolean; ready?: boolean; sent?: boolean; tired?: number | null; odd?: boolean;
   pairs?: Array<{ pair: number; views: number; clicks: number }>; /** Nothing left to take of what it opens: it waits. */ soldOut?: boolean;
   /** What is left, for the owner alone. */ left?: { costCents: number | null; worthCents: number | null; results: number | null; cents: number | null };
   campaign?: { id: string; name: string; goal: AdGoal; dailyCents: number | null } | null; setId?: string | null;
@@ -31,7 +32,7 @@ export type AdView = {
 };
 export type Campaign = { id: string; name: string; goal: AdGoal; dailyCents: number | null; paused: boolean; /** One ad over several formats (bring.ts): what it brings to people. */ bring?: { kind: string; id: string } | null; sets: Array<{ id: string; name: string }> };
 export type AdsHome = {
-  orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; ads: AdView[]; campaigns?: Campaign[];
+  orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; /** What this person may do. */ may?: AdRole; /** Spending stopped after a new sign-in raised it to this a day. */ hold?: { cents: number; at: string } | null; ads: AdView[]; campaigns?: Campaign[];
 };
 /** One ad a place was given. */
 export type ShownAd = {
@@ -93,7 +94,11 @@ let set: { id: string; goal: AdGoal } | null = null;
 /** The ad set a new ad goes into, when it was opened from a campaign. */
 export const chosenSet = () => set;
 /** A null business is looked up from the ad (opened from a notice). */
-export function openAd(nav: Navigate, orgId: string | null, id: string | null, into: { id: string; goal: AdGoal } | null = null): void {
+let practice = false;
+/** Whether the new ad is only practice. */
+export const practising = () => practice;
+export function openAd(nav: Navigate, orgId: string | null, id: string | null, into: { id: string; goal: AdGoal } | null = null, only = false): void {
+  practice = only;
   org = orgId;
   ad = id;
   set = into;
@@ -104,7 +109,7 @@ export const keepAd = (id: string): void => void (ad = id);
 /** Ads are paid in US dollars, like a seller's own price; the checkout shows the buyer's own money. */
 export const usd = (w: Words, cents: number) => asPrice(formatMoney(cents, 'USD', w.lang as never));
 /** What people read about where an ad stands. */
-export const stateKey = (a: Pick<AdView, 'state' | 'paused' | 'startsOn'>, today: string): WordKey => `ads.state.${a.state === 'running' && a.paused ? 'paused' : a.state === 'running' && a.startsOn > today ? 'soon' : a.state}` as WordKey;
+export const stateKey = (a: Pick<AdView, 'state' | 'paused' | 'startsOn'> & { practice?: boolean; ready?: boolean }, today: string): WordKey => `ads.state.${a.ready ? 'ready' : a.practice && a.state === 'running' ? 'practice' : a.state === 'running' && a.paused ? 'paused' : a.state === 'running' && a.startsOn > today ? 'soon' : a.state}` as WordKey;
 export const adProblem = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
 /** A day without its clock, said in the reader's language. */
 export const dayWords = (w: Words, day: string) => w.date(`${day}T12:00:00.000Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });

@@ -259,6 +259,8 @@
     "ad-reply",
     "ad-lead",
     "ad-second",
+    "ad-ready",
+    "ad-held",
     "campaign-answered",
     "campaign-moved",
     "project-moved",
@@ -926,7 +928,8 @@
  },
  "levelOf": {
   "what": "A kind that matters more than the rest of its group.",
-  "service-trouble": "important"
+  "service-trouble": "important",
+  "ad-held": "important"
  },
  "cause": {
   "what": "One cause, one line: while a part of YuhShi isn't working (registers/status.v1.json: seen by YuhShi's own clock or written by a person), a person it touches gets one line about it, never one for each thing. What it holds back stands under that line in Notifications, so nothing is lost. When it works again the same line says so, once, and what waited is in the list again. Only what is really known is said: never who or what caused it, never when it is fixed.",

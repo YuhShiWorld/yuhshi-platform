@@ -415,3 +415,100 @@ export function readExtra(x: unknown, o: { event: boolean; today: string }): { e
   if (options.length < e.options.min || options.length > e.options.max || options.some((t) => [...t].length > e.options.textMax) || new Set(options.map((t) => t.toLowerCase())).size < options.length) return { wrong: 'options' };
   return { extra: { kind: 'poll', question, options } };
 }
+
+// ---- Looking after running ads (registers/ads.v1.json running) ----
+
+export type AdRole = 'owner' | 'admin' | 'make' | 'look';
+const ROLES: readonly AdRole[] = ['look', 'make', 'admin', 'owner'];
+/** Whether a role is at least another: looks, makes, manages, owns. */
+export const roleAtLeast = (have: AdRole | null, least: AdRole): boolean => have !== null && ROLES.indexOf(have) >= ROLES.indexOf(least);
+
+export type AdSpan = { startsOn: string; endsOn: string | null };
+/** Whether an ad can show on a day (YYYY-MM-DD). */
+export const onDay = (a: AdSpan, day: string): boolean => a.startsOn <= day && (a.endsOn === null || a.endsOn >= day);
+const meet = (a: readonly unknown[], b: readonly unknown[]): boolean => !a.length || !b.length || a.some((x) => b.includes(x));
+/** Whether two ads of one business want the same area: an area both can show in, people both can reach, and a day and an hour both run. */
+export function sameArea(a: AdSpan & { format: AdFormat; where: Partial<WhereChoice> }, b: AdSpan & { format: AdFormat; where: Partial<WhereChoice> }): boolean {
+  const [x, y] = [wherePart(a.where), wherePart(b.where)];
+  const at = (f: AdFormat, w: WhereChoice) => placesOf(f).filter((p) => (!w.places.length || w.places.includes(p)) && !w.avoid.includes(p));
+  if (!at(a.format, x).some((p) => at(b.format, y).includes(p))) return false;
+  if ((a.endsOn !== null && a.endsOn < b.startsOn) || (b.endsOn !== null && b.endsOn < a.startsOn)) return false;
+  // Left out counts too: two lists that only share a country one of them leaves out don't meet.
+  const countries = x.countries.length && y.countries.length ? x.countries.filter((c) => y.countries.includes(c)) : x.countries.length ? x.countries : y.countries;
+  if (x.countries.length && y.countries.length && !countries.length) return false;
+  if (countries.length && countries.every((c) => x.countriesOut.includes(c) || y.countriesOut.includes(c))) return false;
+  const hours = x.hours.length && y.hours.length ? Array.from({ length: 24 }, (_, h) => h).some((h) => scheduleAllows([], x.hours, null, h) && scheduleAllows([], y.hours, null, h)) : true;
+  return hours && meet(x.languages, y.languages) && meet(x.topics, y.topics) && meet(x.days, y.days) && meet(x.devices, y.devices) && meet(x.towns, y.towns);
+}
+
+/** How far taps for each view fell from an ad's first days to its last ones, 0 to 1; null while it isn't tired. */
+export function tiredBy(first: { views: number; clicks: number }, last: { views: number; clicks: number }): number | null {
+  const t = register.running.tired;
+  if (first.views < t.minViews || last.views < t.minViews || !first.clicks) return null;
+  const fall = 1 - (last.clicks / last.views) / (first.clicks / first.views);
+  return fall >= t.fall ? fall : null;
+}
+/** Far more taps today than this ad usually gets for its views. */
+export const oddTaps = (before: { views: number; clicks: number }, today: { views: number; clicks: number }): boolean =>
+  before.views >= register.running.tired.minViews && today.clicks >= register.running.watch.tapsFrom && today.clicks / Math.max(1, today.views) >= register.running.watch.tapsTimes * tapShare(before.views, before.clicks);
+/** The amount a day from which a new sign-in has to confirm it is them. */
+export const suddenCents = (usualCents: number): number => Math.max(register.running.watch.fromCents, usualCents * register.running.watch.timesUsual);
+/** Whether a text has a word or words, whole, whatever the capitals and accents. */
+export const hasWords = (text: string, words: string): boolean => wordsOf(words).trim().length > 0 && wordsOf(text).includes(wordsOf(words));
+
+/** Sample figures of a practice ad: what its amount could bring in a week, always the same for the same choices. */
+export function practiceResults(a: { payBy: AdPay; bidCents: number; dailyCents: number; format: AdFormat; places: readonly string[] }): { views: number; clicks: number; reached: number; spentCents: number; byPlace: Array<{ place: string; views: number; clicks: number }> } {
+  const days = register.running.practice.days;
+  const views = Math.round(Math.min(viewsWanted(a.payBy, a.bidCents, a.dailyCents) * days * 0.8, 5_000_000));
+  const clicks = Math.round(views * 0.012);
+  const at = placesOf(a.format).filter((p) => !a.places.length || a.places.includes(p)).slice(0, 3);
+  const part = [0.5, 0.3, 0.2].slice(0, at.length);
+  const all = part.reduce((n, x) => n + x, 0) || 1;
+  return { views, clicks, reached: Math.round(views * 0.55), spentCents: Math.round(a.dailyCents * days * 0.8), byPlace: at.map((place, i) => ({ place, views: Math.round((views * part[i]!) / all), clicks: Math.round((clicks * part[i]!) / all) })) };
+}
+
+export type WhereName = { kind: 'country' | 'language' | 'topic'; value: string; names: readonly string[] };
+/** The fixed words of a language for times and devices: each a list, separated by commas. */
+export type WhereWords = Record<'not' | 'and' | 'to' | 'morning' | 'afternoon' | 'evening' | 'night' | 'work' | 'weekdays' | 'weekends' | 'phone' | 'tablet' | 'computer', string>;
+const HOURS_OF = { morning: [6, 12], afternoon: [12, 18], evening: [18, 24], night: [0, 6], work: [9, 17] } as const;
+/**
+ * "Show my shoes in Cameroon and Gabon, evenings only": the choices a sentence names, by whole names and fixed words. The
+ * longest name wins (Equatorial Guinea before Guinea). Null when nothing in it was understood.
+ */
+export function readWhere(text: string, names: readonly WhereName[], words: readonly WhereWords[]): Partial<WhereChoice> | null {
+  let t = wordsOf(text.slice(0, register.where.pasteMax)).replace(/ /g, '  ');
+  const esc = (x: string) => x.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ +/g, ' +');
+  // Arabic writes "and", "in" and "for" onto the word.
+  const glued = (n: string) => (/^\p{Script=Arabic}/u.test(n.trim()) ? '[وفبلك]{0,2}' : '');
+  const got: WhereName[] = [];
+  const all = names.flatMap((n) => n.names.filter((x) => wordsOf(x).trim().length > 1).map((x) => ({ n, x: wordsOf(x) }))).sort((a, b) => b.x.length - a.x.length);
+  for (const { n, x } of all) t = t.replace(new RegExp(` ${glued(x)}${esc(x)} `, 'gu'), () => (got.push(n), ` \u0001${got.length - 1}\u0002 `));
+  const list = (k: keyof WhereWords) => words.flatMap((w) => w[k].split(/[,،]/)).map((x) => wordsOf(x)).filter((x) => x.trim()).sort((a, b) => b.length - a.length);
+  const any = (k: keyof WhereWords) => `(?:${list(k).map((x) => `${glued(x)}${esc(x)}`).join('|')})`;
+  const out = new Set<number>();
+  for (const m of t.matchAll(new RegExp(` ${any('not')} +((?:(?:${any('and')}|\\p{L}{1,3}) +)*\u0001\\d+\u0002(?: +(?:${any('and')} +)?\u0001\\d+\u0002)*)`, 'gu'))) for (const i of m[1]!.matchAll(/\u0001(\d+)\u0002/g)) out.add(Number(i[1]));
+  const pick = (kind: WhereName['kind'], left: boolean) => [...new Set(got.filter((n, i) => n.kind === kind && out.has(i) === left).map((n) => n.value))];
+  const has = (k: keyof WhereWords) => new RegExp(` ${any(k)} `, 'u').test(t);
+  const c: Partial<WhereChoice> = {};
+  const put = <K extends WhereKey>(k: K, v: WhereChoice[K]) => void ((v as readonly unknown[]).length && (c[k] = v));
+  put('countries', pick('country', false));
+  put('countriesOut', pick('country', true));
+  put('languages', pick('language', false));
+  put('topics', pick('topic', false));
+  put('avoid', pick('topic', true));
+  const clock = t.match(new RegExp(` (\\d{1,2})(?: +00)? *(am|pm|h)? +${any('to')} +(\\d{1,2})(?: +00)? *(am|pm|h)? `, 'u'));
+  if (clock) {
+    const hour = (n: string, half: string | undefined) => (half === 'pm' && Number(n) < 12 ? Number(n) + 12 : half === 'am' && Number(n) === 12 ? 0 : Number(n));
+    const [from, to] = [hour(clock[1]!, clock[2] ?? (Number(clock[1]) < Number(clock[3]) ? clock[4] : undefined)), hour(clock[3]!, clock[4])];
+    if (from < 24 && to <= 24 && from !== to) put('hours', [from, to === 0 ? 24 : to]);
+  } else {
+    const when = (Object.keys(HOURS_OF) as Array<keyof typeof HOURS_OF>).filter(has);
+    // One part of the day; two that follow each other become one.
+    const span = when.map((k) => HOURS_OF[k]).sort((a, b) => a[0] - b[0]);
+    if (span.length && span.every((x, i) => i === 0 || x[0] <= span[i - 1]![1])) put('hours', [span[0]![0], Math.max(...span.map((x) => x[1]))]);
+  }
+  if (has('weekdays') !== has('weekends')) put('days', has('weekdays') ? [1, 2, 3, 4, 5] : [0, 6]);
+  const on = adDevices.filter((d) => has(d));
+  if (on.length && on.length < adDevices.length) put('devices', on);
+  return Object.keys(c).length ? c : null;
+}

@@ -5,6 +5,7 @@ import { ads as R, adFormat, bringAmounts, bringAreas, bringBid, bringFormats, b
 import { areaDays, areaWords, dayTotal, raised, secondOf } from '../ad-limits';
 import { AD, adPicture, dayOf, missing, moneyOf, newKey, settleAd, thingOf, type Ad } from '../ads';
 import { requireSession } from '../auth';
+import { watchRaise } from '../ads-running';
 import { bandOf } from '../billing-plans';
 import { orgPeople, roleIn } from '../orgs';
 import { fail, type AppContext } from '../server';
@@ -22,7 +23,7 @@ const L = R.limits;
 const DAY = 86_400_000;
 const HEADLINE = 40;
 const LISTING_SUBJECT: Record<string, string> = { books: 'books', 'music-audio': 'music', software: 'software' };
-type Runner = { userId: string; orgId: string; band: PriceBand; country: string | null; role: 'owner' | 'admin' };
+type Runner = { userId: string; sessionId: string; orgId: string; band: PriceBand; country: string | null; role: 'owner' | 'admin' };
 
 /** This person, when they may look after this business's ads: its owner or an admin. */
 export async function adRunner(ctx: AppContext, req: FastifyRequest, reply: FastifyReply, orgId: unknown): Promise<Runner | null> {
@@ -31,7 +32,7 @@ export async function adRunner(ctx: AppContext, req: FastifyRequest, reply: Fast
   const role = typeof orgId === 'string' ? await roleIn(ctx.db, orgId, s.userId) : null;
   if (role !== 'owner' && role !== 'admin') return fail(reply, 'notFound', 'There is nothing here.'), null;
   const u = (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [s.userId]))[0]!;
-  return { userId: s.userId, orgId: orgId as string, band: bandOf(u.country), country: u.country, role };
+  return { userId: s.userId, sessionId: s.sessionId, orgId: orgId as string, band: bandOf(u.country), country: u.country, role };
 }
 
 export function adsBringModule(ctx: AppContext) {
@@ -174,7 +175,10 @@ export function adsBringModule(ctx: AppContext) {
       if (!x) return reply;
       const left = await sendAll(await formatsOf(x.b.id));
       if (left) return fail(reply, 'conflict', left.field === 'picture' ? 'The photo is missing, or it can’t be used. Choose another one.' : 'Something is still missing in this ad.', left);
-      await raised(db, x.m.orgId, x.m.userId);
+      {
+        await raised(db, x.m.orgId, x.m.userId);
+        await watchRaise(ctx, x.m.orgId, x.m);
+      }
       return reply.send({ ok: true, bring: await view(x.b), second: await secondView(x.m) });
     });
     app.get<{ Params: { id: string } }>('/v1/ads/bring/:id', async (req, reply) => {
@@ -195,7 +199,10 @@ export function adsBringModule(ctx: AppContext) {
       const ended = new Set(all.filter((a) => a.state === 'ended').map((a) => a.id));
       const left = await sendAll((await formatsOf(x.b.id)).filter((a) => ended.has(a.id)));
       if (left) return fail(reply, 'conflict', 'Something is missing in this ad now. Open its formats to see what.', left);
-      if (ended.size) await raised(db, x.m.orgId, x.m.userId);
+      if (ended.size) {
+        await raised(db, x.m.orgId, x.m.userId);
+        await watchRaise(ctx, x.m.orgId, x.m);
+      }
       return reply.send({ ok: true, bring: await view(x.b) });
     });
     app.delete<{ Params: { id: string } }>('/v1/ads/bring/:id', async (req, reply) => {

@@ -12,12 +12,13 @@ import type { WordKey } from '@yuhshi/i18n';
 import { ads as R, missionFrom, adFormat, adGoals, adStarts, adPlaces, formatsAt, formatsForGoal, isAdFormat, lowestCents, paysFor, placesOf, topicsOf, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
 import { borderWidth, iconSize, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, FoldField, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
-import { adProblem, adsOrg, chosenAd, chosenSet, keepAd, stateKey, usd, type AdSaid, type AdsHome, type AdView } from '../ads';
+import { adProblem, adsOrg, chosenAd, chosenSet, keepAd, practising, stateKey, usd, type AdSaid, type AdsHome, type AdView } from '../ads';
 import { CardsEditor, FormEditor, LeadsCard, PlaceResults, PlacesPreview, ShapesEditor, TestCard } from '../components/AdEditParts';
 import { amountsStartAgain, bringsWords, LearnAgain, StillLearning, Waiting, wayOf, WayToPay, WhatIsLeft } from '../components/AdMoney';
 import { CutVideo, MoreOptions, PairResults, Sentence, useDrafts } from '../components/AdMore';
 import { AdWhere } from '../components/AdWhere';
 import type { ApiResult } from '../api';
+import { HowItGoes } from '../components/AdRunning';
 import { AnswerResults } from '../components/AdExtra';
 import { AdHead } from '../components/AdHead';
 import { AdMark, AdWords } from '../components/AdSlot';
@@ -64,6 +65,7 @@ export function AdEdit({ nav }: { nav: Navigate }) {
   const [over, setOver] = useState<Partial<AdView>>({});
   const waiting = useRef<Partial<AdView> | null>(null);
   const flying = useRef<Promise<boolean> | null>(null);
+  const freshWords = useDrafts(ad, home?.name ?? '');
   const [f, setF] = useState({ name: '', headline: '', words: '', link: '', lang: w.lang as string, search: '', bid: '', target: '', daily: '', tag: '', reward: '' });
   const fill = useCallback((a: AdView) => {
     setAd(a);
@@ -90,7 +92,7 @@ export function AdEdit({ nav }: { nav: Navigate }) {
       else setProblem({ message: adProblem(w, h)! });
       if (a?.ok) {
         fill(a.data.ad);
-        setStep(a.data.ad.state === 'draft' ? 'content' : 'checks');
+        setStep(a.data.ad.state === 'draft' && !a.data.ad.ready && a.data.ad.may !== 'look' ? 'content' : 'checks');
       } else if (a) setProblem({ message: adProblem(w, a)! });
       setLoading(false);
     })();
@@ -145,7 +147,7 @@ export function AdEdit({ nav }: { nav: Navigate }) {
             if (!c.ok) return setProblem({ message: adProblem(w, c)! });
             set = c.data.set;
           }
-          const r = await session.api.post<{ ad: AdView }>('/v1/ads', { org, format, lang: w.lang, name: w.t(`ads.format.${format}` as WordKey), ...(set ? { set } : {}) });
+          const r = await session.api.post<{ ad: AdView }>('/v1/ads', { ...(practising() || ad?.practice ? { practice: true } : {}), org, format, lang: w.lang, name: w.t(`ads.format.${format}` as WordKey), ...(set ? { set } : {}) });
           if (!took(r)) return;
           // A ready start fills in its button and subject; everything can be changed.
           const from = adStarts.find((x) => x.id === start && x.format === format);
@@ -188,6 +190,21 @@ export function AdEdit({ nav }: { nav: Navigate }) {
       const r = await session.api.post<{ ad: AdView }>(`/v1/ads/${ad!.id}/send`, {});
       if (!took(r) && !r.ok && r.field) setStep(r.field === 'money' ? 'checks' : ['thing', 'headline', 'words', 'picture', 'video', 'tag', 'reward', 'subject', 'searchWords', 'cards', 'items', 'photos', 'form', 'privacy'].includes(r.field) ? 'content' : 'checks');
     });
+  // Corrected and sent again in one go: what is typed here is saved, then the ad goes through its checks.
+  const sendAgain = () => run('again', async () => {
+    const body = step === 'content' ? content() : step === 'budget' ? amounts() : {};
+    if (!body || (flying.current && !(await flying.current)) || !(await save(body))) return;
+    const r = await session.api.post<{ ad: AdView }>(`/v1/ads/${ad!.id}/send`, {});
+    if (took(r)) setStep('checks');
+  });
+  // A tired ad: a copy with new words to test beside it, for the person to read, change and send.
+  const fresh = () => run('fresh', async () => {
+    const r = await session.api.post<{ ad: AdView }>(`/v1/ads/${ad!.id}/test`, { keep: true });
+    if (!took(r) || !r.ok) return;
+    if (adFormat(r.data.ad.format).headline) took(await session.api.put<{ ad: AdView }>(`/v1/ads/${r.data.ad.id}`, { ...freshWords(), lang: w.lang }));
+    keepAd(r.data.ad.id);
+    setStep('content');
+  });
   const picture = () =>
     run('picture', async () => {
       if (!(await save(content()))) return;
@@ -199,6 +216,8 @@ export function AdEdit({ nav }: { nav: Navigate }) {
       took(await session.api.get<{ ad: AdView }>(`/v1/ads/${ad!.id}`));
       if (r.data.status === 'refused') setProblem({ field: 'picture', message: w.t('ads.why.picture') });
     });
+  const looks = ad?.may === 'look';
+  const makes = ad?.may === 'make';
   const at = STEPS.indexOf(step);
   const reach = ad ? STEPS.length - 1 : format ? 1 : 0;
   const nextWord: Partial<Record<Step, WordKey>> = { where: 'ads.next.format', format: 'ads.next.content', content: 'ads.next.audience', audience: 'ads.next.budget', budget: 'ads.next.checks' };
@@ -207,8 +226,9 @@ export function AdEdit({ nav }: { nav: Navigate }) {
     <Page key={step === 'checks' ? `checks-${ad?.state ?? ''}` : step} testID="screen-ads.edit">
       <Padded>
         <View style={{ gap: space.lg, paddingTop: space.md }}>
-          <Steps label={w.t('ads.steps')} value={step} done={ad?.state === 'running' ? STEPS.length : at} reach={reach} onChange={go} steps={STEPS.map((s, i) => ({ value: s, label: w.t('ads.stepN', { n: w.number(i + 1), step: w.t(`ads.step.${s}`) }) }))} />
-          <Text variant="heading.section" accessibilityRole="header" testID="ad-step-title">{w.t('ads.stepN', { n: w.number(at + 1), step: w.t(`ads.title.${step}`) })}</Text>
+          {looks ? null : <Steps label={w.t('ads.steps')} value={step} done={ad?.state === 'running' ? STEPS.length : at} reach={reach} onChange={go} steps={STEPS.map((s, i) => ({ value: s, label: w.t('ads.stepN', { n: w.number(i + 1), step: w.t(`ads.step.${s}`) }) }))} />}
+          {looks ? <Text variant="heading.section" accessibilityRole="header">{isolate(ad!.name)}</Text> : <Text variant="heading.section" accessibilityRole="header" testID="ad-step-title">{w.t('ads.stepN', { n: w.number(at + 1), step: w.t(`ads.title.${step}`) })}</Text>}
+          {ad?.practice || (!ad && practising()) ? <Banner tone="info" icon="learn" message={w.t('ads.run.practiceSays')} testID="ad-practice" /> : null}
           {problem && (!problem.field || problem.field === 'money') ? <Banner tone="warning" icon="failed" message={problem.message} testID="ad-problem" /> : null}
 
           {step === 'where' ? (
@@ -271,24 +291,26 @@ export function AdEdit({ nav }: { nav: Navigate }) {
           ) : null}
           {ad && (step === 'budget' || step === 'checks') ? <Waiting ad={ad} busy={busy !== null} onChange={(b) => void change(b)} /> : null}
           {step === 'budget' && ad ? <Budget ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} least={home.leastDaily} left={home.money.leftCents} onChange={change} country={country} /> : null}
-          {step === 'checks' && ad ? <Checks ad={ad} busy={busy === 'change'} err={err} onChange={(b) => void change(b)} onFix={go} onOpen={(a) => { fill(a); setStep(a.state === 'draft' ? 'content' : 'checks'); }} /> : null}
+          {step === 'checks' && ad ? <Checks ad={ad} fresh={looks || makes ? null : () => void fresh()} freshBusy={busy === 'fresh'} busy={busy === 'change'} err={err} onChange={(b) => void change(b)} onFix={go} onOpen={(a) => { fill(a); setStep(a.state === 'draft' ? 'content' : 'checks'); }} /> : null}
 
           {step !== 'checks' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {at > 0 ? <Button variant="secondary" label={w.t('ads.back1')} onPress={() => go(STEPS[at - 1]!)} testID="ad-back" /> : null}
-              <Button label={w.t(nextWord[step]!)} loading={busy === 'next'} needs={[step === 'where' && needChoice(w, place), step === 'format' && needChoice(w, format)]} onPress={() => void next()} testID="ad-next" />
+              {/* Sent before: corrected here and sent again in one go; the steps above lead anywhere else. */}
+              {ad?.sent && ['draft', 'fix', 'declined'].includes(ad.state) && (step === 'content' || step === 'audience' || step === 'budget') ? <Button label={w.t(makes && !ad.practice ? 'ads.run.finish' : 'ads.run.saveSend')} loading={busy === 'again'} onPress={() => void sendAgain()} testID="ad-save-send" /> : <Button label={w.t(nextWord[step]!)} loading={busy === 'next'} needs={[step === 'where' && needChoice(w, place), step === 'format' && needChoice(w, format)]} onPress={() => void next()} testID="ad-next" />}
             </View>
-          ) : ad ? (
+          ) : ad && !looks ? (
             <View style={{ gap: space.sm }}>
+              {ad.practice && ad.state === 'running' ? <View style={{ alignItems: 'flex-start' }}><Button label={w.t('ads.run.real')} loading={busy === 'real'} onPress={() => void run('real', async () => { if (took(await session.api.post<{ ad: AdView }>(`/v1/ads/${ad.id}/real`, {}))) setStep('content'); })} testID="ad-real" /></View> : null}
               {ad.state === 'draft' || ad.state === 'fix' || ad.state === 'declined' || ad.state === 'ended' ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                   <Button variant="secondary" label={w.t('ads.backToContent')} onPress={() => go('content')} testID="ad-to-content" />
-                  <Button label={w.t(ad.state === 'draft' ? 'ads.checkAndRun' : 'ads.sendAgain')} loading={busy === 'send'} needs={[need(!ad.missing.length, w.t('ads.stillMissing', { what: ad.missing.map((m) => w.t(`ads.miss.${m}` as WordKey)).join(', ') }))]} onPress={() => void send()} testID="ad-send" />
+                  {makes && ad.ready ? null : <Button label={w.t(makes && !ad.practice ? 'ads.run.finish' : ad.practice ? 'ads.run.try' : ad.state === 'draft' ? 'ads.checkAndRun' : 'ads.sendAgain')} loading={busy === 'send'} needs={[need(!ad.missing.length, w.t('ads.stillMissing', { what: ad.missing.map((m) => w.t(`ads.miss.${m}` as WordKey)).join(', ') }))]} onPress={() => void send()} testID="ad-send" />}
                 </View>
               ) : null}
               <View>
-                {ad.state === 'running' ? <Row icon={ad.paused ? 'play' : 'pause'} action title={w.t(ad.paused ? 'ads.goOn' : 'ads.pause')} onPress={() => void run('pause', async () => took(await session.api.post<{ ad: AdView }>(`/v1/ads/${ad.id}/pause`, { on: !ad.paused })))} testID="ad-pause" /> : null}
-                <Row icon="delete" danger action title={w.t('ads.delete')} onPress={() => setSure(true)} testID="ad-delete" />
+                {ad.state === 'running' && !ad.practice && !makes ? <Row icon={ad.paused ? 'play' : 'pause'} action title={w.t(ad.paused ? 'ads.goOn' : 'ads.pause')} onPress={() => void run('pause', async () => took(await session.api.post<{ ad: AdView }>(`/v1/ads/${ad.id}/pause`, { on: !ad.paused })))} testID="ad-pause" /> : null}
+                {makes && ['running', 'team', 'checking'].includes(ad.state) && !ad.practice ? null : <Row icon="delete" danger action title={w.t('ads.delete')} onPress={() => setSure(true)} testID="ad-delete" />}
               </View>
             </View>
           ) : null}
@@ -453,25 +475,26 @@ function Budget({ ad, f, set, err, least, left, onChange, country }: { ad: AdVie
 
 const STEP_OF: Record<string, Step> = { words: 'content', scams: 'content', landing: 'content', claims: 'content', sizes: 'content', countries: 'audience', audience: 'audience' };
 
-function Checks({ ad, busy, err, onChange, onFix, onOpen }: { ad: AdView; busy: boolean; err: Err; onChange: (body: object) => void; onFix: (s: Step) => void; onOpen: (a: AdView) => void }) {
+function Checks({ ad, fresh, freshBusy, busy, err, onChange, onFix, onOpen }: { ad: AdView; /** A fresh version of a tired ad, for those who may. */ fresh: (() => void) | null; freshBusy: boolean; busy: boolean; err: Err; onChange: (body: object) => void; onFix: (s: Step) => void; onOpen: (a: AdView) => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const fixes = ad.checks.filter((c) => c.state === 'fix').length;
   // Passed checks are one line; only what needs something is opened out.
   const [all, setAll] = useState(false);
   const today = dayKey(0);
-  const say = (c: AdSaid): string => (c.why ? w.t(`ads.why.${c.why}` as WordKey, { said: isolate(c.why === 'closed' && c.said ? c.said.split(',').map((x) => (x.length === 2 ? w.country(x) : x)).join(', ') : (c.said ?? '')) }) : w.t(`ads.fine.${c.id}` as WordKey));
+  const say = (c: AdSaid): string => (c.why ? w.t(`ads.why.${c.why}${c.why.startsWith('takenOut') && !c.said ? 'Thing' : ''}` as WordKey, { said: isolate(c.why === 'closed' && c.said ? c.said.split(',').map((x) => (x.length === 2 ? w.country(x) : x)).join(', ') : (c.said ?? '')) }) : w.t(`ads.fine.${c.id}` as WordKey));
   const tone = ad.state === 'running' ? 'success' : ad.state === 'fix' || ad.state === 'declined' ? 'warning' : 'info';
   return (
     <View style={{ gap: space.lg }}>
       <Card testID="ad-state">
         <View style={{ gap: space.xs }}>
           <Text variant="heading.card" accessibilityRole="header">{ad.state === 'fix' ? w.tn('ads.needs', fixes, { count: w.number(fixes) }) : w.t(stateKey(ad, today))}</Text>
-          <Text variant="body.primary">{ad.missing.length ? w.t('ads.stillMissing', { what: ad.missing.map((m) => w.t(`ads.miss.${m}` as WordKey)).join(', ') }) : ad.state === 'declined' ? w.t(`ads.reason.${ad.reason ?? 'misleading'}` as WordKey) : ad.state === 'ended' && (ad.reason === 'gone' || ad.reason === 'rights' || ad.reason === 'yes') ? w.t(ad.reason === 'gone' ? 'ads.endedGone' : ad.reason === 'yes' ? 'ads.endedYes' : 'ads.endedRights') : ad.soldOut ? w.t('ads.soldOut') : w.t(`ads.stateSays.${ad.state === 'running' && ad.paused ? 'paused' : ad.state}` as WordKey)}</Text>
+          <Text variant="body.primary">{ad.missing.length ? w.t('ads.stillMissing', { what: ad.missing.map((m) => w.t(`ads.miss.${m}` as WordKey)).join(', ') }) : ad.state === 'declined' ? w.t(`ads.reason.${ad.reason ?? 'misleading'}` as WordKey) : ad.state === 'ended' && (ad.reason === 'gone' || ad.reason === 'rights' || ad.reason === 'yes') ? w.t(ad.reason === 'gone' ? 'ads.endedGone' : ad.reason === 'yes' ? 'ads.endedYes' : 'ads.endedRights') : ad.soldOut ? w.t('ads.soldOut') : ad.ready ? w.t(ad.may === 'make' ? 'ads.run.readyMade' : 'ads.run.readySend') : ad.practice && ad.state === 'running' ? w.t('ads.run.practiced') : w.t(`ads.stateSays.${ad.state === 'running' && ad.paused ? 'paused' : ad.state}` as WordKey)}</Text>
           <StillLearning ad={ad} />
           {ad.note ? <Banner tone={tone} icon="text" message={isolate(ad.note)} testID="ad-note" /> : null}
         </View>
       </Card>
+      <HowItGoes ad={ad} onFresh={fresh} busy={freshBusy} />
       {!ad.missing.length && ad.state !== 'running' && ad.state !== 'team' && ad.state !== 'checking' ? <Sentence ad={ad} brings={bringsWords(w, ad, { bid: ad.bidCents, target: ad.targetCents ?? 0, daily: ad.dailyCents })} /> : null}
       {ad.checks.length && !fixes && !ad.checks.some((c) => c.state === 'team') ? <FoldField label={w.t('ads.checksTitle')} text={w.t('ads.checksPassed')} open={all} onPress={() => setAll(!all)} testID="ad-checks-all" /> : null}
       {ad.checks.length && (all || fixes || ad.checks.some((c) => c.state === 'team')) ? (
@@ -488,7 +511,7 @@ function Checks({ ad, busy, err, onChange, onFix, onOpen }: { ad: AdView; busy: 
                     <Text variant="body.primary" style={{ fontWeight: '700' }}>{w.t(`ads.check.${c.id}` as WordKey)}</Text>
                     <Text variant="body.secondary" tone="secondary">{say(c)}</Text>
                   </View>
-                  {c.state === 'fix' ? <Button size="sm" variant="secondary" label={w.t('ads.fix')} accessibilityLabel={`${w.t('ads.fix')}: ${w.t(`ads.check.${c.id}` as WordKey)}`} onPress={() => onFix(STEP_OF[c.id] ?? 'content')} testID={`ad-fix-${c.id}`} /> : null}
+                  {c.state === 'fix' && ad.may !== 'look' ? <Button size="sm" variant="secondary" label={w.t('ads.fix')} accessibilityLabel={`${w.t('ads.fix')}: ${w.t(`ads.check.${c.id}` as WordKey)}`} onPress={() => onFix(STEP_OF[c.id] ?? 'content')} testID={`ad-fix-${c.id}`} /> : null}
                 </View>
               );
             })}
@@ -498,7 +521,7 @@ function Checks({ ad, busy, err, onChange, onFix, onOpen }: { ad: AdView; busy: 
       {ad.results.views ? (
         <Card testID="ad-results">
           <View style={{ gap: space.xs }}>
-            <Text variant="heading.card" accessibilityRole="header">{w.t('ads.col.results')}</Text>
+            <Text variant="heading.card" accessibilityRole="header">{w.t(ad.practice ? 'ads.run.sample' : 'ads.col.results')}</Text>
             {([...(ad.payBy === 'done' ? [[w.t('ads.finished'), w.number(ad.results.done)] as const] : []), ...(adFormat(ad.format).form ? [[w.t('ads.r.leads'), w.number(ad.results.leads ?? 0)] as const] : []), ...(ad.format === 'message' || ad.results.messages ? [[w.t('ads.r.messages'), w.number(ad.results.messages ?? 0)] as const] : []), ...(ad.thing?.kind === 'app' ? [[w.t('ads.r.installs'), w.number(ad.results.installs ?? 0)] as const] : []), ...(ad.video && ad.results.watched !== undefined ? [[w.t('ads.r.watched'), w.number(ad.results.watched)] as const] : []), ...(['event', 'experience', 'course'].includes(ad.thing?.kind ?? '') && ad.results.places !== undefined ? [[w.t('ads.r.places'), ad.results.places === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.places)] as const] : []), ...(ad.results.saves === undefined ? [] : [[w.t('ads.r.saves'), ad.results.saves === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.saves)] as const]), [w.t('ads.viewsWord'), w.number(ad.results.views)], [w.t('ads.reached'), ad.results.reached === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.reached)], [w.t('ads.clicks'), w.number(ad.results.clicks)], ...(ad.results.sales === undefined ? [] : [[w.t('ads.r.sales'), ad.results.sales === null ? w.t('ads.r.salesFew') : w.number(ad.results.sales)] as const]), [w.t('ads.spent'), usd(w, ad.results.spentCents)], [w.t('ads.spentToday'), usd(w, ad.results.todayCents)]] as const).map(([k, v]) => (
               <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md }}>
                 <Text variant="body.primary" tone="secondary">{k}</Text>
@@ -513,9 +536,9 @@ function Checks({ ad, busy, err, onChange, onFix, onOpen }: { ad: AdView; busy: 
       <AnswerResults ad={ad} />
       <PairResults ad={ad} />
       <PlaceResults ad={ad} />
-      {adFormat(ad.format).form && (ad.state === 'running' || ad.state === 'ended') ? <LeadsCard ad={ad} /> : null}
-      {ad.state !== 'draft' && ad.format !== 'mission' && ad.format !== 'today' && ad.format !== 'letter' ? <TestCard ad={ad} onOpen={onOpen} /> : null}
-      {ad.state === 'running' || ad.state === 'ended' ? <Asks ad={ad} /> : null}
+      {adFormat(ad.format).form && !ad.practice && ad.may !== 'look' && ad.may !== 'make' && (ad.state === 'running' || ad.state === 'ended') ? <LeadsCard ad={ad} /> : null}
+      {ad.state !== 'draft' && !ad.practice && ad.may !== 'look' && ad.may !== 'make' && ad.format !== 'mission' && ad.format !== 'today' && ad.format !== 'letter' ? <TestCard ad={ad} onOpen={onOpen} /> : null}
+      {(ad.state === 'running' || ad.state === 'ended') && !ad.practice && ad.may !== 'look' && ad.may !== 'make' ? <Asks ad={ad} /> : null}
     </View>
   );
 }

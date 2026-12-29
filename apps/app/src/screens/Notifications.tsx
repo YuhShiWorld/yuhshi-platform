@@ -177,6 +177,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'ad-lead' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-reply' && n.subject.startsWith('ask:')) setAnswer(n.subject.slice(4));
     else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
+    else if (n.kind === 'ad-ready' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-held' && n.subject.split(':')[1]) openAds(nav, n.subject.split(':')[1]!);
     // A second person for a big daily amount: YuhAds of that business, where the question stands.
     else if (n.kind === 'ad-second') (n.subject.split(':')[1] ? openAds(nav, n.subject.split(':')[1]!) : nav.open('ads.home'));
     else if (n.kind === 'gift-received') nav.open('profile.wallet');

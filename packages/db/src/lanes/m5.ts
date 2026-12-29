@@ -1736,4 +1736,44 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX ads_video ON ads (video_id) WHERE video_id IS NOT NULL;
     `,
   },
+  {
+    // YuhAds: looking after running ads (registers/ads.v1.json running).
+    id: 'm5_037_ads_running',
+    sql: `
+      ALTER TABLE ads
+        ADD COLUMN practice    boolean     NOT NULL DEFAULT false,
+        -- A practice ad that passed its checks; its state stays draft, so nothing can ever show it or take money for it.
+        ADD COLUMN practice_at timestamptz,
+        -- Finished by someone who makes ads; it waits for the owner or a manager to send it.
+        ADD COLUMN ready_at    timestamptz,
+        -- How often in a row its page didn't open.
+        ADD COLUMN link_fails  smallint    NOT NULL DEFAULT 0;
+      CREATE TABLE ad_people (
+        org_id  text NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        role    text NOT NULL CHECK (role IN ('make', 'look')),
+        PRIMARY KEY (org_id, user_id)
+      );
+      -- A word or a product taken out of every ad: of one business, or (org_id null, by YuhShi) of all.
+      CREATE TABLE ad_stops (
+        id         text        PRIMARY KEY,
+        org_id     text        REFERENCES orgs (id) ON DELETE CASCADE,
+        word       text,
+        thing_kind text,
+        thing_id   text,
+        by_id      text,
+        at         timestamptz NOT NULL,
+        ended_at   timestamptz,
+        ended_by   text,
+        CHECK ((word IS NULL) <> (thing_id IS NULL))
+      );
+      CREATE INDEX ad_stops_on ON ad_stops (org_id) WHERE ended_at IS NULL;
+      -- Spending stopped because a new sign-in raised it.
+      CREATE TABLE ad_holds (
+        org_id     text        PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+        cents      integer     NOT NULL,
+        at         timestamptz NOT NULL
+      );
+    `,
+  },
 ];
