@@ -18,8 +18,10 @@ const load = async (half: string) => (HALF_ID.test(half) ? reportOne(half) : { s
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { half } = await params;
-  const x = (await load(half))?.data?.report;
-  if (!x) return { metadataBase: new URL(ORIGIN), title: `Transparency reports · ${company.name}`, robots: { index: false } };
+  const r = await load(half);
+  const x = r?.data?.report;
+  // While YuhShi's server is out of reach nothing is known, so search engines aren't told to forget the page.
+  if (!x) return { metadataBase: new URL(ORIGIN), title: `Transparency reports · ${company.name}`, ...(away(r) ? {} : { robots: { index: false } }) };
   const title = `Transparency report, ${halfName(half)}`;
   const description = `What people reported on YuhShi from ${halfName(half)}, what we removed and why.`;
   const url = `${ORIGIN}${reportPath(half, 'en')}`;
