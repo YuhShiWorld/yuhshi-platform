@@ -1,0 +1,101 @@
+# YuhShi on one rented server, from any company (owner, 2026-12-29: "Google Cloud is not to be used."). Started by
+# setup.sh, which writes every setting and key into /etc/yuhshi (root only). Only Caddy (80, 443), the room server and the
+# relay can be reached from outside; everything else answers on this machine alone.
+name: yuhshi
+x-small-logs: &logs
+  restart: always
+  logging: { driver: local, options: { max-size: 20m, max-file: "3" } }
+# Made again when a file in /etc/yuhshi changed (update.sh gives the mark), because Docker looks only at this file.
+x-settings: &settings { yuhshi.settings: "${SETTINGS:-}" }
+services:
+  database:
+    <<: *logs
+    image: postgres:17
+    environment: { POSTGRES_USER: yuhshi, POSTGRES_DB: yuhshi, POSTGRES_PASSWORD: "${DATABASE_PASSWORD:?}" }
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck: { test: [CMD, pg_isready, -U, yuhshi], interval: 5s, timeout: 5s, retries: 30 }
+  # Pictures, sounds and videos on this server's own disk (SeaweedFS, Apache-2.0), through the same S3 door as a company's.
+  storage:
+    <<: *logs
+    labels: *settings
+    image: chrislusf/seaweedfs:latest
+    command: server -dir=/data -ip=storage -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=0 -s3 -s3.config=/etc/yuhshi-s3.json
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: ["media:/data", "/etc/yuhshi/s3.json:/etc/yuhshi-s3.json:ro"]
+  api:
+    <<: *logs
+    image: "yuhshi-api:${YUHSHI_SHA:?}"
+    depends_on: { database: { condition: service_healthy } }
+    environment:
+      NODE_ENV: staging
+      DATABASE_URL: "postgres://yuhshi:${DATABASE_PASSWORD}@database/yuhshi"
+      YUHSHI_VAULT: sealed
+      YUHSHI_VAULT_KEY: "${VAULT_KEY:?}"
+      YUHSHI_PARTNER_ENV: test
+      SITE_ORIGIN: "https://${DOMAIN:?}"
+      S3_ENDPOINT: "${S3_ENDPOINT:?}"
+      S3_REGION: "${S3_REGION:?}"
+      S3_BUCKET: "${S3_BUCKET:?}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID:?}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY:?}"
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["work:/tmp"]
+  app: &web
+    <<: *logs
+    image: "yuhshi-web:${YUHSHI_SHA}"
+    environment: &webenv { YUHSHI_SERVE: app, YUHSHI_API_ORIGIN: "http://api:8080", YUHSHI_PRIVATE_PASSWORD: "${PRIVATE_PASSWORD:?}" }
+    ports: ["127.0.0.1:8081:8080"]
+  site:
+    <<: *web
+    environment: { <<: *webenv, YUHSHI_SERVE: site }
+    ports: ["127.0.0.1:8082:8080"]
+  # The certificates come and renew by themselves once the names point here.
+  caddy:
+    <<: *logs
+    labels: *settings
+    image: caddy:2
+    network_mode: host
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "/etc/yuhshi/caddy:/etc/caddy/more:ro", "caddy:/data"]
+  # Valkey, the open continuation of Redis (BSD-3-Clause): newer Redis has a licence G10 does not allow.
+  redis:
+    <<: *logs
+    labels: *settings
+    image: valkey/valkey:latest
+    network_mode: host
+    command: ["valkey-server", "/etc/redis.conf"]
+    user: root
+    volumes: ["/etc/yuhshi/redis.conf:/etc/redis.conf:ro"]
+  rooms:
+    <<: *logs
+    labels: *settings
+    image: livekit/livekit-server:latest
+    network_mode: host
+    command: ["--config", "/etc/livekit.yaml"]
+    depends_on: [redis]
+    volumes: ["/etc/yuhshi/livekit.yaml:/etc/livekit.yaml:ro"]
+  recorder:
+    <<: *logs
+    labels: *settings
+    image: livekit/egress:latest
+    network_mode: host
+    cap_add: [SYS_ADMIN]
+    depends_on: [redis, rooms]
+    environment: { EGRESS_CONFIG_FILE: /etc/egress.yaml }
+    volumes: ["/etc/yuhshi/egress.yaml:/etc/egress.yaml:ro"]
+  relay:
+    <<: *logs
+    labels: *settings
+    image: coturn/coturn:latest
+    network_mode: host
+    user: root
+    entrypoint: ["sh", "/relay.sh"]
+    environment: { RELAY_HOST: "relay.${DOMAIN}" }
+    volumes: ["./relay.sh:/relay.sh:ro", "/etc/yuhshi/turnserver.conf:/etc/turnserver.conf:ro", "caddy:/caddy:ro"]
+  scan:
+    <<: *logs
+    image: yuhshi-scan
+    build: { context: ../.., dockerfile: infra/anywhere/scan.Dockerfile }
+    environment: { CREDENTIALS_DIRECTORY: /etc/yuhshi-scan }
+    volumes: ["signatures:/var/lib/clamav", "/etc/yuhshi/scan:/etc/yuhshi-scan:ro"]
+volumes: { database: {}, media: {}, work: {}, caddy: {}, signatures: {} }
