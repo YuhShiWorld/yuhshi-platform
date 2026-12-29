@@ -247,12 +247,19 @@
    "filters",
    "lens",
    "text",
+   "draw",
    "blur"
   ],
-  "planned": [
-   "drawing",
-   "stickers"
-  ],
+  "draw": {
+   "what": "Drawing straight onto a photo or video in YuhEdit: four pens in YuhShi's colours and three sizes, an eraser that takes a whole line, and shapes that are placed, moved, sized and turned like words, so nobody needs a steady hand or a touch screen. Every line is one step in Undo. On a video a line can show all the way or for a stretch.",
+   "pens": ["pen", "marker", "glow", "fusion"],
+   "sizes": { "small": 0.008, "medium": 0.016, "large": 0.032 },
+   "shapes": ["arrow", "line", "ring"],
+   "minStep": 0.004,
+   "maxPoints": 1500,
+   "maxLines": 200,
+   "fusionSteps": 24
+  },
   "aspects": {
    "exchange": [
     "3:4",
@@ -369,8 +376,11 @@
     "filters",
     "lens",
     "text",
+    "draw",
+    "blur",
     "sound"
    ],
+   "blur": "A blurred area stays where it was put, for all of the video or a stretch of it, and is painted into every frame of the video that is made, at most 8 blocks each way so nothing under it can be read. It does not follow a face, and YuhEdit says so.",
    "speeds": [
     0.5,
     0.75,

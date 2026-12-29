@@ -14,13 +14,16 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Platform, Text as RNText, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import type { WordKey } from '@yuhshi/i18n';
 import { brand, cinemaDark, iconSize, parts, space } from '@yuhshi/tokens';
 import { Flag, Icon, OnPictureField, useInputKind, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { StickerArt } from '../components/StickerArt';
 import { dayStickerBox, dayStickerUri, dayStickerWords, isDaySticker, readyDayStickers } from './day-studio';
+import { shapePath } from './draw';
 import type { TextItem } from './edits';
-import { binOf, SIZE_MAX, SIZE_MIN, clamp, inBin, itemWords, paintOf, pinch, showsAt, snapTo, turnTo, twoFingers } from './text-layer';
+import { binOf, COLOURS, SIZE_MIN, clamp, inBin, itemWords, lookOf, paintOf, pinch, showsAt, sizeMax, snapTo, turnTo, twoFingers } from './text-layer';
 
 type Live = { id: string; x: number; y: number; size: number; angle: number; across: boolean; down: boolean; overBin: boolean } | null;
 
@@ -194,7 +197,7 @@ function Item({
         if (a && c) {
           const f = twoFingers(a, c);
           fingers ??= f;
-          next = { ...next, ...pinch({ size: start.size, angle: start.angle }, fingers, f) };
+          next = { ...next, ...pinch({ size: start.size, angle: start.angle }, fingers, f, sizeMax(now.current.item.kind)) };
           moved = true;
         } else if (Math.hypot(g.dx, g.dy) > 4 || moved) {
           moved = true;
@@ -227,13 +230,13 @@ function Item({
     onCommit({
       x: clamp(item.x + (d.dx ?? 0), 0, 1),
       y: clamp(item.y + (d.dy ?? 0), 0, 1),
-      size: clamp(item.size * (d.size ?? 1), SIZE_MIN, SIZE_MAX),
+      size: clamp(item.size * (d.size ?? 1), SIZE_MIN, sizeMax(kind)),
       angle: turnTo(angle + (d.turn ?? 0)),
     });
   const step = 0.02;
   const words = itemWords(item) || w.t('editor.emptyText');
   const name =
-    kind === 'flag' ? w.t('editor.itemFlag', { country: w.country(item.code ?? '') }) : kind === 'sticker' && isDaySticker(item.code) ? dayStickerWords(item.code, (k, p) => w.t(k, p)) : kind === 'sticker' ? w.t('editor.itemSticker') : kind === 'emoji' ? w.t('editor.itemEmoji', { emoji: item.text }) : w.t('editor.itemText', { text: words });
+    kind === 'blur' ? w.t('blur.item') : kind === 'shape' ? w.t(`draw.shape.${item.code}` as WordKey) : kind === 'flag' ? w.t('editor.itemFlag', { country: w.country(item.code ?? '') }) : kind === 'sticker' && isDaySticker(item.code) ? dayStickerWords(item.code, (k, p) => w.t(k, p)) : kind === 'sticker' ? w.t('editor.itemSticker') : kind === 'emoji' ? w.t('editor.itemEmoji', { emoji: item.text }) : w.t('editor.itemText', { text: words });
   const actions = [
     { name: 'activate', label: kind === 'text' ? w.t('editor.typeHere') : w.t('editor.choose') },
     { name: 'moveUp', label: w.t('editor.moveUp') },
@@ -272,8 +275,16 @@ function Item({
 
   const p = paintOf(item);
   const big = Math.max(box.width, box.height) * 2;
+  const shape = kind === 'shape' ? shapePath(item.code, px) : null;
   const content =
-    kind === 'flag' ? (
+    kind === 'blur' ? (
+      // The blur itself is painted into the picture, so it is seen exactly as it will be saved; this is what is held.
+      <View style={{ width: px, height: px }} />
+    ) : shape ? (
+      <Svg width={px * 1.2} height={px * 0.9} viewBox={`${-px * 0.6} ${-px * 0.45} ${px * 1.2} ${px * 0.9}`}>
+        <Path d={shape.d} stroke={COLOURS[lookOf(item).colour]} strokeWidth={shape.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    ) : kind === 'flag' ? (
       <Flag code={item.code ?? ''} size={px} />
     ) : kind === 'sticker' && isDaySticker(item.code) ? (
       <DayStickerPicture code={item.code} size={px} />
@@ -312,14 +323,14 @@ function Item({
         accessibilityActions={active ? actions : undefined}
         onAccessibilityAction={(e) => act(e.nativeEvent.actionName)}
         // A keyboard user who reaches an item chooses it; its chosen edge is the focus ring.
-        {...(Platform.OS === 'web' && active ? ({ focusable: true, onKeyDown: keys, onFocus: () => !chosen && onChoose() } as object) : null)}
+        {...(Platform.OS === 'web' && active ? ({ focusable: true, onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(), onKeyDown: keys, onFocus: () => !chosen && onChoose() } as object) : null)}
         style={{
           maxWidth: box.width * 0.92,
           transform: [{ rotate: `${angle}deg` }],
-          padding: space.xxs,
-          borderRadius: space.xs,
-          borderWidth: active && chosen ? parts.textOnPicture.chosenEdge : 0,
-          borderColor: brand.human,
+          padding: kind === 'blur' ? 0 : space.xxs,
+          borderRadius: kind === 'blur' ? 0 : space.xs,
+          borderWidth: active && (chosen || kind === 'blur') ? parts.textOnPicture.chosenEdge : 0,
+          borderColor: chosen ? brand.human : cinemaDark.ink,
           borderStyle: input.finePointer && !input.coarsePointer ? 'solid' : 'dashed',
           ...(Platform.OS === 'web' ? ({ cursor: active ? 'move' : 'default', userSelect: 'none', touchAction: 'none', outlineStyle: 'none' } as object) : null),
         }}

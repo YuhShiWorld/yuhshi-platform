@@ -6,9 +6,11 @@ import { space } from '@yuhshi/tokens';
 import { Button, OptionRow, Segmented, Slider, Text, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { FilterId, Light } from './color';
-import { change, clampSetting, historyOf, redo, startEdit, undo, type Aspect, type Edit, type History, type Use } from './edits';
+import { change, clampSetting, historyOf, ratio, redo, startEdit, undo, type Aspect, type Edit, type History, type Use } from './edits';
 import { Preview, type PreviewHandle } from './Preview';
 import { EditorFrame, FiltersPanel, LightPanel } from './frame';
+import { DrawLayer } from './DrawLayer';
+import { DrawPanel, makeLine, usePen } from './DrawTools';
 import { TextLayer } from './TextLayer';
 import { TextPanel } from './TextTools';
 import { readyItems } from './item-pictures';
@@ -16,7 +18,7 @@ import { readyPick } from './backdrop';
 import { LensPanel } from '../components/LensPanel';
 
 /**
- * The photo editor (L27): crop and turn, light, YuhShi filters, text and blurred areas, one tool at a time on the
+ * The photo editor (L27): crop and turn, light, YuhShi filters, text, drawing and blurred areas, one tool at a time on the
  * minimal frame (owner, 2026-12-09). Sliders, tabs and buttons all work by touch, keyboard and screen reader alike,
  * at 200% text and right to left. Nothing is sent until Done;
  * the result is checked by YuhShi's own scan like any picture.
@@ -37,7 +39,12 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
   // Text on the picture (B11): the chosen item, and the words being typed straight onto the picture.
   const [chosen, setChosen] = useState<string | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
+  const [pen, setPen] = usePen();
+  const placing = tool === 'text' || tool === 'draw';
   const e = h.now;
+  // The whole picture always shows: as wide as there is room, but never taller than the room above the tools.
+  const [room, setRoom] = useState({ w: 0, h: 0 });
+  const shownWidth = Math.floor(Math.min(560, room.w, room.h * ratio(e.aspect)));
   const set = (patch: Partial<Edit>) => setH((old) => change(old, { ...old.now, ...patch }));
   const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
   const aspects = create.editor.aspects[use] as Aspect[];
@@ -49,17 +56,21 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
     const max = { exchange: lite ? 640 : 1280, profile: lite ? 256 : 512, cover: lite ? 600 : 1200, thumbnailUpright: lite ? 720 : 1280, thumbnailWide: lite ? 720 : 1280, square: lite ? 720 : 1280, adPortrait: lite ? 720 : 1280 }[kind];
     // Every flag and sticker is ready before the picture is made, so none is left out.
     await readyItems(e.texts);
+    // Phones save what is shown, so nothing is left chosen or open for typing.
+    setChosen(null);
+    setTyping(null);
+    await new Promise((r) => setTimeout(r, 60));
     const data = await preview.current!.export(max);
     setBusy(false);
     onDone(data);
   }
 
-  const icons: Record<Tool, IconName> = { crop: 'crop', light: 'light', filters: 'filters', text: 'text', blur: 'hide', lens: 'fusion' };
+  const icons: Record<Tool, IconName> = { crop: 'crop', light: 'light', filters: 'filters', text: 'text', draw: 'edit', blur: 'hide', lens: 'fusion' };
   const tools = create.editor.tools.map((t) => ({
     id: t as Tool,
     label: w.t(`editor.tool.${t}` as WordKey),
     icon: icons[t as Tool] ?? 'edit',
-    marked: (t === 'crop' && (e.rotate !== 0 || e.flip || e.straighten !== 0 || e.zoom !== 1)) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.length > 0) || (t === 'blur' && e.blurs.length > 0),
+    marked: (t === 'crop' && (e.rotate !== 0 || e.flip || e.straighten !== 0 || e.zoom !== 1)) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.length > 0) || (t === 'draw' && !!e.lines?.length) || (t === 'blur' && e.blurs.length > 0),
   }));
   const S = create.editor.straighten;
   const Z = create.editor.zoom;
@@ -91,6 +102,18 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
       <LensPanel value={e.lens ?? null} onChange={(lens) => void readyPick(lens).then((ok) => set({ lens: ok ? lens : null }))} testPrefix="editor" />
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} />
+    ) : tool === 'draw' ? (
+      <DrawPanel
+        pen={pen}
+        onPen={setPen}
+        lines={e.lines ?? []}
+        onLines={(lines) => set({ lines })}
+        onShape={(t) => {
+          set({ texts: [...e.texts, t] });
+          setTool('text');
+          setChosen(t.id);
+        }}
+      />
     ) : tool === 'blur' ? (
       <BlurTool edit={e} set={set} />
     ) : null;
@@ -109,13 +132,17 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
       onDone={() => void done()}
       doneBusy={busy}
       picture={
-        // While the text tool is open the picture is where things are placed, so holding it no longer shows the original.
-        <Pressable onPressIn={() => tool !== 'text' && setOriginal(true)} onPressOut={() => setOriginal(false)} accessibilityRole="image" accessibilityHint={tool === 'text' ? undefined : w.t('editor.holdHint')} style={{ width: '100%', maxWidth: 560, maxHeight: '100%' }} testID="editor-picture">
-          <Preview ref={preview} uri={uri} edit={e} original={original} label={w.t(original ? 'editor.originalLabel' : 'editor.previewLabel')} />
-          {original ? null : <TextLayer items={e.texts} onChange={(texts) => set({ texts })} active={tool === 'text'} at={null} selected={chosen} onSelect={setChosen} editing={typing} onEditing={setTyping} />}
+        // While the text or draw tool is open the picture is where things are placed, so holding it no longer shows the original.
+        <View onLayout={(ev) => setRoom({ w: ev.nativeEvent.layout.width, h: ev.nativeEvent.layout.height })} style={{ flex: 1, alignSelf: 'stretch', minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPressIn={() => !placing && setOriginal(true)} onPressOut={() => setOriginal(false)} accessibilityRole="image" accessibilityHint={placing ? undefined : w.t('editor.holdHint')} style={{ width: shownWidth }} testID="editor-picture">
+          <Preview ref={preview} uri={uri} edit={e} original={original} label={w.t(original ? 'editor.originalLabel' : 'editor.previewLabel')}>
+            {original ? null : <DrawLayer lines={e.lines ?? []} onChange={(lines) => set({ lines })} active={tool === 'draw'} at={null} make={() => makeLine(pen)} erasing={pen.erasing} />}
+            {original ? null : <TextLayer items={e.texts} onChange={(texts) => set({ texts })} active={tool === 'text'} at={null} selected={chosen} onSelect={setChosen} editing={typing} onEditing={setTyping} />}
+          </Preview>
         </Pressable>
+        </View>
       }
-      status={tool === 'text' ? undefined : <Text variant="meta.footnote" tone="secondary" align="center">{w.t(original ? 'editor.originalLabel' : 'editor.holdHint')}</Text>}
+      status={placing ? undefined : <Text variant="meta.footnote" tone="secondary" align="center">{w.t(original ? 'editor.originalLabel' : 'editor.holdHint')}</Text>}
       tools={tools}
       tool={tool}
       onTool={(t) => {

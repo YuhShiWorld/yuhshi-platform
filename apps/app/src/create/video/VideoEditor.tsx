@@ -7,6 +7,9 @@ import { Banner, Button, Icon, Slider, Text, useTheme, type IconName } from '@yu
 import { useApp } from '../../context';
 import type { FilterId, Light } from '../color';
 import { EditorFrame, FiltersPanel, LightPanel } from '../frame';
+import { DrawLayer } from '../DrawLayer';
+import { DrawPanel, makeLine, usePen } from '../DrawTools';
+import { isBlur, VideoBlurPanel } from '../BlurTools';
 import { TextLayer } from '../TextLayer';
 import { TextPanel } from '../TextTools';
 import { readyItems } from '../item-pictures';
@@ -79,6 +82,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   // Text on the video (B11): the chosen item, and the words being typed straight onto the picture.
   const [chosen, setChosen] = useState<string | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
+  const [pen, setPen] = usePen();
   // Quick YuhStudio shows trim, crop and turn, filters and sound on or off; All tools opens the rest in place.
   const [full, setFull] = useState(!preset?.quick);
   const [playing, setPlaying] = useState(false);
@@ -209,9 +213,9 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         });
     };
     const show = (whole: VideoEdit, out: number) => {
-      // The text layer draws texts, emoji, flags and stickers over the preview, so they can be moved; the made video
-      // has them painted in, each only while its own time runs.
-      const ed = { ...whole, texts: [] };
+      // The layers draw words, stickers and lines over the preview, so they can be moved; the made video has them painted
+      // in, each only while its own time runs. Blurred areas are painted here too, so they are seen as they will be saved.
+      const ed = { ...whole, texts: whole.texts.filter(isBlur), lines: [] };
       // The person's own turn goes on top of the phone's (the player already turns the phone's).
       const behind = backOf(ed.lens);
       if (behind) return showBehind(ed, out, behind);
@@ -438,9 +442,9 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const tools = V.tools.map((t) => ({
     id: t as Tool | 'mute' | 'enhance',
-    label: w.t((t === 'light' || t === 'filters' || t === 'lens' || t === 'text' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
-    icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', sound: 'music', lens: 'fusion' } as Record<string, IconName>)[t] ?? 'edit',
-    marked: !!e && ((t === 'crop' && (!!e.crop || !!e.turn || !!e.flip)) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.length > 0) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
+    label: w.t((t === 'light' || t === 'filters' || t === 'lens' || t === 'text' || t === 'draw' || t === 'blur' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
+    icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', draw: 'edit', blur: 'hide', sound: 'music', lens: 'fusion' } as Record<string, IconName>)[t] ?? 'edit',
+    marked: !!e && ((t === 'crop' && (!!e.crop || !!e.turn || !!e.flip)) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.some((x) => !isBlur(x))) || (t === 'draw' && !!e.lines?.length) || (t === 'blur' && e.texts.some(isBlur)) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
   }));
   // Mute: one tap turns the video's own sound off and on (owner, 2026-12-09).
   const mute = { id: 'mute' as const, label: w.t(e && !e.sound ? 'videoEditor.muted' : 'videoEditor.mute'), icon: (e && !e.sound ? 'sound-off' : 'sound') as IconName, marked: !!e && !e.sound };
@@ -470,10 +474,24 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       <View onLayout={(ev: LayoutChangeEvent) => setRoom({ w: ev.nativeEvent.layout.width, h: ev.nativeEvent.layout.height })} style={{ flex: 1, alignSelf: 'stretch', minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
       <Pressable accessibilityRole="button" accessibilityLabel={w.t(playing ? 'videoEditor.pause' : 'videoEditor.play')} onPress={play} testID="video-editor-play" style={{ ...fit(shownSize.width / shownSize.height), alignItems: 'center', justifyContent: 'center' }}>
         <View ref={host as never} style={{ width: '100%', height: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }} />
-        {e && tool !== 'crop' ? <TextLayer items={e.texts} onChange={(texts) => set({ texts })} active={tool === 'text'} at={now} selected={chosen} onSelect={setChosen} editing={typing} onEditing={setTyping} /> : null}
+        {e && tool !== 'crop' ? (
+          <>
+            <DrawLayer lines={e.lines ?? []} onChange={(lines) => set({ lines })} active={tool === 'draw'} at={now} make={() => makeLine(pen, { now, length: total })} erasing={pen.erasing} />
+            <TextLayer
+              items={e.texts.filter((t) => isBlur(t) === (tool === 'blur'))}
+              onChange={(texts) => set({ texts: [...e.texts.filter((t) => isBlur(t) !== (tool === 'blur')), ...texts] })}
+              active={tool === 'text' || tool === 'blur'}
+              at={now}
+              selected={chosen}
+              onSelect={setChosen}
+              editing={typing}
+              onEditing={setTyping}
+            />
+          </>
+        ) : null}
         {tool === 'crop' && e ? <CropOverlay crop={e.crop ?? wholePicture()} W={view!.width} H={view!.height} onCommit={(crop) => set({ crop: crop.shape === 'free' && crop.w > 0.999 && crop.h > 0.999 ? null : crop })} /> : null}
-        {/* The play mark steps aside while the text tool is open, so it never sits on top of the words. */}
-        {playing || tool === 'crop' || tool === 'text' ? null : (
+        {/* The play mark steps aside while something is being placed or drawn, so it never sits on top of it. */}
+        {playing || tool === 'crop' || tool === 'text' || tool === 'draw' || tool === 'blur' ? null : (
           <View pointerEvents="none" style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,25,42,0.55)' }}>
             <Icon name="play" color={neutral.white} />
           </View>
@@ -548,6 +566,21 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       <LensPanel value={lens} onChange={(next) => { setLensGone(false); set({ lens: next }); }} testPrefix="video" />
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} video={{ now, length: total }} />
+    ) : tool === 'draw' ? (
+      <DrawPanel
+        pen={pen}
+        onPen={setPen}
+        lines={e.lines ?? []}
+        onLines={(lines) => set({ lines })}
+        onShape={(t) => {
+          set({ texts: [...e.texts, t] });
+          setTool('text');
+          setChosen(t.id);
+        }}
+        video={{ now, length: total, playing, play }}
+      />
+    ) : tool === 'blur' ? (
+      <VideoBlurPanel items={e.texts} onItems={(texts) => set({ texts })} selected={chosen} onSelect={setChosen} video={{ now, length: total }} />
     ) : tool === 'sound' ? (
       <SoundPanel edit={e} set={set} audition={audition} keep={keep} onRecording={voiceOver} length={playLength(fitToLimit(e))} />
     ) : null
@@ -576,10 +609,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         if (t === 'enhance') return void toggleEnhance();
         if (t === 'mute') return e ? set({ sound: !e.sound, ...(!e.sound && e.volume === 0 ? { volume: 1 } : {}) }) : undefined;
         setTool(t);
-        if (t !== 'text') {
-          setChosen(null);
-          setTyping(null);
-        }
+        setChosen(null);
+        setTyping(null);
       }}
       panel={panel}
       blocked={!read || typeof read === 'string' ? <View /> : undefined}

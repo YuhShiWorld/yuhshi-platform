@@ -7,12 +7,12 @@
  * Fixes on the way: no style chip is ever cut ("YuhS…"), and Add text is never shown switched off before typing.
  */
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { brand, parts, space } from '@yuhshi/tokens';
+import { parts, space } from '@yuhshi/tokens';
 
 const P = parts.textOnPicture;
-import { Button, Choice, Text, useInputKind, useTheme } from '@yuhshi/ui';
+import { Button, Choice, Text, useInputKind } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
@@ -20,7 +20,8 @@ import { placeOptions } from '../lists';
 import type { TextItem } from './edits';
 import { readyItem } from './item-pictures';
 import { DayStudioButton, useDayStudio } from './DayStudio';
-import { COLOURS, COLOUR_IDS, SIZE_MAX, SIZE_MIN, WHEN, clamp, lookOf, newItem, nextLook, timesFor, turnTo, whenOf, type When } from './text-layer';
+import { ColourDots } from './ColourDots';
+import { SIZE_MIN, WHEN, clamp, lookOf, newItem, nextLook, sizeMax, timesFor, turnTo, whenOf, type When } from './text-layer';
 
 export function TextPanel({
   edit,
@@ -40,7 +41,6 @@ export function TextPanel({
 }) {
   const { w } = useApp();
   const input = useInputKind();
-  const { colors } = useTheme();
   const [picking, setPicking] = useState(false);
   const [flagOpen, setFlagOpen] = useState(false);
   // YuhShi Day's frame and stickers, only while it is the Day where this person is (L37).
@@ -85,27 +85,7 @@ export function TextPanel({
               <Button size="sm" variant="ghost" icon="edit" label={w.t('editor.typeHere')} onPress={() => onEditing(chosen.id)} testID="editor-text-type" />
             </View>
           ) : null}
-          {words ? (
-            <View accessibilityRole="radiogroup" accessibilityLabel={w.t('editor.colour')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="editor-text-colours">
-              {COLOUR_IDS.map((c) => {
-                const on = look.colour === c;
-                return (
-                  <Pressable
-                    key={c}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    accessibilityLabel={w.t(`editor.colour.${c}` as WordKey)}
-                    onPress={() => change({ colour: c })}
-                    hitSlop={4}
-                    style={{ width: P.dotHit, height: P.dotHit, borderRadius: P.dotHit / 2, alignItems: 'center', justifyContent: 'center', borderWidth: on ? P.dotRing : 0, borderColor: brand.spirit }}
-                    testID={`editor-text-colour-${c}`}
-                  >
-                    <View style={{ width: P.dot, height: P.dot, borderRadius: P.dot / 2, backgroundColor: COLOURS[c], borderWidth: 1, borderColor: colors.border.control }} />
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
+          {words || chosen.kind === 'shape' ? <ColourDots value={look.colour} onChange={(colour) => change({ colour })} testID="editor-text-colour" /> : null}
           {video ? (
             <Choice<When>
               order={{ fixed: 'scale' }}
@@ -121,8 +101,8 @@ export function TextPanel({
           {input.buttons ? (
             // Where there is no touch, the pinch, the twist and the bin are buttons (rule "gestures").
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="editor-text-buttons">
-              <Button size="sm" variant="secondary" label={w.t('editor.bigger')} onPress={() => change({ size: clamp(chosen.size * 1.1, SIZE_MIN, SIZE_MAX) })} testID="editor-text-bigger" />
-              <Button size="sm" variant="secondary" label={w.t('editor.smaller')} onPress={() => change({ size: clamp(chosen.size / 1.1, SIZE_MIN, SIZE_MAX) })} testID="editor-text-smaller" />
+              <Button size="sm" variant="secondary" label={w.t('editor.bigger')} onPress={() => change({ size: clamp(chosen.size * 1.1, SIZE_MIN, sizeMax(chosen.kind)) })} testID="editor-text-bigger" />
+              <Button size="sm" variant="secondary" label={w.t('editor.smaller')} onPress={() => change({ size: clamp(chosen.size / 1.1, SIZE_MIN, sizeMax(chosen.kind)) })} testID="editor-text-smaller" />
               <Button size="sm" variant="secondary" icon="redo" label={w.t('editor.turn')} onPress={() => change({ angle: turnTo((chosen.angle ?? 0) + 15) })} testID="editor-text-turn" />
               <Button size="sm" variant="secondary" icon="delete" label={w.t('editor.removeItem')} onPress={() => { onSelect(null); set({ texts: edit.texts.filter((t) => t.id !== chosen.id) }); }} testID="editor-text-remove" />
             </View>

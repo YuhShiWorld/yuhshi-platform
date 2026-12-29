@@ -1,5 +1,6 @@
 import { create } from '@yuhshi/registers';
 import type { LensPick } from '@yuhshi/registers/lenses';
+import type { DrawnLine } from './draw';
 import { NO_LIGHT, type FilterId, type Light } from './color';
 
 /**
@@ -23,9 +24,9 @@ export interface TextItem {
    * Text on pictures and videos, YuhShi-style (open build list B11). Left out on items made before it: they read as
    * words, unturned, in their old look (`lookOf` in text-layer.ts).
    */
-  /** Words (typed straight onto the picture), one emoji, a country's flag or a YuhShi sticker. */
-  kind?: 'text' | 'emoji' | 'flag' | 'sticker';
-  /** The flag's country code or the sticker's id. */
+  /** Words (typed straight onto the picture), one emoji, a country's flag, a YuhShi sticker, a shape, or a blurred area on a video. */
+  kind?: 'text' | 'emoji' | 'flag' | 'sticker' | 'shape' | 'blur';
+  /** The flag's country code, the sticker's id or the shape's name. */
   code?: string;
   /** Turned clockwise, in degrees (0 to 360). */
   angle?: number;
@@ -59,6 +60,8 @@ export interface Edit {
   lens?: LensPick | null;
   texts: TextItem[];
   blurs: BlurArea[];
+  /** Lines drawn on the picture (draw.ts); left out means none. */
+  lines?: DrawnLine[];
   /** YuhShi Day's frame of that year (create/day-studio.ts), offered only while it is the Day; left out means none. */
   dayFrame?: number | null;
 }
