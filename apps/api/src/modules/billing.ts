@@ -109,8 +109,8 @@ export async function quote(ctx: AppContext, kind: PayKind, id: string, buyerId:
   if (p.sellerId === buyerId) return no('yours', 'forbidden', 'This is yours, so there’s nothing to buy.');
   if ((p.sellerId === undefined) !== (p.sellerShare === undefined)) throw new Error(`${kind} ${id}: a seller and their share go together`);
   // A seller YuhShi has stopped sells nothing; nobody is told why.
-  const stopped = p.sellerId ? await activeLimit(ctx.db, p.sellerId, ctx.now()) : null;
-  if (stopped && stopped.outcome !== 'limit') return no('gone', 'notFound', 'No longer available.');
+  const stopped = p.sellerId ? await activeLimit(ctx.db, p.sellerId, ctx.now(), 'selling') : null;
+  if (stopped && (stopped.outcome !== 'limit' || stopped.limits !== null)) return no('gone', 'notFound', 'No longer available.');
   // The same words whoever blocked: nobody learns from a price that they were blocked.
   if (p.sellerId && (await blockedEitherWay(ctx.db, buyerId, p.sellerId))) return no('blocked', 'forbidden', 'This can’t be bought from this seller.');
   if (opts.cart && p.renews) return no('renews', 'forbidden', 'This renews, so it’s bought on its own.');

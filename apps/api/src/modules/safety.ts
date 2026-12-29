@@ -1,7 +1,6 @@
-import { kindWords } from '@yuhshi/registers/kind-words';
 import type { FastifyInstance } from 'fastify';
-import { clearBetween } from './notifications';
-import { isId, newId, type AppealFiledPayload, type BlockPayload, type DecisionAboutMe, type MyReport, type ReportFiledPayload, type ReportFrom } from '@yuhshi/contracts';
+import { clearBetween, notify } from './notifications';
+import { isId, newId, type AppealFiledPayload, type BlockPayload, type MyReport, type ReportFiledPayload, type ReportFrom } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { reportReason, safety, safetyOutcome } from '@yuhshi/registers';
 import { requireUser } from '../auth';
@@ -10,14 +9,14 @@ import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { award } from './points';
 import type { OpResult } from './sync';
+import { answerClosing, countedSince, preview, undo, violate } from '../violations';
+import { countsOf, statusOf } from '../violation-status';
+import { violations, type Track } from '@yuhshi/registers/violations';
+
+export { activeLimit } from '../violations';
 
 type Tx = Db;
 const DAY = 24 * 60 * 60 * 1000;
-const monthsBefore = (now: Date, n: number) => {
-  const d = new Date(now);
-  d.setUTCMonth(d.getUTCMonth() - n);
-  return d.toISOString();
-};
 const USER_ID = /^usr_[0-9A-HJKMNP-TV-Z]{26}$/;
 
 /** Safety changes a phone may send through its outbox; each is checked and applied here, in the same transaction as its event. */
@@ -31,17 +30,6 @@ export function isSafetyOp(type: string): boolean {
 export async function blockedEitherWay(db: Db, a: string, b: string): Promise<boolean> {
   const rows = await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [a, b]);
   return rows.length > 0;
-}
-
-/** An active limit, suspension or removal that stops a person contacting others (never after an overturned appeal). */
-export async function activeLimit(db: Db, userId: string, now: Date): Promise<{ outcome: string; until: string | null } | null> {
-  const rows = await db.query<{ outcome: string; until: string | Date | null }>(
-    `SELECT outcome, until FROM decisions WHERE target_id = $1 AND outcome IN ('limit', 'suspension', 'removal')
-       AND reversed_at IS NULL AND (until IS NULL OR until > $2) ORDER BY until DESC NULLS FIRST LIMIT 1`,
-    [userId, now.toISOString()],
-  );
-  const r = rows[0];
-  return r ? { outcome: r.outcome, until: r.until ? new Date(r.until).toISOString() : null } : null;
 }
 
 export async function resolvePerson(tx: Tx, p: { userId?: unknown; username?: unknown }): Promise<string | null> {
@@ -175,12 +163,12 @@ export async function applySafetyOp(ctx: AppContext, tx: Tx, userId: string, opI
     if (p.note !== undefined && (typeof p.note !== 'string' || p.note.length > safety.appeals.noteMaxChars)) {
       return failed(opId, `Keep your appeal under ${safety.appeals.noteMaxChars} characters.`);
     }
-    const d = (await tx.query<{ id: string; target_id: string | null; reporter_id: string; decided_at: string | Date }>(
-      'SELECT d.id, d.target_id, r.reporter_id, d.decided_at FROM decisions d JOIN reports r ON r.id = d.report_id WHERE d.id = $1',
-      [String(p.decisionId ?? '')],
+    const d = (await tx.query<{ id: string; target_id: string | null; reported: boolean; decided_at: string | Date; rule: string; case_id: string | null }>(
+      'SELECT d.id, d.target_id, d.decided_at, d.rule, d.case_id, EXISTS (SELECT 1 FROM reports r WHERE r.reporter_id = $2 AND (r.decision_id = d.id OR r.id = d.report_id)) AS reported FROM decisions d WHERE d.id = $1',
+      [String(p.decisionId ?? ''), userId],
     ))[0];
-    // Only the person a decision is about, or the person who reported, may appeal it.
-    if (!d || (d.target_id !== userId && d.reporter_id !== userId)) return failed(opId, 'There is no decision to appeal here.', 'notFound');
+    // Only the person a decision is about, or someone who reported it, may appeal it. A copyright notice is answered with a counter-notice.
+    if (!d || d.case_id || (d.target_id !== userId && !d.reported)) return failed(opId, 'There is no decision to appeal here.', 'notFound');
     if (now.getTime() > new Date(d.decided_at).getTime() + safety.appeals.days * DAY) {
       return failed(opId, `Appeals are open for ${safety.appeals.days} days after a decision. If something is still wrong, report it again.`);
     }
@@ -190,6 +178,25 @@ export async function applySafetyOp(ctx: AppContext, tx: Tx, userId: string, opI
     return null;
   }
   return failed(opId, 'This kind of change is not known.');
+}
+
+const PUBLIC: Record<string, string> = {
+  comment: 'SELECT words FROM video_comments WHERE id = $1',
+  post: "SELECT concat_ws(E'\\n', title, description) AS words FROM video_posts WHERE id = $1",
+  'kin-post': 'SELECT body AS words FROM kin_posts WHERE id = $1', 'kin-reply': 'SELECT body AS words FROM kin_replies WHERE id = $1',
+  'space-post': 'SELECT body AS words FROM yuh_space_posts WHERE id = $1', 'space-discussion': "SELECT concat_ws(E'\\n', title, body) AS words FROM yuh_space_discussions WHERE id = $1", 'space-reply': 'SELECT body AS words FROM yuh_space_replies WHERE id = $1', 'space-message': 'SELECT body AS words FROM yuh_space_messages WHERE id = $1',
+  pub: 'SELECT words FROM pub_chat WHERE id = $1', 'app-review': 'SELECT words FROM store_reviews WHERE id = $1',
+};
+type Reported = { id: string; status: string; reporter_id: string; target_id: string | null; subject_kind: string; subject_id: string | null; from_kind: string | null };
+/** Whose violation it is and what it was: an ad belongs to its business, and is told to the business's owner. */
+async function aboutOf(db: Tx, r: Reported): Promise<{ userId: string; orgId: string | null; what: string; subjectId: string | null }> {
+  if (r.subject_kind === 'ad' && r.subject_id) {
+    const o = (await db.query<{ id: string; owner_id: string }>('SELECT o.id, o.owner_id FROM ads a JOIN orgs o ON o.id = a.org_id WHERE a.id = $1', [r.subject_id]))[0];
+    if (o) return { userId: o.owner_id, orgId: o.id, what: 'ad', subjectId: r.subject_id };
+  }
+  // Someone reported for what they wrote under a video: commenting is what is switched off first.
+  if (r.subject_kind === 'person') return { userId: r.target_id!, orgId: null, what: r.from_kind === 'post' ? 'comment' : r.from_kind === 'exchange' ? 'exchange' : 'person', subjectId: null };
+  return { userId: r.target_id!, orgId: null, what: r.subject_kind, subjectId: r.subject_id };
 }
 
 function iso(v: string | Date | null | undefined): string | undefined {
@@ -243,47 +250,58 @@ export function safetyModule(ctx: AppContext) {
       return reply.send({ ok: true, reports });
     });
 
-    // Members: decisions about them, with the rule and how to appeal. Never who reported.
+    // Members: how their account stands (registers/violations.v1.json): every decision about them with its rule, what is
+    // off and until when, what counts now, and how to appeal. Never who reported or who decided.
     app.get('/v1/me/decisions', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const rows = await ctx.db.query<{ id: string; outcome: string; rule: string; decided_at: string | Date; until: string | Date | null; reversed_at: string | Date | null; a_status: string | null; a_outcome: string | null }>(
-        `SELECT d.id, d.outcome, d.rule, d.decided_at, d.until, d.reversed_at, a.status AS a_status, a.outcome AS a_outcome
-           FROM decisions d LEFT JOIN appeals a ON a.decision_id = d.id AND a.appellant_id = d.target_id
-          WHERE d.target_id = $1 AND d.outcome <> 'no-breach' ORDER BY d.decided_at DESC`,
-        [userId],
-      );
-      const decisions: DecisionAboutMe[] = rows.map((r) => ({
-        id: r.id,
-        outcome: r.outcome,
-        words: safetyOutcome(r.outcome)?.forPerson?.en ?? '',
-        rule: r.rule,
-        decidedAt: iso(r.decided_at)!,
-        until: r.reversed_at ? undefined : iso(r.until),
-        appealUntil: new Date(new Date(r.decided_at).getTime() + safety.appeals.days * DAY).toISOString(),
-        appeal: appealView(r),
-      }));
-      const limit = await activeLimit(ctx.db, userId, ctx.now());
-      return reply.send({ ok: true, decisions, limit });
+      return reply.header('cache-control', 'no-store').send({ ok: true, ...(await statusOf(ctx.db, userId, ctx.now())) });
+    });
+    // The window about a new decision was read, so it doesn't come again on another device.
+    app.post<{ Params: { id: string } }>('/v1/me/decisions/:id/seen', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      await ctx.db.query('UPDATE decisions SET seen_at = $3 WHERE id = $1 AND target_id = $2 AND seen_at IS NULL', [req.params.id, userId, ctx.now().toISOString()]);
+      return reply.send({ ok: true });
+    });
+    // The short lesson: the rule read and its question answered takes the first warning away, once in 12 months.
+    app.post<{ Params: { id: string }; Body: { answer?: unknown } }>('/v1/me/decisions/:id/learned', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const now = ctx.now();
+      return ctx.db.transaction(async (tx) => {
+        await tx.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [userId]);
+        const d = (await statusOf(tx, userId, now)).decisions.find((x) => x.id === req.params.id);
+        if (!d?.lesson) return fail(reply, 'conflict', 'This warning can’t be cleared with the lesson.');
+        if (req.body?.answer !== 'breaks') return fail(reply, 'invalid', 'That one is fine. Look at the rule and try again.', { field: 'answer' });
+        await tx.query('UPDATE decisions SET learned_at = $2, until = NULL WHERE id = $1', [d.id, now.toISOString()]);
+        return reply.send({ ok: true, ...(await statusOf(tx, userId, now)) });
+      });
     });
 
     // Staff (role "safety"): the review queue, urgent first then oldest first. Reviewers never see who reported.
     app.get('/internal/v1/safety/queue', async (req, reply) => {
       const me = await requireStaffRole(ctx, req, reply, 'safety');
       if (!me) return reply;
-      const rows = await ctx.db.query<{ id: string; queue: string; reason: string; subject_kind: string; subject_id: string | null; note: string | null; created_at: string | Date; target_id: string | null; display_name: string | null; username: string | null; reporter_id: string; earlier: number | string; last_step: string | null; from_kind: string | null; from_id: string | null }>(
+      const rows = await ctx.db.query<{ id: string; queue: string; reason: string; subject_kind: string; subject_id: string | null; note: string | null; created_at: string | Date; target_id: string | null; display_name: string | null; username: string | null; reporter_id: string; earlier: number | string; from_kind: string | null; from_id: string | null }>(
         `SELECT r.id, r.queue, r.reason, r.subject_kind, r.subject_id, r.note, r.created_at, r.target_id, r.reporter_id, r.from_kind, r.from_id,
                 u.display_name, n.name AS username,
-                (SELECT count(*) FROM decisions d WHERE d.target_id = r.target_id AND d.outcome <> 'no-breach' AND d.reversed_at IS NULL AND d.decided_at > $1) AS earlier,
-                (SELECT d.outcome FROM decisions d WHERE d.target_id = r.target_id AND d.outcome = ANY($2) AND d.reversed_at IS NULL AND d.decided_at > $1 ORDER BY array_position($2::text[], d.outcome) DESC LIMIT 1) AS last_step
+                (SELECT count(*) FROM decisions d WHERE d.target_id = r.target_id AND d.outcome <> 'no-breach' AND d.reversed_at IS NULL AND d.decided_at > $1) AS earlier
            FROM reports r LEFT JOIN users u ON u.id = r.target_id
            LEFT JOIN usernames n ON n.owner_id = r.target_id AND n.status = 'current'
           WHERE r.status = 'open'
           ORDER BY CASE r.queue WHEN 'urgent' THEN 0 ELSE 1 END, r.created_at LIMIT 100`,
-        // Steps fade after 12 months without another break (registers/kind-words.v1.json people).
-        [monthsBefore(ctx.now(), kindWords.people.fadeMonths), kindWords.people.steps],
+        [countedSince(ctx.now())],
       );
       const now = ctx.now().getTime();
+      const counts = new Map<string, Partial<Record<Track, number>>>();
+      for (const id of new Set(rows.map((r) => r.target_id).filter((x): x is string => Boolean(x)))) counts.set(id, await countsOf(ctx.db, id, ctx.now()));
+      // What anyone could read, so the reviewer reads it too; a private message opens only by hand, and every look is recorded.
+      const said = new Map<string, string>();
+      for (const r of rows) if (r.subject_id && PUBLIC[r.subject_kind]) {
+        const x = (await ctx.db.query<{ words: string | null }>(PUBLIC[r.subject_kind]!, [r.subject_id]))[0]?.words;
+        if (x) said.set(r.id, x);
+      }
       const items = rows
         .filter((r) => r.reporter_id !== me && r.target_id !== me)
         .map((r) => {
@@ -296,11 +314,12 @@ export function safetyModule(ctx: AppContext) {
             subjectKind: r.subject_kind,
             subjectId: r.subject_id,
             note: r.note,
+            words: said.get(r.id) ?? null,
             // Reported from a video or a YuhShi: where the reviewer looks first.
             from: r.from_kind && r.from_id ? { kind: r.from_kind, id: r.from_id } : null,
             reportedAt: iso(r.created_at),
             overdue: now > due,
-            person: r.target_id ? { userId: r.target_id, displayName: r.display_name, username: r.username, earlierDecisions: Number(r.earlier), nextStep: kindWords.people.steps[Math.min(kindWords.people.steps.indexOf(r.last_step ?? '') + 1, kindWords.people.steps.length - 1)]! } : null,
+            person: r.target_id ? { userId: r.target_id, displayName: r.display_name, username: r.username, earlierDecisions: Number(r.earlier), counts: counts.get(r.target_id) ?? {} } : null,
           };
         });
       return reply.send({ ok: true, me, items });
@@ -310,35 +329,52 @@ export function safetyModule(ctx: AppContext) {
     app.post<{ Params: { id: string }; Body: { outcome?: unknown; rule?: unknown } }>('/internal/v1/safety/reports/:id/decide', async (req, reply) => {
       const me = await requireStaffRole(ctx, req, reply, 'safety');
       if (!me) return reply;
-      const outcome = safetyOutcome(String(req.body?.outcome ?? ''));
-      if (!outcome) return fail(reply, 'invalid', 'Choose an outcome.', { field: 'outcome' });
+      // "violation": what follows comes from the count (registers/violations.v1.json), never from who decides.
+      const asked = String(req.body?.outcome ?? '');
+      const chosen = asked === 'violation' ? null : safetyOutcome(asked);
+      if (chosen === undefined) return fail(reply, 'invalid', 'Choose an outcome.', { field: 'outcome' });
       // The rule is chosen from the register, never typed, so every person reads it in their own language.
       const rule = String(req.body?.rule ?? '');
       if (!safety.guidelines.some((g) => g.id === rule)) return fail(reply, 'invalid', 'Choose the Community Guidelines rule.', { field: 'rule' });
       let live: Parameters<typeof stopLivesFor>[1] | null = null;
       const sent = await ctx.db.transaction(async (tx) => {
-        const r = (await tx.query<{ id: string; status: string; reporter_id: string; target_id: string | null; subject_kind: string; subject_id: string }>('SELECT id, status, reporter_id, target_id, subject_kind, subject_id FROM reports WHERE id = $1 FOR UPDATE', [req.params.id]))[0];
+        const r = (await tx.query<Reported>('SELECT id, status, reporter_id, target_id, subject_kind, subject_id, from_kind FROM reports WHERE id = $1 FOR UPDATE', [req.params.id]))[0];
         if (!r) return fail(reply, 'notFound', 'There is no such report.');
         if (r.reporter_id === me || r.target_id === me) return fail(reply, 'forbidden', 'Someone else must decide a report about you or from you.');
         if (r.status !== 'open') return fail(reply, 'conflict', 'This report is already decided.');
-        if (outcome.affects === 'person' && !r.target_id) return fail(reply, 'invalid', 'This report is not about a person.', { field: 'outcome' });
+        if ((!chosen || chosen.affects === 'person') && !r.target_id) return fail(reply, 'invalid', 'This report is not about a person.', { field: 'outcome' });
         const now = ctx.now();
-        const id = newId('decision', now.getTime());
-        const until = outcome.days ? new Date(now.getTime() + outcome.days * DAY).toISOString() : null;
-        await tx.query('INSERT INTO decisions (id, report_id, reviewer_id, target_id, outcome, rule, decided_at, until) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [id, r.id, me, r.target_id, outcome.id, rule, now.toISOString(), until]);
-        await tx.query("UPDATE reports SET status = 'decided', decision_id = $2 WHERE id = $1", [r.id, id]);
-        // A confirmed report earns the reporter YuhPoints, at most 5 a month, spending only (owner, 2026-12-16).
-        if (outcome.id !== 'no-breach') await award(tx as unknown as Db, r.reporter_id, 'report-confirmed', r.id, now);
+        let id: string;
+        let until: string | null;
+        let outcome: string;
+        if (r.target_id && (!chosen || chosen.id === 'content-removed' || chosen.id === 'removal')) {
+          const about = await aboutOf(tx, r);
+          const done = await violate(tx as unknown as Db, { ...about, rule, by: me, reportId: r.id, uncounted: chosen?.id === 'content-removed', close: chosen?.id === 'removal' }, now);
+          ({ id, until, outcome } = done);
+        } else {
+          id = newId('decision', now.getTime());
+          outcome = chosen!.id;
+          until = chosen!.days ? new Date(now.getTime() + chosen!.days * DAY).toISOString() : null;
+          await tx.query('INSERT INTO decisions (id, report_id, reviewer_id, target_id, outcome, rule, decided_at, until) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [id, r.id, me, r.target_id, outcome, rule, now.toISOString(), until]);
+          if (r.target_id && outcome !== 'no-breach') await notify(tx as unknown as Db, { userId: r.target_id, kind: 'violation', subject: id, now });
+        }
+        // Everyone who reported the same thing gets the same answer, and it counts once for the person who made it.
+        const same = r.subject_kind === 'person' || !r.subject_id ? [] : await tx.query<{ id: string; reporter_id: string }>("SELECT id, reporter_id FROM reports WHERE subject_kind = $1 AND subject_id = $2 AND target_id IS NOT DISTINCT FROM $3 AND status = 'open' AND id <> $4 AND reporter_id <> $5", [r.subject_kind, r.subject_id, r.target_id, r.id, me]);
+        for (const x of [r, ...same]) {
+          await tx.query("UPDATE reports SET status = 'decided', decision_id = $2 WHERE id = $1", [x.id, id]);
+          // A confirmed report earns the reporter YuhPoints, at most 5 a month, spending only (owner, 2026-12-16).
+          if (outcome !== 'no-breach') await award(tx as unknown as Db, x.reporter_id, 'report-confirmed', x.id, now);
+        }
         await appendToStream(tx, r.id, {
           id: newId('event', now.getTime()),
           type: 'moderation.decided',
           occurredAt: now.toISOString(),
           actor: { kind: 'server', id: 'yuhsafe' },
           subject: r.id,
-          payload: { decisionId: id, outcome: outcome.id, rule, until },
+          payload: { decisionId: id, outcome, rule, until },
         });
-        live = { outcome: outcome.id, targetId: r.target_id, subjectKind: r.subject_kind, subjectId: r.subject_id };
-        return { ok: true as const, decisionId: id, until };
+        live = { outcome: chosen === null || chosen.id === 'content-removed' ? (['suspension', 'removal'].includes(outcome) ? outcome : 'content-removed') : outcome, targetId: r.target_id, subjectKind: r.subject_kind, subjectId: r.subject_id ?? '' };
+        return { ok: true as const, decisionId: id, until, outcome };
       });
       // Refused above: the reply is already sent.
       if (!('ok' in sent)) return sent;
@@ -347,18 +383,54 @@ export function safetyModule(ctx: AppContext) {
       return reply.send(sent);
     });
 
+    // Staff: what a violation of each rule would bring this person now, so the reviewer sees what they will read.
+    app.get<{ Params: { id: string } }>('/internal/v1/safety/reports/:id/brings', async (req, reply) => {
+      const me = await requireStaffRole(ctx, req, reply, 'safety');
+      if (!me) return reply;
+      const r = (await ctx.db.query<Reported>('SELECT id, status, reporter_id, target_id, subject_kind, subject_id, from_kind FROM reports WHERE id = $1', [req.params.id]))[0];
+      if (!r?.target_id || r.reporter_id === me || r.target_id === me) return fail(reply, 'notFound', 'There is no such report.');
+      const about = await aboutOf(ctx.db, r);
+      const brings: Record<string, unknown> = {};
+      for (const g of safety.guidelines) brings[g.id] = await preview(ctx.db, { ...about, rule: g.id }, ctx.now());
+      return reply.send({ ok: true, brings });
+    });
+
+    // Staff: accounts a colleague asked to close. Never one's own; a no leaves the account paused for its 30 days.
+    app.get('/internal/v1/safety/closings', async (req, reply) => {
+      const me = await requireStaffRole(ctx, req, reply, 'safety');
+      if (!me) return reply;
+      const rows = await ctx.db.query<{ id: string; rule: string; what: string | null; decided_at: string | Date; target_id: string; display_name: string | null; username: string | null; earlier: number }>(
+        `SELECT d.id, d.rule, d.what, d.decided_at, d.target_id, u.display_name, n.name AS username,
+                (SELECT count(*)::int FROM decisions e WHERE e.target_id = d.target_id AND e.id <> d.id AND e.number IS NOT NULL AND e.reversed_at IS NULL AND e.decided_at > $2) AS earlier
+           FROM decisions d JOIN users u ON u.id = d.target_id LEFT JOIN usernames n ON n.owner_id = d.target_id AND n.status = 'current'
+          WHERE d.closing = 'asked' AND d.reversed_at IS NULL AND d.reviewer_id <> $1 AND d.target_id <> $1 ORDER BY d.decided_at LIMIT 100`,
+        [me, countedSince(ctx.now())],
+      );
+      return reply.send({ ok: true, items: rows.map((r) => ({ id: r.id, rule: r.rule, what: r.what, askedAt: iso(r.decided_at), earlier: r.earlier, person: { userId: r.target_id, displayName: r.display_name, username: r.username } })) });
+    });
+    app.post<{ Params: { id: string }; Body: { yes?: unknown } }>('/internal/v1/safety/closings/:id', async (req, reply) => {
+      const me = await requireStaffRole(ctx, req, reply, 'safety');
+      if (!me) return reply;
+      if (typeof req.body?.yes !== 'boolean') return fail(reply, 'invalid', 'Choose close it or keep it paused.', { field: 'yes' });
+      const yes = req.body.yes;
+      const said = await ctx.db.transaction((tx) => answerClosing(tx as unknown as Db, req.params.id, me, yes, ctx.now()));
+      if (said === 'own') return fail(reply, 'forbidden', 'A second person has to agree to close an account.');
+      if (said === 'gone') return fail(reply, 'conflict', 'This is already answered.');
+      return reply.send({ ok: true });
+    });
+
     // Staff: open appeals, oldest first; each shows only to reviewers who did not make the decision.
     app.get('/internal/v1/safety/appeals', async (req, reply) => {
       const me = await requireStaffRole(ctx, req, reply, 'safety');
       if (!me) return reply;
-      const rows = await ctx.db.query<{ id: string; note: string | null; created_at: string | Date; outcome: string; rule: string; reason: string; reviewer_id: string; appellant_id: string; target_id: string | null }>(
-        `SELECT a.id, a.note, a.created_at, d.outcome, d.rule, r.reason, d.reviewer_id, a.appellant_id, d.target_id
-           FROM appeals a JOIN decisions d ON d.id = a.decision_id JOIN reports r ON r.id = d.report_id
+      const rows = await ctx.db.query<{ id: string; note: string | null; created_at: string | Date; outcome: string; rule: string; reason: string | null; reviewer_id: string; second_by: string | null; what: string | null; appellant_id: string; target_id: string | null }>(
+        `SELECT a.id, a.note, a.created_at, d.outcome, d.rule, r.reason, d.reviewer_id, d.second_by, d.what, a.appellant_id, d.target_id
+           FROM appeals a JOIN decisions d ON d.id = a.decision_id LEFT JOIN reports r ON r.id = d.report_id
           WHERE a.status = 'open' ORDER BY a.created_at LIMIT 100`,
       );
       const items = rows
-        .filter((r) => r.reviewer_id !== me && r.appellant_id !== me && r.target_id !== me)
-        .map((r) => ({ id: r.id, note: r.note, appealedAt: iso(r.created_at), outcome: r.outcome, rule: r.rule, reason: r.reason, by: r.appellant_id === r.target_id ? 'person' : 'reporter' }));
+        .filter((r) => r.reviewer_id !== me && r.second_by !== me && r.appellant_id !== me && r.target_id !== me)
+        .map((r) => ({ id: r.id, note: r.note, appealedAt: iso(r.created_at), outcome: r.outcome, rule: r.rule, reason: r.reason, what: r.what, overdue: ctx.now().getTime() > new Date(r.created_at).getTime() + violations.appealHours * 3_600_000, by: r.appellant_id === r.target_id ? 'person' : 'reporter' }));
       return reply.send({ ok: true, items });
     });
 
@@ -369,19 +441,19 @@ export function safetyModule(ctx: AppContext) {
       const outcome = String(req.body?.outcome ?? '');
       if (!safety.appeals.outcomes.some((o) => o.id === outcome)) return fail(reply, 'invalid', 'Choose upheld or overturned.', { field: 'outcome' });
       return ctx.db.transaction(async (tx) => {
-        const a = (await tx.query<{ id: string; status: string; decision_id: string; reviewer_id: string; appellant_id: string; target_id: string | null }>(
-          'SELECT a.id, a.status, a.decision_id, d.reviewer_id, a.appellant_id, d.target_id FROM appeals a JOIN decisions d ON d.id = a.decision_id WHERE a.id = $1 FOR UPDATE',
+        const a = (await tx.query<{ id: string; status: string; decision_id: string; reviewer_id: string; second_by: string | null; appellant_id: string; target_id: string | null }>(
+          'SELECT a.id, a.status, a.decision_id, d.reviewer_id, d.second_by, a.appellant_id, d.target_id FROM appeals a JOIN decisions d ON d.id = a.decision_id WHERE a.id = $1 FOR UPDATE',
           [req.params.id],
         ))[0];
         if (!a) return fail(reply, 'notFound', 'There is no such appeal.');
-        if (a.reviewer_id === me) return fail(reply, 'forbidden', 'A different reviewer must look at this appeal.');
+        if (a.reviewer_id === me || a.second_by === me) return fail(reply, 'forbidden', 'A different reviewer must look at this appeal.');
         if (a.appellant_id === me || a.target_id === me) return fail(reply, 'forbidden', 'Someone else must decide an appeal about you.');
         if (a.status !== 'open') return fail(reply, 'conflict', 'This appeal is already decided.');
         const now = ctx.now();
         await tx.query("UPDATE appeals SET status = 'decided', outcome = $2, reviewer_id = $3, decided_at = $4 WHERE id = $1", [a.id, outcome, me, now.toISOString()]);
-        // Overturned for the person affected: the limit ends now.
+        // Overturned for the person affected: it no longer counts, everything is on again and what was taken away is back.
         if (outcome === 'overturned' && a.appellant_id === a.target_id) {
-          await tx.query('UPDATE decisions SET reversed_at = $2 WHERE id = $1', [a.decision_id, now.toISOString()]);
+          await undo(tx as unknown as Db, a.decision_id, me, now);
         }
         // Overturned for the person who reported: the report goes back to the queue for a new decision.
         if (outcome === 'overturned' && a.appellant_id !== a.target_id) {
@@ -396,6 +468,7 @@ export function safetyModule(ctx: AppContext) {
           subject: a.id,
           payload: { decisionId: a.decision_id, outcome },
         });
+        await notify(tx as unknown as Db, { userId: a.appellant_id, kind: 'appeal-answered', subject: a.id, now });
         return reply.send({ ok: true });
       });
     });

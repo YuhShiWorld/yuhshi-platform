@@ -18,6 +18,7 @@ import { AlarmHost } from '../components/AlarmHost';
 import { useIconDot } from '../icon-dot';
 import { dotOn, onRingPrefs } from '../tones/ring-prefs';
 import { LiteHost } from '../components/LiteHost';
+import { ViolationHost } from '../components/Violation';
 import { useBusy } from '../popups';
 import { DuetHost } from '../components/DuetHost';
 import { LeavingHost } from '../components/LeavingHost';
@@ -101,7 +102,7 @@ const YuhCheck = part('YuhCheck.YuhCheck', () => import('./YuhCheck').then((m) =
 const ReportSomeone = part('Safety.ReportSomeone', () => import('./Safety').then((m) => m.ReportSomeone));
 const BlockedPeople = part('Safety.BlockedPeople', () => import('./Safety').then((m) => m.BlockedPeople));
 const MyReports = part('Safety.MyReports', () => import('./Safety').then((m) => m.MyReports));
-const DecisionsAboutMe = part('Safety.DecisionsAboutMe', () => import('./Safety').then((m) => m.DecisionsAboutMe));
+const AccountStatusScreen = part('AccountStatus.AccountStatusScreen', () => import('./AccountStatus').then((m) => m.AccountStatusScreen));
 const GetHelpNow = part('Help.GetHelpNow', () => import('./Help').then((m) => m.GetHelpNow));
 const AgeCheck = part('Help.AgeCheck', () => import('./Help').then((m) => m.AgeCheck));
 const PictureScreen = part('Picture.PictureScreen', () => import('./Picture').then((m) => m.PictureScreen));
@@ -284,7 +285,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.safety.reports':
       return <MyReports />;
     case 'settings.safety.decisions':
-      return <DecisionsAboutMe />;
+      return <AccountStatusScreen nav={nav} />;
     case 'settings.safety.legal':
       return <LegalNoticeScreen />;
     case 'settings.safety.rights':
@@ -702,6 +703,8 @@ export function Shell() {
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
+        {/* A decision about something this person did or shared: opens once by itself, before anything else that waits. */}
+        <ViolationHost nav={nav} />
         <InstallHost nav={nav} />
         <LiteHost />
         <AlarmHost nav={nav} />

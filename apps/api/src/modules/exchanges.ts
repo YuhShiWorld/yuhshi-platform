@@ -411,7 +411,7 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
   const taken = new Set<string>();
   let paired = 0;
   for (const r of waiting) {
-    if (taken.has(r.id) || !countryOpen(ctx, r.country) || (await activeLimit(ctx.db, r.asker_id, now))) continue;
+    if (taken.has(r.id) || !countryOpen(ctx, r.country) || (await activeLimit(ctx.db, r.asker_id, now, 'meet'))) continue;
     const stamps = new Set((await ctx.db.query<{ country: string }>('SELECT country FROM passport_stamps WHERE user_id = $1', [r.asker_id])).map((s) => s.country));
     const eligible: Array<Row & { country: string | null; languages: string[] }> = [];
     for (const s of waiting) {
@@ -419,7 +419,7 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
       if (await blockedEitherWay(ctx.db, r.asker_id, s.asker_id)) continue;
       // Neither meets again by chance someone they don't want to be reminded of.
       if ((await isAway(ctx.db, r.asker_id, s.asker_id)) || (await isAway(ctx.db, s.asker_id, r.asker_id))) continue;
-      if (await activeLimit(ctx.db, s.asker_id, now)) continue;
+      if (await activeLimit(ctx.db, s.asker_id, now, 'meet')) continue;
       const recent = await ctx.db.query(
         'SELECT 1 FROM exchanges WHERE matched_at > $3 AND ((asker_id = $1 AND partner_id = $2) OR (asker_id = $2 AND partner_id = $1)) LIMIT 1',
         [r.asker_id, s.asker_id, new Date(now.getTime() - M.repeatDays * DAY).toISOString()],

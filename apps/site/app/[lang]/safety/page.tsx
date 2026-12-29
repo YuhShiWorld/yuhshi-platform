@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { countryName } from '@yuhshi/geo';
 import { crisis, href, safety, type CrisisEntry } from '@yuhshi/registers';
+import { violations } from '@yuhshi/registers/violations';
 import styles from '../../../components/company.module.css';
 import { PAGE } from '../../../components/Learn';
 import page from '../../../components/learn.module.css';
@@ -15,7 +16,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const FOR = { all: 'Any emergency', police: 'Police', ambulance: 'Ambulance' } as const;
-const days = (id: string) => safety.outcomes.find((o) => o.id === id)!.days;
 
 /** The numbers of one country, each checked against its source (registers/crisis.v1.json). */
 function Numbers({ entry, lang }: { entry: CrisisEntry; lang: string }) {
@@ -74,7 +74,8 @@ export default async function Safety({ params }: Props) {
         <h2>What happens after a report</h2>
         <ol>
           <li>A person looks at it. Danger, threats and anything about a child come first, day and night. The rest is looked at within a day.</li>
-          <li>If a rule was broken, that can mean a reminder, a warning, {days('limit')} days without new contact, {days('suspension')} days away from YuhShi, or removal for good.</li>
+          <li>If a rule was broken, what broke it is taken away and it counts for 12 months. The first time is usually a warning. After that things are switched off, first for a day, then longer, up to {violations.closingAfterDays} days. Threats, hate, sexual content and scams switch things off from the first time.</li>
+          <li>An account is closed only when two people at YuhShi agree.</li>
           <li>You are told what was decided. So is the person it is about.</li>
           <li>Either of you can ask for another look within {safety.appeals.days} days. Someone else decides then.</li>
         </ol>

@@ -6,6 +6,7 @@
  * the bottom, Report and Block always one tap away. Built now (rule 47): it works the moment YuhShi's room server is on,
  * and says so honestly until then.
  */
+import { useKindFirst, useOneLine } from '../components/KindWords';
 import { CallWindow } from './CallWindow';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { Fragment, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
@@ -303,6 +304,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     setChatNote(null);
     await sendLine(`mine-${Date.now()}`, text);
   };
+  const oneLine = useOneLine();
+  const kind = useKindFirst(words, () => void send(), 'pub-kind');
   const myNewest = [...lines].reverse().find((l) => l.sign)?.id;
   const removeLine = async (l: PubLine) => {
     setSheet(null);
@@ -459,7 +462,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                           <Fragment key={l.id}>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={[`${l.name ?? w.t('video.someone')}: ${l.words}`, l.sign && l.id === myNewest ? (l.sign === 'failed' ? w.t('spaces.chat.tryAgain') : signWords(w, l.sign)) : null].filter(Boolean).join('. ')}
+                            accessibilityLabel={[`${l.name ?? w.t('video.someone')}: ${oneLine(l.words, l.kindWords, l.userId === myId || l.userId === 'me').text}`, l.sign && l.id === myNewest ? (l.sign === 'failed' ? w.t('spaces.chat.tryAgain') : signWords(w, l.sign)) : null].filter(Boolean).join('. ')}
                             disabled={l.sign !== 'failed' && (l.userId === 'me' || l.userId === myId)}
                             onPress={() => (l.sign === 'failed' ? void sendLine(l.id, l.words) : openSheet('person', l.userId, l))}
                             style={{ alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinema.glass }}
@@ -467,12 +470,12 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                           >
                             <Text variant="meta.footnote" color={cinema.ink} style={{ flexShrink: 1 }}>
                               <Text variant="meta.footnote" color={l.isHost ? brand.human : cinema.ink} style={{ fontWeight: '700' }}>{`${l.name ?? w.t('video.someone')}  `}</Text>
-                              {l.words}
+                              {oneLine(l.words, l.kindWords, l.userId === myId || l.userId === 'me').text}
                             </Text>
                             {l.sign && l.id === myNewest ? <Bridge state={l.sign} onDark testID={`pub-sign-${l.sign}`} /> : null}
                           </Pressable>
                           {/* A pasted link: the compact card, so the live picture stays clear (owner, 2026-12-18). */}
-                          <LinkPreviewFor words={l.words} compact testID={`pub-line-link-${l.id}`} />
+                          <LinkPreviewFor words={oneLine(l.words, l.kindWords, l.userId === myId).covered ? '' : l.words} compact testID={`pub-line-link-${l.id}`} />
                           </Fragment>
                         ))}
                       </View>
@@ -517,7 +520,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                 value={words}
                 onChangeText={setWords}
                 link={linkWhileWriting(words, 'pub-chat-link-writing')}
-                onSend={() => void send()}
+                above={kind.above}
+                onSend={kind.send}
                 sendLabel={w.t('pub.send')}
                 maxLength={P.chat.maxChars}
                 note={chatNote}

@@ -53,6 +53,11 @@
  ],
  "fixed": [
   {
+   "id": "lesson-answer",
+   "where": "app: components/Violation.tsx",
+   "reason": "pairs"
+  },
+  {
    "id": "basic-phone-menu",
    "where": "registers: basic-phone.v1.json",
    "reason": "by-heart"

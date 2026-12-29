@@ -247,7 +247,7 @@ export function gettingPaidModule(ctx: AppContext) {
       if (typeof key !== 'string' || !/^[\w-]{8,64}$/.test(key)) return fail(reply, 'invalid', 'Something is missing. Try again.');
       const before = (await ctx.db.query('SELECT 1 FROM pay_payouts WHERE user_id = $1 AND client_key = $2', [p.userId, key])).length > 0;
       if (before) return reply.send(await look(p.userId));
-      if ((await held(ctx, p.userId)) === 'paused') return fail(reply, 'forbidden', 'Your account is paused, so money waits too. See Decisions about you in Safety.');
+      if ((await held(ctx, p.userId)) === 'paused') return fail(reply, 'forbidden', 'Your account is paused, so money waits too. See Account status in Safety.');
       const payee = await fresh(await payeeOf(ctx.db, p.userId));
       const partner = payee ? await partnerCalled(ctx, payee.partner) : null;
       if (!payee?.ready || !partner) return fail(reply, 'conflict', 'Say where your money goes first.');

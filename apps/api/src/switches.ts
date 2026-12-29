@@ -12,6 +12,7 @@ import { hashToken, requestToken } from './auth';
 import { countVisits } from './insights';
 import { meter } from './meter';
 import { fail, type AppContext } from './server';
+import { guardLimits } from './violations';
 
 export async function switchesOf(db: Db, feature: string): Promise<Map<string, boolean>> {
   return new Map((await db.query<{ place: string; is_on: boolean }>('SELECT place, is_on FROM feature_switches WHERE feature = $1', [feature])).map((r) => [r.place, r.is_on]));
@@ -72,6 +73,8 @@ export function guardSwitches(ctx: AppContext, app: FastifyInstance): void {
   countVisits(ctx, app);
   // What each request really uses, by country, for the staff page (registers/control.v1.json).
   meter(ctx, app);
+  // What is switched off for one person after a broken rule (registers/violations.v1.json).
+  guardLimits(ctx, app);
   app.addHook('preHandler', async (req, reply) => {
     const asked = stoppedBy(req.method, req.routeOptions.url ?? '', req.body);
     if (!asked.length) return;

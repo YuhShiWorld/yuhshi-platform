@@ -140,7 +140,7 @@ export const plans: Record<string, Plan> = {
   points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
 
   // Safety
-  reports: safety(['reporter_id', 'target_id'], 'created_at'), decisions: safety('target_id', 'decided_at', { others: ['reviewer_id'] }), appeals: safety('appellant_id', 'created_at', { others: ['reviewer_id'] }),
+  reports: safety(['reporter_id', 'target_id'], 'created_at'), decisions: safety('target_id', 'decided_at', { others: ['reviewer_id', 'second_by', 'org_id'] }), public_words: del('user_id', { others: ['decided_by'] }), appeals: safety('appellant_id', 'created_at', { others: ['reviewer_id'] }),
   cases: safety(['subject_user_id', 'filed_by'], 'created_at', { others: ['decided_by'], why: 'Each has its own delete date too.' }), name_holds: none('Names held by a rights case.'),
 
   // YuhSupport: the person's own cases go with them; a case also ends two years after it closes

@@ -427,7 +427,7 @@ export const ar: Pack = {
   'safety.reportHint': "باسم المستخدم. يُخفى عنك فورًا.",
   'safety.blocked': "الأشخاص المحظورون",
   'safety.myReports': "بلاغاتك",
-  'safety.decisions': "قرارات تخصّك",
+  'safety.decisions': "حالة الحساب",
   'safety.who': "عمّن تُبلغ؟",
   'safety.why': "ماذا يحدث؟",
   'safety.note': "هل هناك شيء آخر ينبغي أن نعرفه؟ (اختياري)",

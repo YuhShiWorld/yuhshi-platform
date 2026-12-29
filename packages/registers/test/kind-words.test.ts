@@ -73,5 +73,6 @@ it('the list travels as codes, and every rule leads to a reason and a step peopl
   const raw = JSON.stringify(codes);
   expect(raw).not.toMatch(/fuck|nigg|شرموط/);
   for (const r of kindWords.rules) expect(safety.reasons.map((x) => x.id)).toContain(r.report);
-  for (const s of kindWords.people.steps) expect(safety.outcomes.map((o) => o.id)).toContain(s);
+  // What people decide and what follows is in its own register, for every kind of violation.
+  expect(kindWords.people.register).toBe('violations.v1.json');
 });

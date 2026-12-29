@@ -2,9 +2,9 @@
 export const OUTCOME_LABEL: Record<string, string> = {
   'no-breach': 'No breach',
   reminder: 'Reminder',
-  warning: 'Warning for 7 days',
+  warning: 'Warning',
   'content-removed': 'Remove the content',
-  limit: 'Limit for 7 days',
+  limit: 'Limit',
   suspension: 'Suspend for 30 days',
   removal: 'Remove the account',
 };

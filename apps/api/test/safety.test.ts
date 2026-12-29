@@ -258,16 +258,87 @@ describe('report and block (W4.1)', () => {
     expect((await app.inject({ url: '/v1/reports', headers: auth(ama.sessionToken) })).json().reports[0]).toMatchObject({ outcome: 'no-breach', words: expect.stringMatching(/stay hidden/) });
   });
 
-  it('a removal has no end date until a different reviewer overturns it', async () => {
+  it('closing an account takes two people, then has no end date', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const kofi = await member('kofi@example.com', 'kofi.b');
     const rpt = newId('report');
     await op(ama.sessionToken, 'report.filed', rpt, { subjectKind: 'person', username: 'kofi.b', reason: 'child-safety' });
     const ana = await reviewer('ana@yuhshi.com');
     const d = (await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${rpt}/decide`, headers: auth(ana.sessionToken), payload: { outcome: 'removal', rule: 'never-allowed' } })).json();
-    expect(d.until).toBeNull();
+    // Paused at once; closed only when someone else agrees.
+    expect(d).toMatchObject({ outcome: 'suspension', until: expect.any(String) });
+    expect((await app.inject({ url: '/internal/v1/safety/closings', headers: auth(ana.sessionToken) })).json().items).toEqual([]);
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/closings/${d.decisionId}`, headers: auth(ana.sessionToken), payload: { yes: true } })).statusCode).toBe(403);
+    const ben = await reviewer('ben@yuhshi.com');
+    expect((await app.inject({ url: '/internal/v1/safety/closings', headers: auth(ben.sessionToken) })).json().items).toMatchObject([{ id: d.decisionId, rule: 'never-allowed', person: { username: 'kofi.b' } }]);
+    expect((await app.inject({ method: 'POST', url: `/internal/v1/safety/closings/${d.decisionId}`, headers: auth(ben.sessionToken), payload: { yes: true } })).statusCode).toBe(200);
     clock = new Date(clock.getTime() + 20 * 24 * 60 * 60 * 1000);
     expect(await op(kofi.sessionToken, 'phrase.saved', newId('phrase'), { text: 'Akwaaba' })).toMatchObject({ state: 'failed', message: expect.stringMatching(/can't do this now/) });
     expect((await app.inject({ url: '/v1/me/decisions', headers: auth(kofi.sessionToken) })).json().limit).toEqual({ outcome: 'removal', until: null });
+  });
+});
+
+describe('violations from a report (registers/violations.v1.json)', () => {
+  const post = (w: { sessionToken: string }, url: string, payload: object = {}) => app.inject({ method: 'POST', url, headers: auth(w.sessionToken), payload });
+  const get = async (w: { sessionToken: string }, url: string) => (await app.inject({ url, headers: auth(w.sessionToken) })).json();
+  async function kin(...people: Array<{ sessionToken: string }>) {
+    const id = (await get(people[0]!, '/v1/kin')).groups[0].id as string;
+    for (const p of people) await post(p, `/v1/kin/${id}/join`);
+    return id;
+  }
+
+  it('takes the post away for everyone, answers all who reported it, counts once, and an appeal brings it back', async () => {
+    const [ama, kofi, esi] = [await member('ama@example.com', 'ama.mensah'), await member('kofi@example.com', 'kofi.b'), await member('esi@example.com', 'esi.k')];
+    const group = await kin(ama, kofi, esi);
+    const pid = (await post(kofi, `/v1/kin/${group}/posts`, { body: 'Buy my cheap watches' })).json().id;
+    for (const w of [ama, esi]) expect((await post(w, `/v1/kin/${group}/posts/${pid}/report`, { reason: 'spam' })).statusCode).toBe(200);
+    const [ana, ben] = [await reviewer('ana@yuhshi.com'), await reviewer('ben@yuhshi.com')];
+    const queue = (await get(ana, '/internal/v1/safety/queue')).items;
+    expect(queue).toHaveLength(2);
+    // The reviewer sees what the person will get before deciding.
+    expect((await get(ana, `/internal/v1/safety/reports/${queue[0].id}/brings`)).brings).toMatchObject({ 'no-spam': { outcome: 'warning', number: 1 }, 'no-scams': { outcome: 'limit', days: 30 }, 'never-allowed': { closing: true } });
+    const d = (await post(ana, `/internal/v1/safety/reports/${queue[0].id}/decide`, { outcome: 'violation', rule: 'no-spam' })).json();
+    expect(d).toMatchObject({ ok: true, outcome: 'warning' });
+    expect((await get(ana, '/internal/v1/safety/queue')).items).toEqual([]);
+    for (const w of [ama, esi]) expect((await get(w, '/v1/reports')).reports[0]).toMatchObject({ status: 'decided', outcome: 'warning' });
+    const seenBy = async (w: { sessionToken: string }) => ((await get(w, `/v1/kin/${group}/posts`)).posts as Array<{ id: string; removed: boolean }>).find((p) => p.id === pid);
+    expect(await seenBy(kofi)).toBeUndefined();
+    expect((await get(kofi, '/v1/me/decisions')).decisions).toMatchObject([{ id: d.decisionId, taken: true, what: 'kin-post', its: 'Buy my cheap watches', number: 1 }]);
+
+    const apl = newId('appeal');
+    expect(await op(kofi.sessionToken, 'appeal.filed', apl, { decisionId: d.decisionId })).toMatchObject({ state: 'delivered' });
+    expect((await post(ana, `/internal/v1/safety/appeals/${apl}/decide`, { outcome: 'overturned' })).statusCode).toBe(403);
+    expect((await post(ben, `/internal/v1/safety/appeals/${apl}/decide`, { outcome: 'overturned' })).statusCode).toBe(200);
+    expect(await seenBy(kofi)).toMatchObject({ body: 'Buy my cheap watches', removed: false });
+    expect(await get(kofi, '/v1/me/decisions')).toMatchObject({ standing: 'good', counts: {}, decisions: [{ reversed: true }] });
+    expect((await db.query<{ kind: string }>("SELECT kind FROM notifications WHERE user_id = $1 AND kind IN ('violation', 'appeal-answered')", [kofi.userId])).map((x) => x.kind).sort()).toEqual(['appeal-answered', 'violation']);
+  });
+
+  it('gives a person the words that wait: cleared, kept covered, or a violation', async () => {
+    const [ama, kofi] = [await member('ama@example.com', 'ama.mensah'), await member('kofi@example.com', 'kofi.b')];
+    const group = await kin(ama, kofi);
+    const write = async (body: string) => (await post(kofi, `/v1/kin/${group}/posts`, { body })).json().id as string;
+    const [threat, insult, other] = [await write('I will find you and hurt you'), await write('You are an idiot'), await write('Shut up, you loser')];
+    const ana = await reviewer('ana@yuhshi.com');
+    const words = async () => (await get(ana, '/internal/v1/safety/words')).items as Array<Record<string, any>>;
+    // The most serious first, with what it would bring.
+    expect((await words()).map((x) => [x.id, x.level])).toEqual([[threat, 3], [insult, 2], [other, 2]]);
+    expect((await words())[0]).toMatchObject({ held: true, guideline: 'no-threats', brings: { outcome: 'limit', limits: ['live', 'messages'] } });
+    const seen = async (id: string) => ((await get(ama, `/v1/kin/${group}/posts`)).posts as Array<Record<string, any>>).find((p) => p.id === id);
+    expect(await seen(threat)).toMatchObject({ body: '' });
+    await post(ana, `/internal/v1/safety/words/kin-post/${threat}`, { did: 'clear' });
+    expect(await seen(threat)).toMatchObject({ body: 'I will find you and hurt you', kindWords: { state: 'clear' } });
+    await post(ana, `/internal/v1/safety/words/kin-post/${insult}`, { did: 'keep' });
+    expect(await seen(insult)).toMatchObject({ kindWords: { state: 'breaks' } });
+    expect((await post(ana, `/internal/v1/safety/words/kin-post/${other}`, { did: 'violation' })).json()).toMatchObject({ outcome: 'warning', number: 1 });
+    expect(await seen(other)).toBeUndefined();
+    expect(await words()).toEqual([]);
+    expect((await post(ana, `/internal/v1/safety/words/kin-post/${other}`, { did: 'clear' })).statusCode).toBe(409);
+    expect((await db.query<{ kind: string }>("SELECT kind FROM notifications WHERE user_id = $1 AND kind = 'words-cleared'", [kofi.userId]))).toHaveLength(1);
+  });
+
+  it('never lets a name hurt someone', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    expect((await post(ama, '/v1/me/names', { displayName: 'You idiot' })).json()).toMatchObject({ ok: false, field: 'displayName' });
   });
 });

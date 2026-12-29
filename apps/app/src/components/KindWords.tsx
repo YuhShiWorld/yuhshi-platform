@@ -3,13 +3,14 @@
  * message goes, with the rule and what happens next; the pause when it goes on; the cover for the person who gets it;
  * and every step in one sheet. One card for YuhChat, YuhYarn replies, YuhSupport, YuhComments and YuhKin.
  */
-import { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { kindRule, kindWords as K, pauseAfter, stepSent, type KindFlag, type KindRule, type KindSteps } from '@yuhshi/registers/kind-words';
 import { parts, space } from '@yuhshi/tokens';
 import { Button, Check, Icon, IconButton, Row, Text, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { coverFor, hurtful } from '../kind-words';
 import { AppSheet } from './AppSheet';
 
 type W = ReturnType<typeof useApp>['w'];
@@ -59,7 +60,7 @@ export function KindAsk({ flag, words, place, name = '', steps, warned = null, o
   const line = stopped ? w.t('kw.warned', { date: w.date(warned!, { day: 'numeric', month: 'long' }) })
     : mild ? w.t('kw.mild')
     : place === 'support' ? w.t('kw.support')
-    : place === 'public' ? w.t('kw.public')
+    : place === 'public' ? w.t(flag.level === 3 ? 'kw.publicHeld' : 'kw.publicCovered')
     : pause ? w.t('kw.pauses', { name, time: longWords(w, pause) })
     : next ? w.t('kw.coveredNext', { name, time: longWords(w, next) })
     : w.t('kw.covered', { name });
@@ -94,8 +95,8 @@ export function KindSheet({ open, place, name, onClose }: { open: boolean; place
   const who = name || w.t('kw.them');
   const first = place === 'chat'
     ? [w.t('kw.step.covered', { name: who }), w.t('kw.step.pause', { name: who, a: longWords(w, K.chat.pauseMinutes[0]!), b: longWords(w, K.chat.pauseMinutes[1]!), c: longWords(w, K.chat.pauseMinutes[2]!) }), w.t('kw.step.threat')]
-    : place === 'support' ? [w.t('kw.step.helper'), w.t('kw.step.open'), w.t('kw.step.danger')] : [w.t('kw.step.report')];
-  const people = K.people.steps.map((s) => w.t(`kw.people.${s}` as WordKey));
+    : place === 'support' ? [w.t('kw.step.helper'), w.t('kw.step.open'), w.t('kw.step.danger')] : [w.t('kw.step.publicCovered'), w.t('kw.step.publicHeld'), w.t('kw.step.publicCounts')];
+  const people = K.people.lines.map((s) => w.t(`kw.people.${s}` as WordKey));
   const list = (items: string[], start: number) => items.map((x, i) => (
     <View key={x} style={{ flexDirection: 'row', gap: space.sm }}>
       <Text variant="body.primary" color={colors.brand.text} style={{ fontWeight: '700', minWidth: space.lg }}>{w.number(start + i)}</Text>
@@ -159,6 +160,64 @@ export function Covered({ flag, onShow, onReport, onHelp, testID }: { flag: Kind
       </View>
     </View>
   );
+}
+
+/** Any public writing bar: the rule is named before hurtful words go, in the place above the box. */
+export function useKindFirst(words: string, send: () => void, testID: string): { send: () => void; above: ReactNode } {
+  const [ask, setAsk] = useState<KindFlag | null>(null);
+  useEffect(() => setAsk(null), [words]);
+  return {
+    send: () => {
+      const flag = hurtful(words);
+      if (!flag) return send();
+      // The question takes the keyboard's room, so it and its buttons show whole on small screens too.
+      Keyboard.dismiss();
+      setAsk(flag);
+    },
+    above: ask ? <KindAsk flag={ask} words={words.trim()} place="public" onChange={() => setAsk(null)} onAnyway={() => {
+      setAsk(null);
+      send();
+    }} testID={testID} /> : null,
+  };
+}
+
+/** What the server says about public words: whose rule, and whether a person has looked (registers/violations.v1.json covered). */
+export type WordsCover = { rule: KindRule; level: number; state: 'may' | 'held' | 'clear' | 'breaks' };
+/**
+ * Words anyone can read, with their cover: held ones aren't there at all, hurtful ones wait for Show, and their own
+ * writer sees them as written with what others see. `children` is the words with everything that hangs on them.
+ */
+export function PublicWords({ cover, words, mine, onReport, children, testID }: { cover?: WordsCover | undefined; words: string; mine: boolean; onReport?: (() => void) | undefined; children: ReactNode; testID: string }) {
+  const { w, prefs } = useApp();
+  const [shown, setShown] = useState(false);
+  if (mine) {
+    const line = !cover || cover.state === 'clear' ? null : cover.state === 'held' ? 'kw.mineHeld' : cover.state === 'breaks' ? 'kw.mineBreaks' : 'kw.mineCovered';
+    return (
+      <>
+        {children}
+        {line ? (
+          <Text variant="meta.footnote" tone="secondary" testID={`${testID}-mine`}>{w.t(line)}</Text>
+        ) : null}
+      </>
+    );
+  }
+  if (cover?.state === 'held') return <Text variant="body.secondary" tone="secondary" style={{ fontStyle: 'italic' }} testID={`${testID}-held`}>{w.t('kw.held')}</Text>;
+  // A person looked and it is fine: never covered here either, whatever this device thinks. Swearing alone is the reader's own choice.
+  const flag: KindFlag | null = cover?.state === 'clear' ? null : cover ? (prefs.kindCover === false ? null : { rule: cover.rule, level: cover.level as 1 | 2 | 3, word: '' }) : prefs.kindMask ? coverFor(words, { cover: false, mask: true }) : null;
+  if (!flag) return <>{children}</>;
+  if (!shown) return <Covered flag={flag} onShow={() => setShown(true)} onReport={onReport} testID={testID} />;
+  return (
+    <>
+      {children}
+      <View style={{ alignSelf: 'flex-start', marginStart: -space.sm }}><Button size="sm" variant="ghost" label={w.t('kw.hideAgain')} onPress={() => setShown(false)} testID={`${testID}-again`} /></View>
+    </>
+  );
+}
+/** The same in one line, where only a line fits (a row, a live chat). */
+export function useOneLine() {
+  const { w, prefs } = useApp();
+  return (words: string, cover: WordsCover | undefined, mine: boolean): { text: string; covered: boolean } =>
+    mine || !cover || cover.state === 'clear' ? { text: words, covered: false } : cover.state === 'held' ? { text: w.t('kw.held'), covered: true } : prefs.kindCover === false ? { text: words, covered: false } : { text: w.t('kw.may', { rule: ruleName(w, cover.rule) }), covered: true };
 }
 export const reasonFor = (f: KindFlag) => kindRule(f.rule).report;
 

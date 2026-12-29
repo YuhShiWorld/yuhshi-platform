@@ -158,13 +158,13 @@ describe('YuhChat', () => {
     await post(kofi.sessionToken, `/v1/chat/with/${ama.userId}/kind`, { fine: false });
     expect(await kind(ama.sessionToken, kofi.userId)).toMatchObject({ theirs: false });
 
-    // Kofi reports it. The reviewer sees the first step, gives a Warning, and the next report shows the step after it.
+    // Kofi reports it. The first violation is a Warning, and the next report shows that it counts.
     await op(kofi.sessionToken, 'report.filed', newId('report'), { subjectKind: 'message', subjectId: sent.id, userId: ama.userId, reason: 'harassment' });
     const staff = await reviewer('mercy-s@example.com');
     const queue = async () => (await app.inject({ url: '/internal/v1/safety/queue', headers: auth(staff) })).json().items as Array<Record<string, any>>;
     const first = (await queue())[0]!;
-    expect(first.person).toMatchObject({ earlierDecisions: 0, nextStep: 'reminder' });
-    const done = await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${first.id}/decide`, headers: auth(staff), payload: { outcome: 'warning', rule: 'no-harassment' } });
+    expect(first.person).toMatchObject({ earlierDecisions: 0, counts: {} });
+    const done = await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${first.id}/decide`, headers: auth(staff), payload: { outcome: 'violation', rule: 'no-harassment' } });
     expect(done.statusCode).toBe(200);
     const until = new Date(clock.getTime() + 7 * 86_400_000).toISOString();
     expect(await kind(ama.sessionToken, kofi.userId)).toMatchObject({ warned: until });
@@ -172,7 +172,7 @@ describe('YuhChat', () => {
     expect((await say(ama.sessionToken, kofi.userId, { words: 'Sorry, Kofi' })).ok).toBe(true);
     const again = await say(ama.sessionToken, kofi.userId, { words: 'loser' });
     await op(kofi.sessionToken, 'report.filed', newId('report'), { subjectKind: 'message', subjectId: again.id, userId: ama.userId, reason: 'harassment' });
-    expect((await queue())[0]!.person).toMatchObject({ earlierDecisions: 1, nextStep: 'limit' });
+    expect((await queue())[0]!.person).toMatchObject({ earlierDecisions: 1, counts: { community: 1 } });
     later(8 * 86_400_000);
     expect(await kind((await signIn('ama-c@example.com')).sessionToken, kofi.userId)).toMatchObject({ warned: null });
   });

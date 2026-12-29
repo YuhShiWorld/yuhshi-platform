@@ -1,0 +1,464 @@
+{
+ "version": 1,
+ "source": "Owner, 2026-12-29: \"alert sent to user for violation with consequences to be faced. Use same facebook style here with all improvements added\"; \"the entire violation system should be built for different things across YuhShi\"; \"For YuhAds, Copyright and all other aspects same like Facebook\". Kind Words, approved 2026-12-08 (review times, appeals, second person for closing, 12 months). Meta: transparency.meta.com, Counting strikes and Restricting accounts.",
+ "rule": "One system for every broken rule in YuhShi. A person at YuhShi confirms each violation; what follows is worked out from the count, the same for everyone. The person is told at once which rule, what follows, until when, what comes next time and how to appeal. Never public, never a score, never used for ads, matching or recommendations.",
+ "months": 12,
+ "monthsWhy": "A violation stops counting after 12 months.",
+ "oldDays": 90,
+ "oldWhy": "Something shared more than 90 days before the decision is taken away without counting, unless the rule is a serious one.",
+ "together": "Things shared before the person was told about the last violation of the same rule count once, together with it.",
+ "closingAfterDays": 30,
+ "lesson": {
+  "everyMonths": 12,
+  "only": "the first violation of a count, for a rule that is not serious",
+  "what": "Reading the rule and answering one question takes the first warning away, once in 12 months."
+ },
+ "second": "An account is closed only when a second person agrees. Until then it is paused.",
+ "appealHours": 48,
+ "tracks": {
+  "community": {
+   "what": "Everything people write, show or do with others",
+   "steps": [
+    {
+     "from": 1,
+     "outcome": "warning",
+     "days": 7,
+     "limits": []
+    },
+    {
+     "from": 2,
+     "outcome": "limit",
+     "days": 1,
+     "limits": [
+      "here"
+     ]
+    },
+    {
+     "from": 3,
+     "outcome": "limit",
+     "days": 3,
+     "limits": [
+      "here"
+     ]
+    },
+    {
+     "from": 4,
+     "outcome": "limit",
+     "days": 7,
+     "limits": [
+      "here"
+     ]
+    },
+    {
+     "from": 7,
+     "outcome": "limit",
+     "days": 1,
+     "limits": [
+      "ads",
+      "comments",
+      "groups",
+      "live",
+      "meet",
+      "messages",
+      "posts"
+     ]
+    },
+    {
+     "from": 8,
+     "outcome": "limit",
+     "days": 3,
+     "limits": [
+      "ads",
+      "comments",
+      "groups",
+      "live",
+      "meet",
+      "messages",
+      "posts"
+     ]
+    },
+    {
+     "from": 9,
+     "outcome": "limit",
+     "days": 7,
+     "limits": [
+      "ads",
+      "comments",
+      "groups",
+      "live",
+      "meet",
+      "messages",
+      "posts"
+     ]
+    },
+    {
+     "from": 10,
+     "outcome": "limit",
+     "days": 30,
+     "limits": [
+      "ads",
+      "comments",
+      "groups",
+      "live",
+      "meet",
+      "messages",
+      "posts"
+     ]
+    },
+    {
+     "from": 11,
+     "outcome": "removal",
+     "days": null,
+     "limits": []
+    }
+   ]
+  },
+  "ads": {
+   "what": "Ads in YuhAds. The count and what follows belong to the whole business, like Facebook’s ad accounts",
+   "steps": [
+    {
+     "from": 1,
+     "outcome": "warning",
+     "days": 0,
+     "limits": []
+    },
+    {
+     "from": 2,
+     "outcome": "limit",
+     "days": 3,
+     "limits": [
+      "ads"
+     ]
+    },
+    {
+     "from": 3,
+     "outcome": "limit",
+     "days": 7,
+     "limits": [
+      "ads"
+     ]
+    },
+    {
+     "from": 4,
+     "outcome": "limit",
+     "days": 30,
+     "limits": [
+      "ads"
+     ]
+    },
+    {
+     "from": 5,
+     "outcome": "limit",
+     "days": null,
+     "limits": [
+      "ads"
+     ]
+    }
+   ]
+  },
+  "copyright": {
+   "what": "Copyright and trademark, after a notice a person upheld (registers/cases.v1.json)",
+   "steps": [
+    {
+     "from": 1,
+     "outcome": "warning",
+     "days": 0,
+     "limits": []
+    },
+    {
+     "from": 2,
+     "outcome": "limit",
+     "days": 7,
+     "limits": [
+      "live",
+      "posts",
+      "selling"
+     ]
+    },
+    {
+     "from": 3,
+     "outcome": "removal",
+     "days": null,
+     "limits": []
+    }
+   ]
+  },
+  "selling": {
+   "what": "YuhMarket, YuhWork, YuhStore, YuhLearn and YuhExplore",
+   "steps": [
+    {
+     "from": 1,
+     "outcome": "warning",
+     "days": 0,
+     "limits": []
+    },
+    {
+     "from": 2,
+     "outcome": "limit",
+     "days": 7,
+     "limits": [
+      "selling"
+     ]
+    },
+    {
+     "from": 3,
+     "outcome": "limit",
+     "days": 30,
+     "limits": [
+      "selling"
+     ]
+    },
+    {
+     "from": 4,
+     "outcome": "limit",
+     "days": null,
+     "limits": [
+      "selling"
+     ]
+    }
+   ]
+  }
+ },
+ "rules": {
+  "never-allowed": {
+   "how": "close"
+  },
+  "adults-only": {
+   "how": "close"
+  },
+  "no-threats": {
+   "how": "serious",
+   "limits": [
+    "live",
+    "messages"
+   ],
+   "days": 7
+  },
+  "self-harm": {
+   "how": "care",
+   "why": "Someone who is struggling gets help, never a violation. Telling another person to hurt themselves is harassment."
+  },
+  "no-harassment": {
+   "how": "counts"
+  },
+  "no-hate": {
+   "how": "serious",
+   "limits": [
+    "live"
+   ],
+   "days": 7
+  },
+  "no-sexual-content": {
+   "how": "serious",
+   "limits": [
+    "live"
+   ],
+   "days": 30
+  },
+  "no-scams": {
+   "how": "serious",
+   "limits": [
+    "ads",
+    "gifts",
+    "selling"
+   ],
+   "days": 30
+  },
+  "stay-on-yuhshi": {
+   "how": "counts"
+  },
+  "be-yourself": {
+   "how": "counts"
+  },
+  "privacy": {
+   "how": "counts"
+  },
+  "mutual-yes": {
+   "how": "counts"
+  },
+  "no-spam": {
+   "how": "counts"
+  },
+  "fair-work": {
+   "how": "counts"
+  },
+  "intellectual-property": {
+   "how": "counts"
+  }
+ },
+ "features": {
+  "ads": {
+   "stops": [
+    "POST /v1/ads",
+    "POST /v1/ads/:id/send",
+    "POST /v1/ads/bring",
+    "POST /v1/ads/bring/:id/send",
+    "POST /v1/campaigns",
+    "POST /v1/campaigns/:id/send"
+   ],
+   "ops": [],
+   "also": "Running ads stop showing, and money added stays the business’s own."
+  },
+  "comments": {
+   "stops": [],
+   "ops": [
+    "video.commented",
+    "comment.reacted",
+    "video.reacted"
+   ]
+  },
+  "gifts": {
+   "stops": [
+    "POST /v1/gifts/send",
+    "POST /v1/gifts/waits",
+    "POST /v1/gift-circles"
+   ],
+   "ops": []
+  },
+  "groups": {
+   "stops": [
+    "POST /v1/kin/:id/posts",
+    "POST /v1/kin/:id/posts/:pid/replies",
+    "POST /v1/kin/proposals",
+    "POST /v1/spaces",
+    "POST /v1/spaces/:id/posts",
+    "POST /v1/spaces/:id/discussions",
+    "POST /v1/spaces/:id/discussions/:did/replies",
+    "POST /v1/spaces/:id/channels/:cid/messages"
+   ],
+   "ops": []
+  },
+  "live": {
+   "stops": [
+    "POST /v1/pub",
+    "POST /v1/pub/:id/chat",
+    "POST /v1/now/queue",
+    "POST /v1/events",
+    "POST /v1/events/:id/hand"
+   ],
+   "ops": []
+  },
+  "meet": {
+   "stops": [
+    "POST /v1/groups/join",
+    "POST /v1/go/calls",
+    "POST /v1/go/rooms"
+   ],
+   "ops": [
+    "exchange.requested"
+   ]
+  },
+  "messages": {
+   "stops": [
+    "POST /v1/chat/with/:userId/messages"
+   ],
+   "ops": []
+  },
+  "posts": {
+   "stops": [
+    "POST /v1/videos/uploads/pieces",
+    "POST /v1/portfolios/pieces"
+   ],
+   "ops": [
+    "video.submitted"
+   ]
+  },
+  "selling": {
+   "stops": [
+    "POST /v1/market/listings",
+    "POST /v1/market/listings/:id/send",
+    "POST /v1/work/offers",
+    "POST /v1/work/offers/:id/send",
+    "POST /v1/store/making/apps",
+    "POST /v1/store/making/apps/:id/send",
+    "POST /v1/learn/courses",
+    "POST /v1/learn/courses/:id/open",
+    "POST /v1/explore/experiences",
+    "POST /v1/tutoring/offers"
+   ],
+   "ops": [],
+   "also": "What people already bought or booked goes on."
+  }
+ },
+ "featuresNever": "Reading, leaving, reporting, blocking, appealing, getting help, YuhSupport, money back, downloading your data and deleting your account are never taken away.",
+ "featureOf": {
+  "comment": "comments",
+  "post": "posts",
+  "photo": "posts",
+  "kin-post": "groups",
+  "kin-reply": "groups",
+  "space": "groups",
+  "space-post": "groups",
+  "space-discussion": "groups",
+  "space-reply": "groups",
+  "space-message": "groups",
+  "space-room": "groups",
+  "message": "messages",
+  "live": "live",
+  "pub": "live",
+  "pub-line": "live",
+  "call": "meet",
+  "event": "live",
+  "exchange": "meet",
+  "game": "meet",
+  "listing": "selling",
+  "market-item": "selling",
+  "work-service": "selling",
+  "work-job": "selling",
+  "app": "selling",
+  "app-review": "comments",
+  "course": "selling",
+  "experience": "selling",
+  "ad": "ads",
+  "gift": "gifts",
+  "person": "messages"
+ },
+ "trackOf": {
+  "ad": "ads",
+  "market-item": "selling",
+  "listing": "selling",
+  "work-service": "selling",
+  "work-job": "selling",
+  "app": "selling",
+  "course": "selling",
+  "experience": "selling"
+ },
+ "adRules": {
+  "misleading": "fair-work",
+  "scam": "no-scams",
+  "landing": null,
+  "picture": null,
+  "subject": "fair-work",
+  "country": null,
+  "words": null,
+  "brand": "intellectual-property"
+ },
+ "adRulesWhy": "An ad declined for something to put right (its picture, words, page or country) never counts. Misleading ads, scams, banned things and someone else’s brand count when the reviewer says so.",
+ "covered": {
+  "kinds": [
+   "comment",
+   "kin-post",
+   "kin-reply",
+   "space-post",
+   "space-discussion",
+   "space-reply",
+   "space-message",
+   "post",
+   "pub-line"
+  ],
+  "hours": {
+   "2": 24,
+   "3": 1
+  },
+  "what": "Public words that may hurt. Level 2 arrives covered for readers, who choose Show; level 3 is held from everyone but its writer until a person has looked. A person clears it, keeps it covered, or decides that it breaks the rule. YuhChat is never checked by YuhShi (registers/kind-words.v1.json).",
+  "keepDays": 365,
+  "rules": {
+   "B1": "no-harassment",
+   "H1": "no-hate",
+   "S1": "no-sexual-content",
+   "T1": "no-threats",
+   "SH1": "no-harassment",
+   "L1": "no-harassment"
+  }
+ }
+}

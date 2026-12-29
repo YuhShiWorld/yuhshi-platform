@@ -68,7 +68,7 @@ async function canChoose(db: Db, placeId: string, buyerId: string, now: Date): P
   if (p.state !== 'applied') return p.state === 'withdrawn' ? 'They took their application back.' : 'This creator is already answered.';
   if (c.state !== 'open') return 'This brief isn’t open any more.';
   if ((await taken(db, c.id)) >= c.places) return 'Every place in this brief is taken.';
-  if (!(await db.query('SELECT 1 FROM market_sellers WHERE user_id = $1 AND approved_at IS NOT NULL AND paused_at IS NULL', [p.user_id])).length || (await activeLimit(db, p.user_id, now)) || (await sellerFull(db, p.user_id))) return 'They can’t take new work right now.';
+  if (!(await db.query('SELECT 1 FROM market_sellers WHERE user_id = $1 AND approved_at IS NOT NULL AND paused_at IS NULL', [p.user_id])).length || (await activeLimit(db, p.user_id, now, 'selling')) || (await sellerFull(db, p.user_id))) return 'They can’t take new work right now.';
   const plan = (await db.query<{ plan: string }>('SELECT pass_plan AS plan FROM users WHERE id = $1', [p.user_id]))[0]?.plan ?? 'free';
   return { c, p, plan };
 }

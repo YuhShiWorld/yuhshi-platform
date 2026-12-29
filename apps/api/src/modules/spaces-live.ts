@@ -1,3 +1,5 @@
+import { coversOf, markWords, wordsRefused } from '../public-words';
+import { said } from './spaces';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { signChoices } from './chat-signs';
 import { newId } from '@yuhshi/contracts';
@@ -172,6 +174,7 @@ export function spacesLiveModule(ctx: AppContext) {
       const blocked = await blockedWith(ctx.db, m.id);
       const list = rows.filter((x) => !blocked.has(x.author_id));
       const found = await people(ctx.db, [...new Set(list.map((x) => x.author_id))], ctx.now());
+      const covers = await coversOf(ctx.db, 'space-message', list.map((x) => x.id));
       // Read by (registers/chat.v1.json signs): having the channel open is reading it. A phone asks only while looked at.
       if ((await signChoices(ctx.db, [m.id])).get(m.id)!.read) await ctx.db.query('INSERT INTO yuh_space_channel_seen (channel_id, user_id, seen_at) VALUES ($1, $2, $3) ON CONFLICT (channel_id, user_id) DO UPDATE SET seen_at = $3', [c.id, m.id, ctx.now().toISOString()]);
       return reply.send({
@@ -182,7 +185,7 @@ export function spacesLiveModule(ctx: AppContext) {
         last: rows.at(-1)?.id ?? null,
         messages: list.map((x) => {
           const p = found.get(x.author_id);
-          return { id: x.id, author: { userId: x.author_id, username: p?.username ?? null, displayName: p?.displayName ?? null, country: p?.country ?? null }, body: x.body, at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id };
+          return { id: x.id, author: { userId: x.author_id, username: p?.username ?? null, displayName: p?.displayName ?? null, country: p?.country ?? null }, ...said(covers, x.id, x.body, x.author_id === m.id), at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id };
         }),
       });
     });
@@ -197,8 +200,11 @@ export function spacesLiveModule(ctx: AppContext) {
       const body = cleanText(req.body?.body, C.messageMax);
       if (!body || body.length > C.messageMax) return fail(reply, 'invalid', `Write up to ${C.messageMax} characters.`, { field: 'body' });
       if (offPlatformWords(body)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
+      const unkind = await wordsRefused(ctx.db, m.id, body, ctx.now());
+      if (unkind) return fail(reply, 'forbidden', unkind, { field: 'body' });
       const id = newId('chatMessage');
       await ctx.db.query('INSERT INTO yuh_space_messages (id, channel_id, space_id, author_id, body, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, c.id, r.sp.id, m.id, body, ctx.now().toISOString()]);
+      await markWords(ctx.db, { kind: 'space-message', id, userId: m.id, words: body, now: ctx.now() });
       return reply.send({ ok: true, id });
     });
     app.post<{ Params: { id: string; mid: string } }>('/v1/spaces/:id/messages/:mid/delete', async (req, reply) => {

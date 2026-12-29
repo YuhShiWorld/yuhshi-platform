@@ -141,7 +141,7 @@ describe('copyright notices and counter-notices (G6)', () => {
 
     // Kofi sees the decision and answers it.
     const decisions = (await app.inject({ url: '/v1/me/decisions', headers: auth(kofi.sessionToken) })).json().decisions;
-    expect(decisions[0]).toMatchObject({ outcome: 'content-removed', rule: 'intellectual-property' });
+    expect(decisions[0]).toMatchObject({ outcome: 'warning', rule: 'intellectual-property', track: 'copyright', number: 1, what: 'photo', taken: true });
     const counter = { decisionId: decisions[0].id, name: 'Kofi Boateng', email: 'kofi@example.com', mistake: true, consent: true, signature: 'Kofi Boateng', explanation: 'I took this photo myself.' };
     expect((await app.inject({ method: 'POST', url: '/v1/legal/counter-notices', headers: auth(kofi.sessionToken), payload: { ...counter, consent: false } })).statusCode).toBe(422);
     const ans = (await app.inject({ method: 'POST', url: '/v1/legal/counter-notices', headers: auth(kofi.sessionToken), payload: counter })).json();

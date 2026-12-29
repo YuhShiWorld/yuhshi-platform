@@ -1,3 +1,4 @@
+import { nameProblem } from '../public-words';
 import type { FastifyInstance } from 'fastify';
 import { checkDisplayName, checkRealName, newId, personNameMessages, REAL_NAME_CHANGE_DAYS } from '@yuhshi/contracts';
 import { appendToStream } from '@yuhshi/db';
@@ -31,6 +32,8 @@ export function namesModule(ctx: AppContext) {
       if (!real && !display) return fail(reply, 'invalid', 'Add your real name or display name.', { field: 'realName' });
       if (real && !real.ok) return fail(reply, 'invalid', personNameMessages[real.reason], { field: 'realName' });
       if (display && !display.ok) return fail(reply, 'invalid', personNameMessages[display.reason], { field: 'displayName' });
+      const unkind = display?.ok ? nameProblem(display.name) : null;
+      if (unkind) return fail(reply, 'invalid', unkind, { field: 'displayName' });
       const now = ctx.now();
       // Changing a real name already set is a critical action: "Confirm it's you" first (owner, 2026-12-03). So is
       // changing the display name after sign-up (owner, 2026-12-09, edits register).

@@ -74,7 +74,7 @@
   "repeatInfringers": {
     "countWithinDays": 365,
     "strikes": 3,
-    "then": "A person reviews the account for Removal (G6); never automatic."
+    "then": "The account is paused and a second person decides about closing it (registers/violations.v1.json tracks.copyright); never automatic."
   },
   "forms": {
     "where": "app.yuhshi.com/legal/notice, reachable before sign-in",

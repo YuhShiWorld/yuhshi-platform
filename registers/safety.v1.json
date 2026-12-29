@@ -177,11 +177,20 @@
   "fromContent": {
     "what": "Report on a piece of content (owner, 2026-12-11): first asks who, its creator or someone else taking part in it. The creator is filled in; someone else is named by @username. Only people taking part in that content can be reported from it; anyone else is reported from Report someone in Safety. The server checks who is taking part.",
     "takingPart": {
-      "post": ["creator", "a comment or reply that shows on it (one waiting for approval counts for the creator, who can see it)"],
-      "exchange": ["the two people in it"],
-      "meet": ["the person shown in YuhMeet, while they are shown (MVP2)"]
+      "post": [
+        "creator",
+        "a comment or reply that shows on it (one waiting for approval counts for the creator, who can see it)"
+      ],
+      "exchange": [
+        "the two people in it"
+      ],
+      "meet": [
+        "the person shown in YuhMeet, while they are shown (MVP2)"
+      ]
     },
-    "askWho": ["post"],
+    "askWho": [
+      "post"
+    ],
     "elsewhere": "settings.safety.report"
   },
   "outcomes": [
@@ -296,8 +305,9 @@
     "Every decision can be appealed within 30 days and is looked at again by a different reviewer.",
     "Blocking is silent, instant and works offline; it stops contact both ways and hides each person from the other.",
     "A paused or closed account can still sign in, read decisions about it and appeal.",
-    "Outcomes follow the Community Guidelines levels: Reminder, Warning, Limit, Suspension and Removal; a Removal has no end date and is lifted only by an appeal.",
-    "Reviewers choose the rule from guidelines, never type it, so every person reads it in their own language."
+    "Reviewers choose the rule from guidelines, never type it, so every person reads it in their own language.",
+    "What follows a broken rule comes from the count in registers/violations.v1.json, the same for everyone; an account is closed only when a second person agrees, and a Removal is lifted only by an appeal.",
+    "Everyone who reported the same thing gets the same answer, and it counts once for the person who made it."
   ],
   "guidelines": [
     {

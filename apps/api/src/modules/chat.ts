@@ -57,7 +57,7 @@ export async function whyNotWrite(db: Db, me: string, other: string, now: Date):
   const u = (await db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [me]))[0];
   if (!u?.real_name || !u.display_name) return 'Add your real name and the name people will see. Your real name stays private.';
   if (!u.age_checked_at) return 'Finish the age check to meet and message people. It takes a minute.';
-  const limit = await activeLimit(db, me, now);
+  const limit = await activeLimit(db, me, now, 'messages');
   if (limit) return `You can't do this ${limit.until ? `until ${limit.until.slice(0, 10)}` : 'now'}. Safety in Settings shows why and how to appeal.`;
   const how = await writing(db, me, other);
   return how === 'waiting' ? 'Your message is with them. You can write more once they answer.' : how === 'no' ? NOT_BOTH : null;

@@ -5,6 +5,7 @@
  * appeals work as everywhere else. Everything about the work stays inside it: contact details, outside links and payment
  * details are refused, and nobody but its two people can open it, except a reviewer settling its problem or report.
  */
+import { ruleIn, violate } from '../violations';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -833,7 +834,7 @@ export function workModule(ctx: AppContext) {
         jobs: q ? [] : (await ctx.db.query<Job & { problem: boolean }>("SELECT DISTINCT j.*, (o.step = 'in-dispute') AS problem FROM work_jobs j LEFT JOIN work_stages s ON s.job_id = j.id LEFT JOIN market_orders o ON o.id = s.order_id AND o.step = 'in-dispute' AND (o.decision IS NULL OR o.appealed_at IS NOT NULL) WHERE o.id IS NOT NULL OR j.id = ANY($1) LIMIT 100", [told.filter((t) => t.subject_kind === 'work-job').map((t) => t.subject_id)])).map((j) => ({ id: j.id, title: j.title, problem: Boolean(j.problem), reasons: why(j.id) })),
       });
     });
-    app.post<{ Params: { id: string }; Body: { reason?: unknown } }>('/internal/v1/work/services/:id/take-down', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { reason?: unknown; rule?: unknown } }>('/internal/v1/work/services/:id/take-down', async (req, reply) => {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');
       if (!staffId) return reply;
       const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '';
@@ -841,8 +842,11 @@ export function workModule(ctx: AppContext) {
       const s = await serviceOf(ctx.db, req.params.id);
       if (!s?.live) return fail(reply, 'notFound', 'There is no such service.');
       if (s.owner_id === staffId) return fail(reply, 'forbidden', 'Someone else must decide on your own service.');
+      // Counted when the reviewer names the rule it breaks (registers/violations.v1.json tracks.selling).
+      const rule = ruleIn(req.body?.rule);
+      if (rule) await ctx.db.transaction((tx) => violate(tx as unknown as Db, { userId: s.owner_id, rule, what: 'work-service', subjectId: s.id, by: staffId }, ctx.now()));
       await ctx.db.query("UPDATE work_services SET taken_down_at = $2, state = 'declined', decline_reason = $3, updated_at = $2 WHERE id = $1", [s.id, ctx.now().toISOString(), reason]);
-      await notify(ctx.db, { userId: s.owner_id, kind: 'work-answered', subject: s.id, now: ctx.now() });
+      if (!rule) await notify(ctx.db, { userId: s.owner_id, kind: 'work-answered', subject: s.id, now: ctx.now() });
       return reply.send({ ok: true });
     });
     /** A reviewer may open work only while it has an open problem or report; each look is written down. */
