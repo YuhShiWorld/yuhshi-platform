@@ -23,6 +23,7 @@ export interface Need {
 
 const asked = new Map<object, Map<string, string>>();
 const heard = new Set<() => void>();
+const boxes = new Map<string, number>();
 const focusers = new Map<string, () => void>();
 const tell = () => heard.forEach((f) => f());
 
@@ -40,8 +41,15 @@ const wordsFor = (field: string | undefined): string | undefined => {
 };
 /** What a button said about this box, until it is put right. */
 export function useNeeded(field: string | undefined): string | undefined {
+  useEffect(() => {
+    if (!field) return;
+    boxes.set(field, (boxes.get(field) ?? 0) + 1);
+    return () => void boxes.set(field, (boxes.get(field) ?? 1) - 1);
+  }, [field]);
   return useSyncExternalStore((f) => (heard.add(f), () => void heard.delete(f)), () => wordsFor(field), () => undefined);
 }
+/** Whether this box is on the screen and says for itself what it needs. */
+export const saysItself = (field: string): boolean => (boxes.get(field) ?? 0) > 0;
 /** On phones a text box says how it is reached; browsers find every box by name. */
 export function useFocuser(field: string | undefined, focus: () => void): void {
   useEffect(() => {

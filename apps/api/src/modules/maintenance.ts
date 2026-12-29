@@ -78,7 +78,7 @@ export function maintenanceModule(ctx: AppContext) {
     const staff = (req: Parameters<typeof requireStaffRole>[1], reply: Parameters<typeof requireStaffRole>[2]) => requireStaffRole(ctx, req, reply, R.role);
     const desk = async () => {
       const r = await row(ctx, true);
-      const log = await ctx.db.query<{ did: string; at: string | Date; by: string | null; note: string | null }>("SELECT s.did, s.at, s.note, n.name AS by FROM maintenance_steps s LEFT JOIN usernames n ON n.owner_id = s.by_id AND n.status = 'current' ORDER BY s.at DESC, s.id DESC LIMIT $1", [R.limits.logShown]);
+      const log = await ctx.db.query<{ did: string; at: string | Date; by: string | null; note: string | null }>("SELECT s.did, s.at, s.note, n.name AS by FROM maintenance_steps s LEFT JOIN usernames n ON n.owner_id = s.by_id AND n.status = 'current' ORDER BY s.at DESC, s.n DESC LIMIT $1", [R.limits.logShown]);
       const looks = await ctx.db.query<{ part: string }>("SELECT part FROM status_now WHERE state = 'trouble'");
       return { ok: true, now: r ? { ...seen(ctx, r), id: r.id, door: r.door } : null, running: await running(ctx), trouble: looks.map((x) => x.part), log: log.map((l) => ({ ...l, at: iso(l.at) })) };
     };

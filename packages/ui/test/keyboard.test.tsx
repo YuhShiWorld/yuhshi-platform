@@ -668,7 +668,7 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('text is typed only in TextField, HandleField and the docked Composer, and each keeps itself in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/Composer.tsx', 'packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/OnPictureField.tsx', 'packages/ui/src/components/TextField.tsx']);
-    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group(, name)?\)[\s\S]*reveal\.blur\(box\)/);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group(, name(, note)?)?\)[\s\S]*reveal\.blur\(box\)/);
   });
 
   it('the watch on the window\'s own height stops when its page is gone, so it never fails after a page is taken down', () => {
@@ -683,7 +683,7 @@ describe('rule "keyboard" across the ecosystem', () => {
     expect(k).toMatch(/if \(!moved\.current \|\| keyboardJustPutAway\(\)\)/);
     expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,160}moved\.current = true/);
     // The field's own focus tells the areas first, so the place kept is the one before any move.
-    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group, label\);/);
+    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group, label, note\);/);
     expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
   });
 

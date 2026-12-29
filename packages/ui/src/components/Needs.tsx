@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { byLevel } from '@yuhshi/registers/checks';
 import { parts, space, touchTarget } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
-import { goToField, type Need } from '../needs';
+import { goToField, saysItself, type Need } from '../needs';
 import { Check } from './Check';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -14,7 +14,7 @@ import { Text } from './Text';
 export function Needs({ needs, seen, onSeen, loud, testID }: { needs: readonly Need[]; seen: readonly string[]; onSeen: (words: string[]) => void; loud: boolean; testID?: string }) {
   const { colors, needWords } = useTheme();
   // One box says it itself, and the person is already there: no list for one thing.
-  if (!needs.length || (needs.length === 1 && needs[0]!.field && (needs[0]!.level ?? 'error') === 'error')) return null;
+  if (!needs.length || (needs.length === 1 && needs[0]!.field && saysItself(needs[0]!.field) && (needs[0]!.level ?? 'error') === 'error')) return null;
   const all = byLevel(needs.map((n) => ({ ...n, id: n.words, level: n.level ?? 'error', fix: '' })));
   const levels = (['error', 'attention', 'warning'] as const).filter((l) => all.some((n) => n.level === l));
   const boxes = all.filter((n) => n.level === 'error' && n.field);

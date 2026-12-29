@@ -56,6 +56,7 @@ export function TextField({ label, hint, error: given, counter = false, secret, 
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const name = useRef<ComponentRef<typeof View>>(null);
+  const note = useRef<ComponentRef<typeof View>>(null);
   const t = typography['body.primary'];
   // Centres a 16-point icon on the first line of the hint or error.
   const hintIconTop = Math.max(0, (typography[control.hint].fontSize * typography[control.hint].lineHeight - 16) / 2);
@@ -84,7 +85,7 @@ export function TextField({ label, hint, error: given, counter = false, secret, 
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         placeholderTextColor={colors.text.muted}
         ref={box}
-        onFocus={(e) => { setFocused(true); come(); reveal.focus(box, group, name); onFocus?.(e); }}
+        onFocus={(e) => { setFocused(true); come(); reveal.focus(box, group, name, note); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); go(); reveal.blur(box); onBlur?.(e); }}
         // A box for longer words shows a few lines at once, starting at the top, so what is typed is never a sliver.
         {...(rest.multiline && !covered ? { numberOfLines: rest.numberOfLines ?? control.multilineLines, textAlignVertical: 'top' as const } : null)}
@@ -124,7 +125,7 @@ export function TextField({ label, hint, error: given, counter = false, secret, 
       </View>
       {c.note}
       {error || hint || count ? (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+        <View ref={error ? note : undefined} collapsable={false} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
           <View style={{ flex: 1 }}>
             {error ? (
               // The icon stays beside the first line when the words run onto more lines.
