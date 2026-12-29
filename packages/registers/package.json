@@ -28,6 +28,8 @@
     "./screen-help": "./src/screen-help.ts",
     "./speak": "./src/speak.ts",
     "./calendars": "./src/calendars.ts",
+    "./checks": "./src/checks.ts",
+    "./maintenance": "./src/maintenance.ts",
     "./world-days": "./src/world-days.ts",
     "./voices": "./src/voices.ts",
     "./chat": "./src/chat.ts",

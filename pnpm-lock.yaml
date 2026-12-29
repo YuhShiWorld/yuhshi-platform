@@ -500,6 +500,12 @@ importers:
 
   apps/edge:
     dependencies:
+      '@yuhshi/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
+      '@yuhshi/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@yuhshi/registers':
         specifier: workspace:*
         version: link:../../packages/registers

@@ -2,6 +2,8 @@
  * Calls to the YuhShi API. The web sends the sign-in cookie (same origin) with "Yuhshi-Request: 1";
  * phones send their session as a Bearer token. Every failure becomes plain words, never a code.
  */
+import { saidClosed } from './maintenance';
+
 export type ApiResult<T> =
   | { ok: true; status: number; data: T }
   | { ok: false; status: number; kind: 'offline' | 'signed-out' | 'refused' | 'server'; message: string | null; code?: string; field?: string };
@@ -52,6 +54,11 @@ export function createApi(opts: { base: string; fetch: typeof fetch; token: () =
     }
     if (res.ok && method !== 'GET') changed.forEach((f) => f(path));
     if (res.ok) return { ok: true, status: res.status, data: data as T };
+    // Closed for maintenance: like no connection, what was written waits; the page says why (registers/maintenance.v1.json).
+    if (res.status === 503 && data.code === 'maintenance') {
+      saidClosed(data.maintenance);
+      return { ok: false, status: 503, kind: 'offline', message: null, code: 'maintenance' };
+    }
     const message = typeof data.message === 'string' ? data.message : null;
     const code = typeof data.code === 'string' ? data.code : undefined;
     const field = typeof data.field === 'string' ? data.field : undefined;

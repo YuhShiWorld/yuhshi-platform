@@ -5,6 +5,9 @@
 import { keepInvite } from './invite';
 import { keepPartner } from './partners';
 import { askHardToFind } from './hard-to-find';
+import { ClosedHost, ClosedNotice } from './components/Closed';
+import { useAskClosed, useClosed } from './maintenance';
+import { useInTheMiddle } from './popups';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
 import { stage } from '@yuhshi/tokens';
@@ -100,7 +103,11 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
 }
 
 function Root({ ready }: { ready: boolean }) {
-  const { snap, w, hidden } = useApp();
+  const { snap, w, hidden, session } = useApp();
+  // YuhShi closed for maintenance (registers/maintenance.v1.json): one page over everything but a call or a payment.
+  useAskClosed(session.api);
+  const { opened } = useClosed();
+  const middle = useInTheMiddle();
   useQuickHideKeys();
   useHideAgain(snap.status);
   const { colors, scheme } = useTheme();
@@ -135,7 +142,10 @@ function Root({ ready }: { ready: boolean }) {
       <StatusBar style={statusBarStyle(scheme, immersive)} animated />
       {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
       <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>
-        {body}
+        {/* Everything is asked for afresh once YuhShi opens again. */}
+        {snap.status === 'signed-in' ? <ClosedNotice /> : null}
+        <View key={opened} style={{ flex: 1 }}>{body}</View>
+        <ClosedHost busy={middle} />
       </View>
       {hidden ? <NeutralScreen /> : null}
       <DiscreetHost />

@@ -11,6 +11,8 @@
     "start": "node --import tsx src/main.ts"
   },
   "dependencies": {
+    "@yuhshi/brand": "workspace:*",
+    "@yuhshi/i18n": "workspace:*",
     "@yuhshi/registers": "workspace:*",
     "@yuhshi/tokens": "workspace:*",
     "tsx": "4.23.16"

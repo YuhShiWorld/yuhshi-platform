@@ -8,6 +8,7 @@ import { creds } from '../partners';
 import { PAY_PARTNERS } from '../pay-partners';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
+import { maintenanceNow } from './maintenance';
 import { roomServer } from './rooms';
 
 const S = status;
@@ -75,6 +76,9 @@ const noteOf = (r: Row): StatusNote => ({ id: r.id, parts: r.parts, state: r.sta
 
 export async function statusNow(ctx: AppContext): Promise<StatusNow> {
   const now = ctx.now();
+  // Closed for maintenance: every part of the app is planned work until it opens again.
+  const closed = await maintenanceNow(ctx);
+  const shut = !!closed?.on && closed.scope !== 'site';
   const seen = new Map((await ctx.db.query<{ part: string; state: StatusState; since: string | Date; seen_at: string | Date }>('SELECT part, state, since, seen_at FROM status_now')).map((r) => [r.part, r]));
   const notes = (await ctx.db.query<Row>('SELECT id, parts, state, words, opened_at, ended_at FROM status_notes ORDER BY ended_at IS NULL DESC, opened_at DESC LIMIT $1', [S.history.shown])).map(noteOf);
   const past = await ctx.db.query<{ part: StatusPart; from_at: string | Date; to_at: string | Date }>('SELECT part, from_at, to_at FROM status_past ORDER BY from_at DESC LIMIT $1', [S.history.shown]);
@@ -84,10 +88,11 @@ export async function statusNow(ctx: AppContext): Promise<StatusNow> {
       const r = seen.get(p.id);
       const own: StatusState = r?.state ?? 'works';
       const open = notes.filter((n) => !n.ended && n.parts.includes(p.id));
-      const state = open.reduce((s, n) => worse(s, n.state), own);
-      return { id: p.id, state, since: state === 'works' || state === 'not-open' ? null : state === own && r ? iso(r.since) : (open.at(-1)?.opened ?? null) };
+      const state = open.reduce((s, n) => worse(s, n.state), shut && own !== 'not-open' ? worse('planned', own) : own);
+      return { id: p.id, state, since: state === 'works' || state === 'not-open' ? null : state === own && r ? iso(r.since) : (open.at(-1)?.opened ?? (shut ? closed!.startsAt : null)) };
     }),
     notes,
+    maintenance: closed,
     past: past.map((x) => ({ part: x.part, from: iso(x.from_at), to: iso(x.to_at) })),
   };
 }
