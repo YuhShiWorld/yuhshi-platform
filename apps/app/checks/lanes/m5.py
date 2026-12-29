@@ -657,6 +657,10 @@ def said(st, method, path):
             return 200, {'ok': True, 'videos': [{'id': 'vid_V1', 'title': 'Weaving adire by hand', 'seconds': 18}, {'id': 'vid_V2', 'title': 'Our dye pots at dawn', 'seconds': 27}]}
         if path == '/v1/ads/things':
             return 200, {'ok': True, 'things': [{'kind': 'listing', 'id': 'lst_1', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs'}, {'kind': 'event', 'id': 'yev_1', 'title': 'Drum night, live from Kigali'}]}
+        if path.split('?')[0].endswith('/results'):
+            return 200, fb.RESULTS
+        if path == '/v1/ads/notes':
+            return 200, {'ok': True, 'notes': []}
         return 200, ads_home(st) if path == '/v1/ads' and method == 'GET' else {'ok': True, 'ad': the_ad(st)}
     if st.startswith('m5-closed'):
         if path == '/v1/closed':

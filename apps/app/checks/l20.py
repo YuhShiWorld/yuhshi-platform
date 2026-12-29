@@ -52,7 +52,7 @@ def stays_for_fonts(page):
     (at most 5 seconds), and the parts of YuhShi it fetches ahead. Leaving earlier cancels them, and Firefox reports that
     as an error of the page (CI, 2026-12-25 and 26)."""
     coming = set()
-    page.on('request', lambda r: coming.add(r) if r.resource_type == 'script' else None)
+    page.on('request', lambda r: coming.add(r) if r.resource_type in ('script', 'font') else None)  # a part that came later may ask for letters of its own
     for done in ('requestfinished', 'requestfailed'):
         page.on(done, lambda r: coming.discard(r))
     def first(go):
