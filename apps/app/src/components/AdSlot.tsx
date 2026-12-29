@@ -248,7 +248,7 @@ function WindowVideo({ ad }: { ad: ShownAd }) {
   const v = ad.video!;
   return (
     <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="ad-video">
-      {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} /> : (
+      {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} show={ad.show} /> : (
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.playVideo', { seconds: Math.round(v.seconds) })} onPress={() => setGo(true)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="ad-video-play">
           <StillImage id={v.id} cover />
           <View style={{ width: touchTarget.min, height: touchTarget.min, borderRadius: touchTarget.min, backgroundColor: A.mark, borderWidth: borderWidth.hairline, borderColor: A.markLine, alignItems: 'center', justifyContent: 'center' }}><Icon name="play" color={A.markText} /></View>

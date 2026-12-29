@@ -76,7 +76,7 @@ export function VideoAd({ ad, open, onButton }: { ad: ShownAd; open: () => void;
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ width: '100%', aspectRatio: Math.max(9 / 16, Math.min(16 / 9, v.aspect)), maxHeight: 520, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="ad-video">
-        {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} /> : (
+        {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} show={ad.show} /> : (
           <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.playVideo', { seconds: Math.round(v.seconds) })} onPress={() => setGo(true)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="ad-video-play">
             <StillImage id={v.id} cover />
             <PlayMark />
@@ -363,7 +363,7 @@ export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }} testID="yarn-ad">
       <View style={{ flex: 1 }}>
-        {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} /> : ad.picture ? <PictureImage path={`${ad.picture}&w=720`} testID="ad-picture" /> : null}
+        {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} /> : ad.picture ? <PictureImage path={`${ad.picture}&w=720`} testID="ad-picture" /> : null}
       </View>
       <View style={{ position: 'absolute', top: space.lg, start: space.lg, end: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onWhy} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-mark">
@@ -400,7 +400,7 @@ export function InstreamAdStage({ ad, onOpen, onDone, onWhy }: { ad: ShownAd; on
   }, []);
   return (
     <View style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, backgroundColor: '#000' }} accessibilityLabel={w.t('ads.afterAd')} testID="instream-ad">
-      {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} /> : null}
+      {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} /> : null}
       <View style={{ position: 'absolute', top: space.md, start: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onWhy} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-mark">
           <View style={{ backgroundColor: A.mark, borderRadius: A.markRadius, borderWidth: borderWidth.hairline, borderColor: A.markLine, paddingHorizontal: space.sm, paddingVertical: space.xxs }}><Text variant="meta.footnote" color={A.markText} style={{ fontWeight: '700' }}>{w.t('ads.mark')}</Text></View>

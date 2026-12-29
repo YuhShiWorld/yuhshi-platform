@@ -5,9 +5,9 @@ import { languageCodes } from '@yuhshi/registers';
 import { meet } from '@yuhshi/registers/meet';
 import { topicKey, topicName } from '@yuhshi/registers/topics';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
-import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, privateSearch, sameWhere, isAdDevice, whereFor, wherePart, shapeAt, shapeOf, shapesOf, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing, type WhereChoice } from '@yuhshi/registers/ads';
+import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, privateSearch, bigChange, isAdWay, leftCents, learning, mostCents, resultOf, sameWhere, isAdDevice, whereFor, wherePart, shapeAt, shapeOf, shapesOf, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing, type AdWay, type WhereChoice } from '@yuhshi/registers/ads';
 import { chanceTable, raised } from '../ad-limits';
-import { AD, adById, adPicture, cardsOf, whoCode as whoOf, checkAd, countResult, countShow, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad, type Card } from '../ads';
+import { AD, adById, adPicture, cardsOf, whoCode as whoOf, checkAd, countResult, countShow, countWatched, totalsOf, type Later, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad, type Card } from '../ads';
 import { labelsForText } from '@yuhshi/scan';
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 import { requireSession, requireUser } from '../auth';
@@ -63,7 +63,7 @@ export function adsModule(ctx: AppContext) {
       const moving = a.video_id ? await videoOf(db, a, a.video_id) : null;
       const pic = adFormat(a.format).headline ? await adPicture(db, a.id) : null;
       const thing = a.thing_kind && a.thing_kind !== 'link' && a.thing_id ? await thingOf(db, a.thing_kind, a.thing_id, now) : null;
-      const n = (await db.query<{ views: string | number; clicks: string | number; milli: string | number; today: string | number; done: string | number; sales: string | number; leads: string | number; messages: string | number; installs: string | number }>('SELECT coalesce(sum(done), 0) AS done, coalesce(sum(sales), 0) AS sales, coalesce(sum(leads), 0) AS leads, coalesce(sum(messages), 0) AS messages, coalesce(sum(installs), 0) AS installs, coalesce(sum(views), 0) AS views, coalesce(sum(clicks), 0) AS clicks, coalesce(sum(milli), 0) AS milli, coalesce(sum(milli) FILTER (WHERE day = $2::date), 0) AS today FROM ad_days WHERE ad_id = $1', [a.id, dayOf(now)]))[0]!;
+      const n = (await db.query<{ watched: string | number; places: string | number; sales_cents: string | number; views: string | number; clicks: string | number; milli: string | number; today: string | number; done: string | number; sales: string | number; leads: string | number; messages: string | number; installs: string | number }>('SELECT coalesce(sum(watched), 0) AS watched, coalesce(sum(places), 0) AS places, coalesce(sum(sales_cents), 0) AS sales_cents, coalesce(sum(done), 0) AS done, coalesce(sum(sales), 0) AS sales, coalesce(sum(leads), 0) AS leads, coalesce(sum(messages), 0) AS messages, coalesce(sum(installs), 0) AS installs, coalesce(sum(views), 0) AS views, coalesce(sum(clicks), 0) AS clicks, coalesce(sum(milli), 0) AS milli, coalesce(sum(milli) FILTER (WHERE day = $2::date), 0) AS today FROM ad_days WHERE ad_id = $1', [a.id, dayOf(now)]))[0]!;
       const cards = await cardsOf(db, a.id);
       const cardPics = await Promise.all(cards.map((c) => adPicture(db, a.id, { card: c.id })));
       const shapes: Record<string, string> = {};
@@ -77,6 +77,14 @@ export function adsModule(ctx: AppContext) {
       const camp = a.campaign_id ? (await db.query<{ id: string; name: string; goal: AdGoal; daily_cents: number | null }>('SELECT id, name, goal, daily_cents FROM ad_campaigns WHERE id = $1', [a.campaign_id]))[0] ?? null : null;
       const saved = a.choice_id ? (await db.query<{ id: string; name: string; what: WhereChoice }>('SELECT id, name, what FROM ad_choices WHERE id = $1', [a.choice_id]))[0] : undefined;
       const choice = saved ? { id: saved.id, name: saved.name, /** Changed by hand since. */ changed: !sameWhere(whereFor(a.format, saved.what), whereOf(a)) } : null;
+      // Learning starts when it was approved, or when something big changed after that.
+      const from = a.state === 'running' && (a.learn_at ?? a.decided_at) ? new Date(a.learn_at ?? a.decided_at!) : null;
+      const since = Math.max(0, Number(n.views) - Number(a.learn_views));
+      // What is left is the owner's alone, like every sale (registers/ads.v1.json left).
+      const owner = a.org_id ? (await roleIn(db, a.org_id, userId)) === 'owner' : false;
+      const goalResult = camp ? resultOf(camp.goal) : 'clicks';
+      const got = Number(a.worth_cents !== null ? (goalResult === 'views' ? n.clicks : n[goalResult as 'clicks']) : n.sales);
+      const left = !owner ? undefined : { costCents: a.cost_cents, worthCents: a.worth_cents, results: few(got), /** Null while there are too few results to say. */ cents: got >= R.few ? leftCents({ cameInCents: a.worth_cents !== null ? got * a.worth_cents : Number(n.sales_cents), results: got, costCents: a.cost_cents, spentCents: Math.round(Number(n.milli) / MILLI) }) : null };
       const reached = Number((await db.query<{ n: string | number }>('SELECT count(DISTINCT who) AS n FROM ad_reach WHERE ad_id = $1', [a.id]))[0]?.n ?? 0);
       return {
         id: a.id, orgId: a.org_id, name: a.name, format: a.format, thing: a.thing_kind ? { kind: a.thing_kind, id: a.thing_id, title: thing?.title ?? null, live: a.thing_kind === 'link' ? true : (thing?.live ?? false) } : null, link: a.link,
@@ -87,10 +95,11 @@ export function adsModule(ctx: AppContext) {
         missing: missing(a, !!pic && pic.status !== 'refused', cards.map((c, i) => ({ ...c, pictured: !!cardPics[i] && cardPics[i]!.status !== 'refused' }))),
         campaign: camp ? { id: camp.id, name: camp.name, goal: camp.goal, dailyCents: camp.daily_cents } : null, bring: a.bring_id, setId: a.set_id,
         countriesOut: a.countries_out, towns: a.towns, devices: a.devices, choice,
+        bidWay: a.bid_way, targetCents: a.target_cents, later: a.later, learning: learning(from, since, now), ...(left ? { left } : {}),
         places: a.places, days: a.days, hours: a.hours, cap: a.cap, avoid: a.avoid, button: a.button, fields: a.fields, questions: a.questions, privacyUrl: a.privacy_url,
         cards: cards.map((c, i) => ({ id: c.id, n: c.n, headline: c.headline, thing: c.thing_kind ? { kind: c.thing_kind, id: c.thing_id } : null, link: c.link, picture: cardPics[i] && cardPics[i]!.status !== 'refused' && cardPics[i]!.status !== 'escalated' ? cardPics[i]!.id : null })),
         shapes, test: twin ? { other: twin, isB: !!a.test_of, keep: a.test_keep, won: a.test_won } : null,
-        results: { leads: Number(n.leads), messages: Number(n.messages), installs: Number(n.installs), saves: few(saves), byPlace: byPlace.map((p) => ({ place: p.place, views: Number(p.views), clicks: Number(p.clicks) })),
+        results: { watched: Number(n.watched), places: few(Number(n.places)), leads: Number(n.leads), messages: Number(n.messages), installs: Number(n.installs), saves: few(saves), byPlace: byPlace.map((p) => ({ place: p.place, views: Number(p.views), clicks: Number(p.clicks) })),
           done: Number(n.done), views: Number(n.views), clicks: Number(n.clicks), reached: few(reached), /** Sales inside YuhShi after a tap, from few on, never who. */ sales: few(Number(n.sales)), asks: Number((await db.query<{ n: string | number }>('SELECT count(*) AS n FROM ad_asks WHERE ad_id = $1 AND answer IS NULL', [a.id]))[0]?.n ?? 0), spentCents: Math.round(Number(n.milli) / MILLI), todayCents: Math.round(Number(n.today) / MILLI) },
       };
     }
@@ -353,12 +362,48 @@ export function adsModule(ctx: AppContext) {
         }
       }
       const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
-      const bid = b.bidCents === undefined ? (payBy === a.pay_by ? a.bid_cents : lowestCents(payBy)) : b.bidCents;
+      const way = (b.bidWay === undefined ? a.bid_way : b.bidWay) as AdWay;
+      if (!isAdWay(way) || (payBy === 'done' && way !== 'cap')) return bad('Choose how you pay.', 'bidWay');
+      // Now: what waited is applied with this change. Later null: it is taken back.
+      const at = b.now === true ? (a.later ?? {}) : {};
+      const same = way === a.bid_way && payBy === a.pay_by;
+      const bid = b.bidCents === undefined || way !== 'cap' ? (payBy === a.pay_by ? ((same ? at.bidCents : undefined) ?? a.bid_cents) : lowestCents(payBy)) : b.bidCents;
       if (!whole(bid) || bid < lowestCents(payBy) || bid > highestCents(payBy)) return bad(`The price can be $${(lowestCents(payBy) / 100).toFixed(2)} to $${(highestCents(payBy) / 100).toFixed(2)}.`, 'bidCents');
-      const daily = b.dailyCents === undefined ? a.daily_cents : b.dailyCents;
+      const daily = b.dailyCents === undefined ? (at.dailyCents ?? a.daily_cents) : b.dailyCents;
       if (a.bring_id && b.dailyCents !== undefined && daily !== a.daily_cents) return bad('All its formats share one amount. Change it in the ad’s settings.', 'dailyCents');
       if (!whole(daily) || (daily < leastDaily(x.band) && daily !== a.daily_cents) || daily > L.dailyMaxCents) return bad(`An ad can use from $${(leastDaily(x.band) / 100).toFixed(2)} a day.`, 'dailyCents');
-      Object.assign(set, { pay_by: payBy, bid_cents: bid, daily_cents: daily });
+      const target = way !== 'target' ? null : b.targetCents === undefined ? ((same ? at.targetCents : undefined) ?? a.target_cents) : b.targetCents;
+      if (way === 'target' && (!whole(target) || target < lowestCents(payBy) || target > R.ways.targetMaxCents)) return bad(`A target can be $${(lowestCents(payBy) / 100).toFixed(2)} to $${(R.ways.targetMaxCents / 100).toFixed(2)}.`, 'targetCents');
+      for (const [key, col] of [['costCents', 'cost_cents'], ['worthCents', 'worth_cents']] as const) {
+        const v = b[key];
+        if (v === undefined) continue;
+        // The owner's own figures; nobody else in the business reads or writes them.
+        if ((await roleIn(db, a.org_id!, x.userId)) !== 'owner') return bad('Only the owner of the business can write this.', key);
+        if (v !== null && (!whole(v) || v < 0 || v > R.left.maxCents)) return bad(`Write an amount up to $${(R.left.maxCents / 100).toFixed(0)}.`, key);
+        set[col] = v;
+      }
+      // A higher amount for a running ad waits until the day changes, unless the business says now; a lower one never waits.
+      const wait: Later = b.later === null || b.now === true ? {} : { ...(a.later ?? {}) };
+      if (!same) { delete wait.bidCents; delete wait.targetCents; }
+      const gather = a.state === 'running' && !a.bring_id && b.now !== true;
+      const settle = (key: keyof Later, was: number | null, to: number | null): number | null => {
+        if (b[key] === undefined) return to;
+        delete wait[key];
+        if (!gather || to === null || was === null || to <= was || (key !== 'dailyCents' && !same)) return to;
+        wait[key] = to;
+        return was;
+      };
+      const dailyNow = settle('dailyCents', a.daily_cents, daily)!;
+      const targetNow = settle('targetCents', a.target_cents, target as number | null);
+      const bidNow = way === 'most' ? mostCents(payBy, dailyNow) : way === 'cap' ? settle('bidCents', a.bid_cents, bid)! : (bid as number);
+      Object.assign(set, { pay_by: payBy, bid_way: way, bid_cents: bidNow, daily_cents: dailyNow, target_cents: targetNow, later: Object.keys(wait).length ? JSON.stringify(wait) : null, later_on: Object.keys(wait).length ? dayOf(ctx.now()) : null });
+      // A target is kept from the moment it is set.
+      if (way === 'target' && (!same || targetNow !== a.target_cents)) {
+        const t = await totalsOf(db, { ...a, pay_by: payBy });
+        Object.assign(set, { base_milli: t.milli, base_units: t.units, base_results: t.results });
+      }
+      const moved = (['days', 'hours', 'devices'] as const).some((k) => set[k] !== undefined && JSON.stringify(set[k]) !== JSON.stringify(a[k]));
+      if (a.state === 'running' && (moved || !same || bigChange(a.daily_cents, dailyNow) || (way === 'cap' && bigChange(a.bid_cents, bidNow)) || (targetNow !== null && a.target_cents !== null && bigChange(a.target_cents, targetNow)))) Object.assign(set, { learn_at: ctx.now().toISOString(), learn_views: Number((await db.query<{ n: string | number }>('SELECT coalesce(sum(views), 0) AS n FROM ad_days WHERE ad_id = $1', [a.id]))[0]!.n) });
       const today = dayOf(ctx.now());
       const day = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
       const start = b.startsOn === undefined ? dayOf(a.starts_on) : b.startsOn;
@@ -714,9 +759,9 @@ export function adsModule(ctx: AppContext) {
       const now = ctx.now();
       const id = newId('ad', now.getTime());
       // Version B starts as a copy of the words, cards and choices; its picture or video is chosen anew, to be tested.
-      await db.query(`INSERT INTO ads (id, org_id, maker_id, name, format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, key, created_at, updated_at,
+      await db.query(`INSERT INTO ads (id, org_id, maker_id, name, format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, bid_way, target_cents, cost_cents, worth_cents, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, key, created_at, updated_at,
                         campaign_id, set_id, places, days, hours, cap, avoid, countries_out, towns, devices, choice_id, test_of, test_keep, button, fields, questions, privacy_url)
-                      SELECT $2, org_id, $3, left(name || ' · B', ${L.nameMax}), format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, $4, $5, $5,
+                      SELECT $2, org_id, $3, left(name || ' · B', ${L.nameMax}), format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, bid_way, target_cents, cost_cents, worth_cents, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, $4, $5, $5,
                         campaign_id, set_id, places, days, hours, cap, avoid, countries_out, towns, devices, choice_id, id, $6, button, fields, questions, privacy_url FROM ads WHERE id = $1`, [a.id, id, x.userId, newKey(), now.toISOString(), req.body?.keep === true]);
       for (const c of await cardsOf(db, a.id)) await db.query('INSERT INTO ad_cards (id, ad_id, n, headline, thing_kind, thing_id, link, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [newId('adCard', now.getTime()), id, c.n, c.headline, c.thing_kind, c.thing_id, c.link, now.toISOString()]);
       await db.query('UPDATE ads SET test_keep = $2 WHERE id = $1', [a.id, req.body?.keep === true]);
@@ -982,6 +1027,7 @@ export function adsModule(ctx: AppContext) {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
       const did = req.body?.did;
+      if (did === 'watched' && isId(req.params.id, 'adShow')) return (await countWatched(ctx, userId, req.params.id)) ? reply.send({ ok: true }) : none(reply) ?? reply;
       if ((did !== 'seen' && did !== 'tap') || !isId(req.params.id, 'adShow')) return fail(reply, 'invalid', 'This can’t be counted.');
       const a = await countShow(ctx, userId, req.params.id, did);
       if (!a) return none(reply) ?? reply;
@@ -1140,7 +1186,7 @@ export function adsModule(ctx: AppContext) {
           const pic = await adPicture(db, a.id);
           if (pic?.status === 'checking') return 'Its picture is still being checked. Try again in a minute.';
           await db.query("UPDATE profile_photos SET status = 'shown', checked_at = $2 WHERE (live_id = $1 OR live_id IN (SELECT id FROM ad_cards WHERE ad_id = $1)) AND kind = 'ad' AND status = 'held'", [a.id, now.toISOString()]);
-          await db.query("UPDATE ads SET state = 'running', checks = $2, reason = NULL, note = NULL, decided_at = $3, link_at = $3 WHERE id = $1", [a.id, JSON.stringify(checks.map((c) => ({ id: c.id, state: 'ok' }))), now.toISOString()]);
+          await db.query("UPDATE ads SET state = 'running', checks = $2, reason = NULL, note = NULL, decided_at = $3, learn_at = $3, learn_views = (SELECT coalesce(sum(d.views), 0) FROM ad_days d WHERE d.ad_id = ads.id), link_at = $3 WHERE id = $1", [a.id, JSON.stringify(checks.map((c) => ({ id: c.id, state: 'ok' }))), now.toISOString()]);
         } else await db.query("UPDATE ads SET state = 'declined', reason = $2, note = $3, decided_at = $4 WHERE id = $1", [a.id, reason, note || null, now.toISOString()]);
         await db.query('INSERT INTO ad_decisions (ad_id, did, reason, note, by_id, at) VALUES ($1, $2, $3, $4, $5, $6)', [a.id, did === 'decline' && a.state === 'running' ? 'stop' : did, did === 'decline' ? reason : null, note || null, staff, now.toISOString()]);
         return null;

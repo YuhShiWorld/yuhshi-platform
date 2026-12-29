@@ -8,7 +8,7 @@ C = 'm5-fb'
 ADS = '/profile/business/ads'
 EVENTS = '/world/events'
 MINE = '/profile/ads'
-OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-results', '-results-foot']
+OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-money', '-money-most', '-money-target', '-money-again', '-money-learn', '-money-left', '-results', '-results-foot']
 SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo']
 MINE_S = ['-mine', '-mine-forms', '-mine-talks']
 STATES = [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
@@ -44,6 +44,12 @@ def the_ad(st):
         return ad('1', 'Workshop sign-ups, carousel', countries=['GA'], hours=[8, 13], days=[1, 3, 6], dailyCents=5000, choice=SAVED)
     if st.startswith(C + '-audience'):
         return ad('1', 'Workshop sign-ups, carousel', places=['home', 'events', 'kin'], days=[1, 2, 3, 4, 5], hours=[18, 24], cap=2, avoid=['news', 'music'], countriesOut=['SN', 'CI'], devices=['phone', 'tablet'], towns=['Douala', 'Port Harcourt'], choice={**SAVED, 'changed': True})
+    if st.startswith(C + '-money'):
+        # A running ad that opens an event: learning, a higher amount that waits, and what is left (registers/ads.v1.json ways, learning, gather, left).
+        way = {'-money-most': 'most', '-money-target': 'target'}.get(st[len(C):], 'cap')
+        return ad('1', 'Drum night, live from Kigali', state='running', format='photo', cards=[], picture='pho_l1', checks=[{'id': c, 'state': 'ok'} for c in CHECKS], thing={'kind': 'event', 'id': 'yev_1', 'title': 'Drum night, live from Kigali', 'live': True},
+                  bidWay=way, targetCents=2000 if way == 'target' else None, later={'dailyCents': 2500, 'bidCents': 60} if way == 'cap' else None, learning={'views': 340, 'of': 1000}, left={'costCents': 650, 'worthCents': None, 'results': 8, 'cents': 6680},
+                  campaign={'id': 'acm_1', 'name': 'Drum night', 'goal': 'tickets', 'dailyCents': None}, results={**NOTHING, 'views': 7340, 'clicks': 412, 'reached': 3900, 'spentCents': 4120, 'todayCents': 310, 'sales': 8, 'places': 31})
     if st.startswith(C + '-results') or st == C + '-budget':
         return ad('1', 'Workshop sign-ups, form', format='lead', cards=[], picture='pho_l1', state='running', checks=[{'id': c, 'state': 'ok'} for c in CHECKS], thing={'kind': 'form', 'id': None, 'title': None, 'live': True}, payBy='leads', bidCents=150,
                   fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy',
@@ -140,7 +146,7 @@ def prepare(page, setup):
     elif s in OWNER:
         tid('ad-row-adv_1').click()
         tid('ad-name' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()
-        for step in {**{a: ['ad-next'] for a in OWNER if a.startswith('-audience')}, '-budget': ['ad-step-budget']}.get(s, []):
+        for step in {**{a: ['ad-next'] for a in OWNER if a.startswith('-audience')}, '-budget': ['ad-step-budget'], **{'-money' + a: ['ad-step-budget'] for a in ('', '-most', '-target', '-again')}}.get(s, []):
             tid(step).click()
             page.wait_for_timeout(300)
         if s == '-audience-more':
@@ -158,6 +164,13 @@ def prepare(page, setup):
             tid('ad-choice-touches').wait_for()
         if s == '-carousel-foot':
             tid('ad-places-preview').scroll_into_view_if_needed()
+        if s == '-money-again':
+            tid('ad-daily').fill('40.00')
+            tid('ad-learn-again').scroll_into_view_if_needed()
+        if s in ('-money', '-money-most', '-money-target'):
+            tid('ad-way').scroll_into_view_if_needed()
+        if s == '-money-left':
+            tid('ad-left').scroll_into_view_if_needed()
         if s == '-results-foot':
             tid('ad-leads').scroll_into_view_if_needed()
     elif s in SHOWN:

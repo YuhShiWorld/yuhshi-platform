@@ -962,7 +962,7 @@
  },
  "decidedFacebook": "Owner, 2026-12-25: \"I want the entire advertising system of YuhShi to be that of Facebook ... unique to YuhShi\", then \"Approved\" (all five choices: ads between YuhYarns, in-stream ads in long videos with 55% to the creator, lead forms, paying per result, the public Ads Library) and \"All Ads formats from day 1\". Added to what was built, never replacing a rule that protects people.",
  "goals": {
-  "rule": "A campaign has one goal; it decides the kinds of ad offered first, what is counted as its result and what can be paid for. Nothing about a person is used for any goal.",
+  "rule": "A campaign has one goal; it decides the kinds of ad offered first, what is counted as its result and what can be paid for. Nothing about a person is used for any goal. There is never a goal for Keep ups, likes or buying followers.",
   "awareness": {
    "result": "reached",
    "pays": [
@@ -1066,6 +1066,65 @@
     "video",
     "search",
     "event"
+   ]
+  },
+  "watched": {
+   "result": "watched",
+   "pays": [
+    "views",
+    "clicks"
+   ],
+   "formats": [
+    "video",
+    "vista",
+    "glint",
+    "yarn",
+    "instream"
+   ]
+  },
+  "questions": {
+   "result": "messages",
+   "pays": [
+    "messages",
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "message",
+    "photo",
+    "service",
+    "listing",
+    "video",
+    "carousel"
+   ]
+  },
+  "tickets": {
+   "result": "places",
+   "pays": [
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "event",
+    "experience",
+    "photo",
+    "video",
+    "carousel",
+    "search"
+   ]
+  },
+  "courses": {
+   "result": "places",
+   "pays": [
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "lesson",
+    "photo",
+    "video",
+    "carousel",
+    "search"
    ]
   }
  },
@@ -1474,5 +1533,39 @@
   "rule": "Where and when can be saved under a name and used again by every ad of the business. Before a change to saved choices is made, it names the running ads it touches; those go through every check again. An ad changed by hand keeps its own.",
   "perBusiness": 30,
   "nameMax": 60
+ },
+ "watched": {
+  "rule": "A video ad counts as watched once it played to its end, or for this many seconds, whichever comes first; once for each time it is shown.",
+  "seconds": 15
+ },
+ "ways": {
+  "rule": "Three ways to pay (owner, 2026-12-26, YA-12), never under the lowest prices: most results (the price moves by itself, and one result never takes more than mostShare of the day's amount), a highest price, or a target cost for one result. When the target is for the very thing that is paid for, the average since it was set never goes over it; for any other result it is aimed at, and said so.",
+  "all": [
+   "most",
+   "cap",
+   "target"
+  ],
+  "mostShare": 0.1,
+  "targetRoom": 2,
+  "targetMaxCents": 100000,
+  "startUnits": 50
+ },
+ "learning": {
+  "rule": "Still learning: from the day an ad starts, or something big about it changes, until it has had this many views or this many days have gone. What people see, who sees it, what is paid for, or an amount or price changed by more than bigChange starts it again; that is said before.",
+  "views": 1000,
+  "days": 7,
+  "bigChange": 0.2
+ },
+ "gather": {
+  "rule": "A higher amount or price for a running ad waits and is applied once a day, when the day changes (UTC), so several small changes count as one; the business can say now, or take it back. A lower one always applies at once: nobody pays more because they waited.",
+  "keys": [
+   "dailyCents",
+   "bidCents",
+   "targetCents"
+  ]
+ },
+ "left": {
+  "rule": "What is left: the business may write what one result costs it and, for results that aren't sold in YuhShi, what one brings in. Left is what came in, less those costs, less what the ad used. Sales in YuhShi count what the seller really gets. Seen by the business's owner alone, from few results on, never who bought.",
+  "maxCents": 10000000
  }
 }

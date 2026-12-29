@@ -8,11 +8,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
 import type { WordKey } from '@yuhshi/i18n';
-import { ads as R, missionFrom, adFormat, adGoals, adPlaces, formatsAt, formatsForGoal, highestCents, isAdFormat, lowestCents, paysFor, placesOf, topicsOf, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { ads as R, missionFrom, adFormat, adGoals, adPlaces, formatsAt, formatsForGoal, isAdFormat, lowestCents, mostCents, targetKept, paysFor, placesOf, topicsOf, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
 import { borderWidth, iconSize, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { adProblem, adsOrg, chosenAd, chosenSet, dayWords, keepAd, stateKey, usd, type AdSaid, type AdsHome, type AdView } from '../ads';
 import { CardsEditor, FormEditor, LeadsCard, PlaceResults, PlacesPreview, ShapesEditor, TestCard } from '../components/AdEditParts';
+import { amountsStartAgain, LearnAgain, StillLearning, Waiting, wayOf, WayToPay, WhatIsLeft } from '../components/AdMoney';
 import { AdWhere } from '../components/AdWhere';
 import type { ApiResult } from '../api';
 import { AdHead } from '../components/AdHead';
@@ -58,13 +59,13 @@ export function AdEdit({ nav }: { nav: Navigate }) {
   const [over, setOver] = useState<Partial<AdView>>({});
   const waiting = useRef<Partial<AdView> | null>(null);
   const flying = useRef<Promise<boolean> | null>(null);
-  const [f, setF] = useState({ name: '', headline: '', words: '', link: '', lang: w.lang as string, search: '', bid: '', daily: '', tag: '', reward: '' });
+  const [f, setF] = useState({ name: '', headline: '', words: '', link: '', lang: w.lang as string, search: '', bid: '', target: '', daily: '', tag: '', reward: '' });
   const fill = useCallback((a: AdView) => {
     setAd(a);
     setFormat(a.format);
     setPlace((p) => p ?? (a.places?.length === 1 ? (a.places[0] as AdPlace) : EVERY));
     if (a.campaign) setGoal(a.campaign.goal);
-    setF({ name: a.name, headline: a.headline, words: a.words, link: a.link ?? '', lang: a.lang, search: a.searchWords.join(', '), bid: plain(w, a.bidCents), daily: plain(w, a.dailyCents), tag: a.tag ?? '', reward: a.reward });
+    setF({ name: a.name, headline: a.headline, words: a.words, link: a.link ?? '', lang: a.lang, search: a.searchWords.join(', '), bid: plain(w, a.later?.bidCents ?? a.bidCents), target: a.targetCents ? plain(w, a.later?.targetCents ?? a.targetCents) : '', daily: plain(w, a.later?.dailyCents ?? a.dailyCents), tag: a.tag ?? '', reward: a.reward });
   }, [w]);
   useEffect(() => {
     if (!org && !chosenAd()) return setLoading(false);
@@ -116,11 +117,13 @@ export function AdEdit({ nav }: { nav: Navigate }) {
   };
   const spec = format ? adFormat(format) : null;
   // Money typed in the reader's own way; an amount nobody can read is said at once.
-  const amounts = (): { bidCents: number; dailyCents: number } | null => {
-    const [bidCents, dailyCents] = [centsOf(f.bid), centsOf(f.daily)];
-    if (bidCents === null) return setProblem({ field: 'bidCents', message: w.t('market.notAPrice') }), null;
+  const amounts = (): object | null => {
+    const way = ad ? wayOf(ad) : 'cap';
+    const one = way === 'cap' ? (['bidCents', f.bid] as const) : way === 'target' ? (['targetCents', f.target] as const) : null;
+    const [n, dailyCents] = [one && centsOf(one[1]), centsOf(f.daily)];
+    if (one && n === null) return setProblem({ field: one[0], message: w.t('market.notAPrice') }), null;
     if (dailyCents === null) return setProblem({ field: 'dailyCents', message: w.t('market.notAPrice') }), null;
-    return { bidCents, dailyCents };
+    return { ...(one ? { [one[0]]: n } : {}), dailyCents };
   };
   const content = () => ({ name: f.name, ...(spec?.headline ? { headline: f.headline, words: f.words, lang: f.lang } : {}), ...(ad?.thing?.kind === 'link' ? { link: f.link } : {}), ...(spec?.tag ? { tag: f.tag, reward: f.reward } : {}), ...(spec?.searchWords ? { searchWords: f.search.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean) } : {}) });
   const next = () => (step === 'where' ? place && go('format') : run('next', async () => {
@@ -237,14 +240,16 @@ export function AdEdit({ nav }: { nav: Navigate }) {
             </View>
           ) : null}
 
+          {ad && (step === 'content' || step === 'audience') ? <LearnAgain ad={ad} why={step === 'content' ? 'content' : 'where'} /> : null}
           {step === 'content' && ad ? (
             <Content ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} busy={busy} orgId={org} business={home.name} onChoose={(body) => change({ ...content(), ...body })} onPicture={() => void picture()} onAd={fill} onProblem={(m) => setProblem(m ? { field: 'picture', message: m } : null)} nav={nav} />
           ) : null}
           {step === 'audience' && ad ? (
             <AdWhere ad={ad} over={over} onChange={moveWhere} onAd={(a) => { setOver({}); fill(a); }} error={problem?.field ? problem.message : null} />
           ) : null}
+          {ad && (step === 'budget' || step === 'checks') ? <Waiting ad={ad} busy={busy !== null} onChange={(b) => void change(b)} /> : null}
           {step === 'budget' && ad ? <Budget ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} least={home.leastDaily} left={home.money.leftCents} onChange={change} country={country} /> : null}
-          {step === 'checks' && ad ? <Checks ad={ad} onFix={go} onOpen={(a) => { fill(a); setStep(a.state === 'draft' ? 'content' : 'checks'); }} /> : null}
+          {step === 'checks' && ad ? <Checks ad={ad} busy={busy === 'change'} err={err} onChange={(b) => void change(b)} onFix={go} onOpen={(a) => { fill(a); setStep(a.state === 'draft' ? 'content' : 'checks'); }} /> : null}
 
           {step !== 'checks' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -284,7 +289,7 @@ export function AdEdit({ nav }: { nav: Navigate }) {
   );
 }
 
-type Fields = { name: string; headline: string; words: string; link: string; lang: string; search: string; bid: string; daily: string; tag: string; reward: string };
+type Fields = { name: string; headline: string; words: string; link: string; lang: string; search: string; bid: string; target: string; daily: string; tag: string; reward: string };
 type Err = (k: string) => { error?: string };
 
 function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture, onAd, onProblem, nav }: { ad: AdView; f: Fields; set: (x: Partial<Fields>) => void; err: Err; busy: string | null; orgId: string; business: string; onChoose: (body: object) => void; onPicture: () => void; onAd: (a: AdView) => void; onProblem: (m: string | null) => void; nav: Navigate }) {
@@ -391,9 +396,12 @@ function Budget({ ad, f, set, err, least, left, onChange, country }: { ad: AdVie
     set({ daily: plain(w, least) });
     onChange({ countries: [country], dailyCents: least, startsOn: dayKey(0), endsOn: end });
   };
-  const bid = centsOf(f.bid) ?? 0;
   const daily = centsOf(f.daily) ?? 0;
+  const way = wayOf(ad);
+  // The highest price one can cost: as written, a share of the day, or the target where it is for that very thing.
+  const bid = ad.payBy === 'done' ? lowestCents('done') : way === 'cap' ? (centsOf(f.bid) ?? 0) : way === 'most' ? (daily ? mostCents(ad.payBy, daily) : 0) : targetKept(ad.payBy, ad.campaign?.goal ?? 'traffic') ? (centsOf(f.target) ?? 0) : 0;
   const most = bid ? Math.floor(ad.payBy === 'views' ? (daily / bid) * 1000 : daily / bid) : 0;
+  const typedDaily = centsOf(f.daily) !== null ? { dailyCents: centsOf(f.daily) } : {};
   const days = Array.from({ length: R.limits.aheadDays + 1 }, (_, i) => dayKey(i));
   const option = (d: string, i: number) => ({ value: d, label: i === 0 ? w.t('events.today') : dayWords(w, d) });
   return (
@@ -410,13 +418,16 @@ function Budget({ ad, f, set, err, least, left, onChange, country }: { ad: AdVie
       {ad.payBy === 'done' ? <Text variant="body.primary" testID="ad-done-price">{w.t('ads.b.done', { price: usd(w, lowestCents('done')), from: usd(w, missionFrom) })}</Text> : <>
       <Text variant="label.control" aria-hidden>{w.t('ads.b.pay')}</Text>
       <PickCards<AdPay> label={w.t('ads.b.pay')} value={ad.payBy} onChange={(payBy) => {
+        const targetCents = Math.max(centsOf(f.target) ?? 0, lowestCents(payBy));
         set({ bid: plain(w, lowestCents(payBy)) });
-        onChange({ payBy, bidCents: lowestCents(payBy), ...(centsOf(f.daily) !== null ? { dailyCents: centsOf(f.daily) } : {}) });
+        onChange({ payBy, ...(way === 'cap' ? { bidCents: lowestCents(payBy) } : way === 'target' ? { targetCents } : {}), ...typedDaily });
       }} options={paysFor(ad.format, ad.campaign?.goal ?? null).map((p) => ({ value: p, label: w.t(`ads.b.${p}` as WordKey), hint: w.t(`ads.b.${p}Hint` as WordKey) }))} testID="ad-pay" />
-      <TextField label={w.t(ad.payBy === 'views' ? 'ads.b.bidViews' : ad.payBy === 'leads' ? 'ads.b.bidLeads' : ad.payBy === 'messages' ? 'ads.b.bidMessages' : 'ads.b.bidClicks')} hint={w.t('ads.b.bidHint', { low: usd(w, lowestCents(ad.payBy)), high: usd(w, highestCents(ad.payBy)) })} value={f.bid} onChangeText={(t) => set({ bid: t })} keyboardType="decimal-pad" maxLength={8} {...err('bidCents')} testID="ad-bid" />
+      <WayToPay ad={ad} bid={f.bid} target={f.target} daily={daily} err={err} onBid={(t) => set({ bid: t })} onTarget={(t) => set({ target: t })} onWay={(bidWay) =>
+        onChange({ bidWay, ...(bidWay === 'cap' ? { bidCents: ad.bidCents } : bidWay === 'target' ? { targetCents: Math.max(centsOf(f.target) ?? 0, ad.payBy === 'views' || ad.payBy === 'clicks' ? ad.bidCents : lowestCents(ad.payBy)) } : {}), ...typedDaily })} />
       </>}
       <TextField label={w.t('ads.b.daily')} hint={w.t('ads.b.dailyHint', { low: usd(w, least) })} value={f.daily} onChangeText={(t) => set({ daily: t })} keyboardType="decimal-pad" maxLength={8} {...err('dailyCents')} testID="ad-daily" />
       {most > 0 ? <Text variant="body.primary" testID="ad-most">{w.tn(ad.payBy === 'views' ? 'ads.b.mostViews' : ad.payBy === 'done' ? 'ads.b.mostDone' : ad.payBy === 'leads' ? 'ads.b.mostLeads' : ad.payBy === 'messages' ? 'ads.b.mostMessages' : 'ads.b.mostTaps', most, { count: w.number(most) })}</Text> : null}
+      {amountsStartAgain(ad, { bid: centsOf(f.bid), target: centsOf(f.target), daily: centsOf(f.daily) }) ? <LearnAgain ad={ad} why="amount" /> : null}
       {ad.campaign?.dailyCents ? <Text variant="body.secondary" tone="secondary" testID="ad-campaign-budget">{w.t('ads.b.campaignShared', { price: usd(w, ad.campaign.dailyCents) })}</Text> : null}
       <View style={{ gap: space.sm }}>
         <Text variant="label.control" aria-hidden>{w.t('ads.b.start')}</Text>
@@ -433,7 +444,7 @@ function Budget({ ad, f, set, err, least, left, onChange, country }: { ad: AdVie
 
 const STEP_OF: Record<string, Step> = { words: 'content', scams: 'content', landing: 'content', claims: 'content', sizes: 'content', countries: 'audience', audience: 'audience' };
 
-function Checks({ ad, onFix, onOpen }: { ad: AdView; onFix: (s: Step) => void; onOpen: (a: AdView) => void }) {
+function Checks({ ad, busy, err, onChange, onFix, onOpen }: { ad: AdView; busy: boolean; err: Err; onChange: (body: object) => void; onFix: (s: Step) => void; onOpen: (a: AdView) => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const fixes = ad.checks.filter((c) => c.state === 'fix').length;
@@ -449,6 +460,7 @@ function Checks({ ad, onFix, onOpen }: { ad: AdView; onFix: (s: Step) => void; o
           {ad.note ? <Banner tone={tone} icon="text" message={isolate(ad.note)} testID="ad-note" /> : null}
         </View>
       </Card>
+      <StillLearning ad={ad} />
       {ad.checks.length ? (
         <Card testID="ad-checks">
           <View>
@@ -474,7 +486,7 @@ function Checks({ ad, onFix, onOpen }: { ad: AdView; onFix: (s: Step) => void; o
         <Card testID="ad-results">
           <View style={{ gap: space.xs }}>
             <Text variant="heading.card" accessibilityRole="header">{w.t('ads.col.results')}</Text>
-            {([...(ad.payBy === 'done' ? [[w.t('ads.finished'), w.number(ad.results.done)] as const] : []), ...(adFormat(ad.format).form ? [[w.t('ads.r.leads'), w.number(ad.results.leads ?? 0)] as const] : []), ...(ad.format === 'message' || ad.results.messages ? [[w.t('ads.r.messages'), w.number(ad.results.messages ?? 0)] as const] : []), ...(ad.thing?.kind === 'app' ? [[w.t('ads.r.installs'), w.number(ad.results.installs ?? 0)] as const] : []), ...(ad.results.saves === undefined ? [] : [[w.t('ads.r.saves'), ad.results.saves === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.saves)] as const]), [w.t('ads.viewsWord'), w.number(ad.results.views)], [w.t('ads.reached'), ad.results.reached === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.reached)], [w.t('ads.clicks'), w.number(ad.results.clicks)], ...(ad.results.sales === undefined ? [] : [[w.t('ads.r.sales'), ad.results.sales === null ? w.t('ads.r.salesFew') : w.number(ad.results.sales)] as const]), [w.t('ads.spent'), usd(w, ad.results.spentCents)], [w.t('ads.spentToday'), usd(w, ad.results.todayCents)]] as const).map(([k, v]) => (
+            {([...(ad.payBy === 'done' ? [[w.t('ads.finished'), w.number(ad.results.done)] as const] : []), ...(adFormat(ad.format).form ? [[w.t('ads.r.leads'), w.number(ad.results.leads ?? 0)] as const] : []), ...(ad.format === 'message' || ad.results.messages ? [[w.t('ads.r.messages'), w.number(ad.results.messages ?? 0)] as const] : []), ...(ad.thing?.kind === 'app' ? [[w.t('ads.r.installs'), w.number(ad.results.installs ?? 0)] as const] : []), ...(ad.video && ad.results.watched !== undefined ? [[w.t('ads.r.watched'), w.number(ad.results.watched)] as const] : []), ...(['event', 'experience', 'course'].includes(ad.thing?.kind ?? '') && ad.results.places !== undefined ? [[w.t('ads.r.places'), ad.results.places === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.places)] as const] : []), ...(ad.results.saves === undefined ? [] : [[w.t('ads.r.saves'), ad.results.saves === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.saves)] as const]), [w.t('ads.viewsWord'), w.number(ad.results.views)], [w.t('ads.reached'), ad.results.reached === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.reached)], [w.t('ads.clicks'), w.number(ad.results.clicks)], ...(ad.results.sales === undefined ? [] : [[w.t('ads.r.sales'), ad.results.sales === null ? w.t('ads.r.salesFew') : w.number(ad.results.sales)] as const]), [w.t('ads.spent'), usd(w, ad.results.spentCents)], [w.t('ads.spentToday'), usd(w, ad.results.todayCents)]] as const).map(([k, v]) => (
               <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md }}>
                 <Text variant="body.primary" tone="secondary">{k}</Text>
                 <Text variant="body.primary" style={{ fontWeight: '700' }}>{v}</Text>
@@ -484,6 +496,7 @@ function Checks({ ad, onFix, onOpen }: { ad: AdView; onFix: (s: Step) => void; o
         </Card>
       ) : null}
       {ad.results.views ? <Text variant="meta.footnote" tone="secondary">{w.t('ads.r.salesHint')}</Text> : null}
+      <WhatIsLeft key={ad.id} ad={ad} busy={busy} onChange={onChange} err={err} />
       <PlaceResults ad={ad} />
       {adFormat(ad.format).form && (ad.state === 'running' || ad.state === 'ended') ? <LeadsCard ad={ad} /> : null}
       {ad.state !== 'draft' && ad.format !== 'mission' && ad.format !== 'today' && ad.format !== 'letter' ? <TestCard ad={ad} onOpen={onOpen} /> : null}

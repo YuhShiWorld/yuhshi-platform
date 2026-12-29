@@ -17,6 +17,7 @@ import { Timed, usePlayerState, type Handle } from '../screens/watch-tools';
 import { allowSound } from '../sound-first';
 import { isolate } from '../text-breaks';
 import { playPlan } from '../video-data';
+import { useWatched } from './ad-watched';
 import { MarkButton, useOpenAd, useSeen, WhySheet } from './AdSlot';
 import { BarVideo, useBarOverVideo } from './Chrome';
 
@@ -63,6 +64,7 @@ export function AdGlint({ ad, nav, active, onDone }: { ad: ShownAd; nav: Navigat
   }, [bar, active]);
   const plan = useMemo(() => playPlan(v.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }), [v, prefs.videoQuality, platform, lite]);
   const item = useMemo(() => ({ id: v.id, format: 'glints', seconds: v.seconds, aspect: v.aspect, title: ad.headline, copies: v.copies, still: { bytes: 1 }, loudness: null }) as unknown as Item, [v, ad.headline]);
+  useWatched(handle?.player ?? null, ad.show);
   const state = usePlayerState(handle, { time: false });
   const done = useRef(onDone);
   done.current = onDone;
