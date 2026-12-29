@@ -10,8 +10,8 @@ export type AdFormat = keyof typeof register.formats;
 export type AdThing = 'listing' | 'event' | 'lesson' | 'course' | 'experience' | 'app' | 'service' | 'link' | /** A boosted post: one of the maker's own posted videos. */ 'video' | /** Their Shop, with its YuhMarket items. */ 'shop' | /** A lead form. */ 'form' | /** A conversation with the business. */ 'talk';
 /** What is paid for: 1,000 views, a tap, a sponsored mission someone finished, a lead form sent, or a conversation started. */
 export type AdPay = 'views' | 'clicks' | 'done' | 'leads' | 'messages';
-export type AdGoal = 'awareness' | 'traffic' | 'engagement' | 'leads' | 'installs' | 'sales';
-export const adGoals = ['awareness', 'traffic', 'engagement', 'leads', 'installs', 'sales'] as const satisfies readonly AdGoal[];
+export type AdGoal = 'awareness' | 'watched' | 'traffic' | 'engagement' | 'questions' | 'leads' | 'sales' | 'tickets' | 'courses' | 'installs';
+export const adGoals = ['awareness', 'watched', 'traffic', 'engagement', 'questions', 'leads', 'sales', 'tickets', 'courses', 'installs'] as const satisfies readonly AdGoal[];
 export const isAdGoal = (g: unknown): g is AdGoal => typeof g === 'string' && (adGoals as readonly string[]).includes(g);
 /** A result paid for once, not a view or a tap. */
 export const perResult = (p: AdPay): boolean => p === 'done' || p === 'leads' || p === 'messages';
@@ -315,3 +315,72 @@ export function readPasted(text: string, options: ReadonlyArray<{ value: string;
   }
   return { found: [...new Set(found)], not: [...new Set(not)] };
 }
+
+// ---- Goals and money (registers/ads.v1.json goals, ways, learning, gather, left) ----
+
+export type AdWay = 'most' | 'cap' | 'target';
+export const adWays = register.ways.all as AdWay[];
+export const isAdWay = (x: unknown): x is AdWay => typeof x === 'string' && (adWays as string[]).includes(x);
+/** What is counted of an ad each day. */
+export type AdCount = 'views' | 'clicks' | 'done' | 'leads' | 'messages' | 'installs' | 'sales' | 'watched' | 'places';
+const COUNT: Record<string, AdCount> = { reached: 'views', taps: 'clicks', leads: 'leads', installs: 'installs', sales: 'sales', watched: 'watched', messages: 'messages', places: 'places' };
+/** What a goal's result is. */
+export const resultOf = (goal: AdGoal): AdCount => COUNT[register.goals[goal].result]!;
+/** Whether the goal's result is the very thing that is paid for: then a target is kept, not only aimed at. */
+export const targetKept = (pay: AdPay, goal: AdGoal): boolean => resultOf(goal) === pay;
+const clampCents = (pay: AdPay, cents: number) => Math.max(lowestCents(pay), Math.min(highestCents(pay), cents));
+/** Most results: the most one result (1,000 views, one tap…) may take, from the day's amount. */
+export const mostCents = (pay: AdPay, dailyCents: number): number => clampCents(pay, Math.floor(dailyCents * register.ways.mostShare));
+/** For how many of what is paid for a price stands: 1,000 views, or one of anything else. */
+const per = (pay: AdPay) => (pay === 'views' ? 1000 : 1);
+/** What an ad has had since its target was set, in thousandths of a cent and in units paid for. */
+export interface SinceTarget { milli: number; units: number; results: number }
+/** The most the next unit may cost so that the average stays at the target, in thousandths of a cent. */
+export const targetRoom = (pay: AdPay, targetCents: number, since: SinceTarget): number => Math.floor((targetCents * MILLI * (since.units + 1)) / per(pay)) - since.milli;
+/** The highest price an ad offers now, in US cents. Only a target moves by itself. */
+export function offerCents(a: { way: AdWay; pay: AdPay; goal: AdGoal; bidCents: number; targetCents: number | null }, since: SinceTarget): number {
+  if (a.way !== 'target' || !a.targetCents) return a.bidCents;
+  if (targetKept(a.pay, a.goal)) return clampCents(a.pay, Math.min((targetRoom(a.pay, a.targetCents, since) * per(a.pay)) / MILLI, a.targetCents * register.ways.targetRoom));
+  // Another result: the price follows how many of them a unit has brought so far; a new ad starts at one in startUnits.
+  return clampCents(a.pay, (a.targetCents * (since.results + 1)) / (since.units / per(a.pay) + register.ways.startUnits));
+}
+/** Whether an amount changed enough to start the learning again. */
+export const bigChange = (was: number, now: number): boolean => was !== now && Math.abs(now - was) > was * register.learning.bigChange;
+/** Still learning: how many views it has had since it started, or null when it has learned. */
+export function learning(from: Date | null, views: number, now: Date): { views: number; of: number } | null {
+  if (!from || views >= register.learning.views || now.getTime() - from.getTime() >= register.learning.days * 86_400_000) return null;
+  return { views, of: register.learning.views };
+}
+/** What is left of what an ad brought: what came in, less what the results cost the business, less what the ad used. */
+export const leftCents = (o: { cameInCents: number; results: number; costCents: number | null; spentCents: number }): number => o.cameInCents - o.results * (o.costCents ?? 0) - o.spentCents;
+
+// ---- Making an ad (registers/ads.v1.json moreWords, versions, cut, starts, rights, phrases.fair) ----
+
+export interface AdVersion { lang: string; headline: string; words: string }
+export type AdRight = { what: 'photo' | 'video' | 'song'; who: string; /** The last day it may be used; null for always. */ until: string | null };
+export const adStarts = register.starts.list as Array<{ id: string; goal: AdGoal; format: AdFormat; button: string | null; subject: string }>;
+/** What a job or home ad says that shuts people out, or null; other ads are never looked at for it. */
+export function unfairWords(text: string): string | null {
+  return inWords(text, register.phrases.fair.about) ? inWords(text, register.phrases.fair.unfair) : null;
+}
+/** Every pair of an ad's headlines and texts, each as people would read it. */
+export const pairsOf = (headlines: readonly string[], texts: readonly string[]): Array<{ h: number; t: number; text: string }> =>
+  headlines.flatMap((a, h) => (texts.length ? texts : ['']).map((b, t) => ({ h, t, text: `${a}. ${b}` })));
+/** Which pair shows: alike until each has had enough views, then mostly the one people tap most. `spin` and `turn` are 0 to 1. */
+export function pickPair(count: number, had: ReadonlyArray<{ pair: number; views: number; clicks: number }>, spin: number, turn: number): number {
+  const any = Math.min(count - 1, Math.floor(spin * count));
+  const of = (i: number) => had.find((x) => x.pair === i) ?? { pair: i, views: 0, clicks: 0 };
+  const all = Array.from({ length: count }, (_, i) => of(i));
+  const fresh = all.filter((x) => x.views < register.moreWords.pairViews);
+  if (fresh.length) return fresh[Math.min(fresh.length - 1, Math.floor(spin * fresh.length))]!.pair;
+  if (turn < register.moreWords.restShare) return any;
+  return all.reduce((a, b) => (b.clicks / b.views > a.clicks / a.views ? b : a)).pair;
+}
+/** The part of a video an ad plays; null where the whole of it does. */
+export function cutOf(seconds: number, from: number | null, long: number | null): { from: number; seconds: number } | null {
+  if (!long || long >= seconds) return null;
+  return { from: Math.max(0, Math.min(from ?? 0, Math.floor(seconds - long))), seconds: long };
+}
+/** The first right to end, and whether an ad may still run: never after that day has ended anywhere on Earth. */
+export const firstEnd = (rights: readonly AdRight[]): string | null => rights.map((r) => r.until).filter((x): x is string => !!x).sort()[0] ?? null;
+export const rightsDay = (now: Date): string => new Date(now.getTime() + register.rights.firstZoneHours * 3_600_000).toISOString().slice(0, 10);

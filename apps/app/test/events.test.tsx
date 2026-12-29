@@ -29,6 +29,16 @@ async function openEvents(setup: (api: ReturnType<typeof fakeApi>) => void) {
   return api;
 }
 
+/** Tomorrow in the open calendar, on the next page when the month ends today. */
+async function tomorrow(id: string) {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const cell = `${id}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  fireEvent.click(screen.getByTestId(`${id}-menu`));
+  if (!screen.queryByTestId(cell)) fireEvent.click(screen.getByTestId(`${id}-next`));
+  fireEvent.click(await screen.findByTestId(cell));
+}
+
 describe('YuhEvents', () => {
   it('lists upcoming events in your own time, and Going reminds you a day and 10 minutes before', async () => {
     const api = await openEvents((a) => {
@@ -54,9 +64,9 @@ describe('YuhEvents', () => {
     fireEvent.change(screen.getByTestId('host-title'), { target: { value: 'Jollof cook-along' } });
     fireEvent.click(screen.getByTestId('host-topic-menu'));
     fireEvent.click(await screen.findByTestId('host-topic-food'));
-    fireEvent.click(screen.getByTestId('host-day-menu'));
-    fireEvent.click(await screen.findByText('Tomorrow'));
+    await tomorrow('host-day');
     fireEvent.click(screen.getByTestId('host-time-menu'));
+    fireEvent.click(screen.getByTestId('host-time-h-19'));
     fireEvent.click(await screen.findByTestId('host-time-19:00'));
     fireEvent.click(screen.getByTestId('host-send'));
     await screen.findByTestId('event-zone');

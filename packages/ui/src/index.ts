@@ -37,6 +37,7 @@ export * from './components/MatchText';
 export * from './components/Rating';
 export * from './components/KeepUpSettings';
 export * from './components/Choice';
+export * from './components/DayPick';
 export * from './components/Check';
 export * from './components/Banner';
 export * from './components/HandleField';

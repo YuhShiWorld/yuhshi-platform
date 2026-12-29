@@ -12,7 +12,7 @@ import { breakable } from './CasesView';
  */
 type Check = { id: string; state: 'ok' | 'fix' | 'team'; why?: string; said?: string };
 type Item = {
-  id: string; business: string; maker: string | null; name: string; format: string; headline: string; words: string; video: string | null; tag: string | null; reward: string; lang: string; subject: string | null; searchWords: string[]; link: string | null; thing: { kind: string; title: string } | null;
+  id: string; business: string; maker: string | null; name: string; format: string; headline: string; words: string; more?: string[]; ai?: boolean; rights?: Array<{ what: string; who: string; until: string | null }>; video: string | null; tag: string | null; reward: string; lang: string; subject: string | null; searchWords: string[]; link: string | null; thing: { kind: string; title: string } | null;
   countries: string[]; /** Left out, whatever was chosen. */ countriesOut?: string[]; towns?: string[]; devices?: string[]; topics: string[]; checks: Check[]; state: 'team' | 'running'; sentAt: string | null; picture: string | null; pictureHeld: boolean; reports: Array<{ reason: string; note: string | null }>; canAct: boolean; /** One ad over several formats: how many of them wait here, this one included. */ together?: number;
   cards: Array<{ id: string; headline: string; link: string | null; thing: { kind: string; title: string } | null; picture: string | null; pictureHeld: boolean }>; button: string | null; fields: string[]; questions: string[]; privacyUrl: string | null;
 };
@@ -23,7 +23,7 @@ const FORMAT: Record<string, string> = { listing: 'Promoted listing', event: 'Pr
 const FIELD: Record<string, string> = { name: 'name', email: 'email', phone: 'phone number', city: 'city', country: 'country', company: 'company', job: 'job title' };
 const BUTTON: Record<string, string> = { learnMore: 'Learn more', shopNow: 'Shop now', signUp: 'Sign up', book: 'Book', getApp: 'Get the app', watchMore: 'Watch more', sendMessage: 'Send a message', seeMenu: 'See the menu', contactUs: 'Contact us', download: 'Download' };
 const CHECK: Record<string, string> = { words: 'Kind Words', label: 'Says “Ad”', sizes: 'Sizes and lengths', scams: 'Scams', landing: 'What it opens', claims: 'Claims', countries: 'Country rules', audience: 'Audience' };
-const WHY: Record<string, string> = { first: 'the first ad of this business', language: 'the word lists don’t cover this language', picture: 'the picture has to be looked at', newPage: 'a page YuhShi hasn’t seen before', moved: 'the page now leads somewhere else', closed: 'the page didn’t open', other: 'its subject is “Something else”', brand: 'it may look as if it comes from YuhShi', claim: 'a claim', reward: 'the reward of a mission has to be read' };
+const WHY: Record<string, string> = { aiPicture: 'a picture made with AI beside something real', unfair: 'it shuts people out of a job or a home', rights: 'a right has ended', first: 'the first ad of this business', language: 'the word lists don’t cover this language', picture: 'the picture has to be looked at', newPage: 'a page YuhShi hasn’t seen before', moved: 'the page now leads somewhere else', closed: 'the page didn’t open', other: 'its subject is “Something else”', brand: 'it may look as if it comes from YuhShi', claim: 'a claim', reward: 'the reward of a mission has to be read' };
 const REASON: Record<string, string> = { misleading: 'Not clear or not true', scam: 'Looks like a scam', landing: 'The page isn’t what the ad says, or isn’t safe', picture: 'The picture can’t be used', subject: 'A subject YuhShi doesn’t allow', country: 'Not allowed in a country it chose', words: 'Breaks Kind Words', brand: 'A name or logo that isn’t theirs' };
 const PLACE: Record<string, string> = { market: 'YuhMarket', country: 'Country pages', events: 'YuhEvents', learn: 'YuhLearn', search: 'Search', hop: 'YuhHop', sets: 'YuhVids', missions: 'YuhMissions', watch: 'YuhVista', end: 'End of a set', home: 'YuhHome', store: 'YuhStore', work: 'YuhWork', explore: 'YuhExplore', kin: 'YuhKin', space: 'YuhSpace', today: 'Phrase of the day', letter: 'YuhLetter', yarns: 'Between YuhYarns', instream: 'Inside long videos' };
 const DID = { approve: 'Approved', decline: 'Declined', stop: 'Stopped' } as const;
@@ -146,6 +146,9 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
           {i.headline || i.thing?.title || i.name}
         </h2>
         {i.words ? <p dir="auto">{i.words}</p> : null}
+        {i.more?.length ? <><p><strong>Its other words</strong></p><ul>{i.more.map((x) => <li key={x} dir="auto">{x}</li>)}</ul></> : null}
+        {i.ai ? <p>The business says this picture was made with AI. Does it show the product, place or service as it is?</p> : null}
+        {i.rights?.length ? <p>{`Rights: ${i.rights.map((r) => `${r.what} by ${r.who}${r.until ? `, until ${r.until}` : ''}`).join('; ')}`}</p> : null}
         <p className="muted">
           {`${FORMAT[i.format] ?? i.format}, in ${language(i.lang)}, for `}
           <strong dir="auto">{i.business}</strong>

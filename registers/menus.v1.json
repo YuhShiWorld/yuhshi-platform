@@ -56,8 +56,8 @@
    "id": "basic-phone-menu",
    "where": "registers: basic-phone.v1.json",
    "reason": "by-heart"
-   },
-   {
+  },
+  {
    "id": "ad-cap",
    "where": "app: components/AdWhere.tsx",
    "reason": "amounts"
@@ -121,16 +121,6 @@
    "id": "ad-states",
    "where": "app: screens/Ads.tsx",
    "reason": "steps"
-  },
-  {
-   "id": "ad-first-day",
-   "where": "app: screens/AdEdit.tsx",
-   "reason": "dates"
-  },
-  {
-   "id": "ad-last-day",
-   "where": "app: screens/AdEdit.tsx",
-   "reason": "dates"
   },
   {
    "id": "business-role",
@@ -350,16 +340,6 @@
    "reason": "scale"
   },
   {
-   "id": "host-day",
-   "where": "app: screens/Events.tsx",
-   "reason": "dates"
-  },
-  {
-   "id": "host-time",
-   "where": "app: screens/Events.tsx",
-   "reason": "dates"
-  },
-  {
    "id": "host-length",
    "where": "app: screens/Events.tsx",
    "reason": "amounts"
@@ -499,16 +479,6 @@
    "id": "offer-paid",
    "where": "app: screens/ExploreEdit.tsx",
    "reason": "pairs"
-  },
-  {
-   "id": "when-day",
-   "where": "app: components/WhenFields.tsx",
-   "reason": "dates"
-  },
-  {
-   "id": "when-time",
-   "where": "app: components/WhenFields.tsx",
-   "reason": "dates"
   },
   {
    "id": "explore-report-reason",
@@ -930,18 +900,6 @@
    "note": "Find a tutor, then your lessons, then what you teach (tutoring, 2026-12-26)"
   },
   {
-   "id": "tutor-day",
-   "where": "app: screens/Tutoring.tsx",
-   "reason": "dates",
-   "note": "The days a tutor is free, soonest first"
-  },
-  {
-   "id": "tutor-time",
-   "where": "app: screens/Tutoring.tsx",
-   "reason": "dates",
-   "note": "The free times of one day"
-  },
-  {
    "id": "teach-level",
    "where": "app: screens/TutoringEdit.tsx",
    "reason": "scale",
@@ -966,18 +924,6 @@
    "note": "Who can find and book a tutor"
   },
   {
-   "id": "week-from",
-   "where": "app: screens/TutoringEdit.tsx",
-   "reason": "dates",
-   "note": "When a free time begins"
-  },
-  {
-   "id": "week-to",
-   "where": "app: screens/TutoringEdit.tsx",
-   "reason": "dates",
-   "note": "When a free time ends"
-  },
-  {
    "id": "project-open",
    "where": "app: screens/TalentEdit.tsx",
    "reason": "amounts",
@@ -988,12 +934,6 @@
    "where": "app: screens/Survey.tsx",
    "reason": "scale",
    "note": "How a task went: easily, with some trouble, or not (user tests, 2026-12-25)"
-  },
-  {
-   "id": "insights-days",
-   "where": "app: screens/Insights.tsx",
-   "reason": "dates",
-   "note": "The days of a report, newest first (YuhInsights, 2026-12-24)"
   },
   {
    "id": "survey-open",
@@ -1032,12 +972,6 @@
    "note": "Rounds of changes, from none up (YuhCampaign, 2026-12-24)"
   },
   {
-   "id": "campaign-by",
-   "where": "app: screens/CampaignEdit.tsx",
-   "reason": "dates",
-   "note": "The last day to apply, in the order of the days (YuhCampaign, 2026-12-24)"
-  },
-  {
    "id": "work-ask-when",
    "where": "app: screens/WorkAsk.tsx",
    "reason": "amounts"
@@ -1053,6 +987,11 @@
    "where": "app: components/SupportAbout.tsx",
    "reason": "dates",
    "note": "Your own orders, payments and events, the newest first, then None of these (YuhSupport, 2026-12-25)"
+  },
+  {
+   "id": "ad-cut",
+   "where": "app: components/AdMore.tsx",
+   "reason": "scale"
   }
  ],
  "notMenus": [

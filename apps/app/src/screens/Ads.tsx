@@ -116,7 +116,7 @@ export function Ads({ nav }: { nav: Navigate }) {
             </View></Padded> : null}
             <Section>
               {!mine.length ? <Row icon="add" title={w.t('ads.addAd')} onPress={() => openAd(nav, data.orgId, null, c ? { id: c.sets[0]!.id, goal: c.goal } : null)} testID={`ads-campaign-empty-${c?.id ?? 'all'}`} /> : table ? <Table list={mine} open={(a) => openAd(nav, data.orgId, a.id)} /> : mine.map((a) => (
-                <Row key={a.id} title={isolate(a.name)} detail={`${w.t(`ads.format.${a.format}` as WordKey)} · ${w.t(stateKey(a, today()))} · ${w.t('ads.aDay', { price: usd(w, a.dailyCents) })}\n${w.tn('ads.views', a.results.views, { count: w.number(a.results.views) })} · ${w.tn('ads.taps', a.results.clicks, { count: w.number(a.results.clicks) })}`} onPress={() => openAd(nav, data.orgId, a.id)} testID={`ad-row-${a.id}`} />
+                <Row key={a.id} title={isolate(a.name)} detail={`${w.t(`ads.format.${a.format}` as WordKey)} · ${w.t(stateKey(a, today()))}${a.learning && !a.paused ? ` · ${w.t('ads.learn.title')}` : ''} · ${w.t('ads.aDay', { price: usd(w, a.dailyCents) })}\n${w.tn('ads.views', a.results.views, { count: w.number(a.results.views) })} · ${w.tn('ads.taps', a.results.clicks, { count: w.number(a.results.clicks) })}`} onPress={() => openAd(nav, data.orgId, a.id)} testID={`ad-row-${a.id}`} />
               ))}
             </Section>
           </View>
@@ -182,7 +182,7 @@ function Table({ list, open }: { list: AdView[]; open: (a: AdView) => void }) {
         {(['name', 'status', 'budget', 'dates', 'results'] as const).map((k, i) => <Text key={k} variant="label.control" tone="secondary" style={{ flex: cols[i], minWidth: 0 }}>{w.t(`ads.col.${k}`)}</Text>)}
       </View>
       {list.map((a) => {
-        const cells = [isolate(a.name), w.t(stateKey(a, today())), w.t('ads.aDay', { price: usd(w, a.dailyCents) }), a.endsOn ? w.t('ads.fromTo', { from: dayWords(w, a.startsOn), to: dayWords(w, a.endsOn) }) : w.t('ads.from', { day: dayWords(w, a.startsOn) }), `${w.tn('ads.views', a.results.views, { count: w.number(a.results.views) })}, ${w.tn('ads.taps', a.results.clicks, { count: w.number(a.results.clicks) })}`];
+        const cells = [isolate(a.name), `${w.t(stateKey(a, today()))}${a.learning && !a.paused ? ` · ${w.t('ads.learn.title')}` : ''}`, w.t('ads.aDay', { price: usd(w, a.dailyCents) }), a.endsOn ? w.t('ads.fromTo', { from: dayWords(w, a.startsOn), to: dayWords(w, a.endsOn) }) : w.t('ads.from', { day: dayWords(w, a.startsOn) }), `${w.tn('ads.views', a.results.views, { count: w.number(a.results.views) })}, ${w.tn('ads.taps', a.results.clicks, { count: w.number(a.results.clicks) })}`];
         return (
           <Pressable key={a.id} accessibilityRole="link" accessibilityLabel={cells.join('. ')} onPress={() => open(a)} style={({ pressed }) => ({ ...line, borderTopWidth: borderWidth.hairline, borderColor: colors.border.subtle, backgroundColor: pressed ? colors.background.secondary : 'transparent' })} testID={`ad-row-${a.id}`}>
             {cells.map((c, i) => <Text key={i} variant={i ? 'body.secondary' : 'body.primary'} style={{ flex: cols[i], minWidth: 0 }}>{c}</Text>)}

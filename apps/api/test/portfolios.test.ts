@@ -187,7 +187,7 @@ describe('portfolios', () => {
     expect(on.json().portfolio.link).toBe('https://yuhshi.com/@ama/portfolio');
     const body = (await page()).json();
     expect(body).toMatchObject({ index: false, portfolio: { username: 'ama', pieces: [{ title: 'Labels for a honey maker' }] } });
-    expect(JSON.stringify(body)).not.toMatch(/GH|usr_/);
+    expect(JSON.stringify(body)).not.toMatch(/"GH"|Ghana|usr_/);
     const pic = `/v1/public/people/ama/portfolio/pictures/${body.portfolio.pieces[0].pictures[0].id}`;
     expect((await call(null, 'GET', pic)).statusCode).toBe(200);
     await call(ama, 'PUT', '/v1/portfolios/mine', { audience: 'connected' });

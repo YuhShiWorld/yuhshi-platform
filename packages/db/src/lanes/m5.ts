@@ -1648,4 +1648,59 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhAds, goals and money (registers/ads.v1.json goals, ways, learning, gather, left).
+    id: 'm5_034_ads_money_ways',
+    sql: `
+      ALTER TABLE ad_campaigns DROP CONSTRAINT IF EXISTS ad_campaigns_goal_check;
+      ALTER TABLE ad_campaigns ADD CONSTRAINT ad_campaigns_goal_check CHECK (goal IN ('awareness', 'watched', 'traffic', 'engagement', 'questions', 'leads', 'sales', 'tickets', 'courses', 'installs'));
+      ALTER TABLE ads ADD COLUMN bid_way text NOT NULL DEFAULT 'cap' CHECK (bid_way IN ('most', 'cap', 'target'));
+      ALTER TABLE ads ADD COLUMN target_cents integer CHECK (target_cents > 0);
+      -- What the ad had when its target was set: the average is kept from there.
+      ALTER TABLE ads ADD COLUMN base_milli bigint NOT NULL DEFAULT 0;
+      ALTER TABLE ads ADD COLUMN base_units bigint NOT NULL DEFAULT 0;
+      ALTER TABLE ads ADD COLUMN base_results bigint NOT NULL DEFAULT 0;
+      -- When it was approved or something big last changed, and the views it had then: the learning starts from there.
+      ALTER TABLE ads ADD COLUMN learn_at timestamptz;
+      ALTER TABLE ads ADD COLUMN learn_views bigint NOT NULL DEFAULT 0;
+      -- Higher amounts that wait until the day changes.
+      ALTER TABLE ads ADD COLUMN later jsonb;
+      ALTER TABLE ads ADD COLUMN later_on date;
+      CREATE INDEX ads_later ON ads (later_on) WHERE later IS NOT NULL;
+      -- What one result costs the business, and brings in when it isn't sold in YuhShi. Seen by the owner alone.
+      ALTER TABLE ads ADD COLUMN cost_cents integer CHECK (cost_cents >= 0);
+      ALTER TABLE ads ADD COLUMN worth_cents integer CHECK (worth_cents >= 0);
+      ALTER TABLE ad_days ADD COLUMN watched integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_days ADD COLUMN places integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_days ADD COLUMN sales_cents bigint NOT NULL DEFAULT 0;
+      ALTER TABLE ad_shows ADD COLUMN watched_at timestamptz;
+      ALTER TABLE ad_shows ADD COLUMN counted_place boolean NOT NULL DEFAULT false;
+    `,
+  },
+  {
+    // YuhAds, making (registers/ads.v1.json moreWords, versions, cut, drafts, rights).
+    id: 'm5_035_ads_making',
+    sql: `
+      ALTER TABLE ads ADD COLUMN headlines text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN texts text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN versions jsonb NOT NULL DEFAULT '[]';
+      ALTER TABLE ads ADD COLUMN cut_from integer CHECK (cut_from >= 0);
+      ALTER TABLE ads ADD COLUMN cut_seconds integer CHECK (cut_seconds > 0);
+      ALTER TABLE ads ADD COLUMN ai_picture boolean NOT NULL DEFAULT false;
+      ALTER TABLE ads ADD COLUMN rights jsonb NOT NULL DEFAULT '[]';
+      -- The first of its rights to end: the ad never runs after that day.
+      ALTER TABLE ads ADD COLUMN rights_until date;
+      CREATE INDEX ads_rights ON ads (rights_until) WHERE rights_until IS NOT NULL AND state = 'running';
+      ALTER TABLE ad_shows ADD COLUMN pair smallint;
+      -- How each pair of headline and text does: totals, nothing about who.
+      CREATE TABLE ad_pair_days (
+        ad_id  text     NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day    date     NOT NULL,
+        pair   smallint NOT NULL,
+        views  integer  NOT NULL DEFAULT 0,
+        clicks integer  NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, day, pair)
+      );
+    `,
+  },
 ];

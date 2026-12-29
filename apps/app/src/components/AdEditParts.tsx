@@ -15,6 +15,7 @@ import { pickEveryShape, pickPicture, shapeUse } from '../pick-picture';
 import { saveFile } from '../save/save-file';
 import { isolate } from '../text-breaks';
 import { CarouselAd, CollectionAd, PhotoAd, SlideshowAd, VideoAd } from './AdKinds';
+import { GlintPreview } from './AdParts';
 import type { Navigate } from '../screens/Shell';
 
 type Thing = { kind: string; id: string; title: string };
@@ -62,6 +63,7 @@ export function CardsEditor({ ad, things, onAd }: { ad: AdView; things: Thing[] 
           {f.cards ? <TextField label={w.t('ads.cardHeadline')} value={heads[c.id] ?? c.headline} onChangeText={(t) => setHeads((h) => ({ ...h, [c.id]: t }))} onBlur={() => heads[c.id] !== undefined && heads[c.id] !== c.headline && void took(session.api.put<{ ad: AdView }>(`/v1/ads/${ad.id}/cards/${c.id}`, { headline: heads[c.id] }))} maxLength={f.cards.headline} counter testID={`ad-card-headline-${i}`} /> : (
             <Text variant="body.secondary">{c.headline || w.t(`ads.thing.${c.thing?.kind ?? 'link'}` as WordKey)}</Text>
           )}
+          {c.here === false ? <Text variant="meta.footnote" tone="secondary" testID={`ad-card-away-${i}`}>{w.t('ads.cardAway')}</Text> : null}
           {f.cards ? (
             <Choice flush label={w.t('ads.cardOpens')} layout="menu" value={c.link ? 'link|' : c.thing ? `${c.thing.kind}|${c.thing.id}` : null} onChange={(v) => {
               if (v === 'link|') return;
@@ -169,7 +171,7 @@ export function PlacesPreview({ ad, business, words, nav }: { ad: AdView; busine
     ...(ad.button ? { button: ad.button } : {}), ...(ad.video ? { video: { id: ad.video.id, seconds: ad.video.seconds, aspect: 16 / 9, copies: { main: null, small: null } as never } } : {}),
   };
   const none = () => undefined;
-  const face = ad.format === 'carousel' ? <CarouselAd ad={shown} openCard={none} /> : ad.format === 'collection' ? <CollectionAd ad={shown} nav={nav} open={none} /> : ad.format === 'slideshow' ? <SlideshowAd ad={shown} open={none} /> : ad.format === 'video' && ad.video ? <VideoAd ad={shown} open={none} /> : <PhotoAd ad={shown} open={none} />;
+  const face = ad.format === 'yarn' ? <GlintPreview video={ad.video?.id ?? null} picture={shown.picture ? `${shown.picture}&w=720` : null} by={business} headline={words.headline} words={words.words} open={ad.thing?.kind ?? 'link'} /> : ad.format === 'carousel' ? <CarouselAd ad={shown} openCard={none} /> : ad.format === 'collection' ? <CollectionAd ad={shown} nav={nav} open={none} /> : ad.format === 'slideshow' ? <SlideshowAd ad={shown} open={none} /> : ad.format === 'video' && ad.video ? <VideoAd ad={shown} open={none} /> : <PhotoAd ad={shown} open={none} />;
   return (
     <View style={{ gap: space.sm }} testID="ad-places-preview">
       {places.length > 1 ? <Choice flush label={w.t('ads.previewIn')} layout="menu" value={place} onChange={(p) => setPlace(p as AdPlace)} options={places.map((p) => ({ value: p, label: w.t(`ads.place.${p}` as WordKey) }))} testID="ad-preview-place" /> : null}

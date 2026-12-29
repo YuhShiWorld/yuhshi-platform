@@ -52,7 +52,7 @@ function start(o: { table?: object; choices?: object[]; slow?: boolean } = {}) {
 async function open(s: ReturnType<typeof start>) {
   render(<App platform={fakeDevice(s.api, { path: '/profile/business/ads', prefs: { yuh_lang: 'en', yuh_country: 'CM' } })} />);
   fireEvent.click(await screen.findByTestId('ad-row-adv_1'));
-  await screen.findByTestId('ad-name');
+  await screen.findByTestId('ad-more-options-menu');
   fireEvent.click(screen.getByTestId('ad-step-audience'));
   await screen.findByTestId('ad-where-when');
 }
