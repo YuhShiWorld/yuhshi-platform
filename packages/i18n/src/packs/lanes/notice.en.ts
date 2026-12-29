@@ -731,4 +731,10 @@ export const noticeEn = {
   'alarm.forThis': "Don’t let me miss this: {what}",
   'iconDot.title': "Dot on YuhShi’s icon",
   'iconDot.hint': "A plain dot while something is new, never a number. Never in discreet mode.",
+  'hour.title': "Unavailable for 1 hour",
+  'hour.ask': "Be unavailable for 1 hour?",
+  'hour.hint': "Calls don’t ring and alerts wait here for an hour. Your profile says you are unavailable.",
+  'hour.on': "Calls don’t ring and alerts wait here. Your profile says so.",
+  'hour.still': "Safety, sign-ins, money and orders still come through, and so do the people you chose in Settings.",
+  'hour.change': "Opens your availability settings",
 } as const;

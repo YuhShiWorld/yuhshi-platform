@@ -22,6 +22,7 @@ import { heardNotices, onUnread, setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
+import { QuietHour } from '../components/QuietHour';
 import { NoticeTop } from '../components/NoticeTop';
 import { groupOf, type NoticeGroup } from '@yuhshi/registers/notice';
 import { NoticeMore } from '../components/NoticeMore';
@@ -260,6 +261,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             <Button size="sm" variant="ghost" icon="settings" label={w.t('notifications.choose')} onPress={() => nav.open('settings.notifications')} testID="notifications-settings" />
           </View>
         </Padded>
+        <QuietHour nav={nav} />
         <NoticeTop<Note> nav={nav} items={items} at={items} group={group} onGroup={setGroup} go={go} />
         {items === null ? (
           error ? (

@@ -38,6 +38,7 @@ STATES += [(P + 'day-display', '/settings/display', True, P + 'day-display')]
 STATES += [(P + 'install-size' + n, '/settings', True, P + 'install-size' + n) for n in ('', '-small')]
 STATES += [(P + 'not-here', '/settings', True, P + 'not-here')]
 STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) for n in ('', '-none')]
+STATES += [(P + 'hour' + n, '/notifications', True, P + 'hour' + n) for n in ('', '-on', '-hidden', '-ask', '-problem')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -57,6 +58,12 @@ def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
     if not setup.startswith(P):
         return None
+    if path == '/v1/me/quiet-hour' and setup.startswith(P + 'hour'):
+        if method == 'POST' and setup.endswith('-problem'):
+            return 503, {'ok': False}
+        away = setup.endswith('-on')
+        ends = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+        return 200, {'ok': True, 'state': 'hidden' if setup.endswith('-hidden') else 'away' if away else 'here', 'chosen': away or setup.endswith('-hidden'), 'until': ends if away or setup.endswith('-hidden') else None}
     if path.endswith('/act'):
         ar = 'ar' in (req.post_data or '').split('lang')[-1][:8]
         if setup == P + 'answered':
@@ -214,6 +221,15 @@ def prepare(page, setup):
             tid('held-offline').wait_for()
         if n == 'device-end':
             tid('stays-cart').scroll_into_view_if_needed()
+    elif n.startswith('hour'):
+        if n == 'hour-ask':
+            page.goto(page.url.split('?')[0] + '?quiet=1')
+            tid('quiet-says').wait_for()
+        elif n == 'hour-problem':
+            tid('quiet-hour').click()
+            tid('quiet-problem').wait_for()
+        else:
+            tid('quiet-hour' if n == 'hour' else 'quiet-now').wait_for()
     elif n.startswith('week') or n == 'calm':
         tid('push-quiet-days').wait_for()
         if n in ('week', 'week-day'):

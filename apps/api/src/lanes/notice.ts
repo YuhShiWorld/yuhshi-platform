@@ -4,13 +4,14 @@ import { alarmsModule, followAlarms, ringAlarms } from '../modules/alarms';
 import { comingModule } from '../modules/coming';
 import { kindlyModule } from '../modules/kindly';
 import { sendAnswers } from '../modules/chat';
+import { quietHourModule } from '../modules/quiet-hour';
 import { closeElsewhere } from '../modules/push';
 import { sendRings, sweepRings, tellSignIns } from '../modules/ring';
 import { sendCallBacks } from '../modules/now';
 import type { Lane } from './index';
 
 export const noticeLane: Lane = {
-  modules: [alarmsModule, comingModule, kindlyModule],
+  modules: [alarmsModule, comingModule, kindlyModule, quietHourModule],
   jobs: [
     { name: 'ready-answers', every: 1000, run: sendAnswers },
     { name: 'close-elsewhere', every: 3000, run: closeElsewhere },

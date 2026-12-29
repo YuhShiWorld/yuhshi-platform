@@ -15,6 +15,7 @@ import { allAlarms, comingUrl, settleAlarm, toldStop } from '../coming';
 import { alarmId } from '@yuhshi/registers/notice';
 import { ComingHost, openComing } from './ComingHost';
 import { dropAlarm, onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
+import { IconMenuHost } from './QuietHour';
 import { answerCall, declinePath } from '../calls/answer';
 import { ringFor, stopTone } from '../tones/play';
 import { setRingPrefs, soundsOn } from '../tones/ring-prefs';
@@ -143,5 +144,5 @@ export function PushHost({ nav }: { nav: Navigate }) {
       },
     );
   }, [me, nav, session, lang, platform]);
-  return me ? <><ComingHost me={me} />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;
+  return me ? <><ComingHost me={me} /><IconMenuHost />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;
 }
