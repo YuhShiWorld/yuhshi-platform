@@ -25,8 +25,8 @@ export const onInstall = (f: () => void): (() => void) => {
   return () => void heard.delete(f);
 };
 
-/** `button`: one tap. The others are two steps in that browser's own menu. `none`: this browser can't. `inside`: a page shown inside another app. */
-export type InstallWay = 'inside' | 'button' | 'ios' | 'mac' | 'firefox' | 'other' | 'none' | 'here';
+/** `button`: one tap. The others are two steps in that browser's own menu. `none`: this browser can't. `elsewhere`: a phone's or tablet's browser that can't, where another one can. `inside`: a page shown inside another app. */
+export type InstallWay = 'inside' | 'button' | 'ios' | 'mac' | 'firefox' | 'other' | 'none' | 'elsewhere' | 'here';
 const fixed = () => (globalThis as { __yuhInstall?: InstallWay }).__yuhInstall;
 /** The app YuhShi is shown inside, or null. Opened from the Home Screen it never is. */
 export function insideHere(): InsideApp | 'other' | null {
@@ -53,8 +53,10 @@ export function installWay(): InstallWay {
   const touch = navigator.maxTouchPoints > 1;
   if (/iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && touch)) return 'ios';
   if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrom|Firefox/.test(ua)) return 'mac';
-  if (/Android/.test(ua)) return /Firefox/.test(ua) ? 'firefox' : 'other';
-  return /Chrom/.test(ua) ? 'other' : 'none';
+  // Only a browser that knows installing at all has it in its menu: Opera Mini and very old ones don't (point 118).
+  const knows = 'onbeforeinstallprompt' in window && 'serviceWorker' in navigator;
+  if (/Android/.test(ua)) return /Firefox/.test(ua) ? 'firefox' : knows ? 'other' : 'elsewhere';
+  return knows ? 'other' : 'none';
 }
 export async function installNow(): Promise<boolean> {
   const o = offer;

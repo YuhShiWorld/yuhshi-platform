@@ -15,8 +15,9 @@ import { onUseful, usePopUp } from '../popups';
 import { AppSheet } from './AppSheet';
 import { useWide } from './Chrome';
 import { HomeCode } from './HomeCode';
-import { InsideSheet } from './InsideApp';
+import { CopyPage, InsideSheet } from './InsideApp';
 import { QrCode } from './QrCode';
+import type { Navigate } from '../screens/Shell';
 
 declare module '../settings' {
   interface Prefs {
@@ -35,7 +36,7 @@ export function useInstallWay(): InstallWay {
   return way;
 }
 
-export function InstallHost() {
+export function InstallHost({ nav }: { nav: Navigate }) {
   const { prefs, setPrefs, snap } = useApp();
   const way = useInstallWay();
   const [offered, setOffered] = useState(false);
@@ -50,7 +51,7 @@ export function InstallHost() {
     const day = new Date().toISOString().slice(0, 10);
     const visits = seen?.day === day ? seen.visits : (seen?.visits ?? 0) + 1;
     if (seen?.day !== day) setPrefs({ install: { ...seen, visits, day } });
-    if (mayOfferInstall({ usefulVisits: visits, installed: way === 'here', able: way !== 'none', teen: false, said: seen?.no, now: Date.now() })) setOffered(true);
+    if (mayOfferInstall({ usefulVisits: visits, installed: way === 'here', able: way !== 'none' && way !== 'elsewhere', teen: false, said: seen?.no, now: Date.now() })) setOffered(true);
   }), [seen, way, setPrefs]);
   const mine = usePopUp('install', offered && !asked && snap.status === 'signed-in');
   const close = () => {
@@ -58,10 +59,10 @@ export function InstallHost() {
     setOffered(false);
     setAsked(false);
   };
-  return asked || mine ? way === 'inside' ? <InsideSheet onClose={close} /> : <InstallSheet way={way} onClose={close} /> : null;
+  return asked || mine ? way === 'inside' ? <InsideSheet onClose={close} /> : <InstallSheet way={way} onClose={close} onBasic={() => { close(); nav.open('settings.basic-phone'); }} /> : null;
 }
 
-function InstallSheet({ way, onClose }: { way: InstallWay; onClose: () => void }) {
+function InstallSheet({ way, onClose, onBasic }: { way: InstallWay; onClose: () => void; onBasic: () => void }) {
   const { w, setPrefs, lite: liteNow } = useApp();
   // The code for a phone is for people at a computer, never on the phone itself.
   const wide = useWide();
@@ -86,11 +87,26 @@ function InstallSheet({ way, onClose }: { way: InstallWay; onClose: () => void }
   const other = lite ? 'full' : 'lite';
   const words = way === 'button' ? 'other' : way;
   return (
-    <AppSheet open title={w.t(done ? 'install.rowOn' : lite ? 'install.titleLite' : 'install.title')} onClose={onClose} testID="install-sheet">
+    <AppSheet open title={w.t(done ? 'install.rowOn' : way === 'elsewhere' ? 'install.phoneNone' : lite ? 'install.titleLite' : 'install.title')} onClose={onClose} testID="install-sheet">
       <View style={{ gap: space.md, paddingBottom: space.sm }}>
         <Logo surface="app-header" height={32} lite={lite} />
         {done ? <Text variant="body.primary" accessibilityLiveRegion="polite" testID="install-done">{w.t('install.done')}</Text> : way === 'none' ? (
           <Text variant="body.primary" testID="install-none">{w.t('install.desktop.none')}</Text>
+        ) : way === 'elsewhere' ? (
+            <View style={{ gap: space.md }} testID="install-none">
+              <Text variant="body.primary">{w.t('install.phoneNoneWhy')}</Text>
+              <CopyPage address={APP} testID="install" />
+              {lite && !liteNow ? (
+                <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
+                  <Text variant="body.secondary" tone="secondary">{w.t('install.phoneLite')}</Text>
+                  <Button size="sm" variant="secondary" label={w.t('install.liteOn')} onPress={() => setPrefs({ lite: 'on' })} testID="install-lite-on" />
+                </View>
+              ) : null}
+              <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
+                <Text variant="body.secondary" tone="secondary">{w.t('install.basicWhy')}</Text>
+                <Button size="sm" variant="secondary" label={w.t('install.basic')} onPress={onBasic} testID="install-basic" />
+              </View>
+            </View>
         ) : steps ? (
           <View style={{ gap: space.sm }} testID="install-steps">
             <Text variant="label.control">{w.t('install.how')}</Text>

@@ -10,18 +10,23 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
-import { pushOff, pushOn, pushState, type PushState } from '../push';
+import { noAlertService } from '../no-service';
+import { pushOff, pushOn, pushState, type PushState as DeviceState } from '../push';
 import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
 import { onAllowedChange } from '../alert-health';
 import { AlertHealth } from './AlertHealth';
 import { useInsideName } from './InsideApp';
-import { openInstall } from './InstallHost';
+import { openInstall, useInstallWay } from './InstallHost';
+import { NoService } from './NoService';
 import { TryOut } from './TryOut';
 import { FromTo, QuietWeek, useHours } from './QuietWeek';
 import { setRingPrefs } from '../tones/ring-prefs';
 import { readChoices } from '../tones/store';
 import { tellTones } from '../tones/tell';
+
+/** `noService`: allowed, but nothing brings alerts to this phone or browser. */
+export type PushState = DeviceState | 'noService';
 
 declare module '../settings' {
   interface Prefs {
@@ -54,9 +59,10 @@ export function usePush() {
   // Alerts are on here: known on this device, so it can say so once if the phone or browser takes them away.
   const works = state === 'on' && !!here;
   useEffect(() => {
-    if (works && (!prefs.alerts?.on || prefs.alerts.told)) setPrefs({ alerts: { ...prefs.alerts, on: true, told: false } });
+    if (works && (!prefs.alerts?.on || prefs.alerts.told || prefs.alerts.noService)) setPrefs({ alerts: { ...prefs.alerts, on: true, told: false, noService: false } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [works]);
+  const seen: PushState | null = state === 'on' && data && !here ? 'off' : state;
   const send = async (path: string, body: object) => {
     const r = await session.api.post<View_>(path, body);
     if (r.ok) {
@@ -68,7 +74,7 @@ export function usePush() {
   };
   return {
     // On only when both the device and YuhShi say so.
-    state: state === 'on' && data && !here ? ('off' as const) : state, data, problem, busy, send, again: () => { setProblem(null); void load(); },
+    state: seen === 'off' && prefs.alerts?.noService ? ('noService' as const) : seen, data, problem, busy, send, again: () => { setProblem(null); void load(); },
     turnOn: async () => {
       if (!data) return false;
       setBusy(true);
@@ -81,8 +87,10 @@ export function usePush() {
         if (!a) setProblem((await pushState()) === 'blocked' ? null : w.t('push.failed'));
         setState(await pushState());
         return ok;
-      } catch {
-        setProblem(w.t('push.failed'));
+      } catch (e) {
+        const none = noAlertService(e) && snap.connection !== 'offline';
+        if (none) setPrefs({ alerts: { ...prefs.alerts, noService: true } });
+        setProblem(w.t(none ? 'push.noService' : 'push.failed'));
         return false;
       } finally {
         setBusy(false);
@@ -101,7 +109,7 @@ export function usePush() {
   };
 }
 
-export function PushSettings({ onSounds }: { onSounds?: () => void }) {
+export function PushSettings({ onSounds, onEmails }: { onSounds?: () => void; onEmails?: () => void }) {
   const { w } = useApp();
   const push = usePush();
   const { hours } = useHours();
@@ -110,6 +118,7 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   const { state, data } = push;
   // Shown inside another app, alerts wait for the browser, not for the Home Screen.
   const inside = useInsideName();
+  const way = useInstallWay();
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} action={{ label: w.t('common.tryAgain'), onPress: push.again }} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
   const mode = p.mode ?? 'everything';
@@ -118,13 +127,15 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   const others = data.devices.filter((d) => !d.here);
   const words: WordKey = data.shared ? 'push.shared' : state === 'on' ? 'push.on' : state === 'off' ? 'push.off' : (`push.${state}` as WordKey);
   const elsewhere = !data.shared && inside !== null && state !== 'on';
+  const nothing = !data.shared && !elsewhere && state === 'noService';
   const can = !data.shared && !elsewhere && (state === 'on' || state === 'off');
   return (
     <>
       <Section title={w.t('push.title')}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
-            <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`push-${data.shared ? 'shared' : state}`}>{elsewhere ? w.t('inside.alerts', { app: inside }) : w.t(words)}</Text>
+            {nothing ? <NoService push={push} onEmails={onEmails} /> : <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`push-${data.shared ? 'shared' : state}`}>{elsewhere ? w.t('inside.alerts', { app: inside }) : w.t(words)}</Text>}
+            {state === 'unsupported' && !data.shared && !elsewhere && (way === 'none' || way === 'elsewhere') ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('install.which')} onPress={openInstall} testID="push-which" /></View> : null}
             {elsewhere ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('inside.title')} onPress={openInstall} testID="push-inside" /></View> : null}
             {can ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -138,12 +149,12 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
                 )}
               </View>
             ) : null}
-            {push.problem ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="push-note">{push.problem}</Text> : null}
+            {push.problem && !nothing ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="push-note">{push.problem}</Text> : null}
           </View>
         </Padded>
         {can ? <Row icon="play" title={w.t('try.row')} detail={w.t('try.rowHint')} onPress={() => setTrying(true)} testID="push-try" /> : null}
         {trying ? <TryOut push={push} onClose={() => setTrying(false)} /> : null}
-        {data.shared || elsewhere || state === 'unsupported' ? null : <Row icon="notifications" title={w.t('health.title')} detail={w.t('health.row')} onPress={() => setHealth('look')} testID="push-health" />}
+        {data.shared || elsewhere || nothing || state === 'unsupported' ? null : <Row icon="notifications" title={w.t('health.title')} detail={w.t('health.row')} onPress={() => setHealth('look')} testID="push-health" />}
         {health ? <AlertHealth push={push} testNow={health === 'test'} onClose={() => setHealth(null)} /> : null}
         {others.length ? <Padded><Text variant="label.control" tone="secondary">{w.t('push.others')}</Text></Padded> : null}
         {others.map((d) => {
