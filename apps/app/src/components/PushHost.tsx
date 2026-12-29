@@ -90,7 +90,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
     was.current = me;
   }, [me, snap.status]);
   // What was chosen rings here while YuhShi is open in any tab; otherwise the device does it.
-  useEffect(() => (me ? onRing((group) => ringFor(me, group as NoticeGroup, { sounds: soundsOn() }), stopTone) : undefined), [me]);
+  useEffect(() => (me ? onRing((group, kind) => ringFor(me, group as NoticeGroup, { sounds: soundsOn(), kind }), stopTone) : undefined), [me]);
   useEffect(() => {
     if (!me) return;
     return onAlerts(

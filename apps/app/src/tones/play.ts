@@ -8,7 +8,7 @@ import { notice, type NoticeGroup, type Tone, type YuhShiSound } from '@yuhshi/r
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { SOUND_FILES, stopSound } from '../alert-sounds';
 import { buzzPattern } from '../haptics';
-import { getSound, noteRang, readChoices, readPeople, type Choice } from './store';
+import { choiceFor, getSound, noteRang, readChoices, readPeople, type Choice } from './store';
 
 let player: AudioPlayer | null = null;
 let url: string | null = null;
@@ -53,6 +53,8 @@ function start(source: number | string, o: { times: number; pattern?: number[] |
   timer = setTimeout(stopTone, o.most * 1000);
 }
 const RING = [400, 200, 400, 1000];
+/** An alert that YuhShi rings itself is shown without the browser's own shake, so YuhShi gives it one. */
+const SHORT = [200, 100, 200];
 
 /** Heard on a tap, as it will ring. */
 export async function hearTone(owner: string, c: Choice): Promise<void> {
@@ -73,11 +75,12 @@ const spare = (t: Tone): YuhShiSound => (['device', 'own', 'vibrate', 'silent'].
  * A notice of this group has come while YuhShi is open. True when it was heard (or was meant to be silent), so the
  * alert itself stays quiet; false leaves the sound to the device. `onScreen`: a call shown here, with no alert.
  */
-export async function ringFor(owner: string, group: NoticeGroup, o: { onScreen?: boolean; sounds: boolean; /** Who calls: their own sound, where one was chosen. */ from?: string | null }): Promise<boolean> {
+export async function ringFor(owner: string, group: NoticeGroup, o: { onScreen?: boolean; sounds: boolean; /** The kind of notice, which may have a sound of its own. */ kind?: string | undefined; /** Who calls: their own sound, where one was chosen. */ from?: string | null }): Promise<boolean> {
   if (!o.sounds) return true;
   const theirs = o.from ? (await readPeople(owner))[o.from] : undefined;
-  const c: Choice = theirs ? { tone: theirs.tone, ...(theirs.own ? { own: theirs.own } : {}) } : ((await readChoices(owner))[group] ?? { tone: 'device' });
-  const note = () => void noteRang(owner, { group, ...c, at: Date.now() }).catch(() => undefined);
+  const all = await readChoices(owner);
+  const c: Choice = theirs ? { tone: theirs.tone, ...(theirs.own ? { own: theirs.own } : {}) } : choiceFor(all, group, o.kind);
+  const note = () => void noteRang(owner, { group, ...(!theirs && o.kind && all[`kind:${o.kind}`] ? { kind: o.kind } : {}), ...c, at: Date.now() }).catch(() => undefined);
   if (c.tone === 'silent') return true;
   const call = group === 'calls';
   if (c.tone === 'vibrate') {
@@ -94,7 +97,7 @@ export async function ringFor(owner: string, group: NoticeGroup, o: { onScreen?:
     // The file is gone: YuhShi's spare rings.
     const own = c.tone === 'own' && c.own ? await getSound(owner, c.own) : null;
     const next = own ? URL.createObjectURL(own.made) : null;
-    start(next ?? SOUND_FILES[spare(c.tone)](), { times: call ? 0 : own ? own.edit.repeat || 1 : 1, pattern: own ? (own.edit.vibrate ? own.beats : undefined) : call ? RING : undefined, most: notice.sounds.own.ringMaxSeconds });
+    start(next ?? SOUND_FILES[spare(c.tone)](), { times: call ? 0 : own ? own.edit.repeat || 1 : 1, pattern: own ? (own.edit.vibrate ? own.beats : undefined) : call ? RING : SHORT, most: notice.sounds.own.ringMaxSeconds });
     url = next;
     note();
     return true;

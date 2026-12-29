@@ -444,6 +444,81 @@
    "alikeFrom": 0.92,
    "stays": "On this device only: a sound is never sent to YuhShi or to anyone."
   },
+  "kinds": "One kind of notice can have a sound of its own; what is not set follows its group (point 22). Kept as kind:<kind>, because a kind and a group may share a name.",
+  "sets": {
+   "calm": {
+    "what": "Soft sounds for people, nothing for the rest.",
+    "tones": {
+     "live": "breath",
+     "messages": "breath",
+     "keep-ups": "silent",
+     "events": "breath",
+     "groups": "silent",
+     "orders": "vibrate",
+     "support": "vibrate",
+     "own": "silent",
+     "business": "silent"
+    }
+   },
+   "friends": {
+    "what": "People are heard; everything else only shakes.",
+    "tones": {
+     "live": "live",
+     "messages": "bell",
+     "keep-ups": "tine",
+     "events": "vibrate",
+     "groups": "vibrate",
+     "orders": "vibrate",
+     "support": "vibrate",
+     "own": "silent",
+     "business": "silent"
+    }
+   },
+   "creator": {
+    "what": "A sound of its own for what a creator waits for.",
+    "tones": {
+     "live": "live",
+     "messages": "message",
+     "keep-ups": "video",
+     "events": "event",
+     "groups": "tine",
+     "orders": "bell",
+     "support": "breath",
+     "own": "tine",
+     "business": "drum"
+    }
+   },
+   "night": {
+    "what": "Only calls and safety are heard.",
+    "tones": {
+     "live": "silent",
+     "messages": "silent",
+     "keep-ups": "silent",
+     "events": "silent",
+     "groups": "silent",
+     "orders": "silent",
+     "support": "silent",
+     "own": "silent",
+     "business": "silent"
+    }
+   },
+   "hearing": {
+    "what": "The strongest of the eight, measured: middle notes a small speaker plays well (the drum is almost all below 300 Hz and is left out).",
+    "tones": {
+     "calls": "breath",
+     "live": "live",
+     "messages": "breath",
+     "keep-ups": "tine",
+     "events": "event",
+     "groups": "tine",
+     "orders": "bell",
+     "support": "breath",
+     "safety": "breath",
+     "own": "tine",
+     "business": "bell"
+    }
+   }
+  },
   "diary": 10,
   "targetLufs": -16,
   "presets": [

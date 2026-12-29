@@ -28,7 +28,7 @@ self.addEventListener('push', (e) => {
     if (a.ring === 'off') pages.forEach((p) => p.postMessage({ yuhshi: 'ring-over' }));
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;
-    const heard = a.silent ? false : await rung(pages, a.group);
+    const heard = a.silent ? false : await rung(pages, a.group, a.kind);
     await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: a.plain ? '/alerts/plain-192.png' : '/alerts/icon-192.png', badge: a.plain ? '/alerts/plain-badge.png' : '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
     // It stopped ringing: said for a moment, then gone. A missed call takes this place and stays.
     if (a.ring === 'off') {
@@ -39,11 +39,11 @@ self.addEventListener('push', (e) => {
 });
 
 /** Asks YuhShi, open in some tab, to ring with the person's own choice. No answer in time: the browser rings. */
-const rung = (pages, group) => group && pages.length ? Promise.race([
+const rung = (pages, group, kind) => group && pages.length ? Promise.race([
   Promise.all(pages.slice(0, 1).map((p) => new Promise((done) => {
     const c = new MessageChannel();
     c.port1.onmessage = (e) => done(e.data && e.data.heard === true);
-    p.postMessage({ yuhshi: 'ring', group }, [c.port2]);
+    p.postMessage({ yuhshi: 'ring', group, kind }, [c.port2]);
   }))).then((x) => x.some(Boolean)),
   new Promise((done) => setTimeout(() => done(false), 700)),
 ]) : Promise.resolve(false);

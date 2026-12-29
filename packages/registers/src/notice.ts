@@ -39,14 +39,24 @@ export const YUHSHI_SOUNDS = ['live', 'video', 'event', 'message', 'tine', 'brea
 export type YuhShiSound = (typeof YUHSHI_SOUNDS)[number];
 /** `own` is a sound of the person's own, kept on that device alone: the server only knows that there is one. */
 export type Tone = 'device' | 'vibrate' | 'silent' | 'own' | YuhShiSound;
-export type Tones = Partial<Record<NoticeGroup, Tone>>;
+/** What a sound is chosen for: a group, or one kind of notice, which follows its group until then. */
+export type ToneKey = NoticeGroup | `kind:${string}`;
+export type Tones = Partial<Record<ToneKey, Tone>>;
+/** The kinds of a group that can have a sound of their own; a group of one kind needs none. */
+export const kindsOf = (g: NoticeGroup): readonly string[] => (register.groups[g].kinds.length > 1 ? register.groups[g].kinds : []);
+const isKindKey = (k: string): boolean => k.startsWith('kind:') && NOTICE_GROUPS.some((g) => kindsOf(g).includes(k.slice(5)));
 export const isTone = (x: unknown): x is Tone => typeof x === 'string' && (['device', 'vibrate', 'silent', 'own', ...YUHSHI_SOUNDS] as string[]).includes(x);
 /** What is kept of what a device says it chose; anything else falls away. */
 export function tones(given: unknown): Tones {
   const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
-  return Object.fromEntries(NOTICE_GROUPS.filter((k) => isTone(g[k]) && g[k] !== 'device').map((k) => [k, g[k] as Tone]));
+  // A kind that keeps the device's own sound says so: its group may have another.
+  return Object.fromEntries(Object.keys(g).filter((k) => isTone(g[k]) && ((NOTICE_GROUPS as readonly string[]).includes(k) ? g[k] !== 'device' : isKindKey(k))).map((k) => [k, g[k] as Tone]));
 }
-export const toneFor = (t: Tones | null | undefined, group: NoticeGroup): Tone => t?.[group] ?? (register.sounds.start as Tone);
+export const toneFor = (t: Tones | null | undefined, group: NoticeGroup, kind?: string | null): Tone => (kind ? t?.[`kind:${kind}`] : undefined) ?? t?.[group] ?? (register.sounds.start as Tone);
+/** Ready sets (point 33): what each group rings with; a group that isn't named keeps the device's own sound. */
+export type ToneSet = keyof typeof register.sounds.sets;
+export const TONE_SETS = Object.keys(register.sounds.sets) as ToneSet[];
+export const toneSet = (s: ToneSet): Tones => register.sounds.sets[s].tones as Tones;
 
 // Pop-ups: one at a time, in the register's order.
 export type PopUpId = keyof typeof register.popUps.of;

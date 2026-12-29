@@ -68,11 +68,11 @@ export async function preparePush(_say: (key: WordKey, vars?: Record<string, str
  * A notice came while YuhShi is open in some tab: alerts.js asks whether YuhShi rings it itself, and keeps the
  * browser's own sound when the answer is no or doesn't come. A call that stopped ringing stops here too.
  */
-export function onRing(ring: (group: string) => Promise<boolean>, over: () => void): () => void {
+export function onRing(ring: (group: string, kind?: string) => Promise<boolean>, over: () => void): () => void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
   const hear = (e: MessageEvent) => {
-    const d = e.data as { yuhshi?: string; group?: string } | null;
-    if (d?.yuhshi === 'ring' && d.group) void ring(d.group).then((heard) => e.ports[0]?.postMessage({ heard }), () => e.ports[0]?.postMessage({ heard: false }));
+    const d = e.data as { yuhshi?: string; group?: string; kind?: string } | null;
+    if (d?.yuhshi === 'ring' && d.group) void ring(d.group, d.kind).then((heard) => e.ports[0]?.postMessage({ heard }), () => e.ports[0]?.postMessage({ heard: false }));
     if (d?.yuhshi === 'ring-over') over();
   };
   navigator.serviceWorker.addEventListener('message', hear);

@@ -746,7 +746,7 @@
    "owner": "notifications",
    "kind": "your_choice",
    "purpose": {
-    "en": "Your own alert sounds, what rings for each group and for each person whose calls you gave a sound of their own, and the last ten that rang. They never leave this device."
+    "en": "Your own alert sounds, what rings for each group for each kind of notice and for each person whose calls you gave a sound of their own, your favourites, and the last ten that rang. YuhShi never sends them anywhere."
    },
    "keepsFor": "until you remove them or sign out",
    "sizeBudget": 83886080,

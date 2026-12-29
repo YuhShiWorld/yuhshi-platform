@@ -186,6 +186,21 @@ export function renderTone(sound: Sound, sr: number, e: ToneEdit): Sound {
   })));
 }
 
+/**
+ * Two sounds as one (point 25), such as a spoken name before a bell: each at the same loudness, with no click where they
+ * meet. The two that were joined stay as they were.
+ */
+export function joinSounds(first: Sound, second: Sound, sr: number): Sound {
+  const [a, b] = [first, second].map((s) => {
+    const n = s[0]!.length;
+    return renderTone(s, sr, { ...PLAIN, start: 0, end: n / sr, fadeOut: false })[0]!;
+  }) as [Float32Array, Float32Array];
+  const out = new Float32Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return [out];
+}
+
 /** The picture of the sound: the highest point of each part, 0 to 1. */
 export function wave(sound: Sound, bars: number): number[] {
   const n = sound[0]?.length ?? 0;

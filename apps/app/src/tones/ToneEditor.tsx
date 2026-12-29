@@ -10,8 +10,10 @@ import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, ChipTabs, Choice, Slider, Text, TextField, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
-import { applyTonePreset, beats, cutTo, renderTone, shape, soundsAlike, TONE_PRESETS, tonePresetOf, wav, wave, type ToneEdit, type TonePreset } from './edit';
+import { applyTonePreset, beats, cutTo, joinSounds, renderTone, shape, soundsAlike, TONE_PRESETS, tonePresetOf, wav, wave, type ToneEdit, type TonePreset } from './edit';
 import { hearBlob, stopTone } from './play';
+import { chooseSound, Record } from './Record';
+import { saveFile } from '../save/save-file';
 import { keepSound, type Choices, type OwnSound } from './store';
 
 const OWN = notice.sounds.own;
@@ -47,28 +49,51 @@ export function Wave({ of, from, to, label }: { of: number[]; from: number; to: 
 export function ToneEditor({ draft, others, choices, onClose, onSaved }: { draft: Draft; others: OwnSound[]; choices: Choices; onClose: () => void; onSaved: (s: OwnSound) => void }) {
   const { w, lite, snap } = useApp();
   const [name, setName] = useState(draft.name);
-  const [past, setPast] = useState<ToneEdit[]>([]);
-  const [e, setE] = useState(draft.edit);
+  // What is being worked on: the chosen sound, or two joined into one. Undo goes back over both.
+  type Now = { e: ToneEdit; sound: Float32Array[]; file: Blob | null };
+  const [past, setPast] = useState<Now[]>([]);
+  const [now, setNow] = useState<Now>({ e: draft.edit, sound: draft.sound, file: draft.file });
+  const { e, sound } = now;
+  const [side, setSide] = useState<'before' | 'after'>('before');
+  /** What joining or saving did, said beside the button that was tapped. */
+  const [said, setSaid] = useState<{ at: 'join' | 'take'; text: string } | null>(null);
+  const joinSaid = (text: string) => setSaid({ at: 'join', text });
+  const [joining, setJoining] = useState(false);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const seconds = draft.sound[0]!.length / OWN.sampleRate;
-  const bars = useMemo(() => wave(draft.sound, BARS), [draft.sound]);
+  const seconds = sound[0]!.length / OWN.sampleRate;
+  const bars = useMemo(() => wave(sound, BARS), [sound]);
   useEffect(() => stopTone, []);
-  const set = (next: ToneEdit) => {
+  const go = (next: Now) => {
     stopTone();
-    setPast((p) => [...p, e].slice(-OWN.undo));
-    setE(next);
+    setSaid(null);
+    setPast((p) => [...p, now].slice(-OWN.undo));
+    setNow(next);
   };
-  const make = () => renderTone(draft.sound, OWN.sampleRate, e);
+  const set = (next: ToneEdit) => go({ ...now, e: next });
+  /** Another file, or a name just spoken, before or after the part that rings. */
+  const join = async (b: Blob) => {
+    setJoining(true);
+    const other = await readSound(b);
+    setJoining(false);
+    if (!other || other[0]!.length < OWN.minSeconds * OWN.sampleRate) return joinSaid(w.t('tones.badType'));
+    const part = [sound[0]!.slice(Math.round(e.start * OWN.sampleRate), Math.round(e.end * OWN.sampleRate))];
+    const add = [other[0]!.slice(0, OWN.maxSeconds * OWN.sampleRate)];
+    const both = side === 'before' ? joinSounds(add, part, OWN.sampleRate) : joinSounds(part, add, OWN.sampleRate);
+    const long = both[0]!.length / OWN.sampleRate;
+    go({ e: { ...e, start: 0, end: Math.min(long, OWN.maxSeconds) }, sound: both, file: file(both) });
+    joinSaid(w.t(long > OWN.maxSeconds ? 'tone.joinedLong' : 'tone.joined', { seconds: w.number(OWN.maxSeconds) }));
+  };
+  const make = () => renderTone(sound, OWN.sampleRate, e);
   const file = (s: Float32Array[]) => new Blob([wav(s, OWN.sampleRate)], { type: 'audio/wav' });
   const one = (v: number) => w.number(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const near = useMemo(() => {
-    const mine = shape(draft.sound.map((x) => x.subarray(Math.round(e.start * OWN.sampleRate), Math.round(e.end * OWN.sampleRate))));
+    const mine = shape(sound.map((x) => x.subarray(Math.round(e.start * OWN.sampleRate), Math.round(e.end * OWN.sampleRate))));
     const s = others.find((o) => o.id !== draft.id && soundsAlike(o.shape, mine));
     const group = s && (Object.entries(choices).find(([, c]) => c?.own === s.id)?.[0] as NoticeGroup | undefined);
     return s && group ? { sound: s.name, group: w.t(`tones.group.${group}` as WordKey) } : null;
-  }, [draft, e.start, e.end, others, choices, w]);
+  }, [draft.id, sound, e.start, e.end, others, choices, w]);
   const save = async () => {
     setBusy(true);
     setProblem(null);
@@ -76,7 +101,7 @@ export function ToneEditor({ draft, others, choices, onClose, onSaved }: { draft
     await new Promise((r) => setTimeout(r, 30));
     try {
       const made = make();
-      const s: OwnSound = { id: draft.id ?? `snd_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, owner: snap.me?.userId ?? '', name: name.trim() || w.t('tone.new'), seconds: made[0]!.length / OWN.sampleRate, at: Date.now(), edit: e, beats: beats(made, OWN.sampleRate), shape: shape(draft.sound.map((x) => x.subarray(Math.round(e.start * OWN.sampleRate), Math.round(e.end * OWN.sampleRate)))), file: draft.file, made: file(made) };
+      const s: OwnSound = { id: draft.id ?? `snd_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, owner: snap.me?.userId ?? '', name: name.trim() || w.t('tone.new'), seconds: made[0]!.length / OWN.sampleRate, at: Date.now(), edit: e, beats: beats(made, OWN.sampleRate), shape: shape(sound.map((x) => x.subarray(Math.round(e.start * OWN.sampleRate), Math.round(e.end * OWN.sampleRate)))), file: now.file, made: file(made) };
       if (await keepSound(s, lite)) return onSaved(s);
       setProblem(w.t('tone.notSaved'));
     } catch {
@@ -116,8 +141,8 @@ export function ToneEditor({ draft, others, choices, onClose, onSaved }: { draft
         </View>
         <Slider label={w.t('tone.volume')} value={e.volume} min={0} max={200} step={5} centre={100} format={(v) => w.number(v / 100, { style: 'percent' })} onChange={(v) => set({ ...e, volume: v })} testID="tone-volume" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Button size="sm" variant="ghost" icon="undo" label={w.t('tone.undo')} disabled={!past.length} onPress={() => { stopTone(); setE(past.at(-1)!); setPast((p) => p.slice(0, -1)); }} testID="tone-undo" />
-          <Button size="sm" variant="ghost" label={w.t('tone.again')} onPress={() => set(draft.edit)} testID="tone-again" />
+          <Button size="sm" variant="ghost" icon="undo" label={w.t('tone.undo')} disabled={!past.length} onPress={() => { stopTone(); setSaid(null); setNow(past.at(-1)!); setPast((p) => p.slice(0, -1)); }} testID="tone-undo" />
+          <Button size="sm" variant="ghost" label={w.t('tone.again')} onPress={() => go({ e: draft.edit, sound: draft.sound, file: draft.file })} testID="tone-again" />
           <Button size="sm" variant="ghost" icon="settings" label={w.t('tone.more')} selected={more} onPress={() => setMore(!more)} testID="tone-more" />
         </View>
         {more ? (
@@ -137,6 +162,26 @@ export function ToneEditor({ draft, others, choices, onClose, onSaved }: { draft
             {level('treble')}
             <Slider label={w.t('tone.speed')} value={e.speed} min={50} max={200} step={5} centre={100} format={(v) => `${w.number(v / 100)}×`} onChange={(v) => set({ ...e, speed: v })} testID="tone-speed" />
             <Choice flush order={{ fixed: 'amounts' }} label={w.t('tone.repeat')} options={notice.sounds.repeats.map((n) => ({ value: String(n), label: w.t(`tone.repeat.${n}` as WordKey) }))} value={String(e.repeat)} onChange={(v) => set({ ...e, repeat: Number(v) as ToneEdit['repeat'] })} testID="tone-repeat" />
+            <View style={{ gap: space.sm }} testID="tone-join">
+              <Text variant="label.control" accessibilityRole="header">{w.t('tone.join')}</Text>
+              <Text variant="body.secondary" tone="secondary">{w.t('tone.joinLine')}</Text>
+              <Choice flush order={{ fixed: 'pairs' }} label={w.t('tone.join')} options={(['before', 'after'] as const).map((v) => ({ value: v, label: w.t(`tone.join.${v}`) }))} value={side} onChange={setSide} testID="tone-side" />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                <Button size="sm" variant="secondary" icon="sound" label={w.t('tones.pick')} loading={joining} onPress={() => { stopTone(); void chooseSound(w).then((f) => f && ('problem' in f ? joinSaid(f.problem) : join(f.blob))); }} testID="tone-join-pick" />
+                <Record label={w.t('tone.sayName')} onStart={() => (stopTone(), true)} onNote={joinSaid} onDone={(b) => void join(b)} testID="tone-join-record" />
+              </View>
+              {said?.at === 'join' ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="tone-said">{said.text}</Text> : null}
+            </View>
+            <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
+              <Text variant="label.control" accessibilityRole="header">{w.t('tone.take')}</Text>
+              <Text variant="body.secondary" tone="secondary">{w.t('tone.takeLine')}</Text>
+              <Button size="sm" variant="secondary" icon="download" label={w.t('tone.takeSave')} onPress={() => {
+                const url = URL.createObjectURL(file(make()));
+                void saveFile({ url, name: `${(name.trim() || w.t('tone.new')).replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, ' ').trim() || 'YuhShi'}.wav` }).then((r) => setSaid({ at: 'take', text: w.t(r === 'started' ? 'tone.taken' : 'tone.notSaved') }));
+                setTimeout(() => URL.revokeObjectURL(url), 60_000);
+              }} testID="tone-take" />
+              {said?.at === 'take' ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="tone-said">{said.text}</Text> : null}
+            </View>
           </View>
         ) : null}
       </View>
