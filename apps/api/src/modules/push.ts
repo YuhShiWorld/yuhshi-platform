@@ -1,6 +1,7 @@
 import { stateNow } from '@yuhshi/registers/profile-modes';
 import { modeOf, modesOf, waitsWhileAway } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
+import { googleKey, vaultName } from '@yuhshi/providers';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { LANGUAGES, words } from '@yuhshi/i18n';
@@ -10,7 +11,7 @@ import { knownTimeZone } from '@yuhshi/registers/letter';
 import { groupOf, hiddenOutside, holds, levelOf, mayAlert, notice as N, NOTICE_GROUPS, stormNow, toneFor, tones, type NoticeGroup, type Tones } from '@yuhshi/registers/notice';
 import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, type PushDeviceKind } from '@yuhshi/registers/push';
 import { requireSession } from '../auth';
-import { apns, fcm, said, type Alert, type ApnsKey, type FcmKey, type Sent } from '../push/phones';
+import { apns, fcm, said, type Alert, type ApnsKey, type Sent } from '../push/phones';
 import { sealed, vapid, webKeys } from '../push/web';
 import { fail, type AppContext } from '../server';
 import { actionsFor, actionWords } from './notice-actions';
@@ -38,8 +39,10 @@ const phonesOf = new WeakMap<object, Phones>();
 async function phones(ctx: AppContext): Promise<Phones> {
   const kept = phonesOf.get(ctx.vault);
   if (kept) return kept;
-  const [a, i] = await Promise.all([ctx.vault.get('push/fcm'), ctx.vault.get('push/apns')]);
-  const made: Phones = { ...(a ? { android: fcm(JSON.parse(a) as FcmKey, ctx.httpFetch, ctx.now) } : {}), ...(i ? { ios: apns(JSON.parse(i) as ApnsKey, ctx.now) } : {}) };
+  // Firebase's own key, or the one Google key pasted in the Console: the same project gives both.
+  const [own, google, i] = await Promise.all([ctx.vault.get('push/fcm'), ctx.vault.get(vaultName('google-cloud', ctx.environment, 'serviceAccount')), ctx.vault.get('push/apns')]);
+  const a = googleKey(own) ?? googleKey(google);
+  const made: Phones = { ...(a ? { android: fcm(a, ctx.httpFetch, ctx.now) } : {}), ...(i ? { ios: apns(JSON.parse(i) as ApnsKey, ctx.now) } : {}) };
   // Looked for again until a key is there, so nothing needs restarting when one is added.
   if (a || i) phonesOf.set(ctx.vault, made);
   return made;

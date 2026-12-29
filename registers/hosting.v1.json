@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "decided": "Owner, 2026-12-29: \"Google Cloud is not to be used.\" It replaces the decision of 2026-12-02. YuhShi runs on a rented server from any company (infra/anywhere), built and checked now (rule 47); which company is the owner's to choose.",
+  "decided": "Owner, 2026-12-29: hosting is Cloudflare and Vultr; Google for everything else the build needs, never for hosting. It replaces the decision of 2026-12-02.",
   "providers": {
-    "first": "Any company that rents out a server: infra/anywhere sets up the private test address on one Debian 12 server and keeps it current.",
+    "first": "Vultr for the servers, Cloudflare for yuhshi.com's names (DNS), the files (R2) and, for live, the protection in front. infra/anywhere sets up the private test address on one Vultr server and keeps it current.",
     "others": "Owner, 2026-12-18: \"I can also use a different service for this and not only google cloud\". Nothing is tied to one provider: the parts below run anywhere, and only the deploy script is per provider.",
     "portable": {
       "web": "apps/edge/Dockerfile runs on the same container services: one image, started once with YUHSHI_SERVE=app and once with YUHSHI_SERVE=site, with YUHSHI_API_ORIGIN.",
@@ -12,7 +12,7 @@
       "vault": "Google Secret Manager (YUHSHI_VAULT=google) or, on any provider, keys sealed in the database with AES-256-GCM under a master key from the environment (YUHSHI_VAULT=sealed, YUHSHI_VAULT_KEY).",
       "servers": "infra/servers/rooms-startup.sh, relay-startup.sh and scan-startup.sh run on any Debian 12 server with a fixed public address (Compute Engine, EC2, Azure, Hetzner, OVH, DigitalOcean, Vultr), reading /etc/yuhshi/server.env when not on Google Cloud."
     },
-    "anotherProvider": "Google Cloud's scripts were taken out (owner, 2026-12-29). Live gets servers of its own, set up from the same parts, once the owner has chosen the company."
+    "anotherProvider": "Nothing is tied to them: infra/anywhere runs on any Debian 12 server and with any S3-compatible storage. The scripts for hosting on Google were taken out."
   },
   "projects": {
     "staging": "yuhshi-staging",
@@ -28,6 +28,10 @@
   "regionsNote": "One European region first; the other three (US, Asia, Johannesburg) at launch, as decided for the relay (registers/now.v1.json, owner 2026-12-10).",
   "anywhere": {
     "setup": "infra/anywhere/setup.sh",
+    "cloudflare": {
+      "names": "infra/anywhere/names.sh adds the seven names in Cloudflare with a key that may only edit yuhshi.com's DNS; it is used once and never kept. They go straight to the server (DNS only): Cloudflare's own certificate doesn't reach names two levels deep, such as app.staging.yuhshi.com, and calls can't pass through its proxy.",
+      "files": "R2, once its details are typed in settings.sh; until then the server's own disk."
+    },
     "server": {
       "system": "Debian 12, x86",
       "memoryGb": 16,
@@ -282,6 +286,6 @@
   ],
   "budget": "A monthly budget alert on each project, set by bootstrap.sh at the amount the owner chooses.",
   "waitsFor": [
-    "server: the owner's choice of a company and its server (infra/anywhere/setup.sh, run once on it)"
+    "server: the owner's Vultr server (infra/anywhere/setup.sh, run once on it) and two Cloudflare keys, for the names and for R2"
   ]
 }

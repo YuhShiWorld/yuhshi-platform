@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Sets up all of YuhShi's private test address on one rented server, from any company (registers/hosting.v1.json
-# "anywhere"). A new Debian 12 server with 16 GB of memory and 160 GB of disk, as root:
+# Sets up all of YuhShi's private test address on one rented server: Vultr's (owner, 2026-12-29), or any other company's
+# (registers/hosting.v1.json "anywhere"). A new Debian 12 server with 16 GB of memory and 160 GB of disk, as root:
 #
 #   curl -fsSL https://raw.githubusercontent.com/YuhShiWorld/yuhshi-platform/main/infra/anywhere/setup.sh | bash
 #
@@ -39,7 +39,7 @@ once ROOMS_SECRET "$(random 32)"
 once RELAY_SECRET "$(random 32)"
 once SCAN_SECRET "$(random 32)"
 once REDIS_PASSWORD "$(random 24)"
-# Another company's storage can take the place of this server's disk: put its S3_* values here before the first run.
+# This server's own disk until Cloudflare R2's details are typed in settings.sh.
 once S3_ENDPOINT "http://storage:8333"
 once S3_REGION us-east-1
 once S3_BUCKET yuhshi-media
@@ -48,6 +48,10 @@ once S3_SECRET_ACCESS_KEY "$(random 32)"
 once RECORDER_S3_KEY "$(random 10)"
 once RECORDER_S3_SECRET "$(random 32)"
 set -a; . "$keys/yuhshi.env"; set +a
+# Vultr's servers come with a firewall that lets in nothing but SSH; where one is on, YuhShi's doors are opened in it.
+if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
+  for port in 80/tcp 443/tcp 3478 5349/tcp 7881/tcp 50000:65535/udp; do ufw allow "$port" >/dev/null; done
+fi
 ip="${YUHSHI_IP:-$(curl -4 -fsS https://api.ipify.org || hostname -I | cut -d' ' -f1)}"
 inner=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
 own=yes; [ "$S3_ENDPOINT" = http://storage:8333 ] || own=no
@@ -153,7 +157,7 @@ systemctl enable -q --now yuhshi-backup.timer
 [ -n "${YUHSHI_LOCAL:-}" ] || systemctl enable -q --now yuhshi-update.timer
 
 echo
-echo "YuhShi is running. Add these names where yuhshi.com's DNS is kept, all as A records to $ip:"
-for n in "" app. api. status. partners. rooms. relay.; do echo "  $n$DOMAIN"; done
+printf '%s\n' "$ip" > "$keys/address"
+echo "YuhShi is running. Its names in Cloudflare: bash $home/infra/anywhere/names.sh"
 echo "Then open https://app.$DOMAIN. Its password: $PRIVATE_PASSWORD"
-echo "For sign-in emails, run: bash $home/infra/anywhere/settings.sh"
+echo "Files in Cloudflare R2 and sign-in emails: bash $home/infra/anywhere/settings.sh"

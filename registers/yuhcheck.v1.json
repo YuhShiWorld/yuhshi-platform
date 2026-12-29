@@ -44,5 +44,5 @@
   "keptHours": 24
  },
  "never": ["used for ads, YuhInsights, matching or recommendations", "a score, badge or rank for a person", "shown to anyone but the person whose thing it is and YuhShi's safety team", "a promise that something is safe"],
- "waitsFor": ["The virus check's own server and the list of known harmful sites (google-web-risk): both come with the owner's Google Cloud account. Until then files and links say so.", "Real phones for YuhHop's picture check (claude/real-phone-checks.md)"]
+ "waitsFor": ["The virus check's own server and the list of known harmful sites (google-web-risk): the first comes with YuhShi's own server, the second with Google Web Risk's key in the Console. Until then files and links say so.", "Real phones for YuhHop's picture check (claude/real-phone-checks.md)"]
 }
