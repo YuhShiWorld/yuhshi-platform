@@ -2,13 +2,14 @@
 import { tellWorksAgain } from '../cause';
 import { comingModule } from '../modules/coming';
 import { kindlyModule } from '../modules/kindly';
+import { quietHourModule } from '../modules/quiet-hour';
 import { closeElsewhere } from '../modules/push';
 import { sendRings, sweepRings, tellSignIns } from '../modules/ring';
 import { sendCallBacks } from '../modules/now';
 import type { Lane } from './index';
 
 export const noticeLane: Lane = {
-  modules: [comingModule, kindlyModule],
+  modules: [comingModule, kindlyModule, quietHourModule],
   jobs: [
     { name: 'close-elsewhere', every: 3000, run: closeElsewhere },
     { name: 'rings', every: 1000, run: sendRings },

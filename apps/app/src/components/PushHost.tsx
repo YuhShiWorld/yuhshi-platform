@@ -11,6 +11,7 @@ import type { NoticeGroup } from '@yuhshi/registers/notice';
 import { UndoLine, type Undoing } from './UndoLine';
 import { testCame } from '../alert-health';
 import { ComingHost, openComing } from './ComingHost';
+import { IconMenuHost } from './QuietHour';
 import { onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
 import { answerCall, declinePath } from '../calls/answer';
 import { ringFor, stopTone } from '../tones/play';
@@ -117,5 +118,5 @@ export function PushHost({ nav }: { nav: Navigate }) {
       },
     );
   }, [me, nav, session, lang]);
-  return me ? <><ComingHost me={me} />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;
+  return me ? <><ComingHost me={me} /><IconMenuHost />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;
 }

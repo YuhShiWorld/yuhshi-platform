@@ -28,6 +28,7 @@ STATES += [(P + 'install-' + n, '/settings', True, P + 'install-' + n) for n in 
 STATES += [(P + 'no-service' + n, '/settings/notifications', True, P + 'no-service' + n) for n in ('', '-on', '-no-email', '-check', '-found')]
 STATES += [(P + 'push-which', '/settings/notifications', True, P + 'push-which')]
 STATES += [(P + 'start-' + n, '/signin', False, P + 'start-' + n) for n in ('mini', 'cant', 'slow')]
+STATES += [(P + 'hour' + n, '/notifications', True, P + 'hour' + n) for n in ('', '-on', '-hidden', '-ask', '-problem')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -47,6 +48,12 @@ def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
     if not setup.startswith(P):
         return None
+    if path == '/v1/me/quiet-hour' and setup.startswith(P + 'hour'):
+        if method == 'POST' and setup.endswith('-problem'):
+            return 503, {'ok': False}
+        away = setup.endswith('-on')
+        ends = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+        return 200, {'ok': True, 'state': 'hidden' if setup.endswith('-hidden') else 'away' if away else 'here', 'chosen': away or setup.endswith('-hidden'), 'until': ends if away or setup.endswith('-hidden') else None}
     if path.endswith('/act'):
         ar = 'ar' in (req.post_data or '').split('lang')[-1][:8]
         return 200, {'ok': True, 'undo': 10, 'said': ('مقاطع YuhGlints الجديدة: مرة في اليوم من الآن' if ar else 'New YuhGlints: once a day from now on') if 'fewer' in (req.post_data or '') else ('حُفظ في المشاهدة لاحقًا' if ar else 'Saved to Watch later')}
@@ -115,7 +122,16 @@ def prepare(page, setup):
         return
     n = setup[len(P):]
     tid = page.get_by_test_id
-    if n.startswith('week') or n == 'calm':
+    if n.startswith('hour'):
+        if n == 'hour-ask':
+            page.goto(page.url.split('?')[0] + '?quiet=1')
+            tid('quiet-says').wait_for()
+        elif n == 'hour-problem':
+            tid('quiet-hour').click()
+            tid('quiet-problem').wait_for()
+        else:
+            tid('quiet-hour' if n == 'hour' else 'quiet-now').wait_for()
+    elif n.startswith('week') or n == 'calm':
         tid('push-quiet-days').wait_for()
         if n in ('week', 'week-day'):
             tid('push-quiet-days').click()

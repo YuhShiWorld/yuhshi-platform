@@ -550,4 +550,10 @@ export const noticeEn = {
   'start.public': "Pages that work in any browser",
   'start.basic': "YuhShi on a basic phone",
   'start.help': "YuhSupport",
+  'hour.title': "Unavailable for 1 hour",
+  'hour.ask': "Be unavailable for 1 hour?",
+  'hour.hint': "Calls don’t ring and alerts wait here for an hour. Your profile says you are unavailable.",
+  'hour.on': "Calls don’t ring and alerts wait here. Your profile says so.",
+  'hour.still': "Safety, sign-ins, money and orders still come through, and so do the people you chose in Settings.",
+  'hour.change': "Opens your availability settings",
 } as const;
