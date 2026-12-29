@@ -3,24 +3,24 @@ import { part } from '../part';
 import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
-const Chat = part(() => import('../screens/Chat').then((m) => m.Chat));
-const ChatWith = part(() => import('../screens/Chat').then((m) => m.ChatWith));
-const Assist = part(() => import('../screens/Assist').then((m) => m.Assist));
+const Chat = part('Chat.Chat', () => import('../screens/Chat').then((m) => m.Chat));
+const ChatWith = part('Chat.ChatWith', () => import('../screens/Chat').then((m) => m.ChatWith));
+const Assist = part('Assist.Assist', () => import('../screens/Assist').then((m) => m.Assist));
 
-const Letter = part(() => import('../screens/Letter').then((m) => m.Letter));
+const Letter = part('Letter.Letter', () => import('../screens/Letter').then((m) => m.Letter));
 
-const Leave = part(() => import('../screens/Leave').then((m) => m.Leave));
-const MyData = part(() => import('../screens/Leave').then((m) => m.MyData));
-const sup = (name: 'Support' | 'SupportWrite' | 'SupportCase' | 'HelpCentre') => part(() => import('../screens/Support').then((m) => m[name]));
+const Leave = part('Leave.Leave', () => import('../screens/Leave').then((m) => m.Leave));
+const MyData = part('Leave.MyData', () => import('../screens/Leave').then((m) => m.MyData));
+const sup = (name: 'Support' | 'SupportWrite' | 'SupportCase' | 'HelpCentre') => part(`Support.${name}`, () => import('../screens/Support').then((m) => m[name]));
 const Support = sup('Support');
 const SupportWrite = sup('SupportWrite');
 const SupportCase = sup('SupportCase');
 const HelpCentre = sup('HelpCentre');
 
-const KeepUpNews = part(() => import('../screens/KeepUpNews').then((m) => m.KeepUpNews));
-const KeepUpsAll = part(() => import('../screens/KeepUpsAll').then((m) => m.KeepUpsAll));
-const Emails = part(() => import('../screens/Emails').then((m) => m.Emails));
-const Permissions = part(() => import('../screens/Permissions').then((m) => m.Permissions));
+const KeepUpNews = part('KeepUpNews.KeepUpNews', () => import('../screens/KeepUpNews').then((m) => m.KeepUpNews));
+const KeepUpsAll = part('KeepUpsAll.KeepUpsAll', () => import('../screens/KeepUpsAll').then((m) => m.KeepUpsAll));
+const Emails = part('Emails.Emails', () => import('../screens/Emails').then((m) => m.Emails));
+const Permissions = part('Permissions.Permissions', () => import('../screens/Permissions').then((m) => m.Permissions));
 
 export const m1: LaneScreens = {
   'settings.permissions': { title: 'perm.title', show: (nav) => <Permissions nav={nav} /> },

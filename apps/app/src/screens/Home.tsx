@@ -40,7 +40,7 @@ import simple from '../../../../registers/simple.v1.json';
 import type { Navigate } from './Shell';
 
 // An ad, when there is one, comes after the page itself.
-const AdSlot = part(() => import('../components/AdSlot').then((m) => m.AdSlot), { silent: true });
+const AdSlot = part('AdSlot.AdSlot', () => import('../components/AdSlot').then((m) => m.AdSlot), { silent: true });
 
 /** A video as the rows show it (the viewer's Item; only what a card needs is read here). */
 type Card = {

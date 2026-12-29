@@ -46,7 +46,7 @@ describe('a part that can’t come', () => {
   const Hello = () => <span>here</span>;
   it('says so in its place, and comes with Try again', async () => {
     let on = false;
-    const P = part(() => (on ? Promise.resolve(Hello) : Promise.reject(new Error('no internet'))));
+    const P = part('Test.P', () => (on ? Promise.resolve(Hello) : Promise.reject(new Error('no internet'))));
     render(<Suspense fallback={null}><P /></Suspense>);
     expect(await screen.findByTestId('part-missing')).toBeTruthy();
     on = true;
@@ -55,7 +55,7 @@ describe('a part that can’t come', () => {
   });
   it('comes by itself when the connection is back', async () => {
     let on = false;
-    const P = part(() => (on ? Promise.resolve(Hello) : Promise.reject(new Error('no internet'))));
+    const P = part('Test.P', () => (on ? Promise.resolve(Hello) : Promise.reject(new Error('no internet'))));
     render(<Suspense fallback={null}><P /></Suspense>);
     await screen.findByTestId('part-missing');
     on = true;
@@ -63,13 +63,13 @@ describe('a part that can’t come', () => {
     await waitFor(() => expect(screen.getByText('here')).toBeTruthy());
   });
   it('offers to open YuhShi again when it fails twice with a connection: the old part is gone after an update', async () => {
-    const P = part(() => Promise.reject(new Error('404')));
+    const P = part('Test.P', () => Promise.reject(new Error('404')));
     render(<Suspense fallback={null}><P /></Suspense>);
     fireEvent.click(await screen.findByText('common.tryAgain'));
     expect(await screen.findByText('part.openAgain')).toBeTruthy();
   });
   it('says nothing about something nobody asked for', async () => {
-    const P = part(() => Promise.reject(new Error('404')), { silent: true });
+    const P = part('Test.P', () => Promise.reject(new Error('404')), { silent: true });
     const { container } = render(<Suspense fallback={<i>wait</i>}><P /></Suspense>);
     await waitFor(() => expect(container.textContent).toBe(''));
   });

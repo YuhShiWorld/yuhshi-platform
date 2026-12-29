@@ -3,9 +3,9 @@ import { part } from '../part';
 import { Suspense } from 'react';
 import type { LaneScreens } from './index';
 
-const ContinueAllow = part(() => import('../screens/Continue').then((m) => m.ContinueAllow));
-const ContinueDevice = part(() => import('../screens/Continue').then((m) => m.ContinueDevice));
-const Developers = part(() => import('../screens/Continue').then((m) => m.Developers));
+const ContinueAllow = part('Continue.ContinueAllow', () => import('../screens/Continue').then((m) => m.ContinueAllow));
+const ContinueDevice = part('Continue.ContinueDevice', () => import('../screens/Continue').then((m) => m.ContinueDevice));
+const Developers = part('Continue.Developers', () => import('../screens/Continue').then((m) => m.Developers));
 
 export const m2: LaneScreens = {
   // Continue with YuhShi (registers/continue.v1.json).

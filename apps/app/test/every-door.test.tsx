@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
+// What a lesson keeps in the address comes with the signed-in app, which is a part.
+import '../src/screens/Shell';
 import { sharedLink } from '../src/shared-link';
 import { addressOf, addressToPutRight, chooseFromAddress } from '../src/thing-address';
 import { fakeApi, fakeDevice } from './fakes';

@@ -12,7 +12,7 @@ import { PREVIEW } from '../../settings';
  * untouched, or null when the person cancels. Web only for now: phones edit through the YuhShi encoder module once
  * phone builds run on real devices, and until then send the video as chosen. Loads only the first time it opens.
  */
-const VideoEditor = part(() => import('./VideoEditor').then((m) => m.VideoEditor));
+const VideoEditor = part('VideoEditor.VideoEditor', () => import('./VideoEditor').then((m) => m.VideoEditor));
 /** What the camera chose before recording (Speed, Add sound); the editor opens with it, and the person can still change it. */
 /**
  * What the editor starts from. `edit` is an earlier edit of the same video to carry on with (a camera draft), and

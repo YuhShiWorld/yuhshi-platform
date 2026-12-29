@@ -28,7 +28,7 @@ import { AddToCart } from './CartButton';
 import { WIDE } from './Chrome';
 import { needOnline } from '../needs';
 
-const CartPanel = part(() => import('./YuhCart').then((m) => m.CartPanel));
+const CartPanel = part('YuhCart.CartPanel', () => import('./YuhCart').then((m) => m.CartPanel));
 
 /**
  * Mounted in the shell. A screen that sells something may mount it too: only the first one mounted draws. Coming back

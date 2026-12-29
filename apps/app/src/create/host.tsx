@@ -7,7 +7,7 @@ import { PREVIEW } from '../settings';
  * Opens the photo editor over the whole app from anywhere (a YuhShi turn, the profile photo, the cover) and returns
  * the finished JPEG, or null when the person cancels. The editor loads only the first time it is opened.
  */
-const Editor = part(() => import('./Editor').then((m) => m.Editor));
+const Editor = part('Editor.Editor', () => import('./Editor').then((m) => m.Editor));
 type Request = { uri: string; use: Use; paper?: boolean; done: (base64: string | null) => void };
 let show: ((r: Request) => void) | null = null;
 

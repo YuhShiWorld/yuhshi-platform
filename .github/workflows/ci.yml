@@ -115,6 +115,9 @@ jobs:
       - name: What goes out to other platforms (rule "live-elsewhere")
         if: matrix.part == 18
         run: L20_CI=1 python3 apps/app/checks/live_out.py /tmp/l20-app
+      - name: The first download, and YuhShi without internet (rule "lite-parts")
+        if: matrix.part == 18
+        run: python3 apps/app/checks/kept.py /tmp/l20-app
       - name: Every page from its own door (a refresh, a saved link, a server that doesn't answer)
         if: matrix.part == 18
         run: python3 apps/app/checks/doors.py

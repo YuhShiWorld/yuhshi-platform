@@ -3,19 +3,19 @@ import { part } from '../part';
 import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
-const LessonPage = part(() => import('../screens/Learn').then((m) => m.LessonPage));
-const CoursePage = part(() => import('../screens/Learn').then((m) => m.CoursePage));
-const LessonEdit = part(() => import('../screens/LearnEdit').then((m) => m.LessonEdit));
-const CourseEdit = part(() => import('../screens/LearnEdit').then((m) => m.CourseEdit));
-const ExploreHome = part(() => import('../screens/Explore').then((m) => m.ExploreHome));
-const ExperiencePage = part(() => import('../screens/Explore').then((m) => m.ExperiencePage));
-const ExperienceEdit = part(() => import('../screens/ExploreEdit').then((m) => m.ExperienceEdit));
-const InviteFriends = part(() => import('../screens/Invite').then((m) => m.InviteFriends));
-const GroupYuhshi = part(() => import('../screens/GroupYuhshi').then((m) => m.GroupYuhshi));
-const SpinWorld = part(() => import('../screens/WorldGames').then((m) => m.SpinWorld));
-const WorldQuiz = part(() => import('../screens/WorldGames').then((m) => m.WorldQuiz));
-const YuhshiDay = part(() => import('../screens/Day').then((m) => m.YuhshiDay));
-const Duets = part(() => import('../screens/Duets').then((m) => m.Duets));
+const LessonPage = part('Learn.LessonPage', () => import('../screens/Learn').then((m) => m.LessonPage));
+const CoursePage = part('Learn.CoursePage', () => import('../screens/Learn').then((m) => m.CoursePage));
+const LessonEdit = part('LearnEdit.LessonEdit', () => import('../screens/LearnEdit').then((m) => m.LessonEdit));
+const CourseEdit = part('LearnEdit.CourseEdit', () => import('../screens/LearnEdit').then((m) => m.CourseEdit));
+const ExploreHome = part('Explore.ExploreHome', () => import('../screens/Explore').then((m) => m.ExploreHome));
+const ExperiencePage = part('Explore.ExperiencePage', () => import('../screens/Explore').then((m) => m.ExperiencePage));
+const ExperienceEdit = part('ExploreEdit.ExperienceEdit', () => import('../screens/ExploreEdit').then((m) => m.ExperienceEdit));
+const InviteFriends = part('Invite.InviteFriends', () => import('../screens/Invite').then((m) => m.InviteFriends));
+const GroupYuhshi = part('GroupYuhshi.GroupYuhshi', () => import('../screens/GroupYuhshi').then((m) => m.GroupYuhshi));
+const SpinWorld = part('WorldGames.SpinWorld', () => import('../screens/WorldGames').then((m) => m.SpinWorld));
+const WorldQuiz = part('WorldGames.WorldQuiz', () => import('../screens/WorldGames').then((m) => m.WorldQuiz));
+const YuhshiDay = part('Day.YuhshiDay', () => import('../screens/Day').then((m) => m.YuhshiDay));
+const Duets = part('Duets.Duets', () => import('../screens/Duets').then((m) => m.Duets));
 
 export const m4: LaneScreens = {
   'learn.lesson': { title: 'video.kind.lessons', show: (nav) => <LessonPage nav={nav} /> },

@@ -6,7 +6,7 @@ import { onYarnRequest, type YarnRequest } from '../yarns';
 import { ChatHost } from './ChatHost';
 import { LeaveHost } from './LeaveHost';
 
-const YarnPlayer = part(() => import('../screens/YarnPlayer').then((m) => m.YarnPlayer), { over: true });
+const YarnPlayer = part('YarnPlayer.YarnPlayer', () => import('../screens/YarnPlayer').then((m) => m.YarnPlayer), { over: true });
 
 /** Mounted once by the app shell; any screen opens it with `openYarns()`. */
 export function YarnHost({ nav }: { nav: Navigate }) {

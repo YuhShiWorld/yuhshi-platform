@@ -21,7 +21,7 @@ import { usePopUp } from '../popups';
 import { DROP_KIND_NAMES, onDropAsk, onDropRequest, type DropKind, type DropSummary } from '../drops';
 import { allKept, forget, kept, keyOf, onKeptChange, sendDropFile, type Kept } from './drop-record';
 
-const DropPlayer = part(() => import('../components/Drops').then((m) => m.DropPlayer), { over: true });
+const DropPlayer = part('Drops.DropPlayer', () => import('../components/Drops').then((m) => m.DropPlayer), { over: true });
 
 const RULES = (VIDEO as unknown as { drops: { audiences: Array<'public' | 'keep-ups'>; upload: { askOnMobileData: boolean } } }).drops;
 /** How often the asks are looked at while this phone keeps a recording that may be dropped. */

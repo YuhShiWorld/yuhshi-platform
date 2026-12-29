@@ -8,11 +8,14 @@
  * failed part failed until then, and with nothing to catch it the whole page went empty.
  */
 import { lazy, useEffect, useSyncExternalStore, type ComponentType, type LazyExoticComponent } from 'react';
+import { known, noting } from './kept-parts';
 import { PartMissing } from './components/PartMissing';
 
 export type Part<P> = ComponentType<P> & { /** Brings the part here without showing it; false when it can't come now. */ load: () => Promise<boolean> };
 
 export function part<P extends object>(
+  /** File and name, so a kept part is found again after an update (kept-parts.ts). */
+  id: string,
   from: () => Promise<ComponentType<P>>,
   /** `over`: it stands over a screen (a player, a sheet), so what is missing is said in a sheet that can be closed. `silent`: nothing anyone asked for (an ad), so nothing is said. */
   { over = false, silent = false }: { over?: boolean; silent?: boolean } = {},
@@ -25,7 +28,7 @@ export function part<P extends object>(
   function make() {
     return lazy(async () => {
       try {
-        const it = await from();
+        const it = await noting(id, from);
         missed = 0;
         return { default: it };
       } catch {
@@ -60,6 +63,7 @@ export function part<P extends object>(
     ) as unknown as ComponentType<P>;
     return <Now {...props} />;
   }
-  const load = () => from().then(() => (again(), true), () => false);
+  const load = () => noting(id, from).then(() => (again(), true), () => false);
+  known.set(id, load);
   return Object.assign(Shown, { load });
 }

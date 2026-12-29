@@ -26,7 +26,7 @@ import type { Navigate } from '../screens/Shell';
 import { need, needChange, needWords } from '../needs';
 
 // YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
-const MarketItemSheet = part(() => import('./MarketItemSheet').then((m) => m.MarketItemSheet));
+const MarketItemSheet = part('MarketItemSheet.MarketItemSheet', () => import('./MarketItemSheet').then((m) => m.MarketItemSheet));
 const L = video.lists;
 export type ListKind = 'later' | 'favourites' | 'own';
 export type ListView = {

@@ -29,10 +29,10 @@ import { BannerFrame, Glow, IncomingBanner, type Coming } from './IncomingParts'
 import { showOver, useCallOn } from './over';
 import { OverPage } from './over-page';
 // The call screen loads only when a call is answered, never with the app's first screen.
-const CallStage = part(() => import('../screens/Now').then((m) => m.CallStage));
-const GroupStage = part(() => import('./GroupStage').then((m) => m.GroupStage));
-const EventStage = part(() => import('./EventStage').then((m) => m.EventStage));
-const IncomingFull = part(() => import('./IncomingFull').then((m) => m.IncomingFull));
+const CallStage = part('Now.CallStage', () => import('../screens/Now').then((m) => m.CallStage));
+const GroupStage = part('GroupStage.GroupStage', () => import('./GroupStage').then((m) => m.GroupStage));
+const EventStage = part('EventStage.EventStage', () => import('./EventStage').then((m) => m.EventStage));
+const IncomingFull = part('IncomingFull.IncomingFull', () => import('./IncomingFull').then((m) => m.IncomingFull));
 
 declare module '../settings' {
   interface Prefs {

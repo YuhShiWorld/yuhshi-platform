@@ -33,6 +33,8 @@ import { back as goBack, current, initialNav, keepsPlace, navForPath, open, plac
 import { AboutScreen, ReadingBar } from '../components/AboutScreen';
 import { useJumpKeys } from '../jump-keys';
 import { EditorHost } from '../create/host';
+import { TITLE_KEYS } from '../screen-titles';
+import { onScreen } from '../kept-parts';
 import { appOpened, onCreateRequest, onWatchOpen, requestWatch } from '../viewer-bus';
 import { useLaterOffline } from '../later-offline';
 import { chosenPlace } from '../world-bus';
@@ -57,79 +59,79 @@ import { laneScreens, laneTitles } from '../lanes/index';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
-const Create = part(() => import('../create/camera/Create').then((m) => m.Create), { over: true });
-const JumpTo = part(() => import('../components/JumpTo').then((m) => m.JumpTo), { over: true });
-const YuhshiHome = part(() => import('./Yuhshi').then((m) => m.YuhshiHome));
-const Passport = part(() => import('./Passport').then((m) => m.PassportPage));
-const DiscoverHome = part(() => import('./Discover').then((m) => m.DiscoverHome));
-const FloatingWindow = part(() => import('../components/Floating').then((m) => m.FloatingWindow));
+const Create = part('Create.Create', () => import('../create/camera/Create').then((m) => m.Create), { over: true });
+const JumpTo = part('JumpTo.JumpTo', () => import('../components/JumpTo').then((m) => m.JumpTo), { over: true });
+const YuhshiHome = part('Exchanges.Home', () => import('./Yuhshi').then((m) => m.YuhshiHome));
+const Passport = part('Passport.PassportPage', () => import('./Passport').then((m) => m.PassportPage));
+const DiscoverHome = part('Discover.DiscoverHome', () => import('./Discover').then((m) => m.DiscoverHome));
+const FloatingWindow = part('Floating.FloatingWindow', () => import('../components/Floating').then((m) => m.FloatingWindow));
 // YuhHome's families, full screen (HOME): YuhLive, YuhSave and YuhLessons; the video families open YuhVids.
-const LiveFamily = part(() => import('./HomeFamilies').then((m) => m.LiveFamily));
-const SaveFamily = part(() => import('./HomeFamilies').then((m) => m.SaveFamily));
-const LessonsFamily = part(() => import('./HomeFamilies').then((m) => m.LessonsFamily));
-const KeepUps = part(() => import('./KeepUps').then((m) => m.KeepUps));
-const World = part(() => import('./World').then((m) => m.World));
-const YarnArchive = part(() => import('./YarnArchive').then((m) => m.YarnArchive));
-const PubReplays = part(() => import('./PubReplays').then((m) => m.PubReplays));
+const LiveFamily = part('HomeFamilies.LiveFamily', () => import('./HomeFamilies').then((m) => m.LiveFamily));
+const SaveFamily = part('HomeFamilies.SaveFamily', () => import('./HomeFamilies').then((m) => m.SaveFamily));
+const LessonsFamily = part('HomeFamilies.LessonsFamily', () => import('./HomeFamilies').then((m) => m.LessonsFamily));
+const KeepUps = part('KeepUps.KeepUps', () => import('./KeepUps').then((m) => m.KeepUps));
+const World = part('World.World', () => import('./World').then((m) => m.World));
+const YarnArchive = part('YarnArchive.YarnArchive', () => import('./YarnArchive').then((m) => m.YarnArchive));
+const PubReplays = part('PubReplays.PubReplays', () => import('./PubReplays').then((m) => m.PubReplays));
 // YuhHop carries the call, so it loads only when opened.
-const Now = part(() => import('./Now').then((m) => m.Now));
-const Countries = part(() => import('./Countries').then((m) => m.Countries));
-const PostVideo = part(() => import('./Discover').then((m) => m.PostVideo));
-const MyVideos = part(() => import('./Discover').then((m) => m.MyVideos));
-const VideoSettings = part(() => import('./Discover').then((m) => m.VideoSettings));
-const Settings = part(() => import('./Settings').then((m) => m.Settings));
-const Notifications = part(() => import('./Notifications').then((m) => m.Notifications));
-const NotificationSettings = part(() => import('./Notifications').then((m) => m.NotificationSettings));
-const Display = part(() => import('./Display').then((m) => m.Display));
-const Security = part(() => import('./Security').then((m) => m.Security));
-const SafetyHub = part(() => import('./Safety').then((m) => m.Safety));
-const WorldDays = part(() => import('./WorldDays').then((m) => m.WorldDays));
-const Voices = part(() => import('./Voices').then((m) => m.Voices));
-const Exhibitions = part(() => import('./Exhibitions').then((m) => m.Exhibitions));
-const Exhibition = part(() => import('./Exhibitions').then((m) => m.Exhibition));
-const ExhibitionsMine = part(() => import('./ExhibitionEdit').then((m) => m.ExhibitionsMine));
-const ExhibitionEdit = part(() => import('./ExhibitionEdit').then((m) => m.ExhibitionEdit));
-const Quilt = part(() => import('./Quilt').then((m) => m.Quilt));
-const WelcomeCircle = part(() => import('./WelcomeCircle').then((m) => m.WelcomeCircle));
-const YuhCheck = part(() => import('./YuhCheck').then((m) => m.YuhCheck));
-const ReportSomeone = part(() => import('./Safety').then((m) => m.ReportSomeone));
-const BlockedPeople = part(() => import('./Safety').then((m) => m.BlockedPeople));
-const MyReports = part(() => import('./Safety').then((m) => m.MyReports));
-const DecisionsAboutMe = part(() => import('./Safety').then((m) => m.DecisionsAboutMe));
-const GetHelpNow = part(() => import('./Help').then((m) => m.GetHelpNow));
-const AgeCheck = part(() => import('./Help').then((m) => m.AgeCheck));
-const PictureScreen = part(() => import('./Picture').then((m) => m.PictureScreen));
-const LegalNoticeScreen = part(() => import('./Legal').then((m) => m.LegalNoticeScreen));
-const CoverScreen = part(() => import('./Picture').then((m) => m.CoverScreen));
-const AvatarMaker = part(() => import('./Picture').then((m) => m.AvatarMaker));
-const Storage = part(() => import('./Storage').then((m) => m.Storage));
-const SignOut = part(() => import('./SignOut').then((m) => m.SignOut));
-const LanguageCountry = part(() => import('./LanguageCountry').then((m) => m.LanguageCountry));
-const Names = part(() => import('./Names').then((m) => m.Names));
-const YuhExchanges = part(() => import('./DiscoverSections').then((m) => m.YuhExchanges));
-const YuhInvites = part(() => import('./DiscoverSections').then((m) => m.YuhInvites));
-const YuhConnect = part(() => import('./DiscoverSections').then((m) => m.YuhConnect));
-const YuhMeet = part(() => import('./DiscoverMore').then((m) => m.YuhMeet));
-const MeetProfile = part(() => import('./DiscoverMore').then((m) => m.MeetProfile));
-const YuhWallet = part(() => import('./Wallet').then((m) => m.YuhWallet));
-const YuhInterests = part(() => import('./DiscoverMore').then((m) => m.YuhInterests));
-const YuhKin = part(() => import('./DiscoverMore').then((m) => m.YuhKin));
-const KinPropose = part(() => import('./Kin').then((m) => m.KinPropose));
-const YuhMissions = part(() => import('./DiscoverMore').then((m) => m.YuhMissions));
-const YuhSpotlight = part(() => import('./DiscoverMore').then((m) => m.YuhSpotlight));
-const CountryPage = part(() => import('./WorldSections').then((m) => m.CountryPage));
-const YuhRoots = part(() => import('./WorldSections').then((m) => m.YuhRoots));
-const YuhLingo = part(() => import('./WorldSections').then((m) => m.YuhLingo));
-const YuhDaily = part(() => import('./WorldSections').then((m) => m.YuhDaily));
-const YuhDiscoveries = part(() => import('./WorldSections').then((m) => m.YuhDiscoveries));
-const YuhSpaces = part(() => import('./Spaces').then((m) => m.YuhSpaces));
-const SpacePage = part(() => import('./Spaces').then((m) => m.SpacePage));
-const NewSpace = part(() => import('./Spaces').then((m) => m.NewSpace));
-const SpaceThread = part(() => import('./Spaces').then((m) => m.SpaceThread));
-const YuhEvents = part(() => import('./Events').then((m) => m.YuhEvents));
-const EventPage = part(() => import('./Events').then((m) => m.EventPage));
-const HostEvent = part(() => import('./Events').then((m) => m.HostEvent));
-const Username = part(() => import('./Username').then((m) => m.Username));
+const Now = part('Now.Now', () => import('./Now').then((m) => m.Now));
+const Countries = part('Countries.Countries', () => import('./Countries').then((m) => m.Countries));
+const PostVideo = part('Discover.PostVideo', () => import('./Discover').then((m) => m.PostVideo));
+const MyVideos = part('Discover.MyVideos', () => import('./Discover').then((m) => m.MyVideos));
+const VideoSettings = part('Discover.VideoSettings', () => import('./Discover').then((m) => m.VideoSettings));
+const Settings = part('Settings.Settings', () => import('./Settings').then((m) => m.Settings));
+const Notifications = part('Notifications.Notifications', () => import('./Notifications').then((m) => m.Notifications));
+const NotificationSettings = part('Notifications.NotificationSettings', () => import('./Notifications').then((m) => m.NotificationSettings));
+const Display = part('Display.Display', () => import('./Display').then((m) => m.Display));
+const Security = part('Security.Security', () => import('./Security').then((m) => m.Security));
+const SafetyHub = part('Safety.Safety', () => import('./Safety').then((m) => m.Safety));
+const WorldDays = part('WorldDays.WorldDays', () => import('./WorldDays').then((m) => m.WorldDays));
+const Voices = part('Voices.Voices', () => import('./Voices').then((m) => m.Voices));
+const Exhibitions = part('Exhibitions.Exhibitions', () => import('./Exhibitions').then((m) => m.Exhibitions));
+const Exhibition = part('Exhibitions.Exhibition', () => import('./Exhibitions').then((m) => m.Exhibition));
+const ExhibitionsMine = part('ExhibitionEdit.ExhibitionsMine', () => import('./ExhibitionEdit').then((m) => m.ExhibitionsMine));
+const ExhibitionEdit = part('ExhibitionEdit.ExhibitionEdit', () => import('./ExhibitionEdit').then((m) => m.ExhibitionEdit));
+const Quilt = part('Quilt.Quilt', () => import('./Quilt').then((m) => m.Quilt));
+const WelcomeCircle = part('WelcomeCircle.WelcomeCircle', () => import('./WelcomeCircle').then((m) => m.WelcomeCircle));
+const YuhCheck = part('YuhCheck.YuhCheck', () => import('./YuhCheck').then((m) => m.YuhCheck));
+const ReportSomeone = part('Safety.ReportSomeone', () => import('./Safety').then((m) => m.ReportSomeone));
+const BlockedPeople = part('Safety.BlockedPeople', () => import('./Safety').then((m) => m.BlockedPeople));
+const MyReports = part('Safety.MyReports', () => import('./Safety').then((m) => m.MyReports));
+const DecisionsAboutMe = part('Safety.DecisionsAboutMe', () => import('./Safety').then((m) => m.DecisionsAboutMe));
+const GetHelpNow = part('Help.GetHelpNow', () => import('./Help').then((m) => m.GetHelpNow));
+const AgeCheck = part('Help.AgeCheck', () => import('./Help').then((m) => m.AgeCheck));
+const PictureScreen = part('Picture.PictureScreen', () => import('./Picture').then((m) => m.PictureScreen));
+const LegalNoticeScreen = part('Legal.LegalNoticeScreen', () => import('./Legal').then((m) => m.LegalNoticeScreen));
+const CoverScreen = part('Picture.CoverScreen', () => import('./Picture').then((m) => m.CoverScreen));
+const AvatarMaker = part('Picture.AvatarMaker', () => import('./Picture').then((m) => m.AvatarMaker));
+const Storage = part('Storage.Storage', () => import('./Storage').then((m) => m.Storage));
+const SignOut = part('SignOut.SignOut', () => import('./SignOut').then((m) => m.SignOut));
+const LanguageCountry = part('LanguageCountry.LanguageCountry', () => import('./LanguageCountry').then((m) => m.LanguageCountry));
+const Names = part('Names.Names', () => import('./Names').then((m) => m.Names));
+const YuhExchanges = part('DiscoverSections.YuhExchanges', () => import('./DiscoverSections').then((m) => m.YuhExchanges));
+const YuhInvites = part('DiscoverSections.YuhInvites', () => import('./DiscoverSections').then((m) => m.YuhInvites));
+const YuhConnect = part('DiscoverSections.YuhConnect', () => import('./DiscoverSections').then((m) => m.YuhConnect));
+const YuhMeet = part('DiscoverMore.YuhMeet', () => import('./DiscoverMore').then((m) => m.YuhMeet));
+const MeetProfile = part('DiscoverMore.MeetProfile', () => import('./DiscoverMore').then((m) => m.MeetProfile));
+const YuhWallet = part('Wallet.YuhWallet', () => import('./Wallet').then((m) => m.YuhWallet));
+const YuhInterests = part('DiscoverMore.YuhInterests', () => import('./DiscoverMore').then((m) => m.YuhInterests));
+const YuhKin = part('DiscoverMore.YuhKin', () => import('./DiscoverMore').then((m) => m.YuhKin));
+const KinPropose = part('Kin.KinPropose', () => import('./Kin').then((m) => m.KinPropose));
+const YuhMissions = part('DiscoverMore.YuhMissions', () => import('./DiscoverMore').then((m) => m.YuhMissions));
+const YuhSpotlight = part('DiscoverMore.YuhSpotlight', () => import('./DiscoverMore').then((m) => m.YuhSpotlight));
+const CountryPage = part('WorldSections.CountryPage', () => import('./WorldSections').then((m) => m.CountryPage));
+const YuhRoots = part('WorldSections.YuhRoots', () => import('./WorldSections').then((m) => m.YuhRoots));
+const YuhLingo = part('WorldSections.YuhLingo', () => import('./WorldSections').then((m) => m.YuhLingo));
+const YuhDaily = part('WorldSections.YuhDaily', () => import('./WorldSections').then((m) => m.YuhDaily));
+const YuhDiscoveries = part('WorldSections.YuhDiscoveries', () => import('./WorldSections').then((m) => m.YuhDiscoveries));
+const YuhSpaces = part('Spaces.YuhSpaces', () => import('./Spaces').then((m) => m.YuhSpaces));
+const SpacePage = part('Spaces.SpacePage', () => import('./Spaces').then((m) => m.SpacePage));
+const NewSpace = part('Spaces.NewSpace', () => import('./Spaces').then((m) => m.NewSpace));
+const SpaceThread = part('Spaces.SpaceThread', () => import('./Spaces').then((m) => m.SpaceThread));
+const YuhEvents = part('Events.YuhEvents', () => import('./Events').then((m) => m.YuhEvents));
+const EventPage = part('Events.EventPage', () => import('./Events').then((m) => m.EventPage));
+const HostEvent = part('Events.HostEvent', () => import('./Events').then((m) => m.HostEvent));
+const Username = part('Username.Username', () => import('./Username').then((m) => m.Username));
 
 export interface Navigate {
   open(id: string): void;
@@ -141,86 +143,6 @@ export interface Navigate {
   /** Opens YuhFeedback (B26) about the screen in view: Suggest or tell us, or Rate this. */
   feedback(start?: FeedbackStart, prefill?: { kind: string; words: string }): void;
 }
-
-const TITLE_KEYS: Record<string, WordKey> = {
-  'tab.home': 'tabs.discover',
-  'tab.discover': 'home.vids',
-  'home.live': 'home.live',
-  'home.save': 'home.save',
-  'home.lessons': 'home.lessons',
-  'discover.market': 'discover.market',
-  'discover.exchanges': 'discover.section.exchanges',
-  'discover.exchange': 'exchanges.start',
-  'discover.invites': 'discover.section.invites',
-  'discover.connect': 'discover.section.connect',
-  'discover.meet': 'discover.section.meet',
-  'discover.meet-profile': 'discover.section.meet-profile',
-  'discover.interests': 'discover.section.interests',
-  'discover.kin': 'kin.title',
-  'discover.kin-propose': 'kin.proposeTitle',
-  'discover.missions': 'discover.section.missions',
-  'discover.spotlight': 'discover.section.spotlight',
-  'tab.world': 'tabs.world',
-  'world.now': 'now.title',
-  'world.yuhshi': 'tabs.yuhshi',
-  'world.passport': 'world.passport',
-  'world.welcome': 'welcome.title',
-  'explore.exhibitions': 'exb.title',
-  'explore.exhibition': 'exb.one',
-  'explore.exhibitions-mine': 'exb.yours',
-  'explore.exhibition-edit': 'exb.one',
-  'discover.quilt': 'quilt.title',
-  'discover.voices': 'voices.title',
-  'world.days': 'days.title',
-  'world.countries': 'world.section.atlas',
-  'world.country': 'world.section.country',
-  'world.roots': 'world.section.roots',
-  'world.lingo': 'world.section.lingo',
-  'world.daily': 'world.section.daily',
-  'world.discoveries': 'world.section.discoveries',
-  'world.spaces': 'world.section.space',
-  'world.space': 'world.section.spaceOne',
-  'world.space-new': 'spaces.createTitle',
-  'world.space-thread': 'spaces.discussionTitle',
-  'world.events': 'world.section.events',
-  'world.event': 'world.section.event',
-  'world.event-new': 'events.hostTitle',
-  'world.phrasebook': 'world.bridge',
-  'tab.keepups': 'tabs.keepups',
-  'tab.profile': 'tabs.profile',
-  'discover.post': 'studio.title',
-  'discover.mine': 'video.mine',
-  settings: 'settings.title',
-  'settings.video': 'video.settings',
-  'settings.language': 'settings.language',
-  'settings.display': 'settings.appearance',
-  'settings.security': 'settings.security',
-  'settings.storage': 'settings.storage',
-  notifications: 'notifications.title',
-  'settings.notifications': 'notifications.settingsTitle',
-  'settings.feedback': 'yuhFeedback.title',
-  'settings.safety': 'safety.title',
-  'settings.yuhcheck': 'yc.title',
-  'settings.safety.report': 'safety.report',
-  'settings.safety.blocked': 'safety.blocked',
-  'settings.safety.reports': 'safety.myReports',
-  'settings.safety.decisions': 'safety.decisions',
-  'settings.safety.legal': 'legal.title',
-  'settings.safety.rights': 'rights.title',
-  'settings.safety.help': 'help.title',
-  'settings.age-check': 'age.title',
-  'settings.sign-out': 'signOut.title',
-  'profile.yarns': 'yarns.archiveScreen',
-  'profile.replays': 'replays.screen',
-  'profile.wallet': 'wallet.title',
-  'profile.names': 'names.title',
-  'profile.username': 'username.title',
-  'profile.picture': 'picture.title',
-  'profile.avatar': 'avatar.title',
-  'profile.cover': 'cover.title',
-  // The build sessions' own screens (src/lanes).
-  ...laneTitles,
-};
 
 /** A screen's title: its word, or for a YuhAtlas page the place's own name (MVP2). */
 function screenTitle(w: { t: (k: WordKey) => string; country: (code: string) => string }, id: string): string {
@@ -462,6 +384,8 @@ export function Shell() {
     setAbout(true);
   }, []);
   const hereNow = state.stacks[state.tab][state.stacks[state.tab].length - 1]!;
+  // What loads for this screen belongs to its service (Storage shows and removes parts by service).
+  onScreen(hereNow);
   useJumpKeys(openJump, openAbout);
   const visited = useRef(new Set<Tab>([state.tab]));
   // YuhVids, the video viewer, is the immersive mood: the status bar and the browser's theme colour follow it (decision 15).

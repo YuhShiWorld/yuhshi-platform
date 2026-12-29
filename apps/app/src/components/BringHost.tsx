@@ -6,7 +6,7 @@ import { useApp } from '../context';
 import { part } from '../part';
 import type { Navigate } from '../screens/Shell';
 
-const BringSheet = part(() => import('./BringSheet').then((m) => m.BringSheet), { over: true });
+const BringSheet = part('BringSheet.BringSheet', () => import('./BringSheet').then((m) => m.BringSheet), { over: true });
 
 /** The button itself, the same on everything someone made. */
 export function BringButton({ kind, id, title, onBefore }: BringAsk & { /** Closes the sheet it stands in first. */ onBefore?: () => void }) {

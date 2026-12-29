@@ -4,7 +4,7 @@ import { part } from '../part';
 import { onPubRequest } from './pub';
 import { DropHost } from './DropHost';
 
-const PubStage = part(() => import('./PubStage').then((m) => m.PubStage), { over: true });
+const PubStage = part('PubStage.PubStage', () => import('./PubStage').then((m) => m.PubStage), { over: true });
 
 /** Mounted once in the shell: opens a YuhPub when any screen asks (`watchPub`). */
 export function PubHost() {

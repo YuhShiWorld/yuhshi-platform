@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { onDuet } from '../duet-bus';
 import { part } from '../part';
 
-const Recorder = part(() => import('./DuetRecorder').then((m) => m.Recorder), { over: true });
+const Recorder = part('DuetRecorder.Recorder', () => import('./DuetRecorder').then((m) => m.Recorder), { over: true });
 
 export function DuetHost() {
   const [id, setId] = useState<string | null>(null);

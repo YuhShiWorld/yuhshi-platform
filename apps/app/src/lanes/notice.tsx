@@ -3,7 +3,7 @@ import { part } from '../part';
 import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
-const Sounds = part(() => import('../screens/Sounds').then((m) => m.Sounds));
+const Sounds = part('Sounds.Sounds', () => import('../screens/Sounds').then((m) => m.Sounds));
 
 export const noticeScreens: LaneScreens = {
   'settings.sounds': { title: 'tones.title', show: () => <Sounds /> },

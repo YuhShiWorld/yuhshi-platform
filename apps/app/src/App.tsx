@@ -23,15 +23,16 @@ import { directionOf, hasLanguage, loadLanguage, SOURCE_LANGUAGE } from '@yuhshi
 import { useSpeakWays } from './speak';
 import { SpeakProvider, ThemeProvider, Waiting, useTheme, KeyboardRoom } from '@yuhshi/ui';
 import { platform as devicePlatform, type Platform } from './platform';
-import { readSettings, type DeviceSettings } from './settings';
+import { liteOn, readSettings, type DeviceSettings } from './settings';
 import { AppSession } from './session';
 import { AppProvider, useApp } from './context';
 // Signed-out screens load only for people who are signed out.
-const SignIn = part(() => import('./screens/SignIn').then((m) => m.SignIn));
+// The signed-in app: asked for at once by someone who was signed in here, so signing in is all a new person waits for.
+const Shell = part('Shell.Shell', () => import('./screens/Shell').then((m) => m.Shell));
+const SignIn = part('SignIn.SignIn', () => import('./screens/SignIn').then((m) => m.SignIn));
 // Sign-up steps load only while a new account is being set up.
-const SignUp = part(() => import('./screens/SignUp').then((m) => m.SignUp));
+const SignUp = part('SignUp.SignUp', () => import('./screens/SignUp').then((m) => m.SignUp));
 import { ConfirmHost } from './components/Confirm';
-import { Shell } from './screens/Shell';
 import { DiscreetHost } from './components/Discreet';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 import { statusBarStyle, useImmersive } from './mood';
@@ -39,6 +40,7 @@ import { SaveHost } from './save/save';
 import { loadOwnFonts } from './own-fonts';
 import { useHideAgain } from './show-hide';
 import { startFlags } from './flags';
+import { rememberParts, startKeeping } from './kept-parts';
 
 /** The picture of a YuhPub that also goes out elsewhere, opened only by YuhShi's own recorder (registers/live-elsewhere.v1.json). Never the app itself: no sign-in, no session. */
 const LiveOut = lazy(() => import('./live-out/LiveOut'));
@@ -79,7 +81,16 @@ function Ready({ platform, initial }: { platform: Platform; initial: DeviceSetti
     return () => session.stop();
   }, [session]);
   // Every country flag is ready before a screen needs it: the one flag file loads quietly after the first screen.
-  useEffect(() => startFlags(platform), [platform]);
+  // On YuhShi Lite they wait until a screen needs one: half of the first download would be flags (Lite's first load is under 1 MB).
+  useEffect(() => (liteOn(prefsRef.current, platform.lowMemory()) ? undefined : startFlags(platform)), [platform, prefsRef]);
+  // In a browser: YuhShi's own files stay here from now on, so it opens without internet (kept-parts.ts). The core comes
+  // ahead only where that costs nobody anything: not on YuhShi Lite, with Data Saver or on a shared phone.
+  useEffect(() => rememberParts(platform), [platform]);
+  useEffect(() => {
+    const calm = () => !liteOn(prefsRef.current, platform.lowMemory()) && !platform.reducedData() && session.getSnapshot().status === 'signed-in';
+    const t = setTimeout(() => void startKeeping(platform, calm), 4000);
+    return () => clearTimeout(t);
+  }, [platform, session, prefsRef]);
   // Fonts never block the app: after a short wait the system font is used until Figtree arrives.
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
   const [fontWaitOver, setFontWaitOver] = useState(false);
@@ -157,7 +168,9 @@ function Root({ ready }: { ready: boolean }) {
         <SignUp />
       </Suspense>
     ) : (
-      <Shell />
+      <Suspense fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
+        <Shell />
+      </Suspense>
     );
   return (
     // The whole app reads in the language's direction; on the web this is also set on <html dir>.
