@@ -338,6 +338,16 @@
      }
     }
    },
+   "transparency": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhShi transparency reports: what we removed",
+      "description": "Twice a year: what people reported on YuhShi, what we removed and why, appeals, and requests from authorities."
+     }
+    }
+   },
    "yuhsafe": {
     "index": true,
     "structuredData": ["Organization", "BreadcrumbList"],

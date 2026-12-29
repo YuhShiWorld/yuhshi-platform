@@ -2276,6 +2276,28 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX maintenance_steps_at ON maintenance_steps (at);
     `,
   },
+  {
+    id: 'm_014_transparency',
+    // Twice a year on yuhshi.com/transparency (registers/transparency.v1.json): totals of a day, never who, and the reports.
+    sql: `
+      CREATE TABLE safety_days (day date NOT NULL, what text NOT NULL, line text NOT NULL, n integer NOT NULL CHECK (n > 0), PRIMARY KEY (day, what, line));
+      CREATE TABLE safety_days_done (day date PRIMARY KEY);
+      CREATE TABLE transparency_reports (
+        half       text        PRIMARY KEY,
+        figures    jsonb       NOT NULL,
+        words      text        NOT NULL DEFAULT '',
+        why        text        NOT NULL DEFAULT '',
+        state      text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'review', 'approved')),
+        writers    text[]      NOT NULL DEFAULT '{}',
+        sent_by    text,
+        live       jsonb,
+        shown_at   timestamptz,
+        changed_at timestamptz,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE TABLE transparency_steps (n bigserial PRIMARY KEY, half text NOT NULL REFERENCES transparency_reports (half), did text NOT NULL, note text, by_id text REFERENCES users (id), at timestamptz NOT NULL);
+    `,
+  },
   ...noticeMigrations,
 ];
 

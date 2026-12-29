@@ -44,6 +44,7 @@
     "./emails": "./src/emails.ts",
     "./permissions": "./src/permissions.ts",
     "./status": "./src/status.ts",
+    "./transparency": "./src/transparency.ts",
     "./yuhcheck": "./src/yuhcheck.ts",
     "./gifts": "./src/gifts.ts",
     "./scan": "./src/scan.ts",

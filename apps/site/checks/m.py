@@ -32,6 +32,11 @@ STATUS = {
         'past': [{'part': 'calls', 'from': T[0], 'to': T[1]}],
     },
 }
+TABLES = [{'id': 'reports', 'title': 'What people reported', 'about': 'By the reason they chose. One thing can be reported by several people.', 'lines': [{'name': 'Scam or asking for money', 'n': 1284}, {'name': 'Harassment or bullying', 'n': 310}, {'name': 'Someone may hurt themselves', 'n': None}, {'name': 'Threats or violence', 'n': None}]},
+          {'id': 'videos', 'title': 'Videos taken down', 'about': 'By the rule they broke, whether our own checks or a report found them.', 'lines': [{'name': 'No scams', 'n': 96}], 'total': 96},
+          {'id': 'copyright', 'title': 'Copyright and trademark notices', 'about': 'Sent by the people who own the work or the mark.', 'lines': []}]
+REPORT = {'half': '2027-1', 'shownAt': '2027-08-12T09:00:00.000Z', 'changedAt': '2027-09-02T09:00:00.000Z', 'why': 'We added a line about appeals.', 'words': '## What stood out\n\nMost reports were about scams.\n\n- Links in first messages from new accounts are held back now\n- Appeals are answered within two days', 'tables': TABLES}
+REPORTS = {'items': [{k: REPORT[k] for k in ('half', 'shownAt', 'changedAt')}, {'half': '2026-2', 'shownAt': '2027-02-20T09:00:00.000Z', 'changedAt': None}], 'next': {'half': '2027-2', 'by': '2028-03-01'}}
 NOW = {'state': 'good'}
 LISTS = {
     '/v1/public/shop/market': {'items': [{'code': 'k7fq2m9x', 'title': 'The night market of Onitsha: a graphic story in six parts', 'line': None, 'category': 'comics', 'group': 'books', 'free': False, 'picture': None, 'icon': None, 'by': ADAEZE, 'path': '/market/the-night-market-of-onitsha-k7fq2m9x'}]},
@@ -45,7 +50,7 @@ class Api(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split('?')[0]
-        body = None if NOW['state'] == 'silent' else {'ok': True, 'status': STATUS[NOW['state']]} if path == '/v1/public/status' else {'ok': True, **LISTS.get(path, {'items': [], 'events': [], 'lessons': [], 'courses': []})}
+        body = None if NOW['state'] == 'silent' else {'ok': True, 'status': STATUS[NOW['state']]} if path == '/v1/public/status' else {'ok': True, **({**REPORTS, 'items': []} if NOW['state'] == 'none' else REPORTS)} if path == '/v1/public/transparency' else {'ok': True, 'report': REPORT} if path == '/v1/public/transparency/2027-1' else {'ok': True, **LISTS.get(path, {'items': [], 'events': [], 'lessons': [], 'courses': []})}
         data = json.dumps(body or {'ok': False}).encode()
         self.send_response(200 if body else 503)
         self.send_header('content-type', 'application/json')
@@ -54,7 +59,7 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'status-good': '/status', 'status-bad': '/status', 'status-silent': '/status', 'country': '/countries/nigeria', 'form-pledge': '/', 'form-feedback': '/feedback'}
+PAGES = {'status-good': '/status', 'status-bad': '/status', 'status-silent': '/status', 'transparency-good': '/transparency', 'transparency-none': '/transparency', 'transparency-silent': '/transparency', 'transparency-one': '/transparency/2027-1', 'country': '/countries/nigeria', 'form-pledge': '/', 'form-feedback': '/feedback'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -75,7 +80,7 @@ try:
     with sync_playwright() as p:
         b = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
         for name, path in PAGES.items():
-            NOW['state'] = name.split('-')[-1] if name.startswith('status') else 'good'
+            NOW['state'] = name.split('-')[-1] if name.startswith(('status', 'transparency')) else 'good'
             for w, scheme, z in SIZES:
                 c = b.new_context(viewport={'width': w // z, 'height': 844 // z}, device_scale_factor=z, color_scheme=scheme)
                 pg = c.new_page()
