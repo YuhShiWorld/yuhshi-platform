@@ -20,6 +20,7 @@ import { endOrgPlans } from '../orgs';
 import { orgsModule } from '../modules/orgs';
 import { adsModule } from '../modules/ads';
 import { adsBringModule } from '../modules/ads-bring';
+import { adsRunningModule } from '../modules/ads-running';
 import { sweepAds } from '../ads';
 import { campaignsModule } from '../modules/campaigns';
 import { sweepCampaigns } from '../campaigns';
@@ -52,7 +53,7 @@ import { pubOutsideModule } from '../modules/pub-outside';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, portfoliosModule, tutoringModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule, pubOutsideModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsRunningModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, portfoliosModule, tutoringModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule, pubOutsideModule],
   jobs: [
     // Also live on: how each place is doing, and nothing left running after a YuhPub.
     { name: 'pub-outside', every: 60_000, run: sweepOutside },

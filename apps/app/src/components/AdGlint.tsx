@@ -18,6 +18,7 @@ import { allowSound } from '../sound-first';
 import { isolate } from '../text-breaks';
 import { playPlan } from '../video-data';
 import { useCut, useWatched } from './ad-watched';
+import { AdCreator } from './AdExtra';
 import { MarkButton, useOpenAd, useSeen, WhySheet } from './AdSlot';
 import { BarVideo, useBarOverVideo } from './Chrome';
 
@@ -139,10 +140,12 @@ function Words({ ad, short }: { ad: ShownAd; short: boolean }) {
   const cinema = useCinema();
   const { w } = useApp();
   return (
-    <View pointerEvents="none" style={{ gap: space.xxs }}>
-      <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]} {...({ dir: 'auto' } as object)}>{isolate(ad.by)}</Text>
+    <View pointerEvents="none" style={{ gap: space.xxs }} testID="ad-glint-words">
+      {/* The paid label under a creator's video already names the business. */}
+      {ad.paidLabel ? null : <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]} {...({ dir: 'auto' } as object)}>{isolate(ad.by)}</Text>}
       <Text variant="heading.card" color={cinema.ink} style={parts.rail.textShadow} accessibilityRole="header" {...({ dir: 'auto' } as object)}>{ad.headline}</Text>
-      <Text variant="body.secondary" color={cinema.ink} style={parts.rail.textShadow} accessibilityLabel={ad.words} {...({ dir: 'auto' } as object)}>{short && (ad.words ?? '').length > 40 ? `${(ad.words ?? '').slice(0, 40).replace(/\s+\S*$/, '')}…` : ad.words}</Text>
+      {short && ad.paidLabel ? null : <Text variant="body.secondary" color={cinema.ink} style={parts.rail.textShadow} accessibilityLabel={ad.words} {...({ dir: 'auto' } as object)}>{short && (ad.words ?? '').length > 40 ? `${(ad.words ?? '').slice(0, 40).replace(/\s+\S*$/, '')}…` : ad.words}</Text>}
+      <AdCreator ad={ad} color={cinema.ink} style={parts.rail.textShadow} />
       {ad.ai ? <Text variant="meta.footnote" color={cinema.ink} style={parts.rail.textShadow} testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
     </View>
   );

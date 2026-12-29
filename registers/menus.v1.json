@@ -123,6 +123,11 @@
    "reason": "steps"
   },
   {
+   "id": "ad-roles",
+   "where": "app: components/AdRunning.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "business-role",
    "where": "app: screens/BusinessTeam.tsx",
    "reason": "scale"

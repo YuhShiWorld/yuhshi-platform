@@ -4,7 +4,7 @@ import { idPrefixes } from '@yuhshi/contracts';
 import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import { visitAllows, visitApart, type AdDevice, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
+import { visitAllows, visitApart, type AdDevice, type AdExtra, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdRole, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -15,11 +15,13 @@ export type AdView = {
   id: string; orgId: string; name: string; format: AdFormat; thing: { kind: AdThing; id: string | null; title: string | null; live: boolean } | null; link: string | null;
   headline: string; words: string; lang: string; subject: string | null; searchWords: string[]; countries: string[]; languages: string[]; topics: string[]; payBy: AdPay; bidCents: number; dailyCents: number;
   startsOn: string; endsOn: string | null; state: AdState; paused: boolean; checks: AdSaid[]; reason: string | null; note: string | null; mine: boolean; picture: string | null; pictureRefused: boolean; missing: string[];
-  video: { id: string; title: string | null; seconds: number; /** The whole video, where the ad plays a part of it. */ whole?: number; live: boolean } | null; tag: string | null; reward: string;
+  video: { id: string; title: string | null; seconds: number; /** The whole video, where the ad plays a part of it. */ whole?: number; live: boolean; /** The creator who lent it. */ by?: string | null } | null; tag: string | null; reward: string;
   results: { done: number; views: number; clicks: number; reached: number | null; spentCents: number; todayCents: number; /** Sales inside YuhShi after a tap, from 5 on. */ sales?: number | null; /** Questions not answered yet. */ asks?: number;
     watched?: number; /** Event, experience and course places, from 5 on. */ places?: number | null; leads?: number; messages?: number; installs?: number; /** From 5 on. */ saves?: number | null; byPlace?: Array<{ place: string; views: number; clicks: number }> };
   /** How it pays, amounts that wait until tomorrow, and still learning (registers/ads.v1.json ways, gather, learning). */ bidWay?: AdWay; targetCents?: number | null; later?: { dailyCents?: number; bidCents?: number; targetCents?: number } | null; learning?: { views: number; of: number } | null;
   /** More headlines and texts, other languages, the part of a video, AI and rights (registers/ads.v1.json moreWords, versions, cut, drafts, rights). */ headlines?: string[]; texts?: string[]; versions?: AdVersion[]; cut?: { from: number; seconds: number } | null; aiPicture?: boolean; rights?: AdRight[];
+  /** A poll, question or countdown, and the totals of its answers once there are enough (registers/ads.v1.json extra). */ extra?: AdExtra | null; answers?: number[] | null;
+  /** Looking after it (registers/ads.v1.json running): what this person may do, practice, finished by a maker, sent before, how far its taps fell, far more taps than usual. */ may?: AdRole | null; practice?: boolean; ready?: boolean; sent?: boolean; tired?: number | null; odd?: boolean;
   pairs?: Array<{ pair: number; views: number; clicks: number }>; /** Nothing left to take of what it opens: it waits. */ soldOut?: boolean;
   /** What is left, for the owner alone. */ left?: { costCents: number | null; worthCents: number | null; results: number | null; cents: number | null };
   campaign?: { id: string; name: string; goal: AdGoal; dailyCents: number | null } | null; setId?: string | null;
@@ -30,12 +32,12 @@ export type AdView = {
 };
 export type Campaign = { id: string; name: string; goal: AdGoal; dailyCents: number | null; paused: boolean; /** One ad over several formats (bring.ts): what it brings to people. */ bring?: { kind: string; id: string } | null; sets: Array<{ id: string; name: string }> };
 export type AdsHome = {
-  orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; ads: AdView[]; campaigns?: Campaign[];
+  orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; /** What this person may do. */ may?: AdRole; /** Spending stopped after a new sign-in raised it to this a day. */ hold?: { cents: number; at: string } | null; ads: AdView[]; campaigns?: Campaign[];
 };
 /** One ad a place was given. */
 export type ShownAd = {
   show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null;
-  /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; /** Where the part it plays begins. */ from?: number; aspect: number; copies: Copies }; /** Its picture was made with AI. */ ai?: boolean; /** A free event they can be reminded of. */ remind?: boolean; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
+  /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; /** Where the part it plays begins. */ from?: number; aspect: number; copies: Copies }; /** A creator's video, lent with their yes: their username, and who paid. */ creator?: string | null; paidLabel?: string; /** `done`: this person has answered. */ extra?: Exclude<AdExtra, { kind: 'countdown' }> & { done: boolean } | (Extract<AdExtra, { kind: 'countdown' }> & { at: string | null }); /** Its picture was made with AI. */ ai?: boolean; /** A free event they can be reminded of. */ remind?: boolean; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
   why: { country: boolean; language: boolean; topic: string | null; search: boolean; hour?: boolean; device?: boolean; town?: boolean };
   /** Its picture in the shape of this place (one photo, every shape). */ picture?: string | null; shape?: string;
   /** A carousel's cards, a collection's items, a slideshow's photos. */ cards?: Array<{ id: string; headline: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; picture: string | null; /** Its price now, in US cents; 0 is free. */ priceCents?: number }>;
@@ -58,7 +60,14 @@ export const adShownNow = (place: AdPlace): void => {
  * words arrived, a filter went back) shows the same ad and never loses it to the limit above. Never for someone else who signs in.
  */
 let given: { key: string; who: string | null; at: number; ad: ShownAd } | null = null;
-export const keepShownAd = (key: string, who: string | null, ad: ShownAd): void => void (given = { key, who, at: Date.now(), ad });
+export const keepShownAd = (key: string, who: string | null, ad: ShownAd): void => {
+  // A creator can take their yes back at any moment: an ad with their video is asked for again each time.
+  if (!ad.paidLabel) given = { key, who, at: Date.now(), ad };
+};
+/** Answered: shown again, the same ad says so. */
+export const answeredAd = (id: string): void => {
+  if (given?.ad.id === id && given.ad.extra && given.ad.extra.kind !== 'countdown') given.ad = { ...given.ad, extra: { ...given.ad.extra, done: true } };
+};
 export const keptAd = (key: string, who: string | null): ShownAd | null =>
   given && given.key === key && (!given.who || !who || given.who === who) && !visitAllows(given.at, Date.now(), 'events') ? given.ad : null;
 export const dropAd = (id: string): void => void (given?.ad.id === id && (given = null));
@@ -85,7 +94,11 @@ let set: { id: string; goal: AdGoal } | null = null;
 /** The ad set a new ad goes into, when it was opened from a campaign. */
 export const chosenSet = () => set;
 /** A null business is looked up from the ad (opened from a notice). */
-export function openAd(nav: Navigate, orgId: string | null, id: string | null, into: { id: string; goal: AdGoal } | null = null): void {
+let practice = false;
+/** Whether the new ad is only practice. */
+export const practising = () => practice;
+export function openAd(nav: Navigate, orgId: string | null, id: string | null, into: { id: string; goal: AdGoal } | null = null, only = false): void {
+  practice = only;
   org = orgId;
   ad = id;
   set = into;
@@ -96,7 +109,7 @@ export const keepAd = (id: string): void => void (ad = id);
 /** Ads are paid in US dollars, like a seller's own price; the checkout shows the buyer's own money. */
 export const usd = (w: Words, cents: number) => asPrice(formatMoney(cents, 'USD', w.lang as never));
 /** What people read about where an ad stands. */
-export const stateKey = (a: Pick<AdView, 'state' | 'paused' | 'startsOn'>, today: string): WordKey => `ads.state.${a.state === 'running' && a.paused ? 'paused' : a.state === 'running' && a.startsOn > today ? 'soon' : a.state}` as WordKey;
+export const stateKey = (a: Pick<AdView, 'state' | 'paused' | 'startsOn'> & { practice?: boolean; ready?: boolean }, today: string): WordKey => `ads.state.${a.ready ? 'ready' : a.practice && a.state === 'running' ? 'practice' : a.state === 'running' && a.paused ? 'paused' : a.state === 'running' && a.startsOn > today ? 'soon' : a.state}` as WordKey;
 export const adProblem = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
 /** A day without its clock, said in the reader's language. */
 export const dayWords = (w: Words, day: string) => w.date(`${day}T12:00:00.000Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });

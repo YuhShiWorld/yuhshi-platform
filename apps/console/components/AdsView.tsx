@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { safety } from '@yuhshi/registers';
 import { call } from '../lib/api';
 import { breakable } from './CasesView';
+import { Go } from './Go';
 
 /**
  * YuhAds for staff (registers/ads.v1.json): the ads the checks could not be sure of, and running ads people reported.
@@ -23,7 +24,7 @@ const FORMAT: Record<string, string> = { listing: 'Promoted listing', event: 'Pr
 const FIELD: Record<string, string> = { name: 'name', email: 'email', phone: 'phone number', city: 'city', country: 'country', company: 'company', job: 'job title' };
 const BUTTON: Record<string, string> = { learnMore: 'Learn more', shopNow: 'Shop now', signUp: 'Sign up', book: 'Book', getApp: 'Get the app', watchMore: 'Watch more', sendMessage: 'Send a message', seeMenu: 'See the menu', contactUs: 'Contact us', download: 'Download' };
 const CHECK: Record<string, string> = { words: 'Kind Words', label: 'Says “Ad”', sizes: 'Sizes and lengths', scams: 'Scams', landing: 'What it opens', claims: 'Claims', countries: 'Country rules', audience: 'Audience' };
-const WHY: Record<string, string> = { aiPicture: 'a picture made with AI beside something real', unfair: 'it shuts people out of a job or a home', rights: 'a right has ended', first: 'the first ad of this business', language: 'the word lists don’t cover this language', picture: 'the picture has to be looked at', newPage: 'a page YuhShi hasn’t seen before', moved: 'the page now leads somewhere else', closed: 'the page didn’t open', other: 'its subject is “Something else”', brand: 'it may look as if it comes from YuhShi', claim: 'a claim', reward: 'the reward of a mission has to be read' };
+const WHY: Record<string, string> = { aiPicture: 'a picture made with AI beside something real', unfair: 'it shuts people out of a job or a home', rights: 'a right has ended', takenOut: 'the business took it out of its ads', takenOutByUs: 'YuhShi took it out of every ad', noAnswer: 'the page did not open three times in a row', askPrivate: 'it asks about something private', first: 'the first ad of this business', language: 'the word lists don’t cover this language', picture: 'the picture has to be looked at', newPage: 'a page YuhShi hasn’t seen before', moved: 'the page now leads somewhere else', closed: 'the page didn’t open', other: 'its subject is “Something else”', brand: 'it may look as if it comes from YuhShi', claim: 'a claim', reward: 'the reward of a mission has to be read' };
 const REASON: Record<string, string> = { misleading: 'Not clear or not true', scam: 'Looks like a scam', landing: 'The page isn’t what the ad says, or isn’t safe', picture: 'The picture can’t be used', subject: 'A subject YuhShi doesn’t allow', country: 'Not allowed in a country it chose', words: 'Breaks Kind Words', brand: 'A name or logo that isn’t theirs' };
 const PLACE: Record<string, string> = { market: 'YuhMarket', country: 'Country pages', events: 'YuhEvents', learn: 'YuhLearn', search: 'Search', hop: 'YuhHop', sets: 'YuhVids', missions: 'YuhMissions', watch: 'YuhVista', end: 'End of a set', home: 'YuhHome', store: 'YuhStore', work: 'YuhWork', explore: 'YuhExplore', kin: 'YuhKin', space: 'YuhSpace', today: 'Phrase of the day', letter: 'YuhLetter', yarns: 'Between YuhYarns', instream: 'Inside long videos' };
 const DID = { approve: 'Approved', decline: 'Declined', stop: 'Stopped' } as const;
@@ -64,6 +65,7 @@ export function AdsView({ announce }: { announce: (words: string) => void }) {
         <>
           <p className="muted">{data.running === 1 ? '1 ad is running.' : `${data.running} ads are running.`}</p>
           {data.items.length ? data.items.map((i) => <AdCard key={i.id} item={i} reasons={data.reasons} onChange={setData} announce={announce} />) : <p className="message good">Nothing needs you.</p>}
+          <StopsPart announce={announce} onStopped={() => void load()} />
           <AreasPart />
           {data.steps.length ? (
             <details>
@@ -84,6 +86,81 @@ export function AdsView({ announce }: { announce: (words: string) => void }) {
         </>
       )}
     </div>
+  );
+}
+
+type Stop = { id: string; word: string | null; thing: { title: string | null } | null; at: string; by: string | null; mayEnd: boolean };
+/** One word out of every business's ads at once (registers/ads.v1.json running.stops): how many stop is said first; someone else allows it again. */
+function StopsPart({ announce, onStopped }: { announce: (words: string) => void; onStopped: () => void }) {
+  const uid = useId();
+  const [stops, setStops] = useState<Stop[] | null>(null);
+  const [word, setWord] = useState('');
+  const [count, setCount] = useState<number | null>(null);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    setProblem('');
+    const r = await call<{ stops: Stop[] }>('GET', '/internal/v1/ads/stops');
+    if (r.ok) setStops(r.stops);
+    else setProblem(r.message);
+  }, []);
+  const go = async (sure: boolean) => {
+    setBusy(true);
+    setProblem('');
+    const r = await call<{ count?: number; stopped?: number; stops?: Stop[] }>('POST', '/internal/v1/ads/stops', { word, ...(sure ? { sure } : {}) });
+    setBusy(false);
+    if (!r.ok) return setProblem(r.message);
+    if (!sure) return setCount(r.count ?? 0);
+    setStops(r.stops ?? []);
+    setCount(null);
+    setWord('');
+    announce(`Taken out. ${r.stopped === 1 ? '1 ad' : `${r.stopped ?? 0} ads`} stopped, and each business was told why.`);
+    onStopped();
+  };
+  const allow = async (s: Stop) => {
+    setBusy(true);
+    setProblem('');
+    const r = await call<{ stops: Stop[] }>('DELETE', `/internal/v1/ads/stops/${encodeURIComponent(s.id)}`);
+    setBusy(false);
+    if (!r.ok) return setProblem(r.message);
+    setStops(r.stops);
+    announce('Allowed again. Its ads go through the checks and run on by themselves.');
+    onStopped();
+  };
+  return (
+    <details onToggle={(e) => { if (e.currentTarget.open && !stops) void load(); }}>
+      <summary>Take a word out of every ad</summary>
+      <div className="stack">
+        <p className="muted">For an emergency. Every ad of every business with these words stops at once, new ones too, until someone else allows it again.</p>
+        <div className="field">
+          <label htmlFor={`${uid}-w`}>A word or a few</label>
+          <input id={`${uid}-w`} type="text" dir="auto" maxLength={60} value={word} onChange={(e) => { setWord(e.target.value); setCount(null); }} />
+        </div>
+        {count === null ? (
+          <div className="row"><Go look="secondary" busy={busy} needs={[[word.trim().length > 1, 'Write the word first.', `${uid}-w`]]} onClick={() => void go(false)}>Find the ads</Go></div>
+        ) : (
+          <>
+            <p role="status">{count === 0 ? 'No ad that is running has it. New ads with it would be stopped.' : count === 1 ? '1 ad would stop.' : `${count.toLocaleString('en-GB')} ads would stop.`}</p>
+            <div className="row">
+              <Go look="danger" busy={busy} needs={[]} onClick={() => void go(true)}>Take it out</Go>
+              <Go look="secondary" busy={busy} needs={[]} onClick={() => setCount(null)}>Cancel</Go>
+            </div>
+          </>
+        )}
+        {problem ? <p className="error" role="alert">{problem}</p> : null}
+        {stops?.length ? (
+          <ul>
+            {stops.map((s) => (
+              <li key={s.id}>
+                <strong dir="auto">{s.word ?? s.thing?.title ?? 'A product'}</strong>
+                <span className="muted">{`, ${when(s.at)}`}{s.by ? <>, by <span dir="ltr" className="break">{breakable(`@${s.by}`)}</span></> : null}</span>
+                {s.mayEnd ? <div className="row"><Go look="secondary" busy={busy} needs={[]} label={`Allow again: ${s.word ?? ''}`} onClick={() => void allow(s)}>Allow again</Go></div> : <p className="muted">You took it out, so someone else allows it again.</p>}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </details>
   );
 }
 

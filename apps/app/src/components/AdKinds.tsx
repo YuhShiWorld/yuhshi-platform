@@ -18,6 +18,7 @@ import type { Navigate } from '../screens/Shell';
 import { openOutside } from '../outside';
 import { isolate } from '../text-breaks';
 import { requestWatch } from '../viewer-bus';
+import { AdCreator } from './AdExtra';
 import { AdBy } from './AdHead';
 import { AdVideo } from './AdVideo';
 import { useAd, useOpenAd, useSeen, WhySheet } from './AdSlot';
@@ -387,6 +388,7 @@ export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen
       <View style={{ position: 'absolute', bottom: space.xl, start: space.lg, end: space.lg, gap: space.sm }}>
         {ad.headline ? <Text variant="heading.card" color="#fff" {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
         {ad.words ? <Text variant="body.secondary" color="#fff" {...dirOf(ad.lang)}>{ad.words}</Text> : null}
+        <AdCreator ad={ad} color="#fff" />
         {ad.ai ? <Text variant="meta.footnote" color="#fff" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
         <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="yarn-ad-open" /></View>
       </View>
@@ -421,6 +423,7 @@ export function InstreamAdStage({ ad, onOpen, onDone, onWhy }: { ad: ShownAd; on
         <Text variant="meta.footnote" color="#fff">{w.t('ads.afterAd')}</Text>
       </View>
       <View style={{ position: 'absolute', bottom: space.lg, start: space.md, end: space.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+        {ad.paidLabel ? <View style={{ flexBasis: '100%' }}><AdCreator ad={ad} color="#fff" /></View> : null}
         <Button size="sm" variant="secondary" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="instream-ad-open" />
         <Button size="sm" variant="secondary" disabled={left > 0} label={left > 0 ? w.t('ads.skipIn', { n: w.number(left) }) : w.t('ads.skip')} onPress={onDone} testID="instream-ad-skip" />
       </View>

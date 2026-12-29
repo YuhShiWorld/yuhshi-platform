@@ -1748,4 +1748,77 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE pub_people ADD COLUMN outside_ok boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    // YuhAds: a poll, question or countdown, and a creator's video as an ad (registers/ads.v1.json extra, creators).
+    id: 'm5_037_ads_polls_and_creators',
+    sql: `
+      ALTER TABLE ads ADD COLUMN extra jsonb;
+      -- That someone answered, by a code of the ad's own, and what was answered as totals: two tables, so the two can't be put together.
+      CREATE TABLE ad_answered (
+        ad_id text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        who   text NOT NULL,
+        PRIMARY KEY (ad_id, who)
+      );
+      CREATE TABLE ad_answers (
+        ad_id  text     NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        answer smallint NOT NULL,
+        n      integer  NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, answer)
+      );
+      -- A creator's yes to one business using one campaign video in ads, with its last day.
+      CREATE TABLE campaign_video_ads (
+        video_id    text        PRIMARY KEY REFERENCES video_posts (id) ON DELETE CASCADE,
+        place_id    text        NOT NULL REFERENCES campaign_places (id),
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        creator_id  text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        state       text        NOT NULL CHECK (state IN ('asked', 'yes', 'no', 'ended')),
+        until       date        NOT NULL,
+        asked_at    timestamptz NOT NULL,
+        answered_at timestamptz
+      );
+      CREATE INDEX campaign_video_ads_org ON campaign_video_ads (org_id, state);
+      CREATE INDEX campaign_video_ads_creator ON campaign_video_ads (creator_id);
+      CREATE INDEX ads_video ON ads (video_id) WHERE video_id IS NOT NULL;
+    `,
+  },
+  {
+    // YuhAds: looking after running ads (registers/ads.v1.json running).
+    id: 'm5_038_ads_running',
+    sql: `
+      ALTER TABLE ads
+        ADD COLUMN practice    boolean     NOT NULL DEFAULT false,
+        -- A practice ad that passed its checks; its state stays draft, so nothing can ever show it or take money for it.
+        ADD COLUMN practice_at timestamptz,
+        -- Finished by someone who makes ads; it waits for the owner or a manager to send it.
+        ADD COLUMN ready_at    timestamptz,
+        -- How often in a row its page didn't open.
+        ADD COLUMN link_fails  smallint    NOT NULL DEFAULT 0;
+      CREATE TABLE ad_people (
+        org_id  text NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        role    text NOT NULL CHECK (role IN ('make', 'look')),
+        PRIMARY KEY (org_id, user_id)
+      );
+      -- A word or a product taken out of every ad: of one business, or (org_id null, by YuhShi) of all.
+      CREATE TABLE ad_stops (
+        id         text        PRIMARY KEY,
+        org_id     text        REFERENCES orgs (id) ON DELETE CASCADE,
+        word       text,
+        thing_kind text,
+        thing_id   text,
+        by_id      text,
+        at         timestamptz NOT NULL,
+        ended_at   timestamptz,
+        ended_by   text,
+        CHECK ((word IS NULL) <> (thing_id IS NULL))
+      );
+      CREATE INDEX ad_stops_on ON ad_stops (org_id) WHERE ended_at IS NULL;
+      -- Spending stopped because a new sign-in raised it.
+      CREATE TABLE ad_holds (
+        org_id     text        PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+        cents      integer     NOT NULL,
+        at         timestamptz NOT NULL
+      );
+    `,
+  },
 ];

@@ -192,10 +192,26 @@
    "default": true,
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
-  { "id": "service-trouble", "default": true, "what": "Something you use isn't working right now, said once in place of a notice for each thing it touches, and once more when it works again" },
-  { "id": "call-back", "default": true, "what": "You said you would call someone back, at the time you chose (with Call back)" },
-  { "id": "new-sign-in", "default": true, "what": "Someone signed in to your account on a new device; comes through quiet hours and can be softer, never silent in YuhShi" },
-  { "id": "account-recovered", "default": true, "what": "Your account was recovered; comes through quiet hours" },
+  {
+   "id": "service-trouble",
+   "default": true,
+   "what": "Something you use isn't working right now, said once in place of a notice for each thing it touches, and once more when it works again"
+  },
+  {
+   "id": "call-back",
+   "default": true,
+   "what": "You said you would call someone back, at the time you chose (with Call back)"
+  },
+  {
+   "id": "new-sign-in",
+   "default": true,
+   "what": "Someone signed in to your account on a new device; comes through quiet hours and can be softer, never silent in YuhShi"
+  },
+  {
+   "id": "account-recovered",
+   "default": true,
+   "what": "Your account was recovered; comes through quiet hours"
+  },
   {
    "id": "hop-open",
    "default": true,
@@ -405,6 +421,16 @@
    "id": "ad-second",
    "default": true,
    "what": "A bigger daily amount for your business's ads waits for a second person, or was answered"
+  },
+  {
+   "id": "ad-ready",
+   "default": true,
+   "what": "Someone in your business finished an ad and it waits for you to send it"
+  },
+  {
+   "id": "ad-held",
+   "default": true,
+   "what": "Your business's ads stopped using money, because a new sign-in raised what they use"
   },
   {
    "id": "campaign-answered",
@@ -619,8 +645,8 @@
   "liveKinds": [
    "live",
    "rooms",
-    "live-classes"
-   ],
+   "live-classes"
+  ],
   "timing": [
    "now",
    "daily",
@@ -651,9 +677,9 @@
     "live",
     "rooms",
     "glints",
-     "live-classes",
+    "live-classes",
     "replies"
-    ],
+   ],
    "rest": "daily",
    "dailyAt": "18:00",
    "firstLineSeconds": 6,

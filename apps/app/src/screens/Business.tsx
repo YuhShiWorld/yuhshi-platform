@@ -118,7 +118,7 @@ export function Business({ nav }: { nav: Navigate }) {
                 {s ? <Tile icon="edit" title={w.t('shop.yours')} line={w.t('shop.tileLine')} onPress={() => nav.open('discover.shop-edit')} testID="biz-shop" /> : null}
                 {org.role !== 'member' ? <Tile icon="yuh-store" title={w.t('store.team.title')} line="YuhStore" onPress={() => { chooseOrg(org.id); nav.open('business.apps'); }} testID="biz-apps" /> : null}
                 <Tile icon="friends" title={w.t('biz.team')} line={org.role === 'owner' ? (org.plan ? w.t('biz.seatsUsed', { used: w.number(org.used), n: w.number(org.plan.seats) }) : w.t('biz.seatsLine')) : w.tn('biz.peopleN', org.people.length, { count: w.number(org.people.length) })} onPress={() => openTeam(nav, org.id)} testID="biz-team" />
-                {org.role !== 'member' ? <Tile icon="yuh-ads" title={w.t('biz.ads')} line={w.t('biz.adsLine')} onPress={() => openAds(nav, org.id)} testID="biz-ads" /> : null}
+                {org.role !== 'member' || org.ads ? <Tile icon="yuh-ads" title={w.t('biz.ads')} line={w.t('biz.adsLine')} onPress={() => openAds(nav, org.id)} testID="biz-ads" /> : null}
                 {org.role === 'owner' ? <Tile icon="yuh-partners" title="YuhPartners" line={w.t('places.partners.home')} onPress={() => nav.open('partners.home')} testID="biz-partners" /> : null}
                 {org.role !== 'member' ? <Tile icon="yuh-campaign" title={w.t('biz.campaigns')} line={w.t('biz.campaignsLine')} onPress={() => openBrand(nav, org.id)} testID="biz-campaigns" /> : null}
                 <Tile icon="yuh-insights" title={w.t('biz.insights')} line={w.t('biz.insightsLine')} onPress={() => openInsights(nav, org.id)} testID="biz-insights" />

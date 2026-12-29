@@ -46,9 +46,9 @@ export function orgsModule(ctx: AppContext) {
     }
 
     async function listOf(userId: string) {
-      const rows = await db.query<{ id: string; name: string; owner_id: string; role: OrgRole; state: string }>('SELECT o.id, o.name, o.owner_id, m.role, m.state FROM org_people m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = $1 ORDER BY m.at, o.id', [userId]);
+      const rows = await db.query<{ id: string; name: string; owner_id: string; role: OrgRole; state: string; ads: string | null }>('SELECT o.id, o.name, o.owner_id, m.role, m.state, (SELECT p.role FROM ad_people p WHERE p.org_id = o.id AND p.user_id = m.user_id) AS ads FROM org_people m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = $1 ORDER BY m.at, o.id', [userId]);
       const who = await people(db, rows.map((r) => r.owner_id), ctx.now());
-      return rows.map((r) => ({ id: r.id, name: r.name, role: r.role, asked: r.state === 'invited', owner: who.get(r.owner_id) ?? null }));
+      return rows.map((r) => ({ id: r.id, name: r.name, role: r.role, /** What a member does with the business's ads, if anything. */ ads: r.ads, asked: r.state === 'invited', owner: who.get(r.owner_id) ?? null }));
     }
 
     /** What the owner has to do: orders with a problem, work to deliver and people asking. Their own, seen by nobody else. */
@@ -75,7 +75,7 @@ export function orgsModule(ctx: AppContext) {
       const seen = role === 'member' ? team.filter((p) => p.state === 'in') : team;
       return {
         ok: true,
-        id: org.id, name: org.name, logo: (await logos(org.id)).find((p) => p.status === 'shown')?.id ?? null, kind: org.kind, country: org.country, about: org.about, role,
+        id: org.id, name: org.name, logo: (await logos(org.id)).find((p) => p.status === 'shown')?.id ?? null, kind: org.kind, country: org.country, about: org.about, role, ads: (await db.query<{ role: string }>('SELECT role FROM ad_people WHERE org_id = $1 AND user_id = $2', [org.id, userId]))[0]?.role ?? null,
         people: seen.map((p) => ({ ...(who.get(p.user_id) ?? { userId: p.user_id, username: null, displayName: null, country: null }), role: p.role, state: p.state })),
         plan: plan ? { tier: plan.tier, period: plan.period, seats: plan.seats, ...(role === 'owner' ? { endsAt: plan.endsAt.toISOString(), laterSeats: plan.laterSeats, laterFrom: plan.laterFrom?.toISOString() ?? null } : {}) } : null,
         used: team.length,

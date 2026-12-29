@@ -246,6 +246,7 @@ STATES += [(n, p, True, s) for n, p, s, f in (
     ('m5-slot-country-video', '/world/countries', 'm5-slot-country-video', 'screens/WorldSections.tsx'),
     ('m5-slot-missions', '/discover/missions', 'm5-slot-missions', 'screens/DiscoverMore.tsx'),
     ('m5-slot-sets', '/discover', 'm5-slot-sets', 'screens/Discover.tsx'),
+    ('m5-slot-sets-lent', '/discover', 'm5-slot-sets-lent', 'screens/Discover.tsx'),
     ('m5-slot-learn', '/home/lessons', 'm4-learn-ads', 'screens/Learn.tsx'),
     ('m5-slot-search', '/settings', 'm5-slot-search', 'components/SearchResults.tsx'),
     ('m5-slot-hop', '/now', 'm5-slot-hop', 'screens/Now.tsx'),
@@ -433,7 +434,7 @@ def one_ad(st, body):
     words = {'headline': 'Weave your own adire scarf', 'thing': {'kind': 'link', 'id': None}, 'host': 'okafordaughters.example'}
     clip = {'id': 'vid_V1', 'seconds': 18, 'aspect': 0.563, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}}
     if place == 'sets':
-        return {**show, **words, 'format': 'glint', 'video': clip, 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.'}
+        return {**show, **words, **({'creator': 'amara.ngozi.ada.okafor.eze', 'paidLabel': org(st)['name']} if st == 'm5-slot-sets-lent' else {}), 'format': 'glint', 'video': clip, 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.'}
     if place == 'store':
         return {**show, 'format': 'app', 'thing': {'kind': 'app', 'id': 'app_m1', 'title': 'Phrase Match: learn with a friend'}, 'host': None}
     if place == 'end':
@@ -521,7 +522,7 @@ def answer(api, method, path, req):
         if st == 'm5-slot-house':
             return 200, {'ok': True, 'ad': None, 'house': 'pass'}
         # One ad in any few minutes of use: each state asks only for its own place's ad.
-        mine = {'m5-slot-sets': 'sets', 'm5-slot-end': 'end', 'm5-slot-store': 'store'}.get(st)
+        mine = {'m5-slot-sets': 'sets', 'm5-slot-sets-lent': 'sets', 'm5-slot-end': 'end', 'm5-slot-store': 'store'}.get(st)
         if mine and body.get('place') != mine:
             return 200, {'ok': True, 'ad': None}
         # Search: the list before it had no ad, so this is the first of the visit.
@@ -845,7 +846,7 @@ def ads(page, setup):
 def slot(page, setup):
     ad_pictures(page)
     # Asked for again, so the first picture isn't one the page asked for before it was ready.
-    if setup not in ('m5-slot-sets', 'm5-slot-hop'):
+    if setup not in ('m5-slot-sets', 'm5-slot-sets-lent', 'm5-slot-hop'):
         page.reload()
         page.wait_for_timeout(500)
     tid = page.get_by_test_id
@@ -869,7 +870,7 @@ def slot(page, setup):
         tid('ad-house-events').wait_for(timeout=8000)
         page.wait_for_timeout(500)
         return
-    if setup == 'm5-slot-sets':
+    if setup.startswith('m5-slot-sets'):
         tid('video-end-set').first.wait_for()
         page.wait_for_timeout(600)
         tid('video-end-set').first.click()
@@ -1212,6 +1213,13 @@ FOOT = """() => {
 
 
 def check(page, name):
+    if name.startswith('m5-slot-sets'):
+        # The words of a full-screen ad never run up over its mark or Skip (seen by eye at 360 px and 200% text, 2026-12-29).
+        return page.evaluate("""() => {
+          const box = (id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+          const words = box('ad-glint-words');
+          return ['ad-mark', 'ad-glint-skip'].filter((id) => { const b = box(id); return !words || !b || words.top < b.bottom; }).map((id) => `The ad's words lie over ${id}`);
+        }""")
     if name.startswith('m5-camp-label'):
         return page.evaluate(camp.LABEL)
     return page.evaluate(FOOT) if name.startswith(PAY) else []
