@@ -28,6 +28,8 @@ export interface TextItem {
   kind?: 'text' | 'emoji' | 'flag' | 'sticker' | 'shape' | 'blur';
   /** The flag's country code, the sticker's id or the shape's name. */
   code?: string;
+  /** A template's place for words nobody has written in yet: shown while editing, never saved (templates.ts). */
+  prompt?: boolean;
   /** Turned clockwise, in degrees (0 to 360). */
   angle?: number;
   look?: 'plain' | 'box' | 'soft' | 'outline';

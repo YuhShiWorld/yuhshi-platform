@@ -94,9 +94,11 @@ export function TextLayer({
                   onChange(items.filter((x) => x.id !== t.id));
                 } else onChange(items.map((x) => (x.id === t.id ? { ...x, ...next } : x)));
               }}
-              onWords={(text) => onChange(items.map((x) => (x.id === t.id ? { ...x, text } : x)))}
+              onWords={(text) => onChange(items.map((x) => (x.id === t.id ? { ...x, text, prompt: undefined } : x)))}
               onTap={() => {
-                if (selected === t.id && (t.kind ?? 'text') === 'text') onEditing(t.id);
+                // A template's empty place opens for writing with one tap.
+                if (t.prompt) onSelect(t.id);
+                if ((selected === t.id || t.prompt) && (t.kind ?? 'text') === 'text') onEditing(t.id);
                 else onSelect(t.id);
               }}
               onChoose={() => onSelect(t.id)}
@@ -291,7 +293,7 @@ function Item({
     ) : kind === 'sticker' ? (
       <StickerArt id={item.code ?? ''} size={px} color={colors.text.primary} still={reduced} />
     ) : typing ? (
-      <OnPictureField value={item.text} onChangeText={onWords} onDone={onDoneTyping} label={w.t('editor.typeHere')} fontSize={px} color={p.ink} stroke={p.stroke} testID="text-layer-typing" />
+      <OnPictureField value={item.prompt ? '' : item.text} onChangeText={onWords} onDone={onDoneTyping} label={w.t('editor.typeHere')} fontSize={px} color={p.ink} stroke={p.stroke} testID="text-layer-typing" />
     ) : (
       <RNText
         allowFontScaling={false}
@@ -329,7 +331,8 @@ function Item({
           transform: [{ rotate: `${angle}deg` }],
           padding: kind === 'blur' ? 0 : space.xxs,
           borderRadius: kind === 'blur' ? 0 : space.xs,
-          borderWidth: active && (chosen || kind === 'blur') ? parts.textOnPicture.chosenEdge : 0,
+          borderWidth: active && (chosen || kind === 'blur' || item.prompt) ? parts.textOnPicture.chosenEdge : 0,
+          ...(item.prompt && active && !typing ? { opacity: 0.8 } : null),
           borderColor: chosen ? brand.human : cinemaDark.ink,
           borderStyle: input.finePointer && !input.coarsePointer ? 'solid' : 'dashed',
           ...(Platform.OS === 'web' ? ({ cursor: active ? 'move' : 'default', userSelect: 'none', touchAction: 'none', outlineStyle: 'none' } as object) : null),

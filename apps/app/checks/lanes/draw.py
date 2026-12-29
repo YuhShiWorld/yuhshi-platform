@@ -1,7 +1,7 @@
 """Drawing and blurred areas in YuhEdit (registers/create.v1.json editor.draw). Used by m.py."""
 import os
 P = 'draw-'
-STATES = [(P + n, '/discover', True, P + n) for n in ('photo', 'photo-shape', 'video', 'video-blur', 'saved')] + [(P + 'turn', '/yuhshi', True, P + 'turn')]
+STATES = [(P + n, '/discover', True, P + n) for n in ('photo', 'photo-shape', 'video', 'video-blur', 'saved', 'template', 'template-video')] + [(P + 'turn', '/yuhshi', True, P + 'turn')]
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHOTO = """() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 1200, 900); g.addColorStop(0, '#d7bd96'); g.addColorStop(1, '#3a312a'); x.fillStyle = g; x.fillRect(0, 0, 1200, 900);
@@ -52,7 +52,7 @@ def prepare(page, setup):
         page.wait_for_timeout(400)
         return
     page.wait_for_function("() => typeof window.yuhshiEditPhoto === 'function' && typeof window.yuhshiEditVideo === 'function'", timeout=20000)
-    if n.startswith('photo') or n == 'saved':
+    if n.startswith('photo') or n in ('saved', 'template'):
         page.evaluate(PHOTO)
         tid('editor-tools-draw').wait_for(timeout=15000)
         tid('editor-tools-draw').click()
@@ -61,7 +61,20 @@ def prepare(page, setup):
         page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip))
         page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
         tid('video-editor-tools').wait_for(timeout=20000)
-        tid('video-editor-tools-' + ('blur' if n == 'video-blur' else 'draw')).click()
+        tid('video-editor-tools-' + ('blur' if n == 'video-blur' else 'templates' if n == 'template-video' else 'draw')).click()
+    if n == 'template':
+        tid('editor-tools-templates').click()
+    if n.startswith('template'):
+        tid('editor-template-word' if n == 'template' else 'video-editor-template-three').click()
+        page.wait_for_timeout(500)
+        if n == 'template':
+            # One tap writes in a place; the other stays a place, and is not saved.
+            tid('text-layer').scroll_into_view_if_needed()
+            page.locator('[data-testid^="text-item-tpl:word:0"]').click()
+            tid('text-layer-typing').fill('Sankofa')
+            page.keyboard.press('Escape')
+        page.wait_for_timeout(400)
+        return
     if n == 'video-blur':
         tid('blur-add').click()
         tid('blur-bigger').click()

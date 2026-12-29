@@ -11,6 +11,8 @@ import { Preview, type PreviewHandle } from './Preview';
 import { EditorFrame, FiltersPanel, LightPanel } from './frame';
 import { DrawLayer } from './DrawLayer';
 import { DrawPanel, makeLine, usePen } from './DrawTools';
+import { TemplatePanel } from './TemplateTools';
+import { templateOf, written } from './templates';
 import { TextLayer } from './TextLayer';
 import { TextPanel } from './TextTools';
 import { readyItems } from './item-pictures';
@@ -39,8 +41,10 @@ export function Editor({ uri, use, paper = false, onDone, onCancel }: { uri: str
   // Text on the picture (B11): the chosen item, and the words being typed straight onto the picture.
   const [chosen, setChosen] = useState<string | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
+  // While the picture is made, a template's places nobody wrote in are gone from it.
+  const [saving, setSaving] = useState(false);
   const [pen, setPen] = usePen();
-  const placing = tool === 'text' || tool === 'draw';
+  const placing = tool === 'text' || tool === 'templates' || tool === 'draw';
   const e = h.now;
   // The whole picture always shows: as wide as there is room, but never taller than the room above the tools.
   const [room, setRoom] = useState({ w: 0, h: 0 });
@@ -59,19 +63,21 @@ export function Editor({ uri, use, paper = false, onDone, onCancel }: { uri: str
     // Phones save what is shown, so nothing is left chosen or open for typing.
     setChosen(null);
     setTyping(null);
+    setSaving(true);
     await new Promise((r) => setTimeout(r, 60));
     const data = await preview.current!.export(max);
     setBusy(false);
+    setSaving(false);
     onDone(data);
   }
 
-  const icons: Record<Tool, IconName> = { crop: 'crop', light: 'light', filters: 'filters', text: 'text', draw: 'edit', blur: 'hide', lens: 'fusion' };
+  const icons: Record<Tool, IconName> = { crop: 'crop', light: 'light', filters: 'filters', text: 'text', draw: 'edit', blur: 'hide', templates: 'idea', lens: 'fusion' };
   // Nothing on white paper needs light, filters or a blur.
   const tools = create.editor.tools.filter((t) => !paper || t === 'draw' || t === 'text').map((t) => ({
     id: t as Tool,
     label: w.t(`editor.tool.${t}` as WordKey),
     icon: icons[t as Tool] ?? 'edit',
-    marked: (t === 'crop' && (e.rotate !== 0 || e.flip || e.straighten !== 0 || e.zoom !== 1)) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.length > 0) || (t === 'draw' && !!e.lines?.length) || (t === 'blur' && e.blurs.length > 0),
+    marked: (t === 'crop' && (e.rotate !== 0 || e.flip || e.straighten !== 0 || e.zoom !== 1)) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.length > 0) || (t === 'templates' && !!templateOf(e.texts)) || (t === 'draw' && !!e.lines?.length) || (t === 'blur' && e.blurs.length > 0),
   }));
   const S = create.editor.straighten;
   const Z = create.editor.zoom;
@@ -103,6 +109,8 @@ export function Editor({ uri, use, paper = false, onDone, onCancel }: { uri: str
       <LensPanel value={e.lens ?? null} onChange={(lens) => void readyPick(lens).then((ok) => set({ lens: ok ? lens : null }))} testPrefix="editor" />
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} />
+    ) : tool === 'templates' ? (
+      <TemplatePanel look={e} set={(l) => set(l)} seconds={null} shape={ratio(e.aspect)} testPrefix="editor" />
     ) : tool === 'draw' ? (
       <DrawPanel
         pen={pen}
@@ -130,16 +138,16 @@ export function Editor({ uri, use, paper = false, onDone, onCancel }: { uri: str
       canUndo={h.past.length > 0}
       canRedo={h.future.length > 0}
       doneLabel={w.t(paper ? 'draw.done' : 'editor.done')}
-      doneDisabled={paper && !e.lines?.length && !e.texts.length}
+      doneDisabled={paper && !e.lines?.length && !written(e.texts).length}
       onDone={() => void done()}
       doneBusy={busy}
       picture={
         // While the text or draw tool is open the picture is where things are placed, so holding it no longer shows the original.
         <View onLayout={(ev) => setRoom({ w: ev.nativeEvent.layout.width, h: ev.nativeEvent.layout.height })} style={{ flex: 1, alignSelf: 'stretch', minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
         <Pressable onPressIn={() => !placing && setOriginal(true)} onPressOut={() => setOriginal(false)} accessibilityRole="image" accessibilityHint={placing ? undefined : w.t('editor.holdHint')} style={{ width: shownWidth }} testID="editor-picture">
-          <Preview ref={preview} uri={uri} edit={e} original={original} label={w.t(original ? 'editor.originalLabel' : 'editor.previewLabel')}>
+          <Preview ref={preview} uri={uri} edit={saving ? { ...e, texts: written(e.texts) } : e} original={original} label={w.t(original ? 'editor.originalLabel' : 'editor.previewLabel')}>
             {original ? null : <DrawLayer lines={e.lines ?? []} onChange={(lines) => set({ lines })} active={tool === 'draw'} at={null} make={() => makeLine(pen)} erasing={pen.erasing} />}
-            {original ? null : <TextLayer items={e.texts} onChange={(texts) => set({ texts })} active={tool === 'text'} at={null} selected={chosen} onSelect={setChosen} editing={typing} onEditing={setTyping} />}
+            {original ? null : <TextLayer items={saving ? written(e.texts) : e.texts} onChange={(texts) => set({ texts })} active={tool === 'text' || tool === 'templates'} at={null} selected={chosen} onSelect={setChosen} editing={typing} onEditing={setTyping} />}
           </Preview>
         </Pressable>
         </View>
@@ -149,7 +157,7 @@ export function Editor({ uri, use, paper = false, onDone, onCancel }: { uri: str
       tool={tool}
       onTool={(t) => {
         setTool(t);
-        if (t !== 'text') {
+        if (t !== 'text' && t !== 'templates') {
           setChosen(null);
           setTyping(null);
         }

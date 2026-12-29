@@ -6,6 +6,8 @@ import { create } from '@yuhshi/registers';
 import { fusion } from '@yuhshi/tokens';
 import { addPoint, D, fusionAt, lineShows, lineUnder, shapePath, SHAPES, strokesOf, type DrawnLine } from '../src/create/draw';
 import { newItem, pinch, sizeMax } from '../src/create/text-layer';
+import { TEMPLATES, templateOf, withTemplate, written } from '../src/create/templates';
+import { en } from '@yuhshi/i18n';
 import { isUntouched, startVideoEdit } from '../src/create/video/timeline';
 
 const line = (p: Partial<DrawnLine> = {}): DrawnLine => ({ id: 'd1', at: [0.1, 0.5, 0.5, 0.5, 0.9, 0.5], pen: 'pen', colour: 'pulse', size: 'medium', ...p });
@@ -78,5 +80,45 @@ describe('in the editors', () => {
     const inside = p.slice(p.indexOf('<View ref={shot}'));
     expect(inside).toContain('{children}');
     expect(src('Editor.tsx').replace(/\s+/g, ' ')).toMatch(/<Preview [^]*<DrawLayer [^]*<TextLayer [^]*<\/Preview>/);
+  });
+});
+
+describe('templates', () => {
+  const start = { texts: [], filter: 'original' as const, strength: 1 };
+  const w = (k: string) => `[${k}]`;
+  it('every template has its words, a real filter, and stays inside the picture', () => {
+    for (const t of TEMPLATES) {
+      expect((en as Record<string, string>)[`template.${t.id}`], t.id).toBeTruthy();
+      expect(create.editor.filters).toContain(t.filter);
+      for (const s of t.spots) {
+        if (!s.flag) expect((en as Record<string, string>)[`template.words.${s.words}`], s.words).toBeTruthy();
+        expect(s.y).toBeGreaterThan(0.08);
+        expect(s.y).toBeLessThan(0.93);
+      }
+    }
+  });
+  it('one takes the place of another, what the person added stays, and None takes it all off', () => {
+    const own = { ...start, texts: [newItem('text', { text: 'Kumasi' })] };
+    const a = withTemplate(own, 'hello', w, 'GH', null, 0.75);
+    expect(templateOf(a.texts)).toBe('hello');
+    const b = withTemplate(a, 'recipe', w, 'GH', null, 0.75);
+    expect(templateOf(b.texts)).toBe('recipe');
+    expect(b.texts[0]!.text).toBe('Kumasi');
+    expect(withTemplate(b, null, w, 'GH', null, 0.75)).toEqual(own);
+  });
+  it('a filter chosen by the person since is theirs and stays', () => {
+    const a = withTemplate(start, 'recipe', w, 'GH', null, 0.75);
+    expect(withTemplate({ ...a, filter: 'paper' }, null, w, 'GH', null, 0.75).filter).toBe('paper');
+  });
+  it('a place nobody wrote in is never saved, and nothing shows a flag for someone without a country', () => {
+    const a = withTemplate(start, 'question', w, null, null, 0.75);
+    expect(a.texts.some((t) => t.kind === 'flag')).toBe(false);
+    expect(written(a.texts)).toEqual([]);
+    expect(src('video/VideoEditor.tsx')).toMatch(/texts: written\(whole\.texts\)/);
+    expect(src('Editor.tsx')).toMatch(/texts: written\(e\.texts\)/);
+  });
+  it('on a video the words follow each other', () => {
+    const t = withTemplate(start, 'day', w, 'GH', 9, 0.5625).texts;
+    expect(t.map((x) => [x.from, x.to])).toEqual([[undefined, 3.06], [3.06, 6.03], [6.03, undefined]]);
   });
 });

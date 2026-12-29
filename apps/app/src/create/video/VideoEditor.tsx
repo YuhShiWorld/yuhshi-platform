@@ -10,6 +10,8 @@ import { EditorFrame, FiltersPanel, LightPanel } from '../frame';
 import { DrawLayer } from '../DrawLayer';
 import { DrawPanel, makeLine, usePen } from '../DrawTools';
 import { isBlur, VideoBlurPanel } from '../BlurTools';
+import { TemplatePanel } from '../TemplateTools';
+import { templateOf, written } from '../templates';
 import { TextLayer } from '../TextLayer';
 import { TextPanel } from '../TextTools';
 import { readyItems } from '../item-pictures';
@@ -385,7 +387,9 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   async function done() {
     if (!e || !read || typeof read === 'string') return;
-    const fitted = fitToLimit(e);
+    const whole = fitToLimit(e);
+    // A template's places nobody wrote in are never in the made video.
+    const fitted = { ...whole, texts: written(whole.texts) };
     // HDR is always made again in normal colour, so every phone shows the same colours (owner, 2026-12-08).
     if (!read.info.hdr && isUntouched(fitted, read.info.seconds) && file.size <= exchanges.video.maxBytes) return onDone('as-chosen');
     setFailed(false);
@@ -442,9 +446,9 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const tools = V.tools.map((t) => ({
     id: t as Tool | 'mute' | 'enhance',
-    label: w.t((t === 'light' || t === 'filters' || t === 'lens' || t === 'text' || t === 'draw' || t === 'blur' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
-    icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', draw: 'edit', blur: 'hide', sound: 'music', lens: 'fusion' } as Record<string, IconName>)[t] ?? 'edit',
-    marked: !!e && ((t === 'crop' && (!!e.crop || !!e.turn || !!e.flip)) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.some((x) => !isBlur(x))) || (t === 'draw' && !!e.lines?.length) || (t === 'blur' && e.texts.some(isBlur)) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
+    label: w.t((t === 'light' || t === 'filters' || t === 'lens' || t === 'text' || t === 'draw' || t === 'blur' || t === 'templates' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
+    icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', draw: 'edit', blur: 'hide', templates: 'idea', sound: 'music', lens: 'fusion' } as Record<string, IconName>)[t] ?? 'edit',
+    marked: !!e && ((t === 'crop' && (!!e.crop || !!e.turn || !!e.flip)) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.some((x) => !isBlur(x))) || (t === 'templates' && !!templateOf(e.texts)) || (t === 'draw' && !!e.lines?.length) || (t === 'blur' && e.texts.some(isBlur)) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
   }));
   // Mute: one tap turns the video's own sound off and on (owner, 2026-12-09).
   const mute = { id: 'mute' as const, label: w.t(e && !e.sound ? 'videoEditor.muted' : 'videoEditor.mute'), icon: (e && !e.sound ? 'sound-off' : 'sound') as IconName, marked: !!e && !e.sound };
@@ -480,7 +484,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
             <TextLayer
               items={e.texts.filter((t) => isBlur(t) === (tool === 'blur'))}
               onChange={(texts) => set({ texts: [...e.texts.filter((t) => isBlur(t) !== (tool === 'blur')), ...texts] })}
-              active={tool === 'text' || tool === 'blur'}
+              active={tool === 'text' || tool === 'blur' || tool === 'templates'}
               at={now}
               selected={chosen}
               onSelect={setChosen}
@@ -491,7 +495,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         ) : null}
         {tool === 'crop' && e ? <CropOverlay crop={e.crop ?? wholePicture()} W={view!.width} H={view!.height} onCommit={(crop) => set({ crop: crop.shape === 'free' && crop.w > 0.999 && crop.h > 0.999 ? null : crop })} /> : null}
         {/* The play mark steps aside while something is being placed or drawn, so it never sits on top of it. */}
-        {playing || tool === 'crop' || tool === 'text' || tool === 'draw' || tool === 'blur' ? null : (
+        {playing || tool === 'crop' || tool === 'text' || tool === 'draw' || tool === 'blur' || tool === 'templates' ? null : (
           <View pointerEvents="none" style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,25,42,0.55)' }}>
             <Icon name="play" color={neutral.white} />
           </View>
@@ -566,6 +570,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       <LensPanel value={lens} onChange={(next) => { setLensGone(false); set({ lens: next }); }} testPrefix="video" />
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} video={{ now, length: total }} />
+    ) : tool === 'templates' ? (
+      <TemplatePanel look={e} set={set} seconds={total} shape={shownSize.width / shownSize.height} testPrefix="video-editor" />
     ) : tool === 'draw' ? (
       <DrawPanel
         pen={pen}

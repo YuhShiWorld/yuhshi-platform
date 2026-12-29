@@ -677,6 +677,10 @@
   {
    "id": "speak",
    "rule": "Speak instead of type (`registers/speak.v1.json`): the one microphone of `Speak.tsx` in `@yuhshi/ui`, in every `TextField` for ordinary words and in `Composer`, wherever the device itself can turn speech into words; otherwise there is none. No sound leaves the device or is kept (`processLocally`). The words come into the box and are never sent by themselves; typing, sending, another screen, Quick hide or a call stops it at once. Never on passwords, codes, numbers, emails, usernames or links (`speakable`). It is not a voice note."
+  },
+  {
+   "id": "drawing",
+   "rule": "Drawing, blur and templates in YuhEdit (`registers/create.v1.json` editor `draw`, `templates`, `video.blur`): a line is data in the edit, drawn from `strokesOf` alone on the screen, in the saved photo and in every frame of the saved video, and is one step in Undo. Shapes are placed with buttons and keys, so nobody needs to draw. On phones everything put on a picture sits inside what is saved (`Preview`'s children). A blurred area on a video is painted into the frame under everything else, at most 8 blocks each way, and never said to follow anyone. A template's place nobody wrote in is never saved (`written`). A YuhShi's own drawing is white paper in YuhEdit (`drawPicture`), sent and checked like a photo. The whole photo always shows above the tools."
   }
  ]
 }
