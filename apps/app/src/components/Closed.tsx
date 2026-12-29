@@ -2,7 +2,7 @@
  * The maintenance page in the app, the same design as yuhshi.com's (apps/edge/src/closed.ts): the logo, YuhShi's bridge being
  * crossed, why, about when it is back, and that what someone made is safe. Get help now works here without a connection.
  */
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { lazy, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { WordKey } from '@yuhshi/i18n';
@@ -12,6 +12,7 @@ import { Banner, Button, Card, KeyboardScroll, Logo, ProgressSpark, Text, useRed
 import { useApp } from '../context';
 import { askClosed, isClosed, noticeOf, putAway, useClosed, useMinute } from '../maintenance';
 import { openOutside } from '../outside';
+import { Loads } from './Loads';
 
 const GetHelp = lazy(() => import('../screens/Help').then((m) => ({ default: m.GetHelpContent })));
 const ARC = 'M30 92C70 10 210 10 250 92';
@@ -92,7 +93,7 @@ export function ClosedPage({ m, onStay }: { m: Maintenance; onStay: (() => void)
           {helping ? (
             <View style={{ width: '100%', gap: space.lg }} testID="closed-help">
               <Button size="sm" variant="ghost" icon="back" label={w.t('common.back')} onPress={() => setHelping(false)} testID="closed-help-back" />
-              <Suspense fallback={null}><GetHelp /></Suspense>
+              <Loads as="quiet"><GetHelp /></Loads>
             </View>
           ) : (
             <>

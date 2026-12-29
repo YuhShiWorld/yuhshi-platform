@@ -8,7 +8,7 @@ import { askHardToFind } from './hard-to-find';
 import { ClosedHost, ClosedNotice } from './components/Closed';
 import { useAskClosed, useClosed } from './maintenance';
 import { useInTheMiddle } from './popups';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
 import { stage } from '@yuhshi/tokens';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -38,6 +38,7 @@ import { SaveHost } from './save/save';
 import { loadOwnFonts } from './own-fonts';
 import { useHideAgain } from './show-hide';
 import { startFlags } from './flags';
+import { Loads } from './components/Loads';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
   const initial = useMemo(() => readSettings(platform), [platform]);
@@ -126,13 +127,13 @@ function Root({ ready }: { ready: boolean }) {
         <Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />
       </View>
     ) : snap.status === 'signed-out' ? (
-      <Suspense fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
+      <Loads fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
         <SignIn />
-      </Suspense>
+      </Loads>
     ) : snap.me?.signupComplete === false ? (
-      <Suspense fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
+      <Loads fallback={<Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} />}>
         <SignUp />
-      </Suspense>
+      </Loads>
     ) : (
       <Shell />
     );

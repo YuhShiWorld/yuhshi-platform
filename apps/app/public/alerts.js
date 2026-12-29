@@ -1,5 +1,7 @@
-// YuhShi's alerts while the page is closed (registers/push.v1.json; build session M1). It only shows alerts and opens
-// what they are about: it keeps nothing, and never stands between the app and the network.
+// YuhShi's one worker in the browser. It shows alerts while the page is closed and opens what they are about
+// (registers/push.v1.json), and it opens YuhShi without internet from YuhShi's own files (registers/notice.v1.json
+// install.offline; storage item yuh_app_cache). The network always goes first for the page itself, so nobody stays on an
+// old YuhShi. It never touches what the server answers, the Console, or anything of a person's.
 const shown = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 // Safari takes alerts away from a site that receives one without showing it.
 const mustShow = /^((?!chrome|chromium|android|firefox).)*safari/i.test(self.navigator.userAgent);
@@ -12,6 +14,67 @@ const buttons = (list) => {
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
+const OWN = 'yuh-app-';
+/** After this long without an answer, the YuhShi kept here opens (install.offline.waitSeconds). */
+const WAIT = 8000;
+const kept = async (path) => {
+  for (const name of await self.caches.keys()) {
+    if (!name.startsWith(OWN)) continue;
+    const r = await (await self.caches.open(name)).match(path, { ignoreVary: true });
+    if (r) return r;
+  }
+  return null;
+};
+/** Keeps one version of YuhShi whole: every file first, the page last, then the version before goes. */
+const keep = async ({ version, start, more }) => {
+  const name = OWN + version;
+  const c = await self.caches.open(name);
+  const add = async (path) => {
+    if (await c.match(path, { ignoreVary: true })) return true;
+    const had = await kept(path);
+    // A file with its own fingerprint in its name never changes.
+    const r = had && /[0-9a-f]{16,}/.test(path) ? had : await fetch(path, { credentials: 'same-origin' }).catch(() => null);
+    if (!r || !r.ok || (path.endsWith('.js') && !/javascript/.test(r.headers.get('content-type') || ''))) return false;
+    await c.put(path, r);
+    return true;
+  };
+  for (const path of start) if (!(await add(path))) return false;
+  const page = await fetch('/', { cache: 'no-cache', credentials: 'same-origin' }).catch(() => null);
+  if (!page || !page.ok) return false;
+  // A newer YuhShi came out meanwhile: the page and its files must belong together.
+  const html = await page.clone().text();
+  if (!start.filter((x) => x.startsWith('/_expo/')).every((x) => html.includes(x))) return false;
+  await c.put('/index.html', page);
+  for (const old of await self.caches.keys()) if (old.startsWith(OWN) && old !== name) await self.caches.delete(old);
+  for (const path of more) await add(path);
+  return true;
+};
+self.addEventListener('message', (e) => {
+  if (!e.data || e.data.yuhshi !== 'keep-app') return;
+  e.waitUntil(keep(e.data).catch(() => false).then((ok) => e.ports[0] && e.ports[0].postMessage({ ok })));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const path = url.pathname;
+  if (e.request.mode === 'navigate') {
+    // The Console, the server's own addresses and files open as they are.
+    if (/^\/(v1|internal|staff|\.well-known)(\/|$)/.test(path) || (/\.\w+$/.test(path) && !path.includes('@'))) return;
+    const net = fetch(e.request);
+    e.respondWith(Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error('slow')), WAIT))]).catch(async () => (await kept('/index.html')) || net));
+    return;
+  }
+  if (/^\/(_expo|assets|fonts)\//.test(path) || path === '/start.js') {
+    // Files with a fingerprint never change, so the kept one is as good as the network's, and costs nothing.
+    const sure = /[0-9a-f]{16,}/.test(path);
+    e.respondWith((async () => (sure && (await kept(path))) || fetch(e.request).catch(async (no) => {
+      const r = await kept(path);
+      if (r) return r;
+      throw no;
+    }))());
+  }
+});
 
 const close = async (ids) => {
   for (const n of await self.registration.getNotifications()) if (n.data && ids.includes(n.data.id)) n.close();

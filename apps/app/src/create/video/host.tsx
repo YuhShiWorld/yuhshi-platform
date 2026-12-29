@@ -1,10 +1,11 @@
 import type { SoundSection } from '@yuhshi/registers/rights';
 import type { LensPick } from '@yuhshi/registers/lenses';
 import type { PartnerUse, VideoEdit } from './timeline';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import type { VideoResult } from './VideoEditor';
 import { PREVIEW } from '../../settings';
+import { Loads } from '../../components/Loads';
 
 /**
  * Opens the video editor over the whole app (L27, W6.4) and returns the finished video, "as-chosen" to send it
@@ -51,8 +52,8 @@ export function VideoEditorHost({ onOpen }: { onOpen?: (open: boolean) => void }
     setReq(null);
   };
   return (
-    <Suspense fallback={null}>
+    <Loads as="sheet">
       <VideoEditor file={req.file} preset={req.preset} onDone={close} onCancel={() => close(null)} />
-    </Suspense>
+    </Loads>
   );
 }

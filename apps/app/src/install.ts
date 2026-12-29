@@ -3,7 +3,7 @@
  * worked out on the device and never sent. The phone apps are installed already.
  */
 import { Platform } from 'react-native';
-import { insideApp, type DeviceFacts, type InsideApp } from '@yuhshi/registers/notice';
+import { insideApp, lineIsSlow, slowLine, type DeviceFacts, type InsideApp, type LineDay } from '@yuhshi/registers/notice';
 
 type Offer = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 let offer: Offer | null = null;
@@ -66,19 +66,32 @@ export async function installNow(): Promise<boolean> {
   return (await o.userChoice).outcome === 'accepted';
 }
 
-/** What this device says about itself; what it doesn't say stays out. */
-export async function deviceFacts(): Promise<DeviceFacts> {
+type Line = { saveData?: boolean; effectiveType?: string; downlink?: number };
+const net = (): Line | undefined => (typeof navigator === 'undefined' ? undefined : (navigator as { connection?: Line }).connection);
+/** Is the line slow at this moment; null where the browser doesn't say (iPhone, Firefox) or nothing is connected. */
+export function slowNow(): boolean | null {
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined' || navigator.onLine === false) return null;
+  const c = net();
+  return lineIsSlow({ ...(c?.effectiveType ? { network: c.effectiveType } : {}), ...(c?.downlink !== undefined ? { downlinkMbps: c.downlink } : {}) });
+}
+/** What this device says about itself; what it doesn't say stays out. `line`: the days its line was looked at. */
+export async function deviceFacts(line: readonly LineDay[] = []): Promise<DeviceFacts> {
   const pretend = (globalThis as { __yuhDevice?: DeviceFacts }).__yuhDevice;
   if (pretend) return pretend;
   if (Platform.OS !== 'web' || typeof navigator === 'undefined') return {};
-  const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } };
+  const n = navigator as Navigator & { deviceMemory?: number };
   const room = await n.storage?.estimate?.().catch(() => null);
   const free = room?.quota ? (room.quota - (room.usage ?? 0)) / 1024 / 1024 : undefined;
+  const saveData = net()?.saveData;
   return {
     ...(n.deviceMemory !== undefined ? { memoryGb: n.deviceMemory } : {}),
-    ...(n.connection?.saveData !== undefined ? { saveData: n.connection.saveData } : {}),
-    ...(n.connection?.effectiveType ? { network: n.connection.effectiveType } : {}),
-    ...(n.connection?.downlink !== undefined ? { downlinkMbps: n.connection.downlink } : {}),
+    ...(saveData !== undefined ? { saveData } : {}),
     ...(free !== undefined ? { freeMb: free } : {}),
+    slowLine: slowLine(line, today()),
   };
 }
+/** The day by the device's own clock. */
+export const today = (): string => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};

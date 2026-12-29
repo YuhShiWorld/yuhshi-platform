@@ -7,7 +7,7 @@
  */
 import { endHeldGroup, endHeldHop, endHeldRoom, holdGroup, useHeldGroup, useHeldHop, useHeldRoom } from './held';
 import { isRoom, useAnswer } from './answer';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, View } from 'react-native';
 import { calls as CALLS, laterNow, weakToAnswer, type CallAbout, type Later } from '@yuhshi/registers/calls';
 import { promptMs, space } from '@yuhshi/tokens';
@@ -27,6 +27,7 @@ import { soundsOn } from '../tones/ring-prefs';
 import { BannerFrame, Glow, IncomingBanner, type Coming } from './IncomingParts';
 import { showOver, useCallOn } from './over';
 import { OverPage } from './over-page';
+import { Loads } from '../components/Loads';
 // The call screen loads only when a call is answered, never with the app's first screen.
 const CallStage = lazy(() => import('../screens/Now').then((m) => ({ default: m.CallStage })));
 const GroupStage = lazy(() => import('./GroupStage').then((m) => ({ default: m.GroupStage })));
@@ -243,9 +244,9 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
         </OverPage>
       )}
       {mine && coming && full && !reply ? (
-        <Suspense fallback={null}>
+        <Loads as="sheet">
           <IncomingFull c={coming} d={doing} glow={prefs.callGlow === true && !isQuiet} onSmall={() => setFull(false)} />
-        </Suspense>
+        </Loads>
       ) : null}
       <AppSheet open={mine && coming !== null && reply} title={w.t('ring.replyTitle', { name })} onClose={() => setReply(false)} testID="go-reply-sheet">
         <View style={{ gap: space.md }}>
@@ -265,26 +266,26 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
         </View>
       </AppSheet>
       {call ? (
-        <Suspense fallback={null}>
+        <Loads as="sheet">
           <CallStage key={call.view.id} call={call.view} camera={call.camera} plus={false} onDone={(how) => { setCall(null); if (how === 'moved') tell(w.t('go.movedAway')); }} />
-        </Suspense>
+        </Loads>
       ) : null}
       {/* The YuhEvent or YuhSpace room on now, held here the same way. */}
       {heldRoom ? (
-        <Suspense fallback={null}>
+        <Loads as="sheet">
           <EventStage key={`${heldRoom.base ?? ''}${heldRoom.eventId}`} eventId={heldRoom.eventId} title={heldRoom.title} {...(heldRoom.base ? { base: heldRoom.base } : {})} {...(heldRoom.kind ? { kind: heldRoom.kind } : {})} onDone={endHeldRoom} />
-        </Suspense>
+        </Loads>
       ) : null}
       {/* The YuhHop on now, held here so it outlives its screen (rule "floating-player"). */}
       {hop ? (
-        <Suspense fallback={null}>
+        <Loads as="sheet">
           <CallStage key={hop.call.id} call={hop.call} plus={hop.plus} onDone={endHeldHop} />
-        </Suspense>
+        </Loads>
       ) : null}
       {room ? (
-        <Suspense fallback={null}>
+        <Loads as="sheet">
           <GroupStage key={room.room.id} room={room.room} onDone={endHeldGroup} {...(room.camera === false ? { camera: false } : {})} {...(nav ? { nav } : {})} />
-        </Suspense>
+        </Loads>
       ) : null}
     </>
   );

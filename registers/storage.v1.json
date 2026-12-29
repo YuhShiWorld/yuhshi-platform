@@ -386,7 +386,7 @@
    "owner": "app",
    "kind": "your_choice",
    "purpose": {
-    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, what you answered about the camera, the microphone and keeping offline data, whether YuhMarket shows on YuhHome, and whether your own money is hidden."
+    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, what you answered about the camera, the microphone and keeping offline data, whether YuhMarket shows on YuhHome, whether your own money is hidden, whether you are trying YuhShi Lite for a day, and on which days your line was slow."
    },
    "keepsFor": "until cleared",
    "sizeBudget": 4096,
@@ -1115,6 +1115,20 @@
    "items": ["yuh_video_downloads", "yuh_media", "yuhshi.db:data", "yuhshi.db:drafts", "yuh_prefs", "yuh_sounds", "yuh_resume", "yuh_yarn_trail", "yuh_coming", "yuh_call_back", "yuh_opportunity", "yuh_last_signin", "yuh_trusted_device", "yuh_invite", "yuh_partner"],
    "change": {
     "en": "Nothing new is kept. Each of these can now be removed by itself in Settings › This device, with what you would lose said first. What keeps you signed in and what waits to be sent stays."
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "items": ["yuh_app_cache"],
+   "change": {
+    "en": "YuhShi now really keeps its own screens in your browser, so it opens without internet. It holds nothing about you."
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "items": ["yuh_prefs"],
+   "change": {
+    "en": "Added to your settings on this device: that you are trying YuhShi Lite for a day, on which days in the last two weeks your line was slow here, and that you want to be asked about installing on Wi-Fi. Never sent."
    }
   }
  ],

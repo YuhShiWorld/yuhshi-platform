@@ -14,9 +14,11 @@ import { Banner, Button, MenuGroup, Row, Text, type IconName } from '@yuhshi/ui'
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { openInstall, useInstallWay } from '../components/InstallHost';
+import { openLite, useLiteTry, useWhyLite } from '../components/LiteHost';
 import { usePush } from '../components/PushSettings';
 import { useApp } from '../context';
 import { canOpenSettings, keptSafe, onSystemChange, openSettings, systemSays } from '../media-door';
+import { opensOffline } from '../offline-app';
 import { keepOffline } from '../permissions';
 import { onDevice, removeHeld, type HeldId, type OnDevice } from '../this-device';
 import { readChoices, readPeople } from '../tones/store';
@@ -32,6 +34,9 @@ export function ThisDevice({ nav }: { nav: Navigate }) {
   const way = useInstallWay();
   const [media, setMedia] = useState<Media>({ camera: null, microphone: null });
   const [safe, setSafe] = useState<boolean | null>(null);
+  const trial = useLiteTry();
+  const why = useWhyLite();
+  const [ready, setReady] = useState(false);
   const [own, setOwn] = useState(false);
   const [here, setHere] = useState<OnDevice | null>(null);
   const [open, setOpen] = useState<HeldId | null>(null);
@@ -43,7 +48,8 @@ export function ThisDevice({ nav }: { nav: Navigate }) {
   now.current = app;
 
   const look = useCallback(async () => {
-    const [camera, microphone, kept] = await Promise.all([systemSays('camera'), systemSays('microphone'), keptSafe()]);
+    const [camera, microphone, kept, opens] = await Promise.all([systemSays('camera'), systemSays('microphone'), keptSafe(), opensOffline()]);
+    setReady(opens);
     setMedia({ camera, microphone });
     setSafe(kept);
   }, []);
@@ -82,13 +88,13 @@ export function ThisDevice({ nav }: { nav: Navigate }) {
     { id: 'camera', icon: 'camera', title: w.t('perm.camera'), ...door('camera') },
     { id: 'microphone', icon: 'audio', title: w.t('perm.microphone'), ...door('microphone') },
     ...(web ? [{ id: 'app', icon: 'download' as IconName, title: w.t('here.app'), is: w.t(way === 'here' ? 'here.app.yes' : 'here.app.no'), good: way === 'here', ...(way === 'here' ? {} : { do: how, onPress: openInstall }) }] : []),
-    { id: 'lite', icon: 'speed', title: w.t('here.lite'), is: w.t(lite ? 'here.lite.on' : 'here.lite.off'), do: change, onPress: () => nav.open('settings.display') },
+    { id: 'lite', icon: 'speed', title: w.t('here.lite'), is: trial.until !== null ? w.t('lite.trying') : lite ? w.t('here.lite.on') : why ? `${w.t('here.lite.off')}. ${w.t(`lite.why.${why}`)}` : w.t('here.lite.off'), do: trial.until !== null || lite ? change : w.t('here.try'), onPress: openLite },
     ...(safe === null ? [] : [{ id: 'safe', icon: 'saved-locally' as IconName, title: w.t('perm.keep-offline'), is: w.t(safe ? 'perm.is.safe' : 'perm.is.unsafe'), good: safe, ...(safe ? {} : { do: w.t('perm.keep-offline.do'), onPress: () => void keepOffline({ again: true }).then((ok) => { if (!ok) setSaid({ words: w.t('perm.keep-offline.refused'), bad: true }); void look(); }) }) }]),
   ];
 
   const kinds = HELD_KINDS.filter((k) => here?.bytes[k.id as HeldId]);
   const one = HELD_KINDS.find((k) => k.id === last)!;
-  const stays = STAYS.filter((s) => (s.id !== 'cart' || here?.cart) && (s.id !== 'waiting' || here?.waiting) && (s.id !== 'app' || web));
+  const stays = STAYS.filter((s) => (s.id !== 'cart' || here?.cart) && (s.id !== 'waiting' || here?.waiting) && (s.id !== 'app' || (web && ready)));
   const word = (id: string, part?: string) => w.t(`here.${id}${part ? `.${part}` : ''}` as WordKey);
   // A few letters are not worth a number.
   const sized = (n: number) => (n < 1024 ? w.t('here.small') : w.size(n));

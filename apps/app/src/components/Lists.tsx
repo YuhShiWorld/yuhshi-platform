@@ -8,7 +8,7 @@
  */
 import { need, needChange, needWords } from '../needs';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, useCallback, useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
@@ -23,6 +23,7 @@ import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from '../screens/Shell';
+import { Loads } from './Loads';
 
 // YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
 const MarketItemSheet = lazy(() => import('./MarketItemSheet').then((m) => ({ default: m.MarketItemSheet })));
@@ -613,7 +614,7 @@ export function ListsSection({ userId, mine, onPlay, nav, testID = 'lists' }: { 
           />
         ) : null}
         {onlyThings ? <ThingsSheet list={onlyThings} userId={userId} onClose={() => setOnlyThings(null)} onOpen={(id) => { setOnlyThings(null); setThing(id); }} /> : null}
-        {thing ? <Suspense fallback={null}><MarketItemSheet id={thing} nav={nav} onClose={() => setThing(null)} /></Suspense> : null}
+        {thing ? <Loads as="sheet"><MarketItemSheet id={thing} nav={nav} onClose={() => setThing(null)} /></Loads> : null}
       </Section>
     </View>
   );

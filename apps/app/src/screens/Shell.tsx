@@ -13,11 +13,13 @@ import { BringHost } from '../components/BringHost';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
 import { InstallHost } from '../components/InstallHost';
+import { LiteHost } from '../components/LiteHost';
+import { Loads } from '../components/Loads';
 import { useBusy } from '../popups';
 import { DuetHost } from '../components/DuetHost';
 import { LeavingHost } from '../components/LeavingHost';
 import { YarnHost } from './YarnPlayer';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
 import { stopSpeaking } from '../speak';
 import { hideShown, moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
@@ -625,9 +627,9 @@ export function Shell() {
     if (id === 'tab.discover') {
       return (
         <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
-          <Suspense fallback={<LoadingScreen />}>
+          <Loads fallback={<LoadingScreen />}>
             <DiscoverHome nav={nav} active={visible} onBack={parentId ? nav.back : undefined} />
-          </Suspense>
+          </Loads>
         </View>
       );
     }
@@ -666,7 +668,7 @@ export function Shell() {
         <ConnectionBannerSlot />
         <View style={{ flex: 1 }}>
           <LargeTitleContext.Provider value={titleSetter(tab)}>
-            <Suspense key={visible ? popped : 0} fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>
+            <Loads key={visible ? popped : 0} of={id} fallback={<LoadingScreen />}>{body(id, nav)}</Loads>
           </LargeTitleContext.Provider>
         </View>
       </View>
@@ -678,7 +680,7 @@ export function Shell() {
   // keyboard and writing bars by itself, and never shows over sign-in, money, PIN or security screens, the camera or the editor.
   const showMini = Boolean(mini) && !viewerOn && !editing && !starting && floatsOver(state.stacks[state.tab][state.stacks[state.tab].length - 1] ?? '');
   const miniPlayer = (
-    <Suspense fallback={null}>
+    <Loads as="quiet">
       <FloatingWindow
         // Clear of the bottom bar while it shows (never of the side rail, which is not at the foot).
         bottom={wide ? 0 : barHeight}
@@ -690,7 +692,7 @@ export function Shell() {
           setState((old) => ({ ...old, tab: 'discover', stacks: { ...old.stacks, discover: ['tab.home', 'tab.discover'] } }));
         }}
       />
-    </Suspense>
+    </Loads>
   );
   // On Discover's videos the bottom bar lies over the picture and passes through (owner, 2026-12-18).
   const overVideo = !wide && !plainBar && videoStages > 0 && viewerOn;
@@ -754,6 +756,7 @@ export function Shell() {
         <InviteHost />
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
         <InstallHost nav={nav} />
+        <LiteHost />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}

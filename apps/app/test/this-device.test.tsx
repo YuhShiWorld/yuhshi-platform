@@ -47,7 +47,7 @@ describe('This device', () => {
     await open();
     for (const id of ['alerts', 'sounds', 'camera', 'microphone', 'app', 'lite']) expect(await screen.findByTestId(`here-${id}`)).toBeTruthy();
     expect(screen.getByTestId('here-do-sounds').getAttribute('aria-label')).toBe('Sounds: Change');
-    fireEvent.click(screen.getByTestId('here-do-lite'));
+    fireEvent.click(screen.getByTestId('here-do-sounds'));
     await waitFor(() => expect(screen.queryByTestId('this-device')).toBeNull());
   });
 

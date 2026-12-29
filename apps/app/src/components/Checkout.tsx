@@ -5,7 +5,7 @@
  * server asks the partner by itself. Honest in every state: closed in this country, offline, waiting, refused, paid.
  */
 import { needOnline } from '../needs';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Linking, Platform as RNPlatform, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { formatMoney } from '@yuhshi/registers';
@@ -26,6 +26,7 @@ import { useBusy, wasUseful } from '../popups';
 import { AppSheet } from './AppSheet';
 import { AddToCart } from './CartButton';
 import { WIDE } from './Chrome';
+import { Loads } from './Loads';
 
 const CartPanel = lazy(() => import('./YuhCart').then((m) => ({ default: m.CartPanel })));
 
@@ -68,9 +69,9 @@ export function CheckoutHost({ nav }: { nav: Pick<Navigate, 'open'> }) {
   }, [session, platform]);
   useBusy('payment', ask !== null);
   const cart = panel ? (
-    <Suspense fallback={null}>
+    <Loads as="sheet">
       <CartPanel nav={nav} onClose={() => setPanel(false)} />
-    </Suspense>
+    </Loads>
   ) : null;
   if (!ask) return cart;
   return (

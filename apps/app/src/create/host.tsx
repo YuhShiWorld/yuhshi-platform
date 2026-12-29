@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import type { Use } from './edits';
 import { PREVIEW } from '../settings';
+import { Loads } from '../components/Loads';
 
 /**
  * Opens the photo editor over the whole app from anywhere (a YuhShi turn, the profile photo, the cover) and returns
@@ -40,8 +41,8 @@ export function EditorHost({ onOpen }: { onOpen?: (open: boolean) => void }) {
     setReq(null);
   };
   return (
-    <Suspense fallback={null}>
+    <Loads as="sheet">
       <Editor uri={req.uri} use={req.use} paper={req.paper} onDone={(b) => close(b)} onCancel={() => close(null)} />
-    </Suspense>
+    </Loads>
   );
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import feedback from '../../../registers/feedback.v1.json';
 import notifications from '../../../registers/notifications.v1.json';
 import push from '../../../registers/push.v1.json';
-import { fits, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, kindsOf, NOTICE_GROUPS, stepDown, TONE_SETS, toneFor, tones, toneSet, whileAway } from '../src/notice';
+import { fits, whyLite, lineIsSlow, lookAtLine, slowLine, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, kindsOf, NOTICE_GROUPS, stepDown, TONE_SETS, toneFor, tones, toneSet, whileAway } from '../src/notice';
 import { keepUp, newKeepUp } from '../src/keepup';
 import { isQuiet, pushPrefs, roundUpAt, tryOut } from '../src/push';
 
@@ -107,8 +107,23 @@ describe('pop-ups', () => {
 describe('install', () => {
   it('suggests YuhShi Lite on a weak device, and YuhShi when the device doesn’t tell', () => {
     expect(fits({})).toBe('full');
-    expect(fits({ memoryGb: 8, network: '4g', downlinkMbps: 10, freeMb: 20_000 })).toBe('full');
-    for (const weak of [{ memoryGb: 2 }, { saveData: true }, { network: '2g' }, { downlinkMbps: 0.3 }, { freeMb: 200 }]) expect(fits(weak), JSON.stringify(weak)).toBe('lite');
+    expect(fits({ memoryGb: 8, slowLine: false, freeMb: 20_000 })).toBe('full');
+    expect([{ memoryGb: 2 }, { freeMb: 200 }, { slowLine: true }, { saveData: true }].map(whyLite)).toEqual(['memory', 'space', 'line', 'saver']);
+    expect(whyLite({ saveData: true, slowLine: true, freeMb: 200, memoryGb: 1 })).toBe('memory');
+  });
+  it('calls a line slow only after three different days, and only days that were slow more often than not', () => {
+    expect([{}, { network: '4g', downlinkMbps: 10 }, { network: '2g' }, { network: '4g', downlinkMbps: 0.3 }].map(lineIsSlow)).toEqual([null, false, true, true]);
+    let d = lookAtLine([], '2026-12-01', true);
+    for (let i = 0; i < 9; i += 1) d = lookAtLine(d, '2026-12-01', true);
+    d = lookAtLine(d, '2026-12-02', true);
+    expect(slowLine(d, '2026-12-02')).toBe(false);
+    const mixed = lookAtLine(lookAtLine(d, '2026-12-03', true), '2026-12-03', false);
+    expect(slowLine(mixed, '2026-12-03')).toBe(false);
+    d = lookAtLine(d, '2026-12-05', true);
+    expect(slowLine(d, '2026-12-05')).toBe(true);
+    // Two weeks later it is forgotten.
+    expect(slowLine(d, '2026-12-16')).toBe(false);
+    expect(lookAtLine(d, '2026-12-19', false)).toHaveLength(1);
   });
   it('is offered from the second useful visit, never to a teen or where it is installed', () => {
     const o = { usefulVisits: 2, installed: false, able: true, teen: false, now: 0 };

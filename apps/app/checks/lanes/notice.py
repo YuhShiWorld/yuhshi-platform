@@ -31,6 +31,10 @@ STATES += [(P + 'push-which', '/settings/notifications', True, P + 'push-which')
 STATES += [(P + 'start-' + n, '/signin', False, P + 'start-' + n) for n in ('mini', 'cant', 'slow')]
 STATES += [(P + n, '/notifications', True, P + n) for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]
 STATES += [(P + 'device' + n, '/settings/this-device', True, P + 'device' + n) for n in ('', '-lite', '-kept', '-one', '-removed', '-offline', '-end')]
+STATES += [(P + 'day' + n, '/settings/this-device', True, P + 'day' + n) for n in ('', '-plain', '-trying', '-over')]
+STATES += [(P + 'day-display', '/settings/display', True, P + 'day-display')]
+STATES += [(P + 'install-size' + n, '/settings', True, P + 'install-size' + n) for n in ('', '-small')]
+STATES += [(P + 'not-here', '/settings', True, P + 'not-here')]
 STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) for n in ('', '-none')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
@@ -147,7 +151,28 @@ def prepare(page, setup):
         return
     n = setup[len(P):]
     tid = page.get_by_test_id
-    if n.startswith('device'):
+    if n == 'not-here':
+        # A screen never opened here, and no internet.
+        page.route('**/ThisDevice-*.js', lambda r: r.abort())
+        page.context.set_offline(True)
+        page.evaluate("window.dispatchEvent(new Event('offline'))")
+        tid('open-this-device').click()
+        tid('not-here').wait_for()
+    elif n.startswith('day'):
+        tried = {'day-trying': 6, 'day-display': 6, 'day-over': -1}.get(n)
+        page.add_init_script(f"window.__yuhDevice = {'{ slowLine: true }' if n == 'day' else '{}'}; window.__yuhKept = true;")
+        if tried is not None:
+            page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, autoNext: false, lite: 'on', liteTry: {{ was: 'auto', until: Date.now() + {tried} * 3600000 }} }}));")
+        page.reload()
+        if n == 'day-over':
+            tid('lite-over').first.wait_for()
+        elif n == 'day-display':
+            tid('display-lite-try').wait_for()
+            tid('display-lite-try').scroll_into_view_if_needed()
+        else:
+            tid('here-do-lite').click()
+            tid('lite-until' if n == 'day-trying' else 'lite-day').wait_for()
+    elif n.startswith('device'):
         page.add_init_script("window.__yuhPermissions = { camera: 'blocked', microphone: 'granted', keep: 'ask' }; window.__yuhPush = 'off';")
         if n == 'device-lite':
             page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true, lite: 'on' })); window.__yuhPush = 'blocked';")
@@ -360,7 +385,9 @@ def prepare(page, setup):
             page.wait_for_timeout(600)
     elif n.startswith('install'):
         way = WAYS.get(n[7:])
-        page.add_init_script(f"window.__yuhDevice = {'{ memoryGb: 2 }' if n.endswith(('little', 'lite')) else '{ memoryGb: 8 }'};" + (f"window.__yuhInstall = '{way}';" if way else "window.__yuhInstall = 'button';"))
+        page.add_init_script(f"window.__yuhDevice = {'{ memoryGb: 2 }' if n.endswith(('little', 'lite', 'small')) else '{ memoryGb: 8 }'};" + (f"window.__yuhInstall = '{way}';" if way else "window.__yuhInstall = 'button';"))
+        if n.startswith('install-size'):
+            page.add_init_script("window.__yuhFiles = { a: 640000, b: 410000 }; Object.defineProperty(navigator, 'connection', { value: { type: 'cellular', addEventListener() {}, removeEventListener() {} }, configurable: true });")
         if n == 'install-inside':
             page.add_init_script("window.__yuhInstall = 'inside'; window.__yuhInside = 'facebook';")
         if n == 'install-phone-lite':

@@ -52,9 +52,8 @@ export async function pushOn(key: string): Promise<PushAddress | null> {
 }
 export async function pushOff(): Promise<void> {
   if (preview || !able()) return;
-  const r = await registration();
-  await (await r?.pushManager.getSubscription())?.unsubscribe();
-  await r?.unregister();
+  // The worker stays: it also opens YuhShi without internet.
+  await (await (await registration())?.pushManager.getSubscription())?.unsubscribe();
 }
 /** This device's address when alerts are on already, so a changed one is told when YuhShi opens. */
 export async function pushNow(): Promise<PushAddress | null> {
