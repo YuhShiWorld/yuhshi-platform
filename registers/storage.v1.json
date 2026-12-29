@@ -795,7 +795,8 @@
    "clearedWhen": [
     "sign-out",
     "clear-my-settings",
-    "sign-out-all-devices"
+    "sign-out-all-devices",
+    "one-kind"
    ],
    "synced": "device",
    "hosts": [
@@ -862,9 +863,9 @@
    ],
    "sharedDevice": "cleared at sign-out"
   },
-  {"name": "yuh_opportunity", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "app", "kind": "your_choice", "purpose": {"en": "What you look for in YuhOpportunity: kinds of work, subjects, whether what fits you comes first, and the last 80 things you said weren't for you. Never sent."}, "keepsFor": "until cleared", "sizeBudget": 6144, "sizeBudgetLite": 6144, "clearedWhen": ["clear-my-settings", "sign-out"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "cleared at sign-out"},
+  {"name": "yuh_opportunity", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "app", "kind": "your_choice", "purpose": {"en": "What you look for in YuhOpportunity: kinds of work, subjects, whether what fits you comes first, and the last 80 things you said weren't for you. Never sent."}, "keepsFor": "until cleared", "sizeBudget": 6144, "sizeBudgetLite": 6144, "clearedWhen": ["clear-my-settings", "sign-out", "one-kind"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "cleared at sign-out"},
   {"name": "yuh_parts", "where": "local-storage", "platforms": ["web", "lite"], "owner": "app", "kind": "essential", "purpose": {"en": "Which parts of YuhShi you have opened here and when, so they open without internet, come back after an update, and can be shown and removed in Storage. Never sent."}, "keepsFor": "until you sign out", "sizeBudget": 32768, "sizeBudgetLite": 16384, "clearedWhen": ["sign-out", "clear-my-settings", "sign-out-all-devices"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "never kept"},
-  {"name": "yuh_coming", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "notifications", "kind": "essential", "purpose": {"en": "The coming dates you said yes to (events, experiences, live classes, reminders), so they show and ring here without internet, and when you were last here. Up to 50 dates, 14 days ahead."}, "keepsFor": "14 days", "sizeBudget": 32768, "sizeBudgetLite": 32768, "clearedWhen": ["expiry", "sign-out", "clear-my-settings", "sign-out-all-devices"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "never kept"}
+  {"name": "yuh_coming", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "notifications", "kind": "essential", "purpose": {"en": "The coming dates you said yes to (events, experiences, live classes, reminders), so they show and ring here without internet, and when you were last here. Up to 50 dates, 14 days ahead."}, "keepsFor": "14 days", "sizeBudget": 32768, "sizeBudgetLite": 32768, "clearedWhen": ["expiry", "sign-out", "clear-my-settings", "sign-out-all-devices", "one-kind"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "never kept"}
  ],
  "changes": [
   {"date": "2026-12-25", "items": ["yuh_opportunity"], "change": {"en": "Added: what you look for in YuhOpportunity and what you said wasn't for you. On this device only, never sent, cleared when you sign out."}},
