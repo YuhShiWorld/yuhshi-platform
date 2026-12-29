@@ -4,7 +4,7 @@
  * the storage register (yuh_lang, yuh_country, yuh_prefs, yuh_last_signin).
  */
 import { currencies, storageItem } from '@yuhshi/registers';
-import { chooseableLanguages, pickLanguage } from '@yuhshi/i18n';
+import { chooseableLanguages, isPseudo, makePseudo, pickLanguage } from '@yuhshi/i18n';
 import type { CalendarChoice } from '@yuhshi/registers/calendars';
 import type { GenderPreference } from '@yuhshi/registers/now';
 import type { Platform, PrefName } from './platform';
@@ -111,7 +111,10 @@ export const PREVIEW = process.env.EXPO_PUBLIC_PREVIEW === '1';
 export function readSettings(p: Platform): DeviceSettings {
   const ok = new Set(chooseableLanguages(PREVIEW).map((l) => l.code));
   const savedLang = p.prefs.get('yuh_lang');
-  const lang = savedLang && ok.has(savedLang) ? savedLang : pickLanguage(p.preferredLanguages(), PREVIEW);
+  // The screen checks' pretend languages: only in a preview, and only when a check asks for one by its code.
+  const pretend = PREVIEW && isPseudo(savedLang);
+  if (pretend) makePseudo(savedLang);
+  const lang = savedLang && (pretend || ok.has(savedLang)) ? savedLang : pickLanguage(p.preferredLanguages(), PREVIEW);
   const savedCountry = p.prefs.get('yuh_country');
   const region = p.region();
   const country = isCountry(savedCountry) ? savedCountry.toUpperCase() : isCountry(region) ? region.toUpperCase() : null;

@@ -3544,6 +3544,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'pub.reactions': "التفاعلات",
   'room.reactionsHint': "يمكن لكل من هنا إرسال تفاعل. أوقف هذا ولن يتمكن أحد.",
   'pub.reactionsHint': "يمكن لكل من يشاهد إرسال تفاعل. أوقفها فلا يستطيع أحد.",
+  'drops.share': "شارك هذا الـYuhDrop",
   'pub.shareLabel': "شارك هذا الـYuhPub",
   'pub.shareWords': "مباشر الآن على YuhShi",
   'pub.shareWordsTitle': "مباشر الآن على YuhShi: {title}",

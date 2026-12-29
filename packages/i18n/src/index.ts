@@ -1,11 +1,13 @@
 import { en, type WordKey } from './packs/en';
 import type { Pack } from './pack';
 import { MADE } from './made-list';
+import { isPseudo } from './pseudo';
 import { places } from '@yuhshi/registers';
 import languagesRegister from '../../../registers/languages.v1.json';
 
 export { en };
 export * from './translation-testing';
+export { isPseudo, makePseudo, PSEUDO, pseudoText } from './pseudo';
 export type { WordKey, Pack };
 
 export type Direction = 'ltr' | 'rtl';
@@ -80,6 +82,8 @@ export function chooseableLanguages(preview: boolean): LanguageInfo[] {
 }
 
 export function languageInfo(code: string): LanguageInfo {
+  // A pretend language of the screen checks (pseudo.ts); never in the list people choose from.
+  if (isPseudo(code)) return { code, autonym: code, dir: code === 'ar-XB' ? 'rtl' : 'ltr', tested: false };
   return LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0]!;
 }
 

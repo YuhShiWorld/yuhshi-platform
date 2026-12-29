@@ -132,7 +132,7 @@ _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'
 _KOFI = {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b'}
 _AMARA = {'userId': 'usr_go2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze'}
 _DROPS = [
-    {'id': 'drp_1', 'code': 'k1', 'kind': 'yuhgo', 'countries': ['GH', 'JP'], 'title': 'Cooking jollof and onigiri together', 'starter': _KOFI, 'still': None, 'seconds': 312, 'parts': 2, 'available': True, 'reason': None, 'live': True, 'you': None},
+    {'id': 'drp_1', 'link': 'https://yuhshi.com/set/k7m2p9qa', 'code': 'k1', 'kind': 'yuhgo', 'countries': ['GH', 'JP'], 'title': 'Cooking jollof and onigiri together', 'starter': _KOFI, 'still': None, 'seconds': 312, 'parts': 2, 'available': True, 'reason': None, 'live': True, 'you': None},
     {'id': 'drp_2', 'code': 'k2', 'kind': 'g-yuhgo', 'countries': ['BR', 'IN', 'KE'], 'title': None, 'starter': _AMARA, 'still': None, 'seconds': 1840, 'parts': 4, 'available': True, 'reason': None, 'live': True, 'you': None},
     {'id': 'drp_3', 'code': 'k3', 'kind': 'yuhpub', 'countries': ['GH'], 'title': 'Kente weaving live from Bonwire', 'starter': _AMA, 'still': None, 'seconds': 2400, 'parts': 2, 'available': True, 'reason': None, 'live': True, 'you': {'answer': 'starter', 'starter': True, 'call': 'pub_1', 'clear': True, 'cover': True}},
 ]

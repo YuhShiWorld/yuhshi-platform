@@ -212,6 +212,31 @@ describe('YuhDrop (registers/video.v1.json drops; option A)', () => {
     expect((await get(lin.sessionToken, `/v1/drops/${made.id}`)).statusCode).toBe(404);
   });
 
+  it('a shared set says only its title and starter, opens for whoever may watch, and is gone once withdrawn', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'JP');
+    const lin = await person('lin@example.com', 'lin.wei', 'CN');
+    const made = (await post(ama.sessionToken, '/v1/drops', { kind: 'yuhgo', ref: await goCall(ama, kofi), audience: 'public', title: 'Cooking together' })).json();
+    const page = async (kind = 'set') => app.inject({ url: `/v1/public/items/${kind}/${made.code}` });
+    const open = (t: string, kind = 'set') => get(t, `/v1/shared/${kind}/${made.code}`);
+    // Before the starter's files arrive the address says nothing about it.
+    expect((await page()).json()).toEqual({ ok: true, kind: 'set', code: made.code, private: true, canonical: `/set/${made.code}` });
+    expect((await open(lin.sessionToken)).statusCode).toBe(404);
+    await send(ama.sessionToken, made.id, 'clear', clip('360x640', true));
+    await send(ama.sessionToken, made.id, 'cover', clip('120x214', false));
+    const said = (await page()).json();
+    expect(said).toMatchObject({ private: false, from: 'yuhgo', title: 'Cooking together', creator: { username: 'ama.mensah' }, index: false });
+    expect(JSON.stringify(said)).not.toContain('kofi');
+    expect((await page('drop')).json().canonical).toBe(`/set/${made.code}`);
+    expect((await open(lin.sessionToken)).json()).toMatchObject({ id: made.id, what: 'drop' });
+    expect((await get(lin.sessionToken, `/v1/drops/${made.id}`)).json().link).toBe(`https://yuhshi.com/set/${made.code}`);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.userId, lin.userId, clock.toISOString()]);
+    expect((await open(lin.sessionToken)).statusCode).toBe(404);
+    await post(ama.sessionToken, `/v1/drops/${made.id}/withdraw`);
+    expect((await page()).statusCode).toBe(410);
+    expect((await open(kofi.sessionToken)).statusCode).toBe(404);
+  });
+
   it('reminds once after a day and clears drops never sent within 30 days', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH');
     const kofi = await person('kofi@example.com', 'kofi.boateng', 'JP');
