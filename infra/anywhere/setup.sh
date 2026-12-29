@@ -11,7 +11,7 @@ umask 077
 [ "$(id -u)" = 0 ] || { echo "Run this as root."; exit 1; }
 [ "$(uname -m)" = x86_64 ] || { echo "Choose a server with an Intel or AMD processor (x86)."; exit 1; }
 domain="${YUHSHI_DOMAIN:-staging.yuhshi.com}"
-home="${YUHSHI_SOURCE:-/opt/yuhshi}"
+home=/opt/yuhshi
 keys=/etc/yuhshi
 export DEBIAN_FRONTEND=noninteractive
 need=(); for c in git curl python3 openssl; do command -v "$c" >/dev/null || need+=("$c"); done
@@ -22,8 +22,8 @@ docker compose version >/dev/null 2>&1 || curl -fsSL https://get.docker.com | sh
 # The kernel's room for calls, and swap for the moment a new version is built.
 printf 'net.core.rmem_max=5000000\nnet.core.wmem_max=5000000\n' > /etc/sysctl.d/60-yuhshi.conf; sysctl -q --system >/dev/null 2>&1 || true
 if [ -z "$(swapon --noheadings)" ]; then fallocate -l 4G /yuhshi.swap && chmod 600 /yuhshi.swap && mkswap /yuhshi.swap >/dev/null && swapon /yuhshi.swap && echo '/yuhshi.swap none swap sw 0 0' >> /etc/fstab; fi
-[ -d "$home/.git" ] || git clone -q https://github.com/YuhShiWorld/yuhshi-platform "$home"
-chmod 755 "$home"
+# Not under this script's own closed file rights: YuhShi runs from this copy as an ordinary user.
+[ -d "$home/.git" ] || (umask 022; git clone -q "${YUHSHI_REPO:-https://github.com/YuhShiWorld/yuhshi-platform}" "$home")
 
 # Every setting, made once.
 mkdir -p "$keys/caddy" "$keys/scan"
@@ -100,8 +100,9 @@ s3:
   bucket: $S3_BUCKET
   force_path_style: true
 CONF
-# The recorder's own user reads this one inside its container; the folder stays closed to everyone but root.
-chmod 644 "$keys/egress.yaml"
+# The recorder and the storage read theirs as users of their own inside their containers; the folder stays closed to
+# everyone but root.
+chmod 644 "$keys/egress.yaml" "$keys/s3.json"
 # The relay: the same refusals as infra/servers/relay-startup.sh, so it never leads into private networks. TLS is on 5349,
 # because 443 belongs to the pages on a shared server; its numbers never meet the room server's.
 {
@@ -149,7 +150,7 @@ unit update 'OnCalendar=*:0/10' "$home/infra/anywhere/update.sh"
 unit backup 'OnCalendar=*-*-* 02:00' "$home/infra/anywhere/backup.sh"
 systemctl daemon-reload
 systemctl enable -q --now yuhshi-backup.timer
-[ -n "${YUHSHI_SOURCE:-}" ] || systemctl enable -q --now yuhshi-update.timer
+[ -n "${YUHSHI_LOCAL:-}" ] || systemctl enable -q --now yuhshi-update.timer
 
 echo
 echo "YuhShi is running. Add these names where yuhshi.com's DNS is kept, all as A records to $ip:"
