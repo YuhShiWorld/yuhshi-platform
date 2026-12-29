@@ -6,10 +6,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Row, Skeleton, Text } from '@yuhshi/ui';
+import { CopyLine, Banner, Button, Row, Skeleton, Text } from '@yuhshi/ui';
 import { noteWords } from '../components/Checkout';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
 import type { PayOrder } from '../pay';
 import { isolate } from '../text-breaks';
@@ -25,6 +26,7 @@ export const orderNumber = (id: string) => (id.replace(/^ord_/, '').match(/.{1,4
 
 export function Receipts({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const copyOf = useCopyOf();
   const [list, setList] = useState<Receipt[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState<Receipt | null>(null);
@@ -73,7 +75,7 @@ export function Receipts({ nav }: { nav: Navigate }) {
                     {i.bankLooks ? <Text variant="body.secondary" testID={`receipt-bank-${i.orderId}`}>{w.t('receipts.bankLooks')}</Text> : null}
                     {back ? <Text variant="body.secondary">{w.t(i.status === 'refunded' ? 'pay.itemBack' : 'pay.itemGoingBack', { price: money(i.amountMinor, i.currency) })}</Text> : null}
                     {i.taxMinor ? <Text variant="meta.footnote" tone="secondary">{w.t('receipts.tax', { price: money(i.taxMinor, i.currency) })}</Text> : null}
-                    {i.status === 'released' ? null : <Text variant="meta.footnote" tone="secondary" selectable>{w.t('receipts.order', { id: isolate(orderNumber(i.orderId)) })}</Text>}
+                    {i.status === 'released' ? null : <CopyLine copy={copyOf(w.t('receipts.order', { id: orderNumber(i.orderId) }), orderNumber(i.orderId), `receipt-copy-${i.orderId}`)}><Text variant="meta.footnote" tone="secondary" selectable>{w.t('receipts.order', { id: isolate(orderNumber(i.orderId)) })}</Text></CopyLine>}
                   </View>
                   {i.status === 'released' ? null : <Text variant="body.primary">{money(i.amountMinor, i.currency)}</Text>}
                 </View>

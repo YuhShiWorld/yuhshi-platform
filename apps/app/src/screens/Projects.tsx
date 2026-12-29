@@ -1,4 +1,5 @@
 /** YuhWork › Projects (registers/talent.v1.json): paid pieces of work from businesses, for people who offer services; and one project, with what someone answers. Never how many others did. */
+import { needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { talent as R } from '@yuhshi/registers/talent';
@@ -155,7 +156,7 @@ export function ProjectOne({ nav }: { nav: Navigate }) {
               <TextField label={w.t('talent.f.words')} hint={w.t('talent.f.wordsHint')} value={words} onChangeText={(v) => { typed.set(p.id, v); setWords(v); if (problem) setProblem(null); }} multiline counter maxLength={R.answer.wordsMax} {...(problem?.field === 'words' ? { error: problem.message } : {})} testID="project-words" />
               {problem && !['words', 'service'].includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="project-one-problem" /> : null}
               <View style={{ gap: space.sm }}>
-                <Button fullWidth icon="send" label={w.t('talent.send')} loading={busy} disabled={words.trim().length < R.answer.wordsMin || snap.connection === 'offline'} onPress={() => void send()} testID="project-answer-send" />
+                <Button fullWidth icon="send" label={w.t('talent.send')} loading={busy} needs={[needWords(w, words, { label: w.t('talent.f.words'), field: 'project-words' }, R.answer.wordsMin), needOnline(w, snap.connection)]} onPress={() => void send()} testID="project-answer-send" />
                 <Text variant="meta.footnote" tone="secondary">{w.t('talent.sendNote')}</Text>
               </View>
             </View>

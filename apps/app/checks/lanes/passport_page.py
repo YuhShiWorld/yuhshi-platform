@@ -3,7 +3,7 @@ import os
 import tempfile
 
 P = 'passport-page-'
-NAMES = ('top', 'africa', 'end', 'full', 'empty', 'kept', 'place', 'place-kept', 'place-artist', 'covers', 'moment', 'moment-asked', 'moment-waiting', 'moment-both', 'moment-saved', 'moment-gone', 'moment-refused')
+NAMES = ('top', 'africa', 'end', 'full', 'empty', 'kept', 'place', 'place-kept', 'place-artist', 'place-closer', 'place-turned', 'covers', 'moment', 'moment-asked', 'moment-waiting', 'moment-both', 'moment-saved', 'moment-gone', 'moment-refused')
 STATES = [(P + n, '/world/passport', True, P + n) for n in NAMES]
 FREE = ['plain', 'teal', 'coral', 'amber', 'blue', 'violet']
 MET = ['BR', 'ZA', 'GH', 'VA', 'JP', 'FJ', 'BO', 'GB', 'MX', 'IN', 'KE', 'NO']
@@ -27,7 +27,7 @@ def sample(n):
     stamps += [{'country': 'ZA', 'kind': k, 'awardedAt': f'2026-12-{d}T10:00:00.000Z'} for k, d in (('cultural-exchange', 19), ('yuhgo', 20))]
     plain = {'possible': True, 'word': None, 'chosenBy': None, 'mine': False, 'both': False}
     moments = [{'id': k, 'at': f'2026-{i + 2:02d}-14T10:00:00.000Z', 'hues': [0, (i * 2 + 1) % 6], 'countries': ['GH', c], 'name': name, 'card': dict(CARD.get(n, plain) if k == 'xch_a1' else plain)} for i, (k, (c, name)) in enumerate(PEOPLE.items())]
-    return {'ok': True, 'stamps': stamps, 'memories': {'ZA': 'Thandi showed me how her grandmother makes umngqusho, and I showed her fufu.'}, 'cover': 'waves' if n == 'full' else 'teal', 'covers': FREE + (['dawn', 'sky', 'waves', 'weave'] if n in ('full', 'covers') else []), 'moments': moments, 'art': {'ZA': {'id': 'lns_beads', 'artist': 'Nomvula Dlamini', 'meaning': 'Beadwork colours each say something: here, welcome and joy.'}} if n == 'place-artist' else {}}
+    return {'ok': True, 'stamps': stamps, 'memories': {'ZA': 'Thandi showed me how her grandmother makes umngqusho, and I showed her fufu.'}, 'cover': 'waves' if n == 'full' else 'teal', 'covers': FREE + (['dawn', 'sky', 'waves', 'weave'] if n in ('full', 'covers') else []), 'moments': moments, 'art': {'ZA': {'id': 'lns_beads', 'artist': 'Nomvula Dlamini', 'meaning': 'Beadwork colours each say something: here, welcome and joy.', 'hidden': 'A break in the third ring: the thread her mother left loose for the next daughter.'}} if n in ('place-artist', 'place-closer') else {}}
 
 
 def answer(setup, method, path, req):
@@ -47,7 +47,7 @@ def prepare(page, setup):
         tid('passport-none').wait_for()
         return
     tid('passport-map').wait_for()
-    if n == 'place-artist':
+    if n in ('place-artist', 'place-closer'):
         page.route('**/v1/lenses/lns_beads/art', lambda r: r.fulfill(status=200, content_type='image/svg+xml', body=BEADS))
     if n == 'africa':
         tid('passport-map-view-africa').click()
@@ -64,9 +64,26 @@ def prepare(page, setup):
     if n.startswith('place'):
         tid('stamp-ZA').click()
         tid('passport-memory').wait_for()
-        if n == 'place-artist':
+        if n == 'place-turned':
+            # Unkept words wait on their page while another is open; the arrows show with a keyboard, a swipe turns on touch screens.
+            tid('passport-memory').fill('Thandi sang')
+            page.keyboard.press('Tab')
+            tid('passport-after').focus()
+            page.keyboard.press('Enter')
+            page.wait_for_function("() => document.querySelector('[data-testid=passport-memory]').value === ''")
+            tid('passport-before').focus()
+            page.keyboard.press('Enter')
+            page.wait_for_function("() => document.querySelector('[data-testid=passport-memory]').value === 'Thandi sang'")
+            tid('passport-after').focus()
+            page.keyboard.press('Enter')
+        if n in ('place-artist', 'place-closer'):
             tid('passport-artist').wait_for()
             page.wait_for_function("() => [...document.querySelectorAll('[data-testid=passport-place] img')].some((i) => i.naturalWidth)")
+        if n == 'place-closer':
+            tid('passport-look-closer').click()
+            tid('passport-hidden-show').click()
+            tid('passport-hidden').wait_for()
+            tid('passport-closer').scroll_into_view_if_needed()
         if n == 'place-kept':
             tid('passport-memory').fill('Thandi showed me how her grandmother makes umngqusho. We laughed about the spelling.')
             tid('passport-memory-keep').click()

@@ -1721,7 +1721,7 @@ def run():
         # Firefox on GitHub's machines has no H.264 encoder, so YuhEdit says there that it can't edit and never opens. The
         # states inside it run in the other engines.
         if os.environ.get('L20_BROWSER') == 'firefox':
-            inside_editor = ('m2-music', 'm2-music-added', 'm2-music-none', 'm2-day-video')
+            inside_editor = ('m2-music', 'm2-music-added', 'm2-music-none', 'm2-day-video', 'draw-video', 'draw-video-blur', 'draw-template-video')
             states = [st for st in states if st[0] not in inside_editor]
         # L20_SHARD=i/n: this run checks every n-th state from i, so CI can share the states across n machines.
         shard = os.environ.get('L20_SHARD')

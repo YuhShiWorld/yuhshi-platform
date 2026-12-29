@@ -2259,6 +2259,23 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE exchanges ADD COLUMN twin text;
     `,
   },
+  {
+    id: 'm_012_stamp_hidden',
+    sql: `
+      -- What an artist hid in their stamp for YuhPassport, in their own words (Master Blueprint C6); empty for lenses and for stamps without one.
+      ALTER TABLE culture_lenses ADD COLUMN hidden_detail text;
+    `,
+  },
+  {
+    id: 'm_013_maintenance',
+    sql: `
+      -- YuhShi closed for maintenance (registers/maintenance.v1.json): at most one that hasn't ended, and what staff did with it. Nothing about members.
+      CREATE TABLE maintenance (id text PRIMARY KEY, scope text NOT NULL, reason text NOT NULL, words text, starts_at timestamptz NOT NULL, back_at timestamptz, ended_at timestamptz, door text NOT NULL, by_id text NOT NULL REFERENCES users (id), ended_by text REFERENCES users (id));
+      CREATE UNIQUE INDEX maintenance_one ON maintenance ((true)) WHERE ended_at IS NULL;
+      CREATE TABLE maintenance_steps (id text PRIMARY KEY, maintenance_id text NOT NULL REFERENCES maintenance (id), by_id text NOT NULL REFERENCES users (id), did text NOT NULL, note text, at timestamptz NOT NULL, n bigserial);
+      CREATE INDEX maintenance_steps_at ON maintenance_steps (at);
+    `,
+  },
   ...noticeMigrations,
 ];
 

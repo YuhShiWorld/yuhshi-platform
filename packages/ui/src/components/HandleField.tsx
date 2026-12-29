@@ -8,6 +8,7 @@ import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
 import { useFieldGroup, useFieldReveal } from '../keyboard';
+import { useFocuser, useNeeded } from '../needs';
 
 export type HandleStatus =
   | { state: 'idle' }
@@ -41,9 +42,14 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const name = useRef<ComponentRef<typeof View>>(null);
   const t = typography['body.primary'];
-  const problem = status.state === 'problem';
+  const note = useRef<ComponentRef<typeof View>>(null);
+  // What a button said is still needed here (rule "before-sending"); its own reason comes first.
+  const needed = useNeeded(testID);
+  useFocuser(testID, () => box.current?.focus());
+  const own = status.state === 'problem';
+  const problem = own || (!!needed && status.state !== 'free');
   const borderColor = problem ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
-  const message = status.state === 'idle' ? hint : status.message;
+  const message = problem && !own ? needed : status.state === 'idle' ? hint : status.message;
   const tone = status.state === 'free' ? colors.state.success.text : problem ? colors.state.error.text : colors.text.secondary;
   return (
     <View style={{ gap: control.fieldGap }}>
@@ -83,7 +89,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
           maxLength={USERNAME_MAX}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           ref={box}
-          onFocus={() => { setFocused(true); reveal.focus(box, group, name); }}
+          onFocus={() => { setFocused(true); reveal.focus(box, group, name, note); }}
           onBlur={() => { setFocused(false); reveal.blur(box); }}
           {...({ dir: 'ltr' } as object)}
           style={{ flex: 1, minWidth: 0, paddingVertical: space.sm, color: colors.text.primary, fontFamily: fontFamilyFor(t.fontWeight), fontSize: t.fontSize, writingDirection: 'ltr', textAlign: 'left', ...({ outlineStyle: 'none' } as object) }}
@@ -91,7 +97,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
         {status.state === 'free' ? <Icon name="check" size={20} color={colors.state.success.text} label={status.message} /> : null}
       </View>
       {message ? (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }} accessibilityLiveRegion="polite" accessible testID={`${testID}-status`}>
+        <View ref={problem ? note : undefined} collapsable={false} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs }} accessibilityLiveRegion="polite" accessible testID={`${testID}-status`}>
           {problem ? (
             // Beside the first line when the words run onto more lines, as in every field.
             <View style={{ marginTop: Math.max(0, (typography[control.hint].fontSize * typography[control.hint].lineHeight - 16) / 2) }}>
@@ -103,7 +109,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
           </Text>
         </View>
       ) : null}
-      {problem && status.suggestions?.length ? (
+      {own && status.suggestions?.length ? (
         <View style={{ gap: space.xs }}>
           {suggestionsLabel ? <Text variant="meta.footnote" tone="secondary">{suggestionsLabel}</Text> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>

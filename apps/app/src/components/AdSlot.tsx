@@ -3,6 +3,7 @@
  * draws nothing when there is none. Every ad says "Ad"; tapping that says why it is shown, with Hide and Report. On YuhShi
  * Lite and with less data nothing is asked for. A view counts once half of it was on the screen for a second.
  */
+import { needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -451,7 +452,7 @@ export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; on
         <View style={{ gap: space.md }}>
           {/* The hint goes with the field, so nothing above it is scrolled under the title when the keyboard takes the room. */}
           <TextField label={w.t('ads.askLabel')} hint={w.t('ads.askHint')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
-          <Button fullWidth label={w.t('ads.askSend')} disabled={[...words.trim()].length < 2} loading={busy} onPress={() => void send()} testID="ad-ask-send" />
+          <Button fullWidth label={w.t('ads.askSend')} needs={[needWords(w, words, { label: w.t('ads.askLabel'), field: 'ad-ask-words' }, 2)]} loading={busy} onPress={() => void send()} testID="ad-ask-send" />
         </View>
       )}
     </AppSheet>

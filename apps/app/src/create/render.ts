@@ -1,11 +1,12 @@
 import { brand } from '@yuhshi/tokens';
 import { editColour, hexToRgb } from './color';
+import { drawLines, shapePath } from './draw';
 import { cropRect, ratio, type Edit, type TextItem } from './edits';
 import { lenses } from '@yuhshi/registers/lenses';
 import { drawLens } from './lens';
 import { dayStickerBox, drawDayFrame, isDaySticker } from './day-studio';
 import { itemPicture } from './item-pictures';
-import { lookOf, paintOf } from './text-layer';
+import { COLOURS, lookOf, paintOf } from './text-layer';
 
 /**
  * Draws an edit on the web (L27): turn and flip, straighten, crop, colour matrix, the filter's soft overlay, vignette,
@@ -81,6 +82,7 @@ export function renderEdit(src: Source, e: Edit, maxSide: number): HTMLCanvasEle
   }
   drawLens(ctx, e.lens, outW, outH, lenses.motion.stillAt);
   if (e.dayFrame) drawDayFrame(ctx, outW, outH, e.dayFrame);
+  drawLines(ctx, e.lines, outW, outH);
   for (const t of e.texts) drawText(ctx, t, outW, outH);
   return canvas;
 }
@@ -103,7 +105,27 @@ export function drawFinish(ctx: CanvasRenderingContext2D, w: number, h: number, 
   }
 }
 
+/** A blurred area on a frame of a video: at most 8 blocks each way, so a face, a plate or a screen can't be read. */
+let small: HTMLCanvasElement | null = null;
+export function drawBlurItem(ctx: CanvasRenderingContext2D, t: TextItem, w: number, h: number) {
+  const side = t.size * w;
+  const x = Math.max(0, Math.round(t.x * w - side / 2)), y = Math.max(0, Math.round(t.y * h - side / 2));
+  const bw = Math.min(w, Math.round(t.x * w + side / 2)) - x, bh = Math.min(h, Math.round(t.y * h + side / 2)) - y;
+  if (bw < 1 || bh < 1) return;
+  small ??= document.createElement('canvas');
+  small.width = small.height = 8;
+  const s = small.getContext('2d')!;
+  s.imageSmoothingEnabled = true;
+  s.imageSmoothingQuality = 'high';
+  s.drawImage(ctx.canvas, x, y, bw, bh, 0, 0, 8, 8);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, 8, 8, x, y, bw, bh);
+  ctx.restore();
+}
+
 export function drawText(ctx: CanvasRenderingContext2D, t: TextItem, w: number, h: number) {
+  if (t.kind === 'blur') return; // Painted into the picture itself, under everything else (drawBlurItem).
   const size = Math.max(12, Math.round(t.size * w));
   const cx = t.x * w, cy = t.y * h;
   ctx.save();
@@ -122,6 +144,15 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem, w: number, 
       const box = t.kind === 'sticker' && isDaySticker(t.code) ? dayStickerBox(t.code, size) : { w: size, h: size };
       ctx.drawImage(img, -box.w / 2, -box.h / 2, box.w, box.h);
     }
+    ctx.restore();
+    return;
+  }
+  if (t.kind === 'shape') {
+    const s = shapePath(t.code, size);
+    ctx.strokeStyle = COLOURS[lookOf(t).colour];
+    ctx.lineWidth = s.width;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(s.d));
     ctx.restore();
     return;
   }

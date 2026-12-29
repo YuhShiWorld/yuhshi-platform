@@ -49,6 +49,7 @@ export type IconName =
   | 'leave'
   | 'hide'
   | 'show'
+  | 'copy'
   | 'camera-off'
   | 'mic-off'
   | 'lock'
@@ -367,6 +368,7 @@ export type IconName =
   | 'yuh-yarns'
   | 'yuh-lessons'
   | 'yuh-courses'
+  | 'yuh-tutor'
   | 'yuh-step'
   | 'yuh-bit'
   | 'yuh-set'
@@ -642,12 +644,17 @@ export const icons: Record<IconName, IconEntry> = {
   },
   "hide": {
     "group": "safety",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Hide\"><title>Hide</title><path d=\"M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M4 4l16 16\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Hide\"><title>Hide</title><path d=\"M8.2 7.3C9.5 6.6 10.7 6.3 12 6.3C15.2 6.3 18.3 8.2 21.5 12.4C20.4 13.85 19.3 15 18.2 15.95M15.2 17.8C14.2 18.25 13.1 18.5 12 18.5C8.8 18.5 5.7 16.6 2.5 12.4C3.5 11.1 4.5 10 5.5 9.1\"/><path d=\"M12.7 6.35C12.5 4.6 13.4 2.9 15.1 2.75C16.5 2.6 17.4 3.85 16.9 4.85C16.4 5.7 15.2 5.55 15.2 4.7\"/><circle cx=\"12\" cy=\"12.4\" r=\"1.95\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M4.2 4.4L19.8 20.4\"/></svg>",
     "mirrorInRtl": false
   },
   "show": {
     "group": "safety",
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Show\"><title>Show</title><path d=\"M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Show\"><title>Show</title><path d=\"M2.5 12.4C5.7 8.2 8.8 6.3 12 6.3S18.3 8.2 21.5 12.4C18.3 16.6 15.2 18.5 12 18.5S5.7 16.6 2.5 12.4Z\"/><path d=\"M12.7 6.35C12.5 4.6 13.4 2.9 15.1 2.75C16.5 2.6 17.4 3.85 16.9 4.85C16.4 5.7 15.2 5.55 15.2 4.7\"/><circle cx=\"10.3\" cy=\"11.6\" r=\"1.95\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 12.7C14 12.4 15.7 13.5 15.5 15C15.3 16.3 13.6 16.5 13.1 15.5C12.8 14.9 13.2 14.3 13.8 14.4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "copy": {
+    "group": "general",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Copy\"><title>Copy</title><path d=\"M5.5 8.75H12.5A2.5 2.5 0 0 1 15 11.25V19A2.5 2.5 0 0 1 12.5 21.5H5.5A2.5 2.5 0 0 1 3 19V11.25A2.5 2.5 0 0 1 5.5 8.75Z\"/><circle cx=\"7.4\" cy=\"13.5\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.9 14.6C10.7 14.3 12.1 15.3 11.9 16.7C11.7 17.9 10.2 18.1 9.7 17.2C9.4 16.6 9.8 16 10.4 16.1\"/><path d=\"M8.75 5.4C8.75 3.8 9.8 2.75 11.25 2.75H18.5A2.5 2.5 0 0 1 21 5.25V12C21 14.6 19.8 16 18.2 15.8C16.9 15.6 16.8 13.9 18 13.7\"/></svg>",
     "mirrorInRtl": false
   },
   "camera-off": {
@@ -2238,6 +2245,11 @@ export const icons: Record<IconName, IconEntry> = {
   "yuh-courses": {
     "group": "yuh",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh courses\"><title>Yuh courses</title><path d=\"M12 3.25l9 4.25l-9 4.25l-9-4.25z\"/><path d=\"M3 12l9 4.25L21 12M3 16.5l9 4.25l9-4.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-tutor": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh tutor\"><title>Yuh tutor</title><circle cx=\"7\" cy=\"5.75\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17\" cy=\"5.75\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 20.75c-2.3-1.5-5.4-2.25-9.25-2.25V11.25c3.85 0 6.95.75 9.25 2.25c2.3-1.5 5.4-2.25 9.25-2.25v7.25c-3.85 0-6.95.75-9.25 2.25z\"/><path d=\"M12 13.5v7.25\"/></svg>",
     "mirrorInRtl": false
   },
   "yuh-step": {

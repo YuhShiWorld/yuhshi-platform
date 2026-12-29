@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { call } from '../lib/api';
+import { CopyIcon } from './CopyIcon';
 
 /**
  * Translation ratings (RATING, owner 2026-12-17, LOCKED; B23 board): what readers said about YuhShi's translations, by
@@ -83,18 +84,7 @@ export function TranslationView({ announce }: { announce: (words: string) => voi
                       <button type="button" className="button secondary" onClick={() => void fixed(u)}>
                         Mark fixed
                       </button>
-                      <button
-                        type="button"
-                        className="button secondary"
-                        onClick={() => {
-                          void navigator.clipboard?.writeText(u.id).then(
-                            () => announce('Reference copied.'),
-                            () => announce(u.id),
-                          );
-                        }}
-                      >
-                        Copy reference
-                      </button>
+                      <CopyIcon label="Copy reference" value={u.id} onCopied={() => announce('Reference copied.')} onCant={() => announce(u.id)} />
                     </div>
                   </li>
                 ))}

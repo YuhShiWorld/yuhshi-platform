@@ -3,6 +3,7 @@
  * coming up, what you booked and what you host; one page per experience with its times. Every time is in the reader's
  * own time zone. No public numbers: a full time says so in words; only the host sees who booked.
  */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -415,7 +416,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md }}>
           {about ? <Text variant="body.secondary" tone="secondary">{w.t('explore.changeTimeNote')}</Text> : null}
           <WhenFields value={when} onChange={setWhen} aheadDays={X.times.aheadDays} error={whenError} />
-          <Button fullWidth label={w.t('learn.save')} loading={busy === 'time'} disabled={!when.day || !when.time} onPress={() => void saveTime()} testID="time-save" />
+          <Button fullWidth label={w.t('learn.save')} loading={busy === 'time'} needs={[needChoice(w, when.day, { label: w.t('events.field.day'), field: 'when-day' }), needChoice(w, when.time, { label: w.t('events.field.time'), field: 'when-time' })]} onPress={() => void saveTime()} testID="time-save" />
         </View>
       </AppSheet>
       <AppSheet open={sheet === 'cancel' && Boolean(s)} title={w.t('explore.cancelTime')} onClose={() => setSheet(null)} testID="cancel-sheet">
@@ -435,7 +436,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md }}>
           <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="explore-report-reason" flush />
           <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="explore-report-block" flush />
-          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy === 'report'} onPress={() => void act('report', () => session.api.post(`/v1/explore/experiences/${x.id}/report`, { reason, alsoBlock }), w.t('events.reported')).then((ok) => ok && alsoBlock && nav.back())} testID="explore-report-send" />
+          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'explore-report-reason' })]} loading={busy === 'report'} onPress={() => void act('report', () => session.api.post(`/v1/explore/experiences/${x.id}/report`, { reason, alsoBlock }), w.t('events.reported')).then((ok) => ok && alsoBlock && nav.back())} testID="explore-report-send" />
         </View>
       </AppSheet>
       {inRoom ? (

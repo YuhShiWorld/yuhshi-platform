@@ -65,7 +65,9 @@ describe('YuhWork', () => {
     const api = await open('/work', answers);
     fireEvent.click(await screen.findByTestId('work-ask-wsv_1', {}, slow));
     const brief = await screen.findByTestId('work-ask-brief', {}, slow);
-    expect(screen.getByTestId('work-ask-send').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByTestId('work-ask-send'));
+    expect(await screen.findByTestId('work-ask-brief-error')).toBeTruthy();
+    expect(api.calls.some((c) => c.path.endsWith('/ask'))).toBe(false);
     fireEvent.change(brief, { target: { value: 'Two menus from English to Twi, about one page each.' } });
     fireEvent.change(screen.getByTestId('work-ask-budget'), { target: { value: 'fifty' } });
     fireEvent.click(screen.getByTestId('work-ask-send'));
@@ -113,7 +115,8 @@ describe('YuhWork', () => {
     cleanup();
     await openJob({ role: 'seller', state: 'agreed', stages: [stage({ step: 'in-progress', orderId: 'ord_1', dueAt: '2026-12-24T10:00:00.000Z' })] });
     fireEvent.click(screen.getByTestId('work-deliver'));
-    expect((await screen.findByTestId('work-act-yes', {}, slow)).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(await screen.findByTestId('work-act-yes', {}, slow));
+    expect(await screen.findByTestId('work-act-yes-needs')).toBeTruthy();
   });
 
   it('a refused message comes back to be changed', async () => {

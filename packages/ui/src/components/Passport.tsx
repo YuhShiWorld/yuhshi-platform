@@ -3,13 +3,13 @@
  * Each is one picture for a screen reader, or none where words beside it say the same. Never mirrored: a map, a stamp and
  * a person's own drawing look the same in every language.
  */
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, View, type GestureResponderEvent } from 'react-native';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, Pressable, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, SvgXml } from 'react-native-svg';
 import { dotsOf, dotsPath, fusionSvg, MAP_PLACES, middleOf, passport, placeStampSvg, seedOf, skySpots, type MapView, type StampKind } from '@yuhshi/registers/passport';
 import { motion, parts } from '@yuhshi/tokens';
 import { fontFamilyFor } from '../fonts';
-import { useReducedMotion } from '../motion';
+import { move, useReducedMotion } from '../motion';
 import { useTheme } from '../theme';
 import { HUES } from './Thread';
 
@@ -18,12 +18,56 @@ const hidden = { accessibilityElementsHidden: true, importantForAccessibility: '
 const said = (label?: string) => (label ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label } : hidden);
 export const spectrumHue = (n: number): string => HUES[((n % HUES.length) + HUES.length) % HUES.length]!;
 
+/** A stamp's way onto the page: down in YuhShi's one pace, then a ring of its ink that fades. */
+function Pressed({ on, after, size, ink, children }: { on: boolean; after: number; size: number; ink: string; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const plays = useRef(on).current;
+  const down = useRef(new Animated.Value(plays ? 0 : 1)).current;
+  const ring = useRef(new Animated.Value(plays ? 0 : 1)).current;
+  useEffect(() => {
+    if (!plays) return;
+    if (reduced) { down.setValue(1); ring.setValue(1); return; }
+    const go = Animated.sequence([
+      Animated.delay(Math.min(after, P.living.atMost) * P.living.gap),
+      Animated.parallel([
+        Animated.timing(down, { toValue: 1, ...move('in'), useNativeDriver: true }),
+        Animated.timing(ring, { toValue: 1, duration: motion.celebration, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      ]),
+    ]);
+    go.start();
+    // Left early, it stands on the page as if it had always been there.
+    return () => go.stop();
+  }, [plays, reduced, after, down, ring]);
+  return (
+    <View style={{ width: size, height: size }}>
+      {plays && !reduced ? <Animated.View pointerEvents="none" {...hidden} style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: ink, opacity: ring.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.5, 0] }), transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.8, P.living.ring] }) }] }} /> : null}
+      <Animated.View style={{ opacity: down.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: down.interpolate({ inputRange: [0, 1], outputRange: [P.living.from, 1] }) }, { rotate: down.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '0deg'] }) }] }}>{children}</Animated.View>
+    </View>
+  );
+}
+
+/** A page that turns in from its side: from the end for the next one, from the start for the one before, and the cover as it opens. */
+export function TurnedPage({ from, children, style }: { /** 1 from the end, -1 from the start, 0 it was simply there. */ from: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const reduced = useReducedMotion();
+  const { rtl } = useTheme();
+  const at = useRef(new Animated.Value(from ? 0 : 1)).current;
+  const side = useRef((rtl ? -1 : 1) * from).current;
+  useEffect(() => {
+    if (!side) return;
+    if (reduced) return at.setValue(1);
+    const go = Animated.timing(at, { toValue: 1, ...move('in'), useNativeDriver: true });
+    go.start();
+    return () => go.stop();
+  }, [at, side, reduced]);
+  return <Animated.View style={[style, { opacity: at.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }), transform: [{ perspective: 900 }, { translateX: at.interpolate({ inputRange: [0, 1], outputRange: [side * P.living.slide, 0] }) }, { rotateY: at.interpolate({ inputRange: [0, 1], outputRange: [`${side * P.living.turn}deg`, '0deg'] }) }] }]}>{children}</Animated.View>;
+}
+
 /** `art`: the stamp an artist of the place drew, once advisors approved it. Until it is in, or without a connection, YuhShi's own shows. */
-export function PlaceStamp({ code, kind, size = P.stamp, label, art }: { code: string; kind: StampKind; size?: number; label?: string; art?: string }) {
+export function PlaceStamp({ code, kind, size = P.stamp, label, art, fresh = false, after = 0 }: { code: string; kind: StampKind; size?: number; label?: string; art?: string; /** It comes down on its page as it is opened, and its ink spreads (C6); still with reduced motion. */ fresh?: boolean; /** How many stamps come down before it. */ after?: number }) {
   const [there, setThere] = useState(false);
   const { scheme } = useTheme();
   const xml = useMemo(() => placeStampSvg({ code, kind, size, inks: P.inks[scheme], font: `${fontFamilyFor(700)}, Figtree, system-ui, sans-serif` }), [code, kind, size, scheme]);
-  return <View style={{ width: size, height: size, direction: 'ltr' }} {...said(label)}>{art && there ? null : <SvgXml xml={xml} width={size} height={size} />}{art ? <Image source={{ uri: art }} onLoad={() => setThere(true)} onError={() => setThere(false)} style={{ position: 'absolute', width: size, height: size, opacity: there ? 1 : 0 }} resizeMode="contain" /> : null}</View>;
+  return <Pressed on={fresh} after={after} size={size} ink={P.inks[scheme][seedOf(code) % P.inks[scheme].length]!}><View style={{ width: size, height: size, direction: 'ltr' }} {...said(label)}>{art && there ? null : <SvgXml xml={xml} width={size} height={size} />}{art ? <Image source={{ uri: art }} onLoad={() => setThere(true)} onError={() => setThere(false)} style={{ position: 'absolute', width: size, height: size, opacity: there ? 1 : 0 }} resizeMode="contain" /> : null}</View></Pressed>;
 }
 
 /** Two colours blending. `fresh`: it opens once, when the moment happens (motion.celebration; still with reduced motion). */

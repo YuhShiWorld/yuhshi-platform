@@ -1960,7 +1960,6 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'dev.liveHint': "يجيب بما هو موجود فعلًا، ويُحتسب.",
   'dev.yourKey': "مفتاحك",
   'dev.once': "هذه هي المرة الوحيدة التي تراه فيها. احتفظ به على خادمك؛ فكل من يملكه يستطيع استخدام طلبات حسابك.",
-  'dev.copy': "نسخ",
   'dev.copied': "تم النسخ.",
   'dev.cantCopy': "حدد المفتاح أعلاه وانسخه.",
   'dev.moneyHow': "لا يُستخدم إلا بعد الجزء المجاني من الشهر. ما لا تستخدمه يمكن إرجاعه خلال {days} يومًا.",

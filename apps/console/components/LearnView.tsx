@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { call } from '../lib/api';
+import { Go } from './Go';
 
 /**
  * YuhLearn (registers/learn.v1.json course.paid): paid YuhCourses waiting before anyone can see them. Two different
@@ -80,7 +81,7 @@ export function LearnView({ announce }: { announce: (words: string) => void }) {
               {problems[c.id] ? <p className="error" role="alert">{problems[c.id]}</p> : null}
               {c.youApproved ? <p className="muted">You approved this. A different person gives the second approval.</p> : null}
               <div className="row">
-                <button type="button" className="button primary" disabled={busy === c.id || c.youApproved} onClick={() => void decide(c, true)}>Approve</button>
+                <Go busy={busy === c.id} needs={[[!c.youApproved, 'You approved it already. A second person does the rest.']]} onClick={() => void decide(c, true)}>Approve</Go>
                 <button type="button" className="button secondary" disabled={busy === c.id} onClick={() => void decide(c, false)}>Send back</button>
               </div>
             </li>

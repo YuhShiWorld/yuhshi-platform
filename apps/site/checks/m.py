@@ -54,7 +54,7 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'status-good': '/status', 'status-bad': '/status', 'status-silent': '/status', 'country': '/countries/nigeria'}
+PAGES = {'status-good': '/status', 'status-bad': '/status', 'status-silent': '/status', 'country': '/countries/nigeria', 'form-pledge': '/', 'form-feedback': '/feedback'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -83,6 +83,13 @@ try:
                 pg.on('console', lambda m, errs=errs: errs.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
                 pg.goto(BASE + path)
                 pg.wait_for_timeout(400)
+                if name.startswith('form-'):
+                    # Sent with nothing in it: each box says what to do (rule "before-sending").
+                    form = pg.locator('form[method=post], form.pledge').first
+                    form.locator('button[type=submit]').first.click()
+                    pg.locator('.form-need').first.wait_for(timeout=5000)
+                    pg.wait_for_timeout(300)
+                    assert pg.evaluate("document.activeElement.getAttribute('aria-invalid') === 'true' && document.activeElement === document.querySelector('[aria-invalid=true]')"), 'the person is not taken to the first box'
                 tag = f'{name}-{w}-{scheme}-x{z}'
                 problems = pg.evaluate(CHECK)
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)

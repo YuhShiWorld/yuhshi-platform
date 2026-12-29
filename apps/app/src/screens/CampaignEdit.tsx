@@ -17,6 +17,7 @@ import { isolate } from '../text-breaks';
 import { Many } from './AdEdit';
 import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
+import { needOnline } from '../needs';
 
 const dayKey = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 type Fields = { title: string; brief: string; lang: string; category: string; postKind: CampaignPost; postCount: number; postDays: number; changes: number; places: string; pay: string; applyBy: string; countries: string[]; languages: string[] };
@@ -141,8 +142,8 @@ export function CampaignEdit({ nav }: { nav: Navigate }) {
           ) : null}
           {problem && !known.includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="edit-problem" /> : saved ? <Banner tone="success" icon="check" message={w.t('camp.saved')} testID="edit-saved" /> : null}
           <View style={{ gap: space.sm }}>
-            {waiting ? null : <Button fullWidth icon="send" label={w.t('camp.sendBrief')} loading={busy === 'send'} disabled={offline} onPress={send} testID="edit-send" />}
-            <Button fullWidth variant="secondary" label={w.t(waiting ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} disabled={offline} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="edit-save" />
+            {waiting ? null : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth icon="send" label={w.t('camp.sendBrief')} loading={busy === 'send'} onPress={send} testID="edit-send" />}
+            <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" label={w.t(waiting ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="edit-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t('camp.e.never')}</Text>
           </View>
           {b && b.state !== 'open' ? <Row icon="delete" danger action title={w.t('camp.deleteBrief')} onPress={() => setSure(true)} testID="edit-delete" /> : null}

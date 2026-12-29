@@ -3,6 +3,7 @@
  * is the clue, the try is the guess. Nobody has to play, nothing is scored, and the answer comes from YuhShi's server only
  * once the other person has taken their try.
  */
+import { need, needChoice, needOnline } from '../needs';
 import { useRef, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -82,7 +83,7 @@ export function SwapGame({ x, next, who, onSend, children, noVideo = false }: { 
       <View style={{ gap: space.md }} testID={`game-guess-${x.id}`}>
         <Guess id={x.id} game={g} choices={theirs!.choices} who={who} value={d.guess} onChange={(v) => change({ guess: v })} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Button size="sm" label={w.t('game.sendGuess')} disabled={!guess} onPress={() => onSend({ game: { guess } })} testID={`game-send-guess-${x.id}`} />
+          <Button size="sm" label={w.t('game.sendGuess')} needs={[needChoice(w, guess)]} onPress={() => onSend({ game: { guess } })} testID={`game-send-guess-${x.id}`} />
           <Button size="sm" variant="ghost" label={w.t('game.noGuess')} onPress={() => change({ plain: true })} testID={`game-no-guess-${x.id}`} />
         </View>
       </View>
@@ -199,8 +200,8 @@ export function Clue({ x, base = `/v1/exchanges/${x.id}`, game, who, d, change, 
         <>
           {game.answer ? null : <Text variant="body.secondary" tone="secondary">{w.t('game.moveHint')}</Text>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" variant="secondary" icon="camera" label={w.t('game.record')} disabled={offline} onPress={() => void pickVideo('camera')} testID="game-record" />
-            <Button size="sm" variant="secondary" icon="video" label={w.t('game.chooseVideo')} disabled={offline} onPress={() => void pickVideo('library')} testID="game-choose-video" />
+            <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="camera" label={w.t('game.record')} onPress={() => void pickVideo('camera')} testID="game-record" />
+            <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="video" label={w.t('game.chooseVideo')} onPress={() => void pickVideo('library')} testID="game-choose-video" />
           </View>
           <VideoButton exchangeId={x.id} quiet take={video} onAdded={(v) => change({ video: v.id })} />
           {d.video ? <Text variant="body.secondary" accessibilityLiveRegion="polite">{w.t('game.videoReady')}</Text> : null}
@@ -243,7 +244,7 @@ export function Clue({ x, base = `/v1/exchanges/${x.id}`, game, who, d, change, 
       ) : null}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="game-note">{note}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button size="sm" label={w.t('game.send')} disabled={!ready} loading={busy || sending} onPress={() => void send()} testID={`game-send-${x.id}`} />
+        <Button size="sm" label={w.t('game.send')} needs={[need(ready, w.t('need.clue'))]} loading={busy || sending} onPress={() => void send()} testID={`game-send-${x.id}`} />
         {onOther ? <Button size="sm" variant="secondary" label={w.t('game.other')} onPress={onOther} testID={`game-other-${x.id}`} /> : null}
         {onNone ? <Button size="sm" variant="ghost" label={w.t('game.none')} onPress={onNone} testID={`game-none-${x.id}`} /> : null}
       </View>

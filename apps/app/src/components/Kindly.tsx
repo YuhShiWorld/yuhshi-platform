@@ -3,6 +3,7 @@
  * why, never brings it up again by itself, and the other one is never told. The same row stands in a chat, in Keep up
  * settings and, for everyone at once, in Settings › Safety.
  */
+import { needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -119,7 +120,7 @@ export function KindlyPeople({ onClose }: { onClose: () => void }) {
         {people ? (
           <View style={{ gap: space.md }}>
             <HandleField label={w.t('kindly.add')} status={problem ? { state: 'problem', message: problem } : { state: 'idle' }} value={name} onChangeText={(x) => { setName(x); clear(); }} onSubmitEditing={() => name.trim() && add()} testID="kindly-name" />
-            <Button fullWidth label={w.t('kindly.stopDo')} disabled={!name.trim()} onPress={add} testID="kindly-add" />
+            <Button fullWidth label={w.t('kindly.stopDo')} needs={[needWords(w, name)]} onPress={add} testID="kindly-add" />
           </View>
         ) : problem ? (
           <View style={{ gap: space.sm, alignItems: 'flex-start' }}>

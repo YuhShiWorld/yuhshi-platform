@@ -3,6 +3,7 @@
  * cuts), and making or changing a YuhCourse. The video itself, its words, captions and who sees it are changed in Your
  * videos, like every video.
  */
+import { needChoice, needWords } from '../needs';
 import { BeingChanged } from '../components/BeingChanged';
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -199,7 +200,7 @@ function CourseForm({ nav, was }: { nav: Navigate; was: CourseView | null }) {
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   const others = (mine ?? []).filter((x) => !chosen.includes(x.id));
   return (
-    <Page testID="screen-learn.course-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="course-edit-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'learn.saveDraft')} disabled={title.trim().length < 3 || !subject} loading={busy} onPress={() => void send()} testID="course-save" /></>}>
+    <Page testID="screen-learn.course-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="course-edit-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'learn.saveDraft')} needs={[needWords(w, title, { label: w.t('events.field.title'), field: 'course-title-field' }, 3), needChoice(w, subject, { label: w.t('learn.subject'), field: 'lesson-subject' })]} loading={busy} onPress={() => void send()} testID="course-save" /></>}>
       <Padded>
         <Text variant="body.secondary" tone="secondary">{w.t('learn.courseIntro', { count: lessonRules.courseMin, minutes: lessonRules.courseLessonMin / 60 })}</Text>
         <TextField label={w.t('events.field.title')} value={title} onChangeText={setTitle} maxLength={L.course.titleMaxChars} counter error={err('title')} testID="course-title-field" />

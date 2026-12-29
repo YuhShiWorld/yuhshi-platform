@@ -3,6 +3,7 @@
  * teacher has opened the room, and planning them for the teacher. Every time is in the reader's own time zone; only
  * people in the course come in. No counts.
  */
+import { needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -171,7 +172,7 @@ export function LiveClasses({ course }: { course: CourseView }) {
           )}
           {about ? null : <Text variant="body.secondary" tone="secondary" testID="class-plan-note">{w.t('learn.class.planNote', { count: w.number(C.roomMax) })}</Text>}
           {problem && !['title', 'about', 'startsAt'].includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="class-problem" /> : null}
-          <Button fullWidth label={w.t(about ? 'learn.save' : 'learn.class.planYes')} loading={busy === 'save'} disabled={title.trim().length < 3 || !when.day || !when.time} onPress={() => void save()} testID="class-save" />
+          <Button fullWidth label={w.t(about ? 'learn.save' : 'learn.class.planYes')} loading={busy === 'save'} needs={[needWords(w, title, { label: w.t('events.field.title'), field: 'class-field-title' }, 3), needChoice(w, when.day, { label: w.t('events.field.day'), field: 'when-day' }), needChoice(w, when.time, { label: w.t('events.field.time'), field: 'when-time' })]} onPress={() => void save()} testID="class-save" />
         </View>
       </AppSheet>
       <AppSheet open={sheet === 'cancel' && Boolean(k)} title={w.t('learn.class.cancel')} onClose={() => setSheet(null)} testID="class-cancel-sheet">

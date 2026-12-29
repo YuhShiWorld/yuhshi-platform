@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "source": "Owner, 2026-12-29: \"Make a master turn on or off of the YuhShi staff side that will service for full website maintenance. The maintenance page should be designed accordingly.\"",
+  "rule": "One switch in the YuhShi Console closes yuhshi.com, app.yuhshi.com and the phone apps for maintenance and opens them again. People see one designed page that says why, about when YuhShi is back, and that what they made is safe; it goes away by itself. Get help now, YuhSupport, reporting someone and the status page never close. Staff can always get in and look inside before everyone else.",
+  "role": "maintenance",
+  "scopes": {
+    "all": { "name": "Everything", "site": true, "app": true },
+    "app": { "name": "The app", "site": false, "app": true },
+    "site": { "name": "yuhshi.com", "site": true, "app": false }
+  },
+  "reasons": {
+    "better": { "name": "Making YuhShi better", "words": "We’re making YuhShi better." },
+    "fix": { "name": "Putting something right", "words": "We’re putting something right." },
+    "safety": { "name": "Making YuhShi safer", "words": "We’re making YuhShi safer." },
+    "move": { "name": "Moving to stronger servers", "words": "We’re moving YuhShi to stronger servers." }
+  },
+  "limits": { "wordsMax": 200, "aheadMaxDays": 30, "longHours": 4, "backMinMinutes": 5, "logShown": 30 },
+  "notice": { "quietMinutes": 1440, "lastMinutes": 15, "sayAhead": "A planned one is said in the app and on the status page from a day before, and stays in view for the last 15 minutes." },
+  "typed": "CLOSE",
+  "asked": { "cacheSeconds": 5, "edgeSeconds": 10, "retryAfterSeconds": 300, "clientSeconds": 30, "spreadSeconds": 20 },
+  "stays": {
+    "api": ["/health", "/internal/", "/webhooks/", "/v1/public/maintenance", "/v1/public/status", "/v1/public/help", "/v1/public/support", "/v1/me/support", "/v1/reports", "/v1/blocks", "/v1/auth/passkey/", "/v1/auth/signout", "/v1/me"],
+    "exact": ["/v1/me"],
+    "site": ["/status", "/safety", "/support", "/help", "/robots.txt", "/.well-known/", "/_next/", "/fonts/"],
+    "jobs": ["status", "caseTimers", "yuhcheck", "checkVideos", "checkVideoPosts", "rescanPhotos", "sweepNowEvidence", "expireMedia"]
+  },
+  "never": ["a promised time (always “about”)", "a number of people", "who or what caused it", "money taken while YuhShi is closed", "someone who can't reach help"]
+}

@@ -2,17 +2,19 @@
  * YuhPartners (registers/yuhpartners.v1.json): what each way of working together gives, asking for it, the link, and what
  * it brought. Never who came or what anyone bought: how many pay is said from five on, and money is one sum a month.
  */
+import { needOnline, needTick, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import type { IconName } from '@yuhshi/icons';
 import { linkDays, PROGRAMMES, sharePercent, yuhpartners as R, type Programme } from '@yuhshi/registers/yuhpartners';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, EmptyState, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { CopyLine, Banner, Button, Card, Check, Choice, EmptyState, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { LinkWords } from '../components/MarketLink';
 import { Padded, Page, Section } from '../components/Chrome';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
 import { shareInvite } from '../invite';
 import { partnersProblem, programmeName, type PartnerPlace, type Partners } from '../partners';
@@ -96,7 +98,7 @@ export function PartnersHome({ nav }: { nav: Navigate }) {
       <AppSheet open={leaving !== null} title={w.t('partners.leave')} onClose={() => setLeaving(null)} testID="partners-leave-sheet">
         <View style={{ gap: space.md }}>
           <Text variant="body.primary">{w.t(leaving?.state === 'waiting' ? 'partners.leaveWaiting' : 'partners.leaveBody')}</Text>
-          <Button fullWidth variant="destructive" label={w.t('partners.leave')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void leave()} testID="partners-leave-sure" />
+          <Button fullWidth variant="destructive" label={w.t('partners.leave')} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void leave()} testID="partners-leave-sure" />
         </View>
       </AppSheet>
     </Page>
@@ -120,6 +122,7 @@ function Points({ points }: { points: string[] }) {
 function PlaceCard({ p, onAsk, onLeave }: { p: PartnerPlace; onAsk: () => void; onLeave: () => void }) {
   const { w } = useApp();
   const [note, setNote] = useState<string | null>(null);
+  const copyOf = useCopyOf();
   const percent = w.number(p.percent / 100, { style: 'percent' });
   const share = async () => {
     // Said with the link, so nobody has to find out later: a partner's link is an advertisement.
@@ -140,7 +143,10 @@ function PlaceCard({ p, onAsk, onLeave }: { p: PartnerPlace; onAsk: () => void; 
           <View style={{ gap: space.sm }}>
             <Text variant="label.control">{w.t('partners.link')}</Text>
             {/* Breaks only after a slash (rule 13). */}
-            <Text variant="body.primary" selectable testID="partners-link"><LinkWords link={p.link} /></Text>
+            {/* The words that say they earn a share go with it: a partner's link is an advertisement. */}
+            <CopyLine copy={copyOf(w.t('partners.link'), `${w.t('partners.shareWords')}\n${p.link}`, 'partners-copy', { copied: w.t('partners.copied'), cant: w.t('links.cantCopy') })}>
+              <Text variant="body.primary" selectable testID="partners-link"><LinkWords link={p.link} /></Text>
+            </CopyLine>
             <Text variant="body.secondary" tone="secondary">{w.t(p.programme === 'reseller' ? 'partners.linkReseller' : 'partners.linkAffiliate', { percent, days: w.number(linkDays) })}</Text>
             <Text variant="body.secondary" tone="secondary" testID="partners-paying">{p.paying === null ? w.t('partners.few', { n: w.number(R.few) }) : w.tn(p.programme === 'reseller' ? 'partners.businesses' : 'partners.people', p.paying, { count: w.number(p.paying) })}</Text>
             <View accessibilityLiveRegion="polite">{note ? <Text variant="body.secondary" testID="partners-copied">{note}</Text> : null}</View>
@@ -171,7 +177,7 @@ function AskSheet({ programme, was, businesses, nav, onClose, onDone }: { progra
     if (!r.ok) return setProblem({ field: r.field, message: partnersProblem(w, r)! });
     onDone(r.data);
   };
-  const footer = none ? undefined : <Button fullWidth label={w.t('partners.send')} loading={busy} disabled={!rules || !words.trim() || snap.connection === 'offline'} onPress={() => void send()} testID="partners-send" />;
+  const footer = none ? undefined : <Button fullWidth label={w.t('partners.send')} loading={busy} needs={[needTick(w, rules, { label: w.t('partners.rulesRead'), field: 'partners-rules' }), needWords(w, words, { label: w.t(programme === 'integration' ? 'partners.idea' : 'partners.where'), field: 'partners-words' }), needOnline(w, snap.connection)]} onPress={() => void send()} testID="partners-send" />;
   return (
     <AppSheet open title={programmeName(programme)} onClose={onClose} {...(footer ? { footer } : {})} testID="partners-ask-sheet">
       {none ? (

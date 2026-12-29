@@ -52,7 +52,7 @@ describe('copyright check fixes in the editor', () => {
   it('the post screen holds a video with open sections and opens the editor with them marked', () => {
     const src = readFileSync(resolve(__dirname, '../src/screens/Discover.tsx'), 'utf8');
     expect(src).toMatch(/blocking\(up\.data\.sound/);
-    expect(src).toMatch(/soundMarks\.length > 0/);
+    expect(src).toMatch(/need\(!soundMarks\.length, /);
     expect(src).toMatch(/editVideo\(whole, \{ marks: soundMarks \}\)/);
     expect(en['video.soundFix']).toBe('Fix the sound');
   });

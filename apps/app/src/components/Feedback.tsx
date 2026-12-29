@@ -8,6 +8,7 @@ import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { Padded, Section } from './Chrome';
 import type { WordKey } from '@yuhshi/i18n';
+import { need } from '../needs';
 
 /**
  * YuhFeedback (B26, LOCKED; owner 2026-12-17: "Every aspect of YuhShi should have a feedback side ... seen only by
@@ -44,8 +45,7 @@ export function FeedbackSheet({ open, onClose, service, serviceName, screen, sta
   const me = snap.me?.userId ?? '';
 
   const sendIdea = () => {
-    if (!kind) return setProblem(w.t('yuhFeedback.chooseKind'));
-    if (!words.trim()) return setProblem(w.t('yuhFeedback.writeIt'));
+    if (!kind) return;
     setProblem(null);
     void session.queue('feedback.sent', me, { id: newId('feedback'), service, screen, kind, words: words.trim(), lang, anonymous, context }, 'essential');
     setWords('');
@@ -53,7 +53,7 @@ export function FeedbackSheet({ open, onClose, service, serviceName, screen, sta
     setSent('suggest');
   };
   const sendRating = () => {
-    if (!stars) return setProblem(w.t('yuhFeedback.chooseStars'));
+    if (!stars) return;
     setProblem(null);
     void session.queue('feedback.rated', me, { service, stars, better: better.trim() || null, context }, 'essential');
     setSent('rate');
@@ -72,7 +72,7 @@ export function FeedbackSheet({ open, onClose, service, serviceName, screen, sta
           </View>
         ) : part === 'suggest' ? (
           <View style={{ gap: space.md }}>
-            <Choice label={w.t('yuhFeedback.kind')} options={F.kinds.map((k) => ({ value: k.id, label: w.t(`yuhFeedback.kind.${k.id}` as WordKey) }))} value={kind} onChange={setKind} testID="feedback-kind" />
+            <Choice flush label={w.t('yuhFeedback.kind')} options={F.kinds.map((k) => ({ value: k.id, label: w.t(`yuhFeedback.kind.${k.id}` as WordKey) }))} value={kind} onChange={setKind} testID="feedback-kind" />
             <TextField label={w.t('yuhFeedback.words')} hint={lite ? w.t('yuhFeedback.wordsHintLite') : w.t('yuhFeedback.wordsHint')} value={words} onChangeText={setWords} multiline maxLength={F.limits.wordsMax} counter testID="feedback-words" />
             <View style={{ gap: space.xs }}>
               <Text variant="label.control">{w.t('yuhFeedback.sentWith')}</Text>
@@ -82,10 +82,10 @@ export function FeedbackSheet({ open, onClose, service, serviceName, screen, sta
                 ))}
               </View>
             </View>
-            <Check label={w.t('yuhFeedback.anonymous')} hint={w.t('yuhFeedback.anonymousHint')} checked={anonymous} onChange={setAnonymous} testID="feedback-anonymous" />
+            <Check flush label={w.t('yuhFeedback.anonymous')} hint={w.t('yuhFeedback.anonymousHint')} checked={anonymous} onChange={setAnonymous} testID="feedback-anonymous" />
             {problem ? <Text variant="body.secondary" color={colors.state.error.text} accessibilityLiveRegion="polite" testID="feedback-problem">{problem}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button label={w.t('yuhFeedback.send')} onPress={sendIdea} testID="feedback-send" />
+              <Button label={w.t('yuhFeedback.send')} needs={[need(!!kind, w.t('yuhFeedback.chooseKind'), 'feedback-kind', w.t('yuhFeedback.kind')), need(!!words.trim(), w.t('yuhFeedback.writeIt'), 'feedback-words', w.t('yuhFeedback.words'))]} onPress={sendIdea} testID="feedback-send" />
               <Button variant="secondary" label={w.t('yuhFeedback.notNow')} onPress={onClose} testID="feedback-not-now" />
             </View>
             {/* Where things go instead: faults to Help, safety to the safety report (never the ideas pile). */}
@@ -101,7 +101,7 @@ export function FeedbackSheet({ open, onClose, service, serviceName, screen, sta
             <Text variant="meta.footnote" tone="secondary">{w.t('yuhFeedback.ratingPrivate')}</Text>
             {problem ? <Text variant="body.secondary" color={colors.state.error.text} accessibilityLiveRegion="polite" testID="feedback-problem">{problem}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button label={w.t('yuhFeedback.sendRating')} onPress={sendRating} testID="feedback-send-rating" />
+              <Button label={w.t('yuhFeedback.sendRating')} needs={[need(!!stars, w.t('yuhFeedback.chooseStars'))]} onPress={sendRating} testID="feedback-send-rating" />
               <Button variant="secondary" label={w.t('yuhFeedback.notNow')} onPress={onClose} testID="feedback-rate-not-now" />
             </View>
           </View>

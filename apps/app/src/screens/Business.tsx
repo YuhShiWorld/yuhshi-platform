@@ -3,6 +3,7 @@
  * what this person can open in it, and what needs its owner. Only things that are built have a tile. Selling, orders and
  * payments are the owner's own, so nobody else in the team sees them.
  */
+import { needChoice, needWords } from '../needs';
 import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { planNames } from '@yuhshi/contracts';
@@ -293,7 +294,7 @@ function OrgForm({ org, onClose, onSaved }: { org: Org | null; onClose: () => vo
       open
       title={w.t(org ? 'biz.edit' : 'biz.make')}
       onClose={onClose}
-      footer={<Button fullWidth label={w.t(org ? 'biz.save' : 'biz.make')} loading={busy} disabled={f.name.trim().length < L.nameMin || !f.kind} onPress={() => void save()} testID="biz-save" />}
+      footer={<Button fullWidth label={w.t(org ? 'biz.save' : 'biz.make')} loading={busy} needs={[needWords(w, f.name, { label: w.t('biz.f.name'), field: 'biz-f-name' }, L.nameMin), needChoice(w, f.kind, { label: w.t('biz.f.kind'), field: 'biz-f-kind' })]} onPress={() => void save()} testID="biz-save" />}
       testID="biz-form"
     >
       <View style={{ gap: space.lg }}>

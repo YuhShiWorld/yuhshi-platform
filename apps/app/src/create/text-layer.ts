@@ -29,6 +29,8 @@ export const SNAP = 0.025;
 /** The smallest and largest sizes, as a share of the picture's width. */
 export const SIZE_MIN = 0.03;
 export const SIZE_MAX = 0.4;
+/** Shapes and blurred areas may be larger than words. */
+export const sizeMax = (kind: TextItem['kind']) => (kind === 'blur' || kind === 'shape' ? 0.9 : SIZE_MAX);
 /** The bin's reach around its centre, in screen points: a dragged item let go inside it is removed. */
 export const BIN_REACH = 44;
 
@@ -80,9 +82,9 @@ export function turnTo(angle: number): number {
 }
 
 /** A pinch and twist from the start of two fingers to now, applied to the item as it was at the start. */
-export function pinch(start: { size: number; angle: number }, from: { distance: number; angle: number }, now: { distance: number; angle: number }): { size: number; angle: number } {
+export function pinch(start: { size: number; angle: number }, from: { distance: number; angle: number }, now: { distance: number; angle: number }, max = SIZE_MAX): { size: number; angle: number } {
   const scale = from.distance > 0 ? now.distance / from.distance : 1;
-  return { size: clamp(start.size * scale, SIZE_MIN, SIZE_MAX), angle: turnTo(start.angle + (now.angle - from.angle)) };
+  return { size: clamp(start.size * scale, SIZE_MIN, max), angle: turnTo(start.angle + (now.angle - from.angle)) };
 }
 
 /** The bin at the foot of the picture, in the middle: smaller on a small picture, so it never covers what is on it. */

@@ -1,3 +1,4 @@
+import { findMatches } from '@yuhshi/registers/find';
 import { switchedFeature, switches } from '@yuhshi/registers/switches';
 import { offFor } from '../switches';
 import { randomBytes } from 'node:crypto';
@@ -107,6 +108,27 @@ export async function translatePost(ctx: AppContext, postId: string): Promise<{ 
     }
   }
   return { made, failed };
+}
+
+/**
+ * YuhBlog's posts for Search in the app (rule "search-everything"): only what readers may see at this moment, by the start
+ * of a word of the title, the summary or a topic's name, in the reader's language where that translation passed its checks.
+ * A post about a service that is off where the person lives stays away, except Safety, as on the From YuhShi card.
+ */
+export async function findPosts(ctx: AppContext, country: string | null, q: string, lang: string | null, most: number): Promise<{ posts: Array<{ slug: string; title: string; at: string | null }>; more: boolean }> {
+  const { db } = ctx;
+  const rows = await db.query<{ slug: string; title: string; summary: string; topics: string[] | null; feature: string | null; publish_at: string | Date | null; embargo_until: string | Date | null; at: string | Date | null; t_title: string | null; t_summary: string | null }>(
+    `SELECT p.slug, p.live_title AS title, p.live_summary AS summary, p.live_topics AS topics, p.live_feature AS feature, p.publish_at, p.embargo_until, coalesce(p.publish_at, p.published_at) AS at, t.title AS t_title, t.summary AS t_summary
+       FROM blog_posts p LEFT JOIN blog_translations t ON t.post_id = p.id AND t.lang = $1 AND t.passed
+        AND t.source = concat_ws(E'\n', p.live_title, p.live_summary, p.live_words, array_to_string(coalesce(p.live_in_short, '{}'), E'\n'))
+      WHERE p.status <> 'unpublished' AND p.live_title IS NOT NULL ORDER BY at DESC, p.slug`,
+    [lang],
+  );
+  const closed = new Set((await offFor(ctx, switches.features, country)).map((f) => f.id));
+  const names = new Map((await db.query<{ id: string; name: string }>('SELECT id, name FROM blog_topics')).map((t) => [t.id, t.name]));
+  const seen = rows.filter((r) => isPublic({ status: 'published', publishAt: iso(r.publish_at), embargoUntil: iso(r.embargo_until) }, ctx.now()) && !(r.feature && closed.has(r.feature) && !(r.topics ?? []).includes('safety')));
+  const found = findMatches(seen, q, { name: (r) => r.t_title ?? r.title, also: (r) => [r.title, r.t_summary ?? r.summary, ...(r.topics ?? []).map((t) => names.get(t))] });
+  return { posts: found.slice(0, most).map((r) => ({ slug: r.slug, title: r.t_title ?? r.title, at: iso(r.at) })), more: found.length > most };
 }
 
 export function blogModule(ctx: AppContext) {

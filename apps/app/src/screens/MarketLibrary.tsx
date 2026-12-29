@@ -3,6 +3,7 @@
  * with what changed in new versions; what you saved; and your orders. An order's page shows its number and steps, Received,
  * and Report a problem while its review time runs; the seller's side answers there too.
  */
+import { needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -175,7 +176,7 @@ export function MarketOrder({ nav }: { nav: Navigate }) {
   const field = (label: WordKey, send: () => void, sendLabel: WordKey, testID: string) => (
     <>
       <TextField label={w.t(label)} value={words} onChangeText={setWords} multiline maxLength={O.problems.noteMax} counter testID={`${testID}-words`} />
-      <Button fullWidth label={w.t(sendLabel)} disabled={words.trim().length < 5} loading={busy !== null} onPress={send} testID={`${testID}-send`} />
+      <Button fullWidth label={w.t(sendLabel)} needs={[needWords(w, words, { label: w.t(label), field: `${testID}-words` }, 5)]} loading={busy !== null} onPress={send} testID={`${testID}-send`} />
     </>
   );
   return (

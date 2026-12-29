@@ -4,6 +4,7 @@
  * has one worldwide feed (the docked writing bar, rule 24), the YuhSpaces that link to it and public YuhEvents on its
  * interest. Members propose more groups; YuhShi's content team answers. No counts, no ranking.
  */
+import { needChoice, needWords } from '../needs';
 import { keepsThing, oneThing } from '../thing-address';
 import { ThingAlertsButton } from '../components/ThingAlerts';
 import { KinAnnouncements, KinBar, KinFeed, useKinTalk } from '../components/KinTalk';
@@ -163,7 +164,7 @@ export function KinPropose({ nav }: { nav: Navigate }) {
           <TextField label={w.t('kin.proposeName')} hint={w.t('kin.proposeNameHint')} value={name} onChangeText={setName} maxLength={K.proposals.nameMax} counter error={err('name')} testID="kin-propose-name" />
           <TextField label={w.t('kin.proposeAbout')} value={about} onChangeText={setAbout} maxLength={K.proposals.aboutMax} multiline counter error={err('about')} testID="kin-propose-about" />
           {problem && (!problem.field || problem.field === 'interest') ? <Banner tone="info" icon="friends" message={problem.message} testID="kin-propose-problem" /> : null}
-          <Button fullWidth icon="send" label={w.t('kin.proposeSend')} disabled={!interest || name.trim().length < K.proposals.nameMin} loading={busy} onPress={() => void send()} testID="kin-propose-send" />
+          <Button fullWidth icon="send" label={w.t('kin.proposeSend')} needs={[needChoice(w, interest, { label: w.t('kin.proposeInterest'), field: 'kin-propose-interest' }), needWords(w, name, { label: w.t('kin.proposeName'), field: 'kin-propose-name' }, K.proposals.nameMin)]} loading={busy} onPress={() => void send()} testID="kin-propose-send" />
         </View>
       </Padded>
     </Page>

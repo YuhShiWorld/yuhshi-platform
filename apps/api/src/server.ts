@@ -1,4 +1,5 @@
 import hosting from '../../../registers/hosting.v1.json';
+import { guardMaintenance, mayRun } from './modules/maintenance';
 import { safePageFetch, type PageFetch } from './safe-fetch';
 import { linkPreviewsModule } from './modules/link-previews';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
@@ -90,6 +91,8 @@ export interface YuhshiJobs {
 declare module 'fastify' {
   interface FastifyInstance {
     jobs: YuhshiJobs;
+    /** Whether timed work may run now: most of it waits while YuhShi is closed for maintenance. */
+    mayRun: (job: string) => Promise<boolean>;
     laneJobs: Array<{ name: string; every: number; run: () => Promise<unknown> }>;
   }
 }
@@ -177,6 +180,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
     const path = req.url.split('?')[0]!;
     if (!opens.some((o) => (o.endsWith('/') ? path.startsWith(o) : path === o))) return fail(reply, 'notFound', 'There is nothing here.');
   });
+  guardMaintenance(ctx, app);
   app.addHook('onSend', async (_req, reply) => {
     reply.header('Yuhshi-Api-Version', API_VERSION);
     reply.header('Cache-Control', 'no-store');
@@ -240,6 +244,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   // The build sessions' own modules (src/lanes).
   for (const lane of lanes) for (const make of lane.modules) await app.register(make(ctx));
   app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), retranslateSweep: () => retranslateSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepPubs: () => sweepPubs(ctx), checkPubReplays: () => checkPubReplays(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx), sweepPlanPoints: () => sweepPlanPoints(ctx) } satisfies YuhshiJobs);
+  app.decorate('mayRun', (job: string) => mayRun(ctx, job));
   app.decorate('laneJobs', lanes.flatMap((lane) => lane.jobs.map((j) => ({ name: j.name, every: j.every, run: () => j.run(ctx) }))));
   return app;
 }

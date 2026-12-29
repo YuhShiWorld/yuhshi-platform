@@ -2,6 +2,7 @@
  * YuhDev (registers/yuhdev.v1.json): keys for YuhAPI, what this month used, and the money added before. The guides are
  * public, at yuhshi.com/developers. Money is only on the screen of whoever pays.
  */
+import { need, needChoice, needOnline, needTick, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ecosystemNames, ecosystemPrices } from '@yuhshi/contracts';
@@ -13,8 +14,8 @@ import { usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { BarLine } from '../components/InsightsParts';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
-import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { buy } from '../pay';
 import { useOwnMoney } from '../show-hide';
@@ -112,7 +113,7 @@ function OpenForm({ d, onDone }: { d: Developers; onDone: (d: Developers) => voi
         <Check flush label={w.t('dev.rulesRead')} checked={rules} onChange={setRules} testID="dev-rules" />
       </View>
       {problem && problem.field !== 'what' ? <Banner tone="warning" icon="failed" message={problem.message} testID="dev-open-problem" /> : null}
-      <Button fullWidth label={w.t('dev.open')} loading={busy} disabled={!rules || !what.trim() || !who || snap.connection === 'offline'} onPress={() => void go()} testID="dev-open" />
+      <Button fullWidth label={w.t('dev.open')} loading={busy} needs={[needTick(w, rules, { label: w.t('dev.rulesRead'), field: 'dev-rules' }), needWords(w, what, { label: w.t('dev.building'), field: 'dev-building' }), needChoice(w, who, { label: w.t('dev.whose'), field: 'dev-who' }), needOnline(w, snap.connection)]} onPress={() => void go()} testID="dev-open" />
     </View>
   );
 }
@@ -186,7 +187,7 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'test' | 'live'>('test');
   const [key, setKey] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  const copyOf = useCopyOf();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const make = async () => {
@@ -197,19 +198,14 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
     setKey(r.data.key);
     onMade(r.data.account);
   };
-  const copy = async () => {
-    setCopied(w.t((await copyText(key!)) ? 'dev.copied' : 'dev.cantCopy'));
-  };
-  const footer = key ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="dev-key-done" /> : <Button fullWidth label={w.t('dev.makeKey')} loading={busy} disabled={name.trim().length < R.keys.nameMin || snap.connection === 'offline'} onPress={() => void make()} testID="dev-key-make" />;
+  const footer = key ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="dev-key-done" /> : <Button fullWidth label={w.t('dev.makeKey')} loading={busy} needs={[needWords(w, name, { label: w.t('dev.keyName'), field: 'dev-key-name' }, R.keys.nameMin), needOnline(w, snap.connection)]} onPress={() => void make()} testID="dev-key-make" />;
   return (
     <AppSheet open title={w.t(key ? 'dev.yourKey' : 'dev.makeKey')} onClose={onClose} footer={footer} testID="dev-key-sheet">
       {key ? (
         <View style={{ gap: space.md }}>
           <Banner tone="info" icon="lock" message={w.t('dev.once')} />
           {/* A field, so the whole key can be chosen and copied as it is on every device. */}
-          <TextField label={isolate(name.trim())} value={key} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" testID="dev-key-shown" />
-          <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('dev.copy')} onPress={() => void copy()} testID="dev-key-copy" /></View>
-          <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="dev-key-copied">{copied}</Text> : null}</View>
+          <TextField label={isolate(name.trim())} value={key} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" copy={copyOf(w.t('dev.yourKey'), key, 'dev-key-copy')} testID="dev-key-shown" />
         </View>
       ) : (
         <View style={{ gap: space.md }}>
@@ -238,7 +234,7 @@ function SureSheet<T>({ title, words, go, onClose, onDone, testID }: { title: st
       <View style={{ gap: space.md }}>
         <Text variant="body.primary">{words}</Text>
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID={`${testID}-problem`} /> : null}
-        <Button fullWidth variant="destructive" label={title} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void sure()} testID={`${testID}-sure`} />
+        <Button fullWidth variant="destructive" label={title} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void sure()} testID={`${testID}-sure`} />
       </View>
     </AppSheet>
   );
@@ -255,7 +251,7 @@ function MoneySheet({ a, onClose, onChanged, onBack }: { a: DevAccount; onClose:
   const money = a.money!;
   if (sure) return <SureSheet title={w.t('ads.backYes', { price: usd(w, money.backCents) })} words={w.t('dev.backSure')} go={() => session.api.post<{ account: DevAccount }>(`/v1/developers/${a.id}/money-back`)} onClose={onClose} onDone={(x) => { onBack(x.account); onClose(); }} testID="dev-back" />;
   return (
-    <AppSheet open title={w.t('ads.addMoney')} onClose={onClose} footer={<Button fullWidth label={w.t('ads.addMoney')} disabled={!cents || !!wrong} onPress={() => { onClose(); void buy({ kind: 'dev', id: devItemId(a.id, cents!) }).then(onChanged); }} testID="dev-money-add" />} testID="dev-money-sheet">
+    <AppSheet open title={w.t('ads.addMoney')} onClose={onClose} footer={<Button fullWidth label={w.t('ads.addMoney')} needs={[need(!!cents && !wrong, wrong || w.t('need.amount'), other ? 'dev-amount' : undefined)]} onPress={() => { onClose(); void buy({ kind: 'dev', id: devItemId(a.id, cents!) }).then(onChanged); }} testID="dev-money-add" />} testID="dev-money-sheet">
       <View style={{ gap: space.md }}>
         <Text variant="body.primary">{w.t('dev.moneyLeft', { sum: own.say(usd(w, money.leftCents)) })}</Text>
         <Choice flush label={w.t('ads.howMuch')} layout="list" order={{ fixed: 'amounts' }} value={pick} onChange={setPick} options={[...M.amounts.map((c) => ({ value: String(c), label: usd(w, c) })), { value: 'other', label: w.t('ads.otherAmount') }]} testID="dev-amount" />

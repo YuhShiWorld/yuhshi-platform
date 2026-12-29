@@ -24,7 +24,7 @@ for (const s of ['SIGTERM', 'SIGINT'] as const)
     process.exit(0);
   });
 const local = `http://${here}:${inside}`;
-const server = edge({ serve, api, console: local, site: local, files: join(apps, 'app', 'dist'), password: process.env.YUHSHI_PRIVATE_PASSWORD || null, links: addresses.items.appLinks, h2c: process.env.YUHSHI_H2C === '1' });
+const server = edge({ serve, api, console: local, site: local, files: join(apps, 'app', 'dist'), password: process.env.YUHSHI_PRIVATE_PASSWORD || null, links: addresses.items.appLinks, h2c: process.env.YUHSHI_H2C === '1', closed: process.env.YUHSHI_MAINTENANCE === '1' });
 // Asked for only once the Next.js server answers, so nobody meets a half-open door.
 for (let i = 0; i < 120; i++) {
   if (await fetch(local + (serve === 'app' ? '/staff' : '/robots.txt')).then(() => true, () => false)) break;
