@@ -70,7 +70,12 @@ export function LiteHost() {
     const look = () => setOver(Date.now() >= until);
     look();
     const t = setInterval(look, 30_000);
-    return () => clearInterval(t);
+    // Back after a night: asked at once, not half a minute later.
+    if (Platform.OS === 'web') window.addEventListener('focus', look);
+    return () => {
+      clearInterval(t);
+      if (Platform.OS === 'web') window.removeEventListener('focus', look);
+    };
   }, [until]);
   // The line, now and then while YuhShi is open: the browser is only asked what it knows already, nothing is measured.
   useEffect(() => {
