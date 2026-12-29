@@ -910,6 +910,15 @@ CAPTIONS = {'tracks': [
     {'lang': 'en', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'The bottom of the pot is everyone’s favourite part, look how good it is', 'k': [7]}]},
 ]}
 
+
+def born(page, year, taps=4):
+    """Chooses 4 July of a year in the birth date's calendar: its field, the year, the month, the day."""
+    for x in ('menu', f'y-{year}', 'm-7', f'{year}-07-04')[:taps]:
+        while x.startswith('y-') and not page.get_by_test_id(f'birth-date-{x}').count():
+            page.get_by_test_id('birth-date-next').click()
+        page.get_by_test_id(f'birth-date-{x}').click()
+
+
 STATES = [
     # name, path, signed in, setup
     ('signin', '/signin', False, None),
@@ -926,6 +935,7 @@ STATES = [
     ('recover-waiting', '/recover', False, 'recover-friends'),
     ('signup-language', '/welcome', 'signup', None),
     ('signup-birth', '/welcome', 'signup', 'signup-birth'),
+    *((f'signup-birth-{x}', '/welcome', 'signup', f'signup-birth-{x}') for x in ('years', 'months', 'days', 'chosen')),
     ('signup-under18', '/welcome', 'signup', 'signup-under18'),
     ('signup-safe', '/welcome', 'signup', 'signup-safe'),
     ('signup-way', '/welcome', 'signup', 'signup-way'),
@@ -1845,19 +1855,17 @@ def run():
                     page.wait_for_timeout(600)
                 if setup and setup.startswith('signup-'):
                     order = ['signup-birth', 'signup-safe', 'signup-way', 'signup-codes', 'signup-agree']
-                    target = 'signup-safe' if setup == 'signup-under18' else setup
+                    target = 'signup-safe' if setup == 'signup-under18' else 'signup-birth' if setup.startswith('signup-birth') else setup
                     page.get_by_test_id('signup-next').click()
                     page.wait_for_timeout(300)
-                    if setup == 'signup-under18':
-                        page.get_by_test_id('birth-day').fill('4')
-                        page.get_by_test_id('birth-month').fill('7')
-                        page.get_by_test_id('birth-year').fill('2012')
+                    if setup.startswith('signup-birth-'):
+                        born(page, 1996, {'years': 1, 'months': 2, 'days': 3, 'chosen': 4}[setup.split('-')[-1]])
+                    elif setup == 'signup-under18':
+                        born(page, 2012)
                         page.get_by_test_id('signup-next').click()
                         page.wait_for_timeout(400)
                     elif order.index(target) > 0:
-                        page.get_by_test_id('birth-day').fill('4')
-                        page.get_by_test_id('birth-month').fill('7')
-                        page.get_by_test_id('birth-year').fill('1996')
+                        born(page, 1996)
                         page.get_by_test_id('signup-next').click()
                         page.wait_for_timeout(300)
                         page.get_by_test_id('real-name').fill('Ama Serwaa Mensah')

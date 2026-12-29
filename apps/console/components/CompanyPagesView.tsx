@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { Check } from '@yuhshi/registers/blog';
+import { DayBox, dayHere } from './DayBox';
 import { companyChecks, companyPages as R, HOURS_WORDS, type CompanyDraft, type CompanyKind, type Hours } from '@yuhshi/registers/company-pages';
 import { call } from '../lib/api';
 import { timesAround } from '../lib/blog';
@@ -20,7 +21,7 @@ const DID = { send: 'Sent for approval', approve: 'Approved', return: 'Sent back
 const KIND = { role: 'Role', story: 'Story' } as const;
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const L = R.limits;
-/** What a datetime-local box holds, on this computer's own clock. */
+/** What the calendar holds, on this computer's own clock. */
 const local = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : '');
 
 function stands(i: Item): string {
@@ -206,16 +207,14 @@ function Editor({ item: i, announce, onChange, onClose }: { item: Item; announce
             </div>
             {field('pay', 'What it pays', 'The real pay or its range, with the currency and for how long.', L.payMax)}
             <div className="field">
-              <label htmlFor={`${uid}-e`}>Last day to apply (optional)</label>
-              <input id={`${uid}-e`} type="date" value={d.closes ?? ''} onChange={(e) => change({ closes: e.target.value || null })} />
+              <DayBox id={`${uid}-e`} label="Last day to apply (optional)" optional min={dayHere()} value={d.closes ?? ''} onChange={(v) => change({ closes: v || null })} />
               <p className="muted">It closes by itself when that day has ended everywhere.</p>
             </div>
           </>
         ) : (
           <>
             <div className="field">
-              <label htmlFor={`${uid}-w`}>Show it from (optional)</label>
-              <input id={`${uid}-w`} type="datetime-local" value={local(d.showAt)} onChange={(e) => change({ showAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+              <DayBox id={`${uid}-w`} label="Show it from (optional)" kind="time" optional value={local(d.showAt)} onChange={(v) => change({ showAt: v ? new Date(v).toISOString() : null })} />
               <p className="muted">{d.showAt ? timesAround(new Date(d.showAt)).join(' · ') : 'As soon as it is approved.'}</p>
             </div>
             <div className="field">

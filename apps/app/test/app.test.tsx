@@ -201,9 +201,7 @@ describe('the app (W3)', () => {
     // The sign-up screen loads lazily; slower CI machines need more than the default second (main went red after #128).
     await screen.findByText('Set up your account');
     await next();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Day' }), { target: { value: '4' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Month' }), { target: { value: '7' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Year' }), { target: { value: '1996' } });
+    for (const x of ['menu', 'y-1996', 'm-7', '1996-07-04']) fireEvent.click(screen.getByTestId(`birth-date-${x}`));
     await next();
     fireEvent.change(await screen.findByRole('textbox', { name: 'Your real name' }), { target: { value: 'Chiamaka Okafor' } });
     await next();

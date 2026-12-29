@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState } from 'react';
+import { DayBox, dayHere } from './DayBox';
 import { backState, closeChecks, maintenance as R, stops, type Ask, type Check, type Maintenance, type MaintenanceReason, type MaintenanceScope } from '@yuhshi/registers/maintenance';
 import { call } from '../lib/api';
 import { Checks } from './Checks';
@@ -80,6 +81,7 @@ function Close({ running, send }: { running: Desk['running']; send: Send }) {
   const shown = checks.filter((c) => tried || c.level === 'attention' || (c.level === 'warning' && c.id !== 'no-back'));
   const at = (field: string) => (tried ? checks.find((c) => c.field === field && c.level === 'error') : undefined);
   const wrong = (field: string) => ({ 'aria-invalid': !!at(field), 'aria-describedby': at(field) ? `${id}-${field}-p` : undefined });
+  const bad = (field: string) => ({ invalid: !!at(field), describedBy: at(field) ? `${id}-${field}-p` : undefined });
   const say = (field: string) => (at(field) ? <p id={`${id}-${field}-p`} className="field-problem">{at(field)!.words} {at(field)!.fix}</p> : null);
   const later = ask.when === 'later';
   const go = async () => {
@@ -113,15 +115,13 @@ function Close({ running, send }: { running: Desk['running']; send: Send }) {
       </fieldset>
       {later ? (
         <div className="field">
-          <label htmlFor={`${id}-startsAt`}>Starts <span className="needed">needed</span></label>
-          <input id={`${id}-startsAt`} type="datetime-local" value={toBox(ask.startsAt)} onChange={(e) => put({ startsAt: fromBox(e.target.value) })} {...wrong('startsAt')} />
+          <DayBox id={`${id}-startsAt`} label="Starts, needed" kind="time" min={dayHere()} value={toBox(ask.startsAt)} onChange={(v) => put({ startsAt: fromBox(v) })} {...bad('startsAt')} />
           <p className="muted">Your time, {zone()}. People see it in theirs.</p>
           {say('startsAt')}
         </div>
       ) : null}
       <div className="field">
-        <label htmlFor={`${id}-backAt`}>Back about</label>
-        <input id={`${id}-backAt`} type="datetime-local" value={toBox(ask.backAt)} onChange={(e) => put({ backAt: fromBox(e.target.value) })} {...wrong('backAt')} />
+        <DayBox id={`${id}-backAt`} label="Back about" kind="time" optional min={dayHere()} value={toBox(ask.backAt)} onChange={(v) => put({ backAt: fromBox(v) })} {...bad('backAt')} />
         <p className="muted">Shown as “about”. When it passes, the page says it is taking a little longer.</p>
         {say('backAt')}
       </div>
@@ -181,8 +181,7 @@ function Open({ now, desk, send }: { now: Now; desk: Desk; send: Send }) {
         <h2>What people read</h2>
         <p>{R.reasons[now.reason].words}</p>
         <div className="field">
-          <label htmlFor={`${id}-backAt`}>Back about</label>
-          <input id={`${id}-backAt`} type="datetime-local" value={back} onChange={(e) => (setBack(e.target.value), setSaved(''))} />
+          <DayBox id={`${id}-backAt`} label="Back about" kind="time" optional min={dayHere()} value={back} onChange={(v) => (setBack(v), setSaved(''))} />
           <p className="muted">Your time, {zone()}. Leave it empty if you can’t say.</p>
         </div>
         <div className="field">

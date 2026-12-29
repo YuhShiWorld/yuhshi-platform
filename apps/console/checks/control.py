@@ -41,7 +41,7 @@ problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (1280, 'light', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('full', 'change', 'empty', 'error'):
+        for state in ('full', 'month', 'change', 'empty', 'error'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -69,6 +69,10 @@ with sync_playwright() as p:
             if state == 'full':
                 for s in page.locator('summary').all():
                     s.click()
+            if state == 'month':
+                page.locator('.day-field').click()
+                page.get_by_role('button', name='Next year').wait_for()
+                assert page.locator('.day-cells button').count() == 12, 'not the twelve months'
             if state == 'change':
                 page.get_by_role('button', name='Change: Text messages').click()
                 page.get_by_role('button', name='Save', exact=True).click()

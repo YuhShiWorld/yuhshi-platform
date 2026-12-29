@@ -842,7 +842,7 @@ export const m3En = {
   'work.due': "Due {day}",
   'work.wasDue': "This was due {day}.",
   'work.newDate': "Ask for a new date",
-  'work.newDateDays': "How many days from today?",
+  'work.newDateDay': "The new day",
   'work.newDateGo': "Ask",
   'work.newDateAsked': "A new date is asked for: {day}",
   'work.agree': "Agree",

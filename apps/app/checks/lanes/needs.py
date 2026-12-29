@@ -20,8 +20,8 @@ def prepare(page, setup):
         tid('signup-next').click()
         tid('signup-birth').wait_for()
         if n == 'agree':
-            for i, v in (('birth-day', '14'), ('birth-month', '3'), ('birth-year', '1994')):
-                tid(i).fill(v)
+            for i in ('menu', 'y-1994', 'm-3', '1994-03-14'):
+                tid(f'birth-date-{i}').click()
         early('signup-next') if n == 'birth' else (tid('signup-next').click(), tid('real-name').wait_for(), early('signup-next'))
     elif n == 'feedback':
         tid('screen-title').last.wait_for()

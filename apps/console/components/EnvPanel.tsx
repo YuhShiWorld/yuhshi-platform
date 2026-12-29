@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { DayBox } from './DayBox';
 import { call } from '../lib/api';
 import { envSummary, type Connector, type Env } from '../lib/model';
 import { namesOf } from '../lib/places';
@@ -257,16 +258,7 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
                 ) : null}
               </div>
               <div className="field">
-                <label htmlFor={`${uid}-date`}>Date signed</label>
-                <input
-                  id={`${uid}-date`}
-                  type="date"
-                  max={today}
-                  value={contract.signedOn}
-                  onChange={(e) => setContract((x) => ({ ...x, signedOn: e.target.value }))}
-                  aria-invalid={fieldError?.field === 'signedOn' ? true : undefined}
-                  aria-describedby={fieldError?.field === 'signedOn' ? `${uid}-date-err` : undefined}
-                />
+                <DayBox id={`${uid}-date`} label="Date signed" min="2000-01-01" max={today} value={contract.signedOn} onChange={(signedOn) => setContract((x) => ({ ...x, signedOn }))} invalid={fieldError?.field === 'signedOn'} describedBy={fieldError?.field === 'signedOn' ? `${uid}-date-err` : undefined} />
                 {fieldError?.field === 'signedOn' ? (
                   <p id={`${uid}-date-err`} className="error">
                     {fieldError.words}

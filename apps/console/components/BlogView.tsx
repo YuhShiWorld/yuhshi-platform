@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { DayBox, dayHere } from './DayBox';
 import { blog, L, postChecks, type Check } from '@yuhshi/registers/blog';
 import { switches } from '@yuhshi/registers/switches';
 import { call } from '../lib/api';
@@ -323,13 +324,11 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
             {!post.live ? (
               <>
                 <div className="field">
-                  <label htmlFor={f.when}>Publish at (leave empty for now)</label>
-                  <input id={f.when} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+                  <DayBox id={f.when} label="Publish at (leave empty for now)" kind="time" optional min={dayHere()} value={when} onChange={setWhen} />
                   {at ? <p className="muted">{timesAround(at).join(' · ')}</p> : null}
                 </div>
                 <div className="field">
-                  <label htmlFor={f.embargo}>Held until (embargo, optional)</label>
-                  <input id={f.embargo} type="datetime-local" value={embargo} onChange={(e) => setEmbargo(e.target.value)} />
+                  <DayBox id={f.embargo} label="Held until (embargo, optional)" kind="time" optional min={dayHere()} value={embargo} onChange={setEmbargo} />
                   <p className="muted">Nothing about it is public before then, not even in the sitemap.</p>
                 </div>
               </>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
+import { DayBox } from './DayBox';
 import { control as R } from '@yuhshi/registers/control';
 import { findMatches } from '@yuhshi/registers/find';
 import { call } from '../lib/api';
@@ -79,14 +80,7 @@ export function ControlView({ announce }: { announce: (words: string) => void })
       </div>
       <div className="card review" data-part="card">
         <div className="field">
-          <label htmlFor={`${uid}-m`}>Month</label>
-          <select id={`${uid}-m`} value={month || all[0]} onChange={(e) => setMonth(e.target.value === all[0] ? '' : e.target.value)}>
-            {all.map((m) => (
-              <option key={m} value={m}>
-                {new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })}
-              </option>
-            ))}
-          </select>
+          <DayBox id={`${uid}-m`} label="Month" kind="month" min={`${all.at(-1)}-01`} max={`${all[0]}-31`} value={month || all[0]!} onChange={(m) => setMonth(m === all[0] ? '' : m)} />
         </div>
         {data ? <p className="muted">{`${data.isNow ? `Day ${data.day} of ${data.days}. ` : ''}Days are UTC.${data.test ? ' This is the test system: its people and money aren’t real.' : ''}`}</p> : null}
       </div>

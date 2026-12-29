@@ -140,6 +140,7 @@ STATES = [
     ('m3-work-late', '/work/mine', True, 'm3-work-late'),
     ('m3-work-delivered', '/work/mine', True, 'm3-work-delivered'),
     ('m3-work-changes', '/work/mine', True, 'm3-work-changes'),
+    ('m3-work-late-date', '/work/mine', True, 'm3-work-late-date'),
     ('m3-work-typing', '/work/mine', True, 'm3-work-typing'),
     ('m3-work-quote', '/work/mine', True, 'm3-work-quote'),
     ('m3-work-rules', '/work/services', True, 'm3-work-rules'),
@@ -298,6 +299,7 @@ def stage(n, title, amount, **more):
 
 
 def job(setup):
+    setup = 'm3-work-late' if setup == 'm3-work-late-date' else setup
     who = {'m3-work-late': 'seller', 'm3-work-quote': 'seller'}.get(setup, 'buyer')
     files = [{'id': 'fil_1', 'name': 'Three first ideas for the bakery, with notes.pdf', 'bytes': 2400000, 'ext': 'pdf', 'check': 'harmful'}, {'id': 'fil_2', 'name': 'Ideas.zip', 'bytes': 18400000, 'ext': 'zip', 'check': 'none'}]
     done = {'orderId': 'ord_1', 'number': 'YS-7K2M9QXA', 'money': 'held'}
@@ -603,7 +605,11 @@ def prepare_work(page, setup):
         if setup not in ('m3-work', 'm3-work-none'):
             tap('work-job-wjb_1')
             see('work-state')
-            if setup == 'm3-work-changes':
+            if setup == 'm3-work-late-date':
+                tap('work-date')
+                tap('work-act-day-menu')
+                see('work-act-day-next')
+            elif setup == 'm3-work-changes':
                 tap('work-changes')
                 see('work-act-words')
             elif setup == 'm3-work-quote':

@@ -76,7 +76,7 @@ problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in (os.environ['ONLY'].split(',') if os.environ.get('ONLY') else ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty', 'twins', 'twins-wrong', 'twins-empty', 'maintenance', 'maintenance-wrong', 'maintenance-later', 'maintenance-closed', 'exhibitions', 'exhibitions-none', 'exhibitions-reason', 'exhibitions-reported', 'exhibitions-own', 'transparency', 'transparency-none', 'transparency-wrong', 'transparency-review', 'transparency-again')):
+        for state in (os.environ['ONLY'].split(',') if os.environ.get('ONLY') else ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty', 'twins', 'twins-wrong', 'twins-empty', 'twins-day', 'twins-months', 'twins-years', 'maintenance', 'maintenance-wrong', 'maintenance-later', 'maintenance-closed', 'exhibitions', 'exhibitions-none', 'exhibitions-reason', 'exhibitions-reported', 'exhibitions-own', 'transparency', 'transparency-none', 'transparency-wrong', 'transparency-review', 'transparency-again')):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -152,6 +152,10 @@ with sync_playwright() as p:
                     page.get_by_text('People are in calls or lives right now.').wait_for()
                 if state == 'maintenance-later':
                     page.get_by_label('At a time, and people are told ahead').check()
+                    page.get_by_role('button', name='Back about').click()
+                    page.get_by_role('button', name='Next month').click()
+                    page.locator('.day-cells button:not(:disabled)').first.click()
+                    page.get_by_label('Back about, time').wait_for()
                 if state in ('maintenance-wrong', 'maintenance-later'):
                     page.get_by_role('button', name='Plan it' if state == 'maintenance-later' else 'Close YuhShi now').click()
                     page.get_by_role('alert').get_by_text('Put this right').wait_for()
@@ -160,6 +164,19 @@ with sync_playwright() as p:
             elif state.startswith('twins'):
                 page.get_by_role('tab', name='City twin days').click()
                 page.get_by_text('No city twin days yet.' if state == 'twins-empty' else 'Douala and Osaka').first.wait_for()
+                if state in ('twins-day', 'twins-months', 'twins-years'):
+                    page.locator('.day-field').click()
+                    if state == 'twins-day':  # a year and a month in two taps each, a day, and the same again to look at
+                        page.get_by_role('button', name='Choose a year').click()
+                        page.get_by_role('button', name='2028', exact=True).click()
+                        page.get_by_role('button', name='Choose a month').click()
+                        page.get_by_role('button', name='February 2028').click()
+                        page.get_by_role('button', name='29 February 2028').click()
+                        page.locator('.day-field').click()
+                        page.keyboard.press('ArrowUp')
+                        assert '22 February 2028' in page.evaluate("document.activeElement.getAttribute('aria-label')"), 'the arrows do not move in the calendar'
+                    else:
+                        page.get_by_role('button', name='Choose a month' if state == 'twins-months' else 'Choose a year').click()
                 if state == 'twins-wrong':
                     page.get_by_role('button', name='Make it').click()
                     page.get_by_text('a different one').wait_for()

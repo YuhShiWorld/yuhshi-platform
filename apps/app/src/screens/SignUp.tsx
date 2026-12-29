@@ -11,6 +11,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
 import { type Need, HiddenDetails, Banner, Button, Check, HandleField, Logo, Text, TextField, type HandleStatus } from '@yuhshi/ui';
 import { useCopyCodes } from '../components/CopySecret';
+import { DayField, dayHere } from '../components/DayField';
 import { useApp } from '../context';
 import { Padded, Page, TopBar } from '../components/Chrome';
 import { LanguageCountry } from './LanguageCountry';
@@ -29,9 +30,8 @@ export function SignUp() {
   const step: StepId = STEPS[at]!;
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  const [day, setDay] = useState('');
-  const [month, setMonth] = useState('');
-  const [year, setYear] = useState('');
+  /** The birth date: checked, never kept, on the device either. */
+  const [born, setBorn] = useState<string | null>(null);
   const [realName, setRealName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
@@ -88,12 +88,9 @@ export function SignUp() {
   const failed = (r: { kind: string; message: string | null }) => setError(r.kind === 'offline' ? w.t('signIn.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
 
   async function birth() {
-    const d = Number(day);
-    const m = Number(month);
-    const y = Number(year);
-    if (!d || !m || !y || d > 31 || m > 12 || y < 1900) return setError(w.t('signUp.birthInvalid'));
+    if (!born) return setError(w.t('signUp.birthInvalid'));
     setBusy(true);
-    const r = await session.api.post<{ adult: boolean }>('/v1/me/signup/birth-date', { date: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
+    const r = await session.api.post<{ adult: boolean }>('/v1/me/signup/birth-date', { date: born });
     setBusy(false);
     if (r.ok) return next();
     if (r.status === 403) return setUnder18(true);
@@ -232,18 +229,8 @@ export function SignUp() {
       return frame(
         <>
           <Text variant="body.secondary" tone="secondary">{w.t('signUp.birthIntro')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-            <View style={{ flexGrow: 1, flexBasis: 72 }}>
-              <TextField label={w.t('signUp.day')} value={day} onChangeText={setDay} inputMode="numeric" keyboardType="number-pad" autoComplete="birthdate-day" maxLength={2} testID="birth-day" />
-            </View>
-            <View style={{ flexGrow: 1, flexBasis: 72 }}>
-              <TextField label={w.t('signUp.month')} value={month} onChangeText={setMonth} inputMode="numeric" keyboardType="number-pad" autoComplete="birthdate-month" maxLength={2} testID="birth-month" />
-            </View>
-            <View style={{ flexGrow: 2, flexBasis: 96 }}>
-              <TextField label={w.t('signUp.year')} value={year} onChangeText={setYear} inputMode="numeric" keyboardType="number-pad" autoComplete="birthdate-year" maxLength={4} onSubmitEditing={() => void birth()} testID="birth-year" />
-            </View>
-          </View>
-          {go('common.continue', () => void birth(), [needWords(w, day, { label: w.t('signUp.day'), field: 'birth-day' }), needWords(w, month, { label: w.t('signUp.month'), field: 'birth-month' }), needWords(w, year, { label: w.t('signUp.year'), field: 'birth-year' })])}
+          <DayField fields={[{ label: w.t('signUp.birthTitle'), value: born, onChange: setBorn, min: `${Number(dayHere().slice(0, 4)) - 120}-01-01`, max: dayHere(), yearsFrom: 1980, testID: 'birth-date' }]} />
+          {go('common.continue', () => void birth(), [need(!!born, w.t('signUp.birthInvalid'), 'birth-date', w.t('signUp.birthTitle'))])}
         </>,
       );
     case 'realName':

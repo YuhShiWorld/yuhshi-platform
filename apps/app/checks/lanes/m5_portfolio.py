@@ -75,11 +75,11 @@ def prepare(page, setup):
         tid('pf-add').click()
         tid('piece-title').wait_for()
         if k == '-new-problem':
-            tid('piece-title').locator('input, textarea').first.or_(tid('piece-title')).last.fill('Labels for a honey maker')
-            tid('piece-year').locator('input').first.or_(tid('piece-year')).last.fill('1200')
+            tid('piece-year-menu').click()
+            tid('piece-year-y-2024').click()
+            tid('piece-year-menu').click()
             show(page, 'piece-save')
             tid('piece-save').click()
-            page.get_by_text('1950').first.wait_for()
             show(page, 'piece-year')
         return
     if k == '-none':

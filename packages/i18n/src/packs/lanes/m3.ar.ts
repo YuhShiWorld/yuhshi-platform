@@ -896,7 +896,7 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'work.due': "الموعد {day}",
   'work.wasDue': "كان الموعد {day}.",
   'work.newDate': "اطلب موعدًا جديدًا",
-  'work.newDateDays': "كم يومًا من اليوم؟",
+  'work.newDateDay': "اليوم الجديد",
   'work.newDateGo': "اطلب",
   'work.newDateAsked': "طُلب موعد جديد: {day}",
   'work.agree': "موافق",
