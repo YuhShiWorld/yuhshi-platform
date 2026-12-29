@@ -12,6 +12,7 @@ import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Check, Icon, Skeleton, Text, TextField, useInputKind, useReducedMotion, useTheme } from '@yuhshi/ui';
 import type { ShownAd } from '../ads';
 import { useApp } from '../context';
+import { useLocalPrice } from '../local-price';
 import { openListing, type MarketCard } from '../market';
 import type { Navigate } from '../screens/Shell';
 import { openOutside } from '../outside';
@@ -76,7 +77,7 @@ export function VideoAd({ ad, open, onButton }: { ad: ShownAd; open: () => void;
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ width: '100%', aspectRatio: Math.max(9 / 16, Math.min(16 / 9, v.aspect)), maxHeight: 520, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="ad-video">
-        {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} show={ad.show} /> : (
+        {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} show={ad.show} cut={v} /> : (
           <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.playVideo', { seconds: Math.round(v.seconds) })} onPress={() => setGo(true)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="ad-video-play">
             <StillImage id={v.id} cover />
             <PlayMark />
@@ -92,11 +93,19 @@ function PlayMark() {
   return <View style={{ position: 'absolute', width: touchTarget.min, height: touchTarget.min, borderRadius: touchTarget.min, backgroundColor: A.mark, borderWidth: borderWidth.hairline, borderColor: A.markLine, alignItems: 'center', justifyContent: 'center' }}><Icon name="play" color={A.markText} /></View>;
 }
 
+/** A price as it is now, in the reader's own money; never kept with the ad. */
+function usePriceOf() {
+  const { w } = useApp();
+  const price = useLocalPrice();
+  return (cents: number) => (cents ? price(cents) : w.t('learn.free'));
+}
+
 /**
  * A carousel: 2 to 10 cards, each with its own picture, headline and page. Swiped on touch screens; with a mouse,
  * keyboard or TV, Previous and Next buttons (rule 19), and every card reachable by Tab.
  */
 export function CarouselAd({ ad, openCard }: { ad: ShownAd; openCard: (card: NonNullable<ShownAd['cards']>[number]) => void }) {
+  const priceOf = usePriceOf();
   const { w } = useApp();
   const { colors } = useTheme();
   const input = useInputKind();
@@ -118,11 +127,12 @@ export function CarouselAd({ ad, openCard }: { ad: ShownAd; openCard: (card: Non
       {ad.words ? <Text variant="body.secondary" {...dirOf(ad.lang)}>{ad.words}</Text> : null}
       <ScrollView ref={ref as never} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" {...({ dataSet: { part: 'scroll-row' } } as object)} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / step))} contentContainerStyle={{ gap: space.sm }} testID="ad-carousel">
         {cards.map((c, i) => (
-          <Pressable key={c.id} accessibilityRole="link" accessibilityLabel={`${w.t('ads.cardOf', { n: w.number(i + 1), count: w.number(cards.length) })}. ${c.headline}. ${ad.by}`} onPress={() => openCard(c)} onFocus={() => setAt(i)} style={{ width: card, gap: space.xs }} testID={`ad-card-${i}`}>
+          <Pressable key={c.id} accessibilityRole="link" accessibilityLabel={`${w.t('ads.cardOf', { n: w.number(i + 1), count: w.number(cards.length) })}. ${c.headline}. ${c.priceCents === undefined ? '' : `${priceOf(c.priceCents)}. `}${ad.by}`} onPress={() => openCard(c)} onFocus={() => setAt(i)} style={{ width: card, gap: space.xs }} testID={`ad-card-${i}`}>
             <View style={{ width: card, height: card, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
               {c.picture ? <PictureImage path={`${c.picture}?w=720`} /> : null}
             </View>
             <Text variant="body.primary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{c.headline}</Text>
+            {c.priceCents !== undefined ? <Text variant="body.secondary" tone="secondary">{priceOf(c.priceCents)}</Text> : null}
             <AdBy by={ad.by} host={c.host} />
           </Pressable>
         ))}
@@ -138,6 +148,7 @@ export function CarouselAd({ ad, openCard }: { ad: ShownAd; openCard: (card: Non
 
 /** A collection: its cover and four of the maker's things; a tap opens the page with all of them. */
 export function CollectionAd({ ad, nav, open }: { ad: ShownAd; nav: Navigate; open: () => void }) {
+  const priceOf = usePriceOf();
   const { w } = useApp();
   const { colors } = useTheme();
   const [page, setPage] = useState(false);
@@ -151,9 +162,9 @@ export function CollectionAd({ ad, nav, open }: { ad: ShownAd; nav: Navigate; op
     if (c.thing.kind === 'listing' && c.thing.id) openListing(nav, c.thing.id);
   };
   const tile = (c: (typeof items)[number], i: number) => (
-    <Pressable key={c.id} accessibilityRole="link" accessibilityLabel={`${c.headline}. ${w.t(`ads.thing.${c.thing.kind}` as WordKey)}`} onPress={() => openItem(c)} style={{ flexGrow: 1, flexBasis: basis, minHeight: touchTarget.min, padding: space.sm, gap: space.xxs, borderRadius: A.squareRadius, backgroundColor: colors.background.secondary }} testID={`ad-item-${i}`}>
+    <Pressable key={c.id} accessibilityRole="link" accessibilityLabel={[c.headline, w.t(`ads.thing.${c.thing.kind}` as WordKey), c.priceCents === undefined ? null : priceOf(c.priceCents)].filter(Boolean).join('. ')} onPress={() => openItem(c)} style={{ flexGrow: 1, flexBasis: basis, minHeight: touchTarget.min, padding: space.sm, gap: space.xxs, borderRadius: A.squareRadius, backgroundColor: colors.background.secondary }} testID={`ad-item-${i}`}>
       <Text variant="body.secondary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{c.headline}</Text>
-      <Text variant="meta.footnote" tone="secondary">{w.t(`ads.thing.${c.thing.kind}` as WordKey)}</Text>
+      <Text variant="meta.footnote" tone="secondary">{[w.t(`ads.thing.${c.thing.kind}` as WordKey), c.priceCents === undefined ? null : priceOf(c.priceCents)].filter(Boolean).join(' · ')}</Text>
     </Pressable>
   );
   return (
@@ -363,7 +374,7 @@ export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }} testID="yarn-ad">
       <View style={{ flex: 1 }}>
-        {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} /> : ad.picture ? <PictureImage path={`${ad.picture}&w=720`} testID="ad-picture" /> : null}
+        {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} cut={ad.video} /> : ad.picture ? <PictureImage path={`${ad.picture}&w=720`} testID="ad-picture" /> : null}
       </View>
       <View style={{ position: 'absolute', top: space.lg, start: space.lg, end: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onWhy} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-mark">
@@ -375,6 +386,7 @@ export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen
       <View style={{ position: 'absolute', bottom: space.xl, start: space.lg, end: space.lg, gap: space.sm }}>
         {ad.headline ? <Text variant="heading.card" color="#fff" {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
         {ad.words ? <Text variant="body.secondary" color="#fff" {...dirOf(ad.lang)}>{ad.words}</Text> : null}
+        {ad.ai ? <Text variant="meta.footnote" color="#fff" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
         <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="yarn-ad-open" /></View>
       </View>
     </View>
@@ -400,7 +412,7 @@ export function InstreamAdStage({ ad, onOpen, onDone, onWhy }: { ad: ShownAd; on
   }, []);
   return (
     <View style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, backgroundColor: '#000' }} accessibilityLabel={w.t('ads.afterAd')} testID="instream-ad">
-      {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} /> : null}
+      {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} cut={ad.video} /> : null}
       <View style={{ position: 'absolute', top: space.md, start: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onWhy} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-mark">
           <View style={{ backgroundColor: A.mark, borderRadius: A.markRadius, borderWidth: borderWidth.hairline, borderColor: A.markLine, paddingHorizontal: space.sm, paddingVertical: space.xxs }}><Text variant="meta.footnote" color={A.markText} style={{ fontWeight: '700' }}>{w.t('ads.mark')}</Text></View>

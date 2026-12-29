@@ -823,7 +823,7 @@ def ads(page, setup):
                 tid('ad-format-menu').click()
     elif setup.startswith('m5-ad-'):
         tid('ad-row-adv_1').click()
-        tid('ad-name' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()
+        tid('ad-more-options-menu' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()
         for step in {'m5-ad-audience': ['ad-next'], 'm5-ad-budget': ['ad-next', 'ad-next'], 'm5-ad-mission-budget': ['ad-next', 'ad-next']}.get(setup, []):
             tid(step).click()
             page.wait_for_timeout(300)

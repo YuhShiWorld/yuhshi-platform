@@ -1,7 +1,8 @@
 /** The parts of making an ad (approved boards, 2026-12-08): the six steps, the choices as cards, and where the ad will show. */
 import { Platform, Pressable, View } from 'react-native';
-import type { AdFormat, AdPlace } from '@yuhshi/registers/ads';
+import { ads as R, type AdFormat, type AdPlace } from '@yuhshi/registers/ads';
 import { borderWidth, iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
+import { PictureImage } from './Still';
 import { useApp } from '../context';
 import type { AdThing } from '@yuhshi/registers/ads';
 import { Choice, Button, Icon, OnVideo, PassThroughScrims, Text, useCinema, useTheme } from '@yuhshi/ui';
@@ -90,12 +91,26 @@ export function PlacePreview({ place, format }: { place: AdPlace; format: AdForm
 }
 
 /** A sponsored YuhGlint as people will see it: the video's still, the mark, the words and its one button. */
-export function GlintPreview({ video, by, headline, words, open }: { video: string | null; by: string; headline: string; words: string; open: AdThing }) {
+export function GlintPreview({ video, picture = null, by, headline, words, open }: { video: string | null; picture?: string | null; by: string; headline: string; words: string; open: AdThing }) {
   const { w } = useApp();
   return (
-    <View style={{ width: '100%', maxWidth: A.glintPreview, aspectRatio: 9 / 16, alignSelf: 'center', borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: A.mark }} testID="ad-glint-preview">
-      {video ? <StillImage id={video} cover /> : null}
-      <OnVideo><PassThroughScrims /><GlintWords by={by} headline={headline || w.t('ads.f.headline')} words={words || w.t('ads.f.words')} open={open} /></OnVideo>
+    <View style={{ gap: space.sm }}>
+      <View style={{ width: '100%', maxWidth: A.glintPreview, aspectRatio: 9 / 16, alignSelf: 'center', borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: A.mark }} testID="ad-glint-preview">
+        {video ? <StillImage id={video} cover /> : picture ? <PictureImage path={picture} /> : null}
+          <Covered />
+        <OnVideo><PassThroughScrims /><GlintWords by={by} headline={headline || w.t('ads.f.headline')} words={words || w.t('ads.f.words')} open={open} /></OnVideo>
+      </View>
+      <Text variant="meta.footnote" tone="secondary" align="center" testID="ad-cover-says">{w.t('ads.cover')}</Text>
+    </View>
+  );
+}
+/** What words and buttons cover on a full-screen ad, shaded (registers/ads.v1.json cover). */
+function Covered() {
+  const band = { position: 'absolute' as const, start: 0, end: 0, backgroundColor: A.footTint, borderColor: A.markLine, borderStyle: 'dashed' as const };
+  return (
+    <View pointerEvents="none" aria-hidden style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0 }} testID="ad-covered">
+      <View style={{ ...band, top: 0, height: `${R.cover.top * 100}%`, borderBottomWidth: borderWidth.hairline }} />
+      <View style={{ ...band, bottom: 0, height: `${R.cover.foot * 100}%`, borderTopWidth: borderWidth.hairline }} />
     </View>
   );
 }

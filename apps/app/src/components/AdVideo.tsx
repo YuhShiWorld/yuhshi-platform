@@ -2,10 +2,10 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useApp } from '../context';
 import { useVideoSource } from '../video-ahead';
-import { useWatched } from './ad-watched';
+import { useCut, useWatched, type Cut } from './ad-watched';
 import { playPlan, type Copies } from '../video-data';
 
-export function AdVideo({ id, copies, label, show = null }: { id: string; copies: Copies; label: string; /** Which showing it is, so watching it can be counted. */ show?: string | null }) {
+export function AdVideo({ id, copies, label, show = null, cut = null }: { id: string; copies: Copies; label: string; /** Which showing it is, so watching it can be counted. */ show?: string | null; /** The part it plays. */ cut?: Cut | null }) {
   const { prefs, lite, platform } = useApp();
   const source = useVideoSource(id, playPlan(copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy);
   const player = useVideoPlayer(source, (p) => {
@@ -14,6 +14,7 @@ export function AdVideo({ id, copies, label, show = null }: { id: string; copies
     p.muted = prefs.videoMuted === true;
     p.play();
   });
-  useWatched(player, show);
+  useCut(player, cut);
+  useWatched(player, show, cut);
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} testID="ad-video-player" />;
 }

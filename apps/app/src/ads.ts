@@ -4,7 +4,7 @@ import { idPrefixes } from '@yuhshi/contracts';
 import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import { visitAllows, visitApart, type AdDevice, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing, type AdWay } from '@yuhshi/registers/ads';
+import { visitAllows, visitApart, type AdDevice, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -15,14 +15,16 @@ export type AdView = {
   id: string; orgId: string; name: string; format: AdFormat; thing: { kind: AdThing; id: string | null; title: string | null; live: boolean } | null; link: string | null;
   headline: string; words: string; lang: string; subject: string | null; searchWords: string[]; countries: string[]; languages: string[]; topics: string[]; payBy: AdPay; bidCents: number; dailyCents: number;
   startsOn: string; endsOn: string | null; state: AdState; paused: boolean; checks: AdSaid[]; reason: string | null; note: string | null; mine: boolean; picture: string | null; pictureRefused: boolean; missing: string[];
-  video: { id: string; title: string | null; seconds: number; live: boolean } | null; tag: string | null; reward: string;
+  video: { id: string; title: string | null; seconds: number; /** The whole video, where the ad plays a part of it. */ whole?: number; live: boolean } | null; tag: string | null; reward: string;
   results: { done: number; views: number; clicks: number; reached: number | null; spentCents: number; todayCents: number; /** Sales inside YuhShi after a tap, from 5 on. */ sales?: number | null; /** Questions not answered yet. */ asks?: number;
     watched?: number; /** Event, experience and course places, from 5 on. */ places?: number | null; leads?: number; messages?: number; installs?: number; /** From 5 on. */ saves?: number | null; byPlace?: Array<{ place: string; views: number; clicks: number }> };
   /** How it pays, amounts that wait until tomorrow, and still learning (registers/ads.v1.json ways, gather, learning). */ bidWay?: AdWay; targetCents?: number | null; later?: { dailyCents?: number; bidCents?: number; targetCents?: number } | null; learning?: { views: number; of: number } | null;
+  /** More headlines and texts, other languages, the part of a video, AI and rights (registers/ads.v1.json moreWords, versions, cut, drafts, rights). */ headlines?: string[]; texts?: string[]; versions?: AdVersion[]; cut?: { from: number; seconds: number } | null; aiPicture?: boolean; rights?: AdRight[];
+  pairs?: Array<{ pair: number; views: number; clicks: number }>; /** Nothing left to take of what it opens: it waits. */ soldOut?: boolean;
   /** What is left, for the owner alone. */ left?: { costCents: number | null; worthCents: number | null; results: number | null; cents: number | null };
   campaign?: { id: string; name: string; goal: AdGoal; dailyCents: number | null } | null; setId?: string | null;
   places?: string[]; days?: number[]; hours?: number[]; cap?: number; avoid?: string[]; countriesOut?: string[]; towns?: string[]; devices?: string[]; /** The saved choices it uses, and whether it was changed by hand since. */ choice?: { id: string; name: string; changed: boolean } | null; button?: string | null; fields?: string[]; questions?: Array<{ id: string; q: string }>; privacyUrl?: string | null;
-  cards?: Array<{ id: string; n: number; headline: string; thing: { kind: AdThing; id: string | null } | null; link: string | null; picture: string | null }>;
+  cards?: Array<{ id: string; n: number; headline: string; thing: { kind: AdThing; id: string | null } | null; link: string | null; picture: string | null; /** False while it is sold out or paused: it left the ad by itself. */ here?: boolean }>;
   /** One photo in every shape: the shapes that have their own picture. */ shapes?: Record<string, string>;
   test?: { other: string; isB: boolean; keep: boolean; won: string | null } | null;
 };
@@ -33,10 +35,10 @@ export type AdsHome = {
 /** One ad a place was given. */
 export type ShownAd = {
   show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null;
-  /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; aspect: number; copies: Copies }; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
+  /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; /** Where the part it plays begins. */ from?: number; aspect: number; copies: Copies }; /** Its picture was made with AI. */ ai?: boolean; /** A free event they can be reminded of. */ remind?: boolean; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
   why: { country: boolean; language: boolean; topic: string | null; search: boolean; hour?: boolean; device?: boolean; town?: boolean };
   /** Its picture in the shape of this place (one photo, every shape). */ picture?: string | null; shape?: string;
-  /** A carousel's cards, a collection's items, a slideshow's photos. */ cards?: Array<{ id: string; headline: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; picture: string | null }>;
+  /** A carousel's cards, a collection's items, a slideshow's photos. */ cards?: Array<{ id: string; headline: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; picture: string | null; /** Its price now, in US cents; 0 is free. */ priceCents?: number }>;
   /** A shop's YuhMarket items. */ items?: string[]; secondsEach?: number;
   /** A boosted post: the maker's own video. */ boosted?: { id: string; title: string; seconds: number; aspect: number; copies: Copies };
   button?: string; form?: { fields: string[]; questions: Array<{ id: string; q: string }>; privacy: string | null; sent: boolean }; skipAfter?: number; saved?: boolean;

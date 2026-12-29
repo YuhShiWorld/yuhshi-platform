@@ -353,3 +353,34 @@ export function learning(from: Date | null, views: number, now: Date): { views: 
 }
 /** What is left of what an ad brought: what came in, less what the results cost the business, less what the ad used. */
 export const leftCents = (o: { cameInCents: number; results: number; costCents: number | null; spentCents: number }): number => o.cameInCents - o.results * (o.costCents ?? 0) - o.spentCents;
+
+// ---- Making an ad (registers/ads.v1.json moreWords, versions, cut, starts, rights, phrases.fair) ----
+
+export interface AdVersion { lang: string; headline: string; words: string }
+export type AdRight = { what: 'photo' | 'video' | 'song'; who: string; /** The last day it may be used; null for always. */ until: string | null };
+export const adStarts = register.starts.list as Array<{ id: string; goal: AdGoal; format: AdFormat; button: string | null; subject: string }>;
+/** What a job or home ad says that shuts people out, or null; other ads are never looked at for it. */
+export function unfairWords(text: string): string | null {
+  return inWords(text, register.phrases.fair.about) ? inWords(text, register.phrases.fair.unfair) : null;
+}
+/** Every pair of an ad's headlines and texts, each as people would read it. */
+export const pairsOf = (headlines: readonly string[], texts: readonly string[]): Array<{ h: number; t: number; text: string }> =>
+  headlines.flatMap((a, h) => (texts.length ? texts : ['']).map((b, t) => ({ h, t, text: `${a}. ${b}` })));
+/** Which pair shows: alike until each has had enough views, then mostly the one people tap most. `spin` and `turn` are 0 to 1. */
+export function pickPair(count: number, had: ReadonlyArray<{ pair: number; views: number; clicks: number }>, spin: number, turn: number): number {
+  const any = Math.min(count - 1, Math.floor(spin * count));
+  const of = (i: number) => had.find((x) => x.pair === i) ?? { pair: i, views: 0, clicks: 0 };
+  const all = Array.from({ length: count }, (_, i) => of(i));
+  const fresh = all.filter((x) => x.views < register.moreWords.pairViews);
+  if (fresh.length) return fresh[Math.min(fresh.length - 1, Math.floor(spin * fresh.length))]!.pair;
+  if (turn < register.moreWords.restShare) return any;
+  return all.reduce((a, b) => (b.clicks / b.views > a.clicks / a.views ? b : a)).pair;
+}
+/** The part of a video an ad plays; null where the whole of it does. */
+export function cutOf(seconds: number, from: number | null, long: number | null): { from: number; seconds: number } | null {
+  if (!long || long >= seconds) return null;
+  return { from: Math.max(0, Math.min(from ?? 0, Math.floor(seconds - long))), seconds: long };
+}
+/** The first right to end, and whether an ad may still run: never after that day has ended anywhere on Earth. */
+export const firstEnd = (rights: readonly AdRight[]): string | null => rights.map((r) => r.until).filter((x): x is string => !!x).sort()[0] ?? null;
+export const rightsDay = (now: Date): string => new Date(now.getTime() + register.rights.firstZoneHours * 3_600_000).toISOString().slice(0, 10);

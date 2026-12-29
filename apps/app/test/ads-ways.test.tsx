@@ -123,7 +123,7 @@ describe('who sees it', () => {
     api.handle = async (input, init) => { const u = new URL(input, 'https://api.test'); const hit = ans[`${init?.method ?? 'GET'} ${u.pathname}`]; return hit ? new Response(JSON.stringify({ ok: true, ...(hit as object) }), { status: 200, headers: { 'content-type': 'application/json' } }) : real(input, init); };
     render(<App platform={fakeDevice(api, { path: '/profile/business/ads', prefs: { yuh_lang: 'en' } })} />);
     fireEvent.click(await screen.findByTestId('ad-row-adv_1'));
-    await screen.findByTestId('ad-name');
+    await screen.findByTestId('ad-more-options-menu');
     fireEvent.click(screen.getByTestId('ad-step-audience'));
     expect(await screen.findByTestId('ad-where-when')).toBeTruthy();
     expect(document.querySelector('[data-testid^="ad-topics"]')).toBeTruthy();

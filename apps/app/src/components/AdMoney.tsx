@@ -117,3 +117,11 @@ export function WhatIsLeft({ ad, busy, onChange, err }: { ad: AdView; busy: bool
     </Card>
   );
 }
+
+/** What an amount a day has room for at the highest price one can cost: as written, a share of the day, or the target where it is for that very thing. */
+export function bringsWords(w: ReturnType<typeof useApp>['w'], ad: AdView, x: { bid: number; target: number; daily: number }): string | null {
+  const way = wayOf(ad);
+  const price = ad.payBy === 'done' ? lowestCents('done') : way === 'cap' ? x.bid : way === 'most' ? (x.daily ? mostCents(ad.payBy, x.daily) : 0) : targetKept(ad.payBy, goalOf(ad)) ? x.target : 0;
+  const n = price ? Math.floor(ad.payBy === 'views' ? (x.daily / price) * 1000 : x.daily / price) : 0;
+  return n > 0 ? w.tn(ad.payBy === 'views' ? 'ads.b.mostViews' : ad.payBy === 'done' ? 'ads.b.mostDone' : ad.payBy === 'leads' ? 'ads.b.mostLeads' : ad.payBy === 'messages' ? 'ads.b.mostMessages' : 'ads.b.mostTaps', n, { count: w.number(n) }) : null;
+}

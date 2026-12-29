@@ -344,7 +344,7 @@ async function video(w: Who, more: { seconds?: number; wide?: boolean; topic?: s
 }
 
 describe('every format from launch day (owner, 2026-12-24)', () => {
-  it('a sponsored YuhGlint uses one of the maker’s own posted videos, 5 to 30 seconds, and stops with it', async () => {
+  it('a sponsored YuhGlint uses one of the maker’s own posted videos, 5 seconds to 3 minutes, and stops with it', async () => {
     const o = await member('owner@example.com');
     const s = await staff();
     const g = await org(o);
@@ -352,7 +352,7 @@ describe('every format from launch day (owner, 2026-12-24)', () => {
     const { ad } = (await call(o, 'POST', '/v1/ads', { org: g, format: 'glint', name: 'Weave', lang: 'en' })).json();
     const put = (video_: string) => call(o, 'PUT', `/v1/ads/${ad.id}`, { headline: 'Cloth made by hand', words: 'Handwoven in Lagos.', subject: 'clothes', link: 'https://okafor.example/shop', video: video_ });
     const other = await member('other@example.com');
-    for (const bad of [await video(other), await video(o, { seconds: 45 }), await video(o, { seconds: 3 }), await video(o, { wide: true }), await video(o, { visibility: 'keep-ups' })]) expect((await put(bad)).json()).toMatchObject({ field: 'video' });
+    for (const bad of [await video(other), await video(o, { seconds: 200 }), await video(o, { seconds: 3 }), await video(o, { wide: true }), await video(o, { visibility: 'keep-ups' })]) expect((await put(bad)).json()).toMatchObject({ field: 'video' });
     const good = await video(o);
     expect((await put(good)).json().ad).toMatchObject({ video: { id: good, live: true }, missing: [] });
     expect((await call(o, 'GET', `/v1/ads/videos?org=${g}&format=glint`)).json().videos.map((v: { id: string }) => v.id)).toEqual([good]);
