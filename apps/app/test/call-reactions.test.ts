@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { calls } from '@yuhshi/registers/calls';
 import { ar, en } from '@yuhshi/i18n';
+import { isCard, saysGoodbye } from '../src/calls/Goodbye';
 import { mayShow, pairFlags, reactionMessage, readReaction } from '../src/calls/reactions';
 import { captionMessage, readCaption } from '../src/calls/live-captions';
 
@@ -28,5 +29,17 @@ describe('call reactions', () => {
     expect(pairFlags('GH', ['GH', 'GH', null, 'BR', 'IN'])).toEqual(['GH', 'BR']);
     expect(pairFlags('GH', ['GH', 'GH'])).toEqual(['GH']);
     expect(pairFlags(null, ['BR'])).toEqual(['BR']);
+  });
+});
+
+describe('the goodbye card (owner, 2026-12-08)', () => {
+  const p = (keeping: boolean) => ({ userId: 'u', username: null, displayName: 'Kofi', country: 'GH', keeping });
+  it('follows a call that ended kindly, never a Report, a Block, Next or a call nobody answered', () => {
+    expect(['end', 'they-left', 'left', 'ended', 'report', 'block', 'next', 'no-answer', 'moved', 'wrote', 'later-hour'].filter(saysGoodbye)).toEqual(['end', 'they-left', 'left', 'ended']);
+  });
+  it('is a card only where there is something to do', () => {
+    expect(isCard({ people: [p(true)], stamp: null })).toBe(false);
+    expect(isCard({ people: [p(true), p(false)], stamp: null })).toBe(true);
+    expect(isCard({ people: [p(true)], stamp: 'BR' })).toBe(true);
   });
 });

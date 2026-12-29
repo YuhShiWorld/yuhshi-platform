@@ -373,6 +373,30 @@ describe('YuhGo and YuhHop leftovers (open build list B6, 2026-12-17)', () => {
     expect(await stamps(ama.sessionToken)).toHaveLength(1);
   });
 
+  it('goodbye: who was in the call, whether you keep up, and only the stamp this call gave; nothing after a Block', async () => {
+    const bye = (t: string, id: string) => app.inject({ method: 'GET', url: `/v1/calls/${id}/goodbye`, headers: auth(t) });
+    const { ama, ana } = await pair();
+    let id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ana.sessionToken, id, 'answer');
+    expect((await bye(ama.sessionToken, id)).json()).toMatchObject({ people: [], stamp: null });
+    clock = new Date(clock.getTime() + 4 * 60_000);
+    await act(ama.sessionToken, id, 'end');
+    expect((await bye(ama.sessionToken, id)).json()).toMatchObject({ people: [{ userId: ana.userId, country: 'BR', keeping: true }], stamp: 'BR' });
+    const other = await person('o@example.com', 'o.mensah', 'GH');
+    expect((await bye(other.sessionToken, id)).statusCode).toBe(404);
+    // The second call gives no new stamp, and says none.
+    clock = new Date(clock.getTime() + 60_000);
+    id = (await ring(ama.sessionToken, ana.userId)).json().call.id;
+    await act(ana.sessionToken, id, 'answer');
+    clock = new Date(clock.getTime() + 4 * 60_000);
+    await act(ama.sessionToken, id, 'end');
+    expect((await bye(ama.sessionToken, id)).json()).toMatchObject({ people: [{ keeping: true }], stamp: null });
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, ama.userId, clock.toISOString()]);
+    expect((await bye(ama.sessionToken, id)).json()).toMatchObject({ people: [], stamp: null });
+    clock = new Date(clock.getTime() + 11 * 60_000);
+    expect((await bye(ana.sessionToken, id)).json().people).toEqual([]);
+  });
+
   it('no stamp between people of the same country', async () => {
     const { ama, ana } = await pair('GH', 'GH');
     const id = (await ring(ama.sessionToken, ana.userId)).json().call.id;

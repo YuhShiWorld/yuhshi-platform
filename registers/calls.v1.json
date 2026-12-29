@@ -435,7 +435,12 @@
       "overlay"
     ],
     "gifts": false,
-    "giftsNote": "No gifts in a live G-YuhGo until the economy step (MVP2 step 6) decides them."
+    "giftsNote": "No gifts in a live G-YuhGo until the economy step (MVP2 step 6) decides them.",
+    "endForAll": {
+      "source": "Owner, 2026-12-08: \"a 5 s Undo on End for everyone\".",
+      "undoSeconds": 5,
+      "what": "End for all tells everyone the call is ending and closes it after undoSeconds. The host can take it back until then; leaving is never held up."
+    }
   },
   "stamps": {
     "rule": "A passport stamp for the other person's country after a YuhHop or YuhGo of at least minMinutes from the moment it was really on (both pictures clear in YuhHop, answered in YuhGo), once per country and kind. Never for a call that ended in a Report or a Block, never between people of the same country, never bought, never ranked, never shown to others (open build list B6, B9).",
@@ -583,5 +588,19 @@
       "G-YuhGo"
     ],
     "what": "One person's picture, voice, captions and reactions off, for the one who chose it, in this call only. Nobody is told, and it is taken back with one tap. Report and Block stay beside it."
+  },
+  "goodbye": {
+    "source": "Owner, 2026-12-08: \"a goodbye card after every call\".",
+    "where": [
+      "YuhHop",
+      "YuhGo",
+      "G-YuhGo"
+    ],
+    "what": "Thanks for the conversation, Keep up with who was in it, and the passport stamp this call gave. Where there is nothing to do, it is one passing line instead of a card. YuhDrop asks its own question after it when the call was recorded. Never how long it was, never a count.",
+    "notAfter": [
+      "report",
+      "block"
+    ],
+    "withinMinutes": 10
   }
 }

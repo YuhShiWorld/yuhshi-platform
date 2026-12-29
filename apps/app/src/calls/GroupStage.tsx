@@ -8,7 +8,7 @@
  */
 import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -69,6 +69,8 @@ export type RoomView = {
   youJoinedAt: string | null;
   youBreak: boolean;
   wrapUntil: string | null;
+  /** End for everyone was pressed: when it ends, until the host takes it back. */
+  endingAt?: string | null;
   videoSecondsLeft: number | null;
   people: RoomPerson[];
   ended: { at: string | null; reason: string | null } | null;
@@ -383,6 +385,24 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
   };
   useOnCall(leaveRoom, !floated);
   const endForAll = async () => {
+    // Everyone sees it coming and the host can take it back (registers/calls.v1.json gyuhgo.endForAll). With no
+    // connection there is nobody to tell: this phone leaves at once.
+    const at = Date.now() + CALLS.gyuhgo.endForAll.undoSeconds * 1000;
+    setView((v) => ({ ...v, endingAt: v.endingAt ?? new Date(at).toISOString() }));
+    const r = await post('end', { soon: true });
+    if (r.ok && r.data.room) setView(r.data.room);
+    else if (!r.ok && !PREVIEW) finish('ended');
+  };
+  const keepOn = async () => {
+    setView((v) => ({ ...v, endingAt: null }));
+    const r = await post('end', { undo: true });
+    if (r.ok && r.data.room) setView(r.data.room);
+  };
+  // The time is over: the host's phone ends it, and the others hear it at their next look.
+  const closing = useRef(false);
+  const closeNow = async () => {
+    if (!view.youAreHost || closing.current) return;
+    closing.current = true;
     await post('end');
     finish('ended');
   };
@@ -474,7 +494,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
     lines: CALLS.liveCaptions.groupLines,
     preview: PREVIEW && firstOther ? { text: 'Bonjour à tous, ça va ?', lang: 'fr', from: firstOther.userId } : null,
   });
-  const middleBusy = onBreak || alone || videoOut || Boolean(view.wrapUntil) || moving || checkShown;
+  const middleBusy = onBreak || alone || videoOut || Boolean(view.wrapUntil) || Boolean(view.endingAt) || moving || checkShown;
   const stripSide = Math.round(Math.min(110, Math.max(64, Math.min(width, height) * 0.2)));
 
   const tile = (p: RoomPerson, style: object, small = false) => {
@@ -603,11 +623,13 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
                 {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
                 {moving ? <PassThroughPill icon="synced" label={w.t('call.moveOpen')} onPress={() => void move()} accessibilityLabel={`${w.t('call.moveOpen')}. ${w.t('common.cancel')}`} testID="call-moving" /> : null}
                 {recPill}
+                {view.endingAt ? <EndingNote until={view.endingAt} host={view.youAreHost} onUndo={() => void keepOn()} onOver={() => void closeNow()} /> : null}
                 {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                 <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
               </KeyboardScroll>
             ) : (
               <>
+                {view.endingAt ? <View style={{ alignItems: 'center' }}><EndingNote until={view.endingAt} host={view.youAreHost} onUndo={() => void keepOn()} onOver={() => void closeNow()} /></View> : null}
                 {recPill ? <View style={{ alignItems: 'center' }}>{recPill}</View> : null}
                 <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
               </>
@@ -800,3 +822,28 @@ export function roomEndWords(how: RoomEnd): WordKey | null {
   return how === 'no-answer' ? 'group.noAnswer' : how === 'ended' ? 'group.ended' : how === 'report' ? reportedKey() : how === 'block' ? 'now.blocked' : null;
 }
 
+/** End for everyone, counted down for all; the host takes it back with one tap until then. */
+function EndingNote({ until, host, onUndo, onOver }: { until: string; host: boolean; onUndo: () => void; onOver: () => void }) {
+  const { w } = useApp();
+  const all = CALLS.gyuhgo.endForAll.undoSeconds;
+  // This phone's own clock counts, never more than the register's time, whatever the server's clock says.
+  const [left, setLeft] = useState(() => Math.max(1, Math.min(all, Math.ceil((Date.parse(until) - Date.now()) / 1000))));
+  const over = useRef(onOver);
+  over.current = onOver;
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility?.(w.t('group.endingLabel'));
+    const t = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => clearInterval(t);
+  }, [w]);
+  useEffect(() => {
+    if (left <= 0) over.current();
+  }, [left]);
+  return (
+    <PassThroughPill
+      icon={host ? 'undo' : 'timer'}
+      label={left > 0 ? w.t(host ? 'group.undoIn' : 'group.endingIn', { n: left }) : w.t('group.ending')}
+      {...(host && left > 0 ? { onPress: onUndo, accessibilityLabel: w.t('group.endUndo') } : { accessibilityLabel: w.t('group.endingLabel') })}
+      testID="group-ending"
+    />
+  );
+}

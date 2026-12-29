@@ -1727,4 +1727,9 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX picture_prints_owner ON picture_prints (owner_id);
     `,
   },
+  {
+    // End for everyone waits a few seconds, with Undo (registers/calls.v1.json gyuhgo.endForAll).
+    id: 'm5_037_end_for_all',
+    sql: 'ALTER TABLE go_rooms ADD COLUMN ending_at timestamptz;',
+  },
 ];

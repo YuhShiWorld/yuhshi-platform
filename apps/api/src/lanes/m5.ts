@@ -47,12 +47,13 @@ import { flushMeter } from '../meter';
 import { giftCirclesModule } from '../modules/gift-circles';
 import { certificatesModule } from '../modules/certificates';
 import { sweepCircles } from '../gift-circles';
+import { goodbyeModule } from '../modules/goodbye';
 import { picturesDeskModule } from '../modules/pictures-desk';
 import { sweepPrints } from '../picture-prints';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, portfoliosModule, tutoringModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule, picturesDeskModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, portfoliosModule, tutoringModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule, picturesDeskModule, goodbyeModule],
   jobs: [
     // Fingerprints of pictures that have gone.
     { name: 'picture-prints', every: 60 * 60_000, run: sweepPrints },

@@ -83,6 +83,10 @@ STATES = [
     ('m2-react-group', '/discover', True, 'm2-react-group'),
     ('m2-hide', '/discover', True, 'm2-hide'),
     ('m2-hidden', '/discover', True, 'm2-hidden'),
+    # After a call: thanks, Keep up and the new stamp; and End for everyone counted down with Undo.
+    ('m2-goodbye', '/now', True, 'm2-goodbye'),
+    ('m2-goodbye-group', '/discover', True, 'm2-goodbye-group'),
+    ('m2-ending', '/discover', True, 'm2-ending'),
 ]
 DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
 SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
@@ -100,7 +104,7 @@ def _screen_open(page, more):
         page.get_by_test_id(more).click()
         page.get_by_test_id('call-screen').last.click()
     page.get_by_test_id('call-screen-sheet').wait_for()
-LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -184,6 +188,11 @@ def answer(api, method, path, req):
         n = lambda i, kind, subject, link=None, person=None: {'id': f'ntf_w{i}', 'kind': kind, 'subject': subject, 'at': f'2026-12-24T0{9 - i}:40:00.000Z', 'unread': i < 3, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None}
         kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
         return (200, {'ok': True, 'unread': 3, 'items': [n(0, 'drop-ask', 'drp_1', {'dropId': 'drp_1'}, kofi), n(1, 'market-harmful', 'lst_1'), n(2, 'report-shared', 'irp_1'), n(3, 'survey-answered', 'svy_1'), n(4, 'survey-moved', 'svy_2')]})
+    if re.match(r'^/v1/calls/[^/]+/goodbye$', path):
+        one = {'userId': 'usr_x1', 'username': 'joao.pedro', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'keeping': False}
+        if mine == 'm2-goodbye-group':
+            return (200, {'ok': True, 'stamp': None, 'people': [dict(_KOFI, country='GH', keeping=True), dict(_AMARA, country='NG', keeping=False), {'userId': 'usr_go3', 'username': 'priya.raman', 'displayName': 'Priya Raman', 'country': 'IN', 'keeping': False}]})
+        return (200, {'ok': True, 'stamp': 'BR', 'people': [one]}) if mine == 'm2-goodbye' else (200, {'ok': True, 'stamp': None, 'people': []})
     if mine is None and getattr(api, 'setup', None) in DROP_SETUPS:
         mine = api.m2_setup = api.setup
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
@@ -458,9 +467,9 @@ def prepare(page, setup):
         page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
         page.wait_for_timeout(500)
         return
-    if setup in ('m2-react-sheet', 'm2-react', 'm2-react-group', 'm2-hide', 'm2-hidden'):
+    if setup in ('m2-react-sheet', 'm2-react', 'm2-react-group', 'm2-hide', 'm2-hidden', 'm2-goodbye', 'm2-goodbye-group', 'm2-ending'):
         tid = page.get_by_test_id
-        group = setup not in ('m2-react-sheet', 'm2-react')
+        group = setup not in ('m2-react-sheet', 'm2-react', 'm2-goodbye')
         if group:
             tid('tab-create').click()
             tid('create').wait_for()
@@ -480,6 +489,24 @@ def prepare(page, setup):
         page.wait_for_timeout(1000)
         if tid('permission-blocked').count():
             tid('permission-blocked-close').click()
+        if setup in ('m2-goodbye', 'm2-goodbye-group'):
+            tid('group-leave' if group else 'now-end').click()
+            tid('goodbye').wait_for(timeout=8000)
+            page.wait_for_timeout(500)
+            return
+        if setup == 'm2-ending':
+            # The countdown stands still for the picture, and Undo keeps the call on.
+            tid('group-end-all').click()
+            tid('group-ending').wait_for()
+            tid('group-ending').click()
+            tid('group-ending').wait_for(state='hidden')
+            page.wait_for_timeout(300)
+            assert tid('group-tile-usr_go1').count(), 'Undo did not keep the call'
+            tid('group-end-all').click()
+            tid('group-ending').wait_for()
+            page.evaluate('() => { const n = setInterval(() => {}, 1e9); for (let i = 0; i <= n; i++) clearInterval(i) }')
+            page.wait_for_timeout(300)
+            return
         if setup in ('m2-hide', 'm2-hidden'):
             tid('group-tile-usr_go1').click()
             tid('group-person-hide').wait_for()
