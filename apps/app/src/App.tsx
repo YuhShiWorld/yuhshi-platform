@@ -23,7 +23,7 @@ import { directionOf, hasLanguage, loadLanguage, SOURCE_LANGUAGE } from '@yuhshi
 import { useSpeakWays } from './speak';
 import { SpeakProvider, ThemeProvider, Waiting, useTheme, KeyboardRoom } from '@yuhshi/ui';
 import { platform as devicePlatform, type Platform } from './platform';
-import { liteOn, readSettings, type DeviceSettings } from './settings';
+import { liteOn, readSettings, writeSetting, type DeviceSettings } from './settings';
 import { AppSession } from './session';
 import { AppProvider, useApp } from './context';
 // Signed-out screens load only for people who are signed out.
@@ -51,15 +51,24 @@ export function App(props: { platform?: Platform } = {}) {
   return out ? <Suspense fallback={null}><LiveOut /></Suspense> : <YuhShiApp {...props} />;
 }
 
+/** YuhShi Lite for Android opens app.yuhshi.com/?lite=1 (apps/lite-android): Lite is on there, unless the person chose otherwise. */
+function startSettings(platform: Platform): DeviceSettings {
+  const was = readSettings(platform);
+  if (RNPlatform.OS !== 'web' || typeof window === 'undefined' || was.prefs.lite !== 'auto' || new URLSearchParams(window.location?.search ?? '').get('lite') !== '1') return was;
+  const prefs = { ...was.prefs, lite: 'on' as const };
+  writeSetting(platform, 'yuh_prefs', JSON.stringify(prefs));
+  return { ...was, prefs };
+}
+
 /** The person's language first: nothing draws in English and then changes. English comes with the app, so it never waits. */
 function YuhShiApp({ platform = devicePlatform }: { platform?: Platform } = {}) {
   const [initial, setInitial] = useState<DeviceSettings | null>(() => {
-    const was = readSettings(platform);
+    const was = startSettings(platform);
     return hasLanguage(was.lang) ? was : null;
   });
   useEffect(() => {
     if (initial) return;
-    const was = readSettings(platform);
+    const was = startSettings(platform);
     void loadLanguage(was.lang).then((here) => setInitial(here ? was : { ...was, lang: SOURCE_LANGUAGE, meant: was.lang }));
   }, [initial, platform]);
   return initial ? <Ready platform={platform} initial={initial} /> : null;

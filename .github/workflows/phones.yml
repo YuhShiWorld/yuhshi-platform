@@ -13,6 +13,7 @@ on:
   push:
     branches: [main, 'phone-build/**']
     paths:
+      - apps/lite-android/**
       - apps/app/app.json
       - apps/app/package.json
       - apps/app/plugins/**
@@ -59,6 +60,35 @@ jobs:
         with:
           name: YuhShi-Android
           path: apps/app/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 14
+  # YuhShi Lite for Android (Master Blueprint P-F): a separate app that opens app.yuhshi.com full screen; under 25 MB.
+  lite:
+    name: YuhShi Lite for Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gradle
+        run: |
+          # The version the Android plugin asks for; the file is checked against the sum Gradle publishes for it.
+          V=8.13
+          for f in "gradle-$V-bin.zip" "gradle-$V-bin.zip.sha256"; do curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors "https://services.gradle.org/distributions/$f" -o "$RUNNER_TEMP/$f"; done
+          echo "$(cat "$RUNNER_TEMP/gradle-$V-bin.zip.sha256")  $RUNNER_TEMP/gradle-$V-bin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle-$V-bin.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-$V/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          HOST=$(echo "$EXPO_PUBLIC_API_ORIGIN" | sed 's#^https://##')
+          for n in 1 2 3; do gradle help -q --no-daemon && break; [ $n = 3 ] && exit 1; sleep $((n * 30)); done
+          gradle :app:assembleRelease "-PyuhshiHost=$HOST" --no-daemon --stacktrace
+        working-directory: apps/lite-android
+      - name: Its size, and what it may ask a phone for
+        run: python3 apps/app/scripts/read-apk.py apps/lite-android/app/build/outputs/apk/release/app-release.apk 25
+      - uses: actions/upload-artifact@v7
+        with:
+          name: YuhShi-Lite-Android
+          path: apps/lite-android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
   iphone:
     name: iPhone app

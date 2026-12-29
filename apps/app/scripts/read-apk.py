@@ -1,5 +1,5 @@
 """Reads the finished Android app and refuses one that asks a phone for something registers/permissions.v1.json doesn't
-have (rule 89), or that has no YuhShi icon. Usage: read-apk.py app-release.apk (needs aapt2 from the Android SDK)."""
+have (rule 89), or that has no YuhShi icon. Usage: read-apk.py app-release.apk [most MB] (needs aapt2 from the Android SDK)."""
 import glob
 import json
 import os
@@ -24,6 +24,9 @@ if WRITE in asked and not until9(WRITE):
     bad.append(f'{WRITE} on Android 10 and newer')
 print('\n'.join(asked))
 print(f'{os.path.getsize(apk) / 1e6:.1f} MB', re.search(r"package: name='([^']+)'.*?versionName='([^']+)'", badging).groups())
+size = os.path.getsize(apk) / 1e6
+if len(sys.argv) > 2 and size > float(sys.argv[2]):
+    sys.exit(f'{size:.1f} MB, over the {sys.argv[2]} MB it may take')
 if bad:
     sys.exit('Never allowed, but in the app: ' + ', '.join(bad))
 if 'application-icon' not in badging:

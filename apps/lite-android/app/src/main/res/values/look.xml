@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- background.canvas, light and dark (@yuhshi/tokens), and the start screen's white, as in apps/app/app.json. -->
+    <color name="page">#F6F7FB</color>
+    <color name="page_dark">#171923</color>
+    <color name="start">#FFFFFF</color>
+    <style name="Start" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>
