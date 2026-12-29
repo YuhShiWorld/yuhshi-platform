@@ -431,7 +431,7 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
       </KeyboardScroll>
       {writable ? <View style={{ backgroundColor: colors.background.card, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, paddingHorizontal: space.md, paddingVertical: space.sm }} testID="support-foot">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center' }}>
-          <ChatBar to="" wordsOnly person={false} quick={false} label={w.t('support.message')} hint={w.t('support.messageHint', { n: S.words.maxChars })} words={words} onWords={type} attachment={photo ? { kind: 'photo', id: photo } : null} onAttachment={(a) => !a && setPhoto(null)} onSend={(o) => void send(o.words)} maxLength={S.words.maxChars} note={problem} extra={photo ? undefined : <PhotoSlot photo={null} onPhoto={setPhoto} />} testID="support" />
+          <ChatBar to="" wordsOnly person={false} helper quick={false} label={w.t('support.message')} hint={w.t('support.messageHint', { n: S.words.maxChars })} words={words} onWords={type} attachment={photo ? { kind: 'photo', id: photo } : null} onAttachment={(a) => !a && setPhoto(null)} onSend={(o) => void send(o.words)} maxLength={S.words.maxChars} note={problem} extra={photo ? undefined : <PhotoSlot photo={null} onPhoto={setPhoto} />} testID="support" />
         </View>
       </View> : null}
       <AppSheet open={more} title={w.t('support.live.name')} onClose={() => setMore(false)} testID="support-sheet">

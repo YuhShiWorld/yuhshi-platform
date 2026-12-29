@@ -57,7 +57,7 @@ problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'live', 'routes', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error', 'letter-day'):
+        for state in ('waiting', 'live', 'routes', 'case', 'case-hurt', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error', 'letter-day'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -88,6 +88,12 @@ with sync_playwright() as p:
                 elif url.endswith('/replies'):
                     data = REPLIES
                 elif url.endswith('/support/sup_1'):
+                    if state == 'case-hurt':
+                        # Kind Words: hurtful words to a helper stand covered, and the live chat can be ended (kind-words.v1.json).
+                        hurt = lambda i, words: {'id': f'spm_h{i}', 'staff': False, 'you': False, 'by': None, 'words': words, 'translated': None, 'photo': None, 'at': f'2026-12-23T07:3{i}:00.000Z'}
+                        data = {'ok': True, **OPEN, 'urgent': False, 'hurt': 2, 'taken': 'you', 'live': {'state': 'on', 'names': ['John']}, 'messages': [*OPEN['messages'], hurt(1, 'You are useless'), hurt(2, 'You idiot, fix it')]}
+                        route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
+                        return
                     data = {'ok': True, **OPEN} if state != 'case-other' else {'ok': True, **OPEN, 'signedIn': True, 'urgent': False, 'taken': 'other', 'cart': False, 'joinable': [{'id': 'sup_4', 'number': 'YS-HX3P7Q', 'topic': 'payments'}]}
                 elif '/support?view=low' in url:
                     data = {'ok': True, 'here': False, 'totals': {'open': 1, 'closed': 12, 'mine': 1}, 'rating': {'cases': 12, 'mean': 4.4}, 'cases': [{**CASE, 'urgent': False, 'state': 'closed', 'taken': None, 'stars': 1}]}
@@ -127,6 +133,11 @@ with sync_playwright() as p:
                 page.locator('#support-lang').wait_for()
             if state == 'case':
                 page.get_by_role('button', name='Change what it’s about').click()
+            if state == 'case-hurt':
+                page.get_by_role('button', name='Open YS-4K7QW2').click()
+                page.get_by_role('button', name='End the live chat').wait_for()
+                if page.get_by_text('You idiot').count():
+                    found.append('hurtful words show before the helper opens them')
             if state == 'case-other':
                 page.get_by_role('button', name='Open YS-4K7QW2').click()
                 page.get_by_role('button', name='Take over').wait_for()

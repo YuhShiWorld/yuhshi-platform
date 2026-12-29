@@ -4,10 +4,11 @@ import type { Db } from '@yuhshi/db';
 import { LANGUAGES, words } from '@yuhshi/i18n';
 import { keepUp, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { mayCalm, notice as NOTICE, stepDown, type Step } from '@yuhshi/registers/notice';
-import { actionsOf, clockIn, eventStart, isQuiet, isThing, push as P, pushPrefs, startSetting, thingStart, type PushPrefs, type AlertAction } from '@yuhshi/registers/push';
+import { actionsOf, isAnswer, readyOf, clockIn, eventStart, isQuiet, isThing, push as P, pushPrefs, startSetting, thingStart, type PushPrefs, type AlertAction } from '@yuhshi/registers/push';
 import { video } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { canChat } from './chat';
 import { applyListOp } from './lists';
 import type { Link, Why } from './notifications';
 import { people } from './posts';
@@ -30,7 +31,9 @@ export async function actionsFor(db: Db, userId: string, notices: Notice[]): Pro
   const keeps = new Set((await db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1 AND creator_id = ANY($2)', [userId, some.map((n) => n.actor).filter(Boolean)])).map((k) => k.creator_id));
   const ids = some.flatMap(videosOf);
   const kept = new Set(ids.length ? (await db.query<{ id: string }>("SELECT id FROM video_posts WHERE id = ANY($1) AND status = 'posted' AND format = ANY($2) AND format <> 'yarns'", [ids, SAVES])).map((v) => v.id) : []);
+  const talks = some.some((n) => n.kind === 'chat') ? await answerable(db, userId, some.filter((n) => n.kind === 'chat').map((n) => n.actor!)) : null;
   return new Map(some.map((n) => [n.id, actionsOf(n.kind).filter((a) => {
+    if (isAnswer(a)) return !!talks?.who.has(n.actor!) && talks.answers.includes(a);
     if (a === 'pause') return !!n.actor && keeps.has(n.actor);
     if (a === 'watch-later') return videosOf(n).some((v) => kept.has(v));
     // A Live that has ended has nothing to join or come back to.
@@ -39,9 +42,30 @@ export async function actionsFor(db: Db, userId: string, notices: Notice[]): Pro
   })]));
 }
 
+/**
+ * Who can get a ready answer now: someone this person has written to before, whose message is the newest, with nothing
+ * waiting to go already, and only while both can write. And which answers the person wants offered.
+ */
+async function answerable(db: Db, userId: string, others: string[]): Promise<{ who: Set<string>; answers: PushPrefs['answers'] }> {
+  const answers = pushPrefs((await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [userId]))[0]?.push_prefs).answers;
+  if (!answers.length) return { who: new Set(), answers };
+  const rows = await db.query<{ other: string }>(
+    `SELECT o.other FROM (SELECT id, CASE WHEN a_id = $1 THEN b_id ELSE a_id END AS other FROM chats WHERE a_id = $1 OR b_id = $1) o
+      WHERE o.other = ANY($2)
+        AND EXISTS (SELECT 1 FROM chat_messages m WHERE m.chat_id = o.id AND m.sender_id = $1)
+        AND (SELECT m.sender_id = o.other AND m.removed_at IS NULL FROM chat_messages m WHERE m.chat_id = o.id ORDER BY m.at DESC, m.id DESC LIMIT 1)
+        AND NOT EXISTS (SELECT 1 FROM ready_answers r WHERE r.user_id = $1 AND r.other_id = o.other)`,
+    [userId, others],
+  );
+  const who = new Set<string>();
+  for (const r of rows) if (await canChat(db, userId, r.other)) who.add(r.other);
+  return { who, answers };
+}
+
 /** The words on a button. With names switched off in alerts, nobody is named. */
 export function actionWords(lang: string, a: AlertAction, name: string | null): string {
   const w = words(lang);
+  if (isAnswer(a)) return w.t(`chat.ready.${readyOf(a)}` as never);
   return a === 'pause' && name ? w.t('notice.do.pauseName' as never, { name } as never) : w.t(`notice.do.${a}` as never);
 }
 
@@ -81,7 +105,7 @@ export async function lessFor(db: Db, userId: string, notices: (About & { id: st
   }));
 }
 /** What a button did, so Undo can put it back while it still stands as it was left. */
-type Did = { until: string; reads?: string[]; remind?: string; later?: string[]; target?: string; id?: string; was?: KeepUpSetting | null; set?: KeepUpSetting; calm?: string };
+type Did = { until: string; /** A ready answer that has not gone yet. */ answer?: string; reads?: string[]; remind?: string; later?: string[]; target?: string; id?: string; was?: KeepUpSetting | null; set?: KeepUpSetting; calm?: string };
 const SET = "INSERT INTO keep_up_settings (user_id, target_kind, target_id, setting, updated_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id, target_kind, target_id) DO UPDATE SET setting = $4, updated_at = $5";
 const setCalm = (db: Db, userId: string, kind: string, on: boolean) => db.transaction(async (tx) => {
   const p = pushPrefs((await tx.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1 FOR UPDATE', [userId]))[0]?.push_prefs);
@@ -92,13 +116,24 @@ const setCalm = (db: Db, userId: string, kind: string, on: boolean) => db.transa
 export async function sendReminders(ctx: AppContext): Promise<{ back: number }> {
   const now = ctx.now().toISOString();
   await ctx.db.query("DELETE FROM notifications n USING pub_streams p WHERE n.remind_at <= $1 AND n.kind = 'pub-live' AND p.id = n.link->>'pubId' AND p.ended_at IS NOT NULL", [now]);
-  return { back: (await ctx.db.query("UPDATE notifications SET remind_at = NULL, reminded = true, at = $1, read_at = NULL, push = 'wait' WHERE remind_at <= $1 RETURNING id", [now])).length };
+  return { back: (await ctx.db.query("UPDATE notifications SET remind_at = NULL, remind_wifi = false, reminded = true, at = $1, read_at = NULL, push = 'wait' WHERE remind_at <= $1 RETURNING id", [now])).length };
+}
+
+/** A time zone the server knows, or null. */
+function realZone(x: unknown): string | null {
+  if (typeof x !== 'string' || x.length > 60) return null;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: x });
+    return x;
+  } catch {
+    return null;
+  }
 }
 
 export function noticeActionsModule(ctx: AppContext) {
   const { db } = ctx;
   return async (app: FastifyInstance) => {
-    app.post<{ Params: { id: string }; Body: { action?: unknown; lang?: unknown } }>('/v1/notifications/:id/act', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { action?: unknown; lang?: unknown; when?: unknown; at?: unknown; zone?: unknown } }>('/v1/notifications/:id/act', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return reply;
       const now = ctx.now();
@@ -107,7 +142,7 @@ export function noticeActionsModule(ctx: AppContext) {
       const lang = LANGUAGES.some((l) => l.code === req.body?.lang) ? (req.body!.lang as string) : 'en';
       const w = words(lang);
       const said = (key: string, vars: Record<string, string> = {}) => w.t(`notice.done.${key}` as never, vars as never);
-      const did = (d: Omit<Did, 'until'>) => db.query('UPDATE notifications SET undo = $2 WHERE id = $1', [n.id, JSON.stringify({ ...d, until: new Date(now.getTime() + (NOTICE.undo.seconds + NOTICE.undo.graceSeconds) * 1000).toISOString() } satisfies Did)]);
+      const did = (d: Omit<Did, 'until'>, until = new Date(now.getTime() + (NOTICE.undo.seconds + NOTICE.undo.graceSeconds) * 1000)) => db.query('UPDATE notifications SET undo = $2 WHERE id = $1', [n.id, JSON.stringify({ ...d, until: until.toISOString() } satisfies Did)]);
       const undo = NOTICE.undo.seconds;
 
       if (req.body?.action === 'fewer') {
@@ -123,19 +158,56 @@ export function noticeActionsModule(ctx: AppContext) {
         return reply.send({ ok: true, undo, said: said(`fewer.${l.to}`, { what: w.t(`keepUpSettings.kind.${l.what}` as never) }) });
       }
 
-      const action = req.body?.action as AlertAction;
+      // Taken back at any time while it waits.
+      if (req.body?.action === 'remind-off') {
+        await db.query('UPDATE notifications SET remind_at = NULL, remind_wifi = false WHERE id = $1', [n.id]);
+        return reply.send({ ok: true, said: said('remindOff'), remindAt: null });
+      }
+
+      // Remind me inside YuhShi, with a time by the device's own clock.
+      const when = req.body?.action === 'remind' ? (req.body.when as string) : null;
+      const action = (when ? 'remind-1h' : req.body?.action) as AlertAction;
       const may = (await actionsFor(db, me, [{ id: n.id, kind: n.kind, actor: n.actor_id, link: n.link, live: !n.ended }])).get(n.id) ?? [];
       if (action === 'join' || !may.includes(action)) return fail(reply, 'conflict', n.ended ? 'This Live has ended.' : 'This can’t be done for this notice any more.');
       const read = () => db.query<{ id: string }>('UPDATE notifications SET read_at = $3 WHERE user_id = $1 AND kind = $4 AND subject = $2 AND read_at IS NULL RETURNING id', [me, n.subject, now.toISOString(), n.kind]);
 
+      if (isAnswer(action)) {
+        // It goes once it can't be undone any more; until then the other person sees nothing of it.
+        const id = newId('message', now.getTime());
+        const goes = new Date(now.getTime() + (NOTICE.undo.seconds + P.actions.answers.sendGraceSeconds) * 1000);
+        const reads = await db.transaction(async (tx) => {
+          if (!(await tx.query('INSERT INTO ready_answers (id, user_id, other_id, notification_id, ready, lang, goes_at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING RETURNING id', [id, me, n.actor_id, n.id, readyOf(action), lang, goes.toISOString()])).length) return null;
+          const ids = (await tx.query<{ id: string }>('UPDATE notifications SET read_at = $3 WHERE user_id = $1 AND kind = $4 AND subject = $2 AND read_at IS NULL RETURNING id', [me, n.subject, now.toISOString(), n.kind])).map((r) => r.id);
+          await tx.query('UPDATE ready_answers SET reads = $2 WHERE id = $1', [id, ids]);
+          return ids;
+        });
+        if (!reads) return fail(reply, 'conflict', 'An answer is already on its way.');
+        await did({ reads, answer: id }, goes);
+        return reply.send({ ok: true, undo, said: said('say', { words: actionWords(lang, action, null) }) });
+      }
+
       if (action === 'remind-1h') {
-        const at = new Date(now.getTime() + P.actions.remindMinutes * 60_000);
-        const reads = (await read()).map((r) => r.id);
-        await db.query("UPDATE notifications SET remind_at = $2, push = CASE WHEN push = 'wait' THEN 'none' ELSE push END WHERE id = $1", [n.id, at.toISOString()]);
-        await did({ reads, remind: at.toISOString() });
         const u = (await db.query<{ push_prefs: unknown; push_zone: string | null }>('SELECT push_prefs, push_zone FROM users WHERE id = $1', [me]))[0]!;
-        const quiet = isQuiet(pushPrefs(u.push_prefs), clockIn(u.push_zone, at));
-        return reply.send({ ok: true, undo, said: said(quiet ? 'remindQuiet' : 'remind', { time: new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit', timeZone: u.push_zone ?? 'UTC' }).format(at) }), remindAt: at.toISOString() });
+        const prefs = pushPrefs(u.push_prefs);
+        const zone = u.push_zone ?? realZone(req.body?.zone);
+        const R = P.actions.remind;
+        const live = (P.liveKinds as string[]).includes(n.kind);
+        let at = new Date(now.getTime() + P.actions.remindMinutes * 60_000);
+        if (when === 'wifi') at = new Date(now.getTime() + R.wifiDays * 86_400_000);
+        else if (when && when !== 'hour') {
+          at = new Date(typeof req.body?.at === 'string' ? req.body.at : NaN);
+          if (!['tonight', 'morning'].includes(when) || Number.isNaN(at.getTime()) || at <= now || at.getTime() > now.getTime() + 2 * 86_400_000) return fail(reply, 'invalid', 'Choose when to be reminded.');
+          // In the morning means once quiet hours are over, up to noon.
+          if (when === 'morning') for (let h = R.morning; h < R.morningLatest && isQuiet(prefs, clockIn(zone, at)); h++) at = new Date(at.getTime() + 3_600_000);
+        }
+        if (live && when && when !== 'hour') return fail(reply, 'conflict', 'Something live can only be in 1 hour.');
+        const reads = (await read()).map((r) => r.id);
+        await db.query("UPDATE notifications SET remind_at = $2, remind_wifi = $3, push = CASE WHEN push = 'wait' THEN 'none' ELSE push END WHERE id = $1", [n.id, at.toISOString(), when === 'wifi']);
+        await did({ reads, remind: at.toISOString() });
+        if (when === 'wifi') return reply.send({ ok: true, undo, said: said('remindWifi'), remindAt: at.toISOString(), wifi: true });
+        const quiet = isQuiet(prefs, clockIn(zone, at));
+        const today = clockIn(zone, at).date === clockIn(zone, now).date;
+        return reply.send({ ok: true, undo, said: said(quiet ? 'remindQuiet' : today ? 'remind' : 'remindDay', { time: new Intl.DateTimeFormat(lang, { ...(today ? {} : { weekday: 'long' as const }), hour: 'numeric', minute: '2-digit', timeZone: zone ?? 'UTC' }).format(at) }), remindAt: at.toISOString() });
       }
 
       if (action === 'watch-later') {
@@ -166,6 +238,13 @@ export function noticeActionsModule(ctx: AppContext) {
       const p = (await people(db, [n.actor_id!], now)).get(n.actor_id!);
       return reply.send({ ok: true, undo, said: said('pause', { name: p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone')) }) });
     });
+    // This device is on Wi-Fi now, and something waits for that.
+    app.post('/v1/notifications/wifi', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      await db.query('UPDATE notifications SET remind_at = $2 WHERE user_id = $1 AND remind_wifi AND remind_at > $2', [me, ctx.now().toISOString()]);
+      return reply.send({ ok: true });
+    });
     // Undo, for a few seconds after a button: once, and only what still stands as the button left it.
     app.post<{ Params: { id: string }; Body: { lang?: unknown } }>('/v1/notifications/:id/undo', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
@@ -176,7 +255,9 @@ export function noticeActionsModule(ctx: AppContext) {
         const x = (await tx.query<{ undo: Did | null }>('SELECT undo FROM notifications WHERE id = $1 AND user_id = $2 FOR UPDATE', [req.params.id, me]))[0]?.undo;
         await tx.query('UPDATE notifications SET undo = NULL WHERE id = $1 AND user_id = $2', [req.params.id, me]);
         if (!x || x.until < now) return null;
-        if (x.remind) await tx.query('UPDATE notifications SET remind_at = NULL WHERE id = $1 AND remind_at = $2', [req.params.id, x.remind]);
+        // Gone already: the message stands, and can be removed in YuhChat like any other.
+        if (x.answer && !(await tx.query('DELETE FROM ready_answers WHERE id = $1 AND user_id = $2 RETURNING id', [x.answer, me])).length) return null;
+        if (x.remind) await tx.query('UPDATE notifications SET remind_at = NULL, remind_wifi = false WHERE id = $1 AND remind_at = $2', [req.params.id, x.remind]);
         if (x.reads?.length) await tx.query('UPDATE notifications SET read_at = NULL WHERE user_id = $1 AND id = ANY($2)', [me, x.reads]);
         if (x.later?.length) await tx.query("DELETE FROM saved_list_items i USING saved_lists l WHERE l.id = i.list_id AND l.owner_id = $1 AND l.kind = 'later' AND i.video_id = ANY($2)", [me, x.later]);
         if (x.set && x.was) await tx.query('UPDATE keep_up_settings SET setting = $4, updated_at = $6 WHERE user_id = $1 AND target_kind = $2 AND target_id = $3 AND setting = $5::jsonb', [me, x.target, x.id, JSON.stringify(x.was), JSON.stringify(x.set), now]);

@@ -1,13 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cleanRebuild, closeReader, decode, fingerprints, hamming, jpegOrientation, matchLists, MemoryFingerprintStore, pdq, scanAwaiting, sizeFor, YuhshiImageScanner } from '../src';
+import { cleanRebuild, closeReader, closeScenes, decode, fingerprints, hamming, jpegOrientation, labelsForScenes, matchLists, meaningOf, MemoryFingerprintStore, pdq, scanAwaiting, scoresFor, sizeFor, YuhshiImageScanner } from '../src';
 import { contentScores } from '../src/content';
 import { photos } from '@yuhshi/registers';
 import { imageScan } from '@yuhshi/registers/scan';
 
 const fx = (n: string) => new Uint8Array(readFileSync(new URL(`./fixtures/${n}`, import.meta.url)));
 const ascii = (b: Uint8Array) => Buffer.from(b).toString('latin1');
-afterAll(() => closeReader());
+afterAll(async () => {
+  await closeReader();
+  await closeScenes();
+});
 
 describe('PDQ matches Meta’s published hashes', () => {
   // From Meta's ThreatExchange pdq/python/README.md for the same files.
@@ -108,6 +111,57 @@ describe('YuhShi image scan service', () => {
     expect(await scanner.scan({ original: b, pixels: await decode(b, 'image/jpeg') })).toContain('brand');
   });
   it('says honestly which labels still wait for a model', () => {
-    expect(scanAwaiting(scanner).sort()).toEqual(Object.keys(imageScan.awaiting).sort());
+    expect(imageScan.awaiting).toEqual({});
+    // Without the fingerprints of other people's pictures, copies can't be noticed.
+    expect(scanAwaiting(scanner).sort()).toEqual([...Object.values(imageScan.copies.uses), ...Object.keys(imageScan.scenes.unproven)].sort());
   });
+});
+
+describe('what a picture shows', () => {
+  const at = imageScan.scenes.at;
+  const none = { weapons: 0, drugs: 0, violence: 0, gore: 0, 'hate-symbol': 0, child: 0 };
+  /** A hooked cross on white, drawn here: the plainest picture the check must ask a person about. */
+  const hooked = () => {
+    const side = 448;
+    const data = new Uint8Array(side * side * 4).fill(255);
+    const on = (x: number, y: number) => {
+      const [u, v] = [(x - side / 2) / 32, (y - side / 2) / 32];
+      const arm = (a: number, b: number) => (Math.abs(b) < 0.7 && a >= 0 && a < 4.7) || (Math.abs(a - 4) < 0.7 && b >= 0 && b < 4.7);
+      return arm(u, v) || arm(v, -u) || arm(-u, -v) || arm(-v, u);
+    };
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) if (on(x, y)) data.fill(0, (y * side + x) * 4, (y * side + x) * 4 + 3);
+    return { data, width: side, height: side };
+  };
+  it('reads a real picture with the model YuhShi ships, and only that one', async () => {
+    const { createHash } = await import('node:crypto');
+    const words = JSON.parse(readFileSync(new URL(`../models/${imageScan.scenes.words}`, import.meta.url), 'utf8')) as { sha256: string; labels: object };
+    expect(createHash('sha256').update(readFileSync(new URL(`../models/${imageScan.scenes.file}`, import.meta.url))).digest('hex')).toBe(words.sha256);
+    expect(Object.keys(words.labels).sort()).toEqual(Object.keys(at).sort());
+    const plain = scoresFor(await meaningOf(await decode(fx('pdq/square-256x256.jpg'), 'image/jpeg')));
+    expect(labelsForScenes(plain, { use: 'profile' })).toEqual([]);
+    expect(labelsForScenes(scoresFor(await meaningOf(hooked())))).toEqual(['hate-symbol']);
+  }, 30_000);
+  it('asks about a child only in a profile photo, and is surer about one frame of a video', () => {
+    expect(labelsForScenes({ ...none, child: 1 })).toEqual([]);
+    expect(labelsForScenes({ ...none, child: 1 }, { use: 'profile' })).toEqual(['child']);
+    expect(labelsForScenes({ ...none, weapons: at.weapons })).toEqual(['weapons']);
+    expect(labelsForScenes({ ...none, weapons: at.weapons }, { frame: true })).toEqual([]);
+    expect(labelsForScenes({ ...none, weapons: imageScan.scenes.frameAt }, { frame: true })).toEqual(['weapons']);
+  });
+  it('compares with other people’s pictures only where it is told whose they are, and remembers only clean ones', async () => {
+    const kept: string[] = [];
+    let copied = false;
+    const s = new YuhshiImageScanner(Object.assign(new MemoryFingerprintStore(), { prints: { copied: async () => copied, keep: async (a: { id: string }) => void kept.push(a.id) } }));
+    expect(scanAwaiting(s).sort()).toEqual(Object.keys(imageScan.scenes.unproven).sort());
+    const b = fx('pdq/square-256x256.jpg');
+    const input = { original: b, pixels: await decode(b, 'image/jpeg') };
+    const about = { use: 'profile', place: 'profile_photos', id: 'pho_1', ownerId: 'usr_1' } as const;
+    expect(await s.scan({ ...input, about })).toEqual([]);
+    expect(kept).toEqual(['pho_1']);
+    copied = true;
+    expect(await s.scan({ ...input, about: { ...about, id: 'pho_2' } })).toEqual(['possible-impersonation']);
+    expect(await s.scan({ ...input, about: { ...about, use: 'listing', id: 'pho_3' } })).toEqual(['copy']);
+    expect(await s.scan(input)).toEqual([]);
+    expect(kept).toEqual(['pho_1']);
+  }, 30_000);
 });

@@ -8,13 +8,13 @@ import { Platform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { helloWords, isOwnLens, lenses, withBack, withLens, type Back, type LensPick, type OwnBack, type OwnLens } from '@yuhshi/registers/lenses';
 import { parts, space } from '@yuhshi/tokens';
-import { Button, OptionRow, Text, TextField, useMenuSort } from '@yuhshi/ui';
+import { OptionRow, Text, useMenuSort } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { readyPick } from '../create/backdrop';
 import { useCultureLenses } from '../create/lens-list';
 import { isolate } from '../text-breaks';
+import { AboutCulture } from './AboutCulture';
 import { BackSvg, LensSvg } from './LensSvg';
-import { needWords } from '../needs';
 
 const P = parts.optionRow.preview;
 /** The part of the picture where a lens shows best, twice as large, so it reads at this size. */
@@ -76,7 +76,7 @@ export function LensPanel({ value, onChange, testPrefix }: { value: LensPick | n
             options={sort(culture, (c) => c.name).map((c) => ({ value: c.id, label: isolate(c.name), preview: <Small lens={{ id: c.id, way: c.way === 'behind' ? 'foot' : c.way, aspect: c.aspect }} /> }))}
             testID={`${testPrefix}-culture-lenses`}
           />
-          {chosen ? <About key={chosen.id} id={chosen.id} lines={[chosen.origin, chosen.meaning, w.t('lens.by', { artist: isolate(chosen.artist) })]} /> : <Text variant="meta.footnote" tone="secondary">{w.t('lens.cultureHint')}</Text>}
+          {chosen ? <AboutCulture key={chosen.id} id={chosen.id} lines={[chosen.origin, chosen.meaning, w.t('lens.by', { artist: isolate(chosen.artist) })]} /> : <Text variant="meta.footnote" tone="secondary">{w.t('lens.cultureHint')}</Text>}
         </View>
       ) : null}
       {/* What is behind the person: the phone apps show it once their own builds can run it. */}
@@ -98,37 +98,6 @@ export function LensPanel({ value, onChange, testPrefix }: { value: LensPick | n
         </View>
       ) : null}
       <Text variant="meta.footnote" tone="secondary">{w.t(value?.back || (front && 'way' in front && front.way === 'behind') ? 'lens.back.how' : 'lens.face')}</Text>
-    </View>
-  );
-}
-
-function About({ id, lines }: { id: string; lines: string[] }) {
-  const { w, session } = useApp();
-  const [open, setOpen] = useState(false);
-  const [words, setWords] = useState('');
-  const [said, setSaid] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const send = async () => {
-    setBusy(true);
-    const r = await session.api.post(`/v1/lenses/${id}/tell`, { words: words.trim() });
-    setBusy(false);
-    setSaid(r.ok ? w.t('lens.told') : r.kind === 'offline' ? w.t('lens.offline') : (r.message ?? w.t('common.somethingWrong')));
-    if (r.ok) setOpen(false);
-  };
-  return (
-    <View style={{ gap: space.xxs }} testID="lens-about">
-      <Text variant="body.primary" style={{ fontWeight: '700' }}>{lines[0]!}</Text>
-      <Text variant="body.secondary">{lines[1]!}</Text>
-      <Text variant="meta.footnote" tone="secondary">{lines[2]!}</Text>
-      {open ? (
-        <View style={{ gap: space.sm, paddingTop: space.xs }}>
-          <TextField label={w.t('lens.what')} value={words} onChangeText={setWords} multiline maxLength={lenses.culture.limits.note} testID="lens-tell-words" />
-          <Button size="sm" label={w.t('lens.send')} needs={[needWords(w, words, { label: w.t('lens.what'), field: 'lens-tell-words' }, 5)]} loading={busy} onPress={() => void send()} testID="lens-tell-send" />
-        </View>
-      ) : !said ? (
-        <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="report" label={w.t('lens.wrong')} onPress={() => setOpen(true)} testID="lens-tell" /></View>
-      ) : null}
-      {said ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{said}</Text> : null}
     </View>
   );
 }

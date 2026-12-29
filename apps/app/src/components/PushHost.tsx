@@ -31,7 +31,7 @@ import { openBlog } from '../blog-link';
 import type { Navigate } from '../screens/Shell';
 
 export function PushHost({ nav }: { nav: Navigate }) {
-  const { w, session, snap, lang, prefs, setPrefs } = useApp();
+  const { w, session, snap, lang, prefs, setPrefs, platform } = useApp();
   const me = snap.status === 'signed-in' ? (snap.me?.userId ?? null) : null;
   const [undoing, setUndoing] = useState<Undoing | null>(null);
   const undo = async (id: string) => {
@@ -91,6 +91,15 @@ export function PushHost({ nav }: { nav: Navigate }) {
     }
     was.current = me;
   }, [me, snap.status]);
+  // Remind me on Wi-Fi, chosen on this device: told once, the next time it is.
+  useEffect(() => {
+    if (!me || !prefs.remindWifi) return;
+    const look = () => {
+      if (platform.onWifi() === true) void session.api.post('/v1/notifications/wifi').then((r) => r.ok && setPrefs({ remindWifi: false }));
+    };
+    look();
+    return platform.onConnectionChange(look);
+  }, [me, prefs.remindWifi, platform, session, setPrefs]);
   // What was chosen rings here while YuhShi is open in any tab; otherwise the device does it.
   useEffect(() => (me ? onRing((group, kind) => ringFor(me, group as NoticeGroup, { sounds: soundsOn(), kind }), stopTone) : undefined), [me]);
   useEffect(() => {

@@ -29,7 +29,7 @@
   "anywhere": {
     "setup": "infra/anywhere/setup.sh",
     "cloudflare": {
-      "names": "infra/anywhere/names.sh adds the seven names in Cloudflare with a key that may only edit yuhshi.com's DNS; it is used once and never kept. They go straight to the server (DNS only): Cloudflare's own certificate doesn't reach names two levels deep, such as app.staging.yuhshi.com, and calls can't pass through its proxy.",
+      "names": "infra/anywhere/names.sh adds the eight names in Cloudflare with a key that may only edit yuhshi.com's DNS; it is used once and never kept. They go straight to the server (DNS only): Cloudflare's own certificate doesn't reach names two levels deep, such as app.staging.yuhshi.com, and calls can't pass through its proxy.",
       "files": "R2, once its details are typed in settings.sh; until then the server's own disk."
     },
     "server": {
@@ -67,6 +67,7 @@
       "api.",
       "status.",
       "partners.",
+      "pay.",
       "rooms.",
       "relay."
     ],

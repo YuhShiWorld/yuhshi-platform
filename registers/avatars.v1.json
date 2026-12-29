@@ -74,6 +74,10 @@
       "default": "none"
     }
   },
+  "culture": {
+    "what": "Patterns drawn by or with people of a culture, in the avatar maker and on YuhShi covers, free like every part. Two cultural advisors say yes first (registers/lenses.v1.json culture). Drawn in white over the person's own colours, in place of the plain pattern.",
+    "keeps": "Only which pattern. The server puts its line in each time the picture is shown, so one taken down is gone everywhere."
+  },
   "never": [
     "the locked logo's wings or emblem",
     "faces, skin tones or bodies",

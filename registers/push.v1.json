@@ -29,8 +29,11 @@
    "keep-up-new": ["watch-later", "pause", "remind-1h"],
    "keep-up-round-up": ["remind-1h"],
    "keep-up-thing": ["remind-1h"],
-   "keep-up-week": ["remind-1h"]
+   "keep-up-week": ["remind-1h"],
+   "chat": ["say-on-way", "say-later", "say-yes", "say-no"]
   },
+  "answers": { "what": "Ready answers on a message alert and under More (NOTICE 120): one tap, ten seconds to undo, then an ordinary message in YuhChat, read by each person in their own language. Only in a conversation the person has written in before, only while the other person's message is the newest, and only while both can write. Browsers show the first two chosen.", "of": { "say-on-way": "on-way", "say-later": "later", "say-yes": "yes", "say-no": "no" }, "sendGraceSeconds": 3 },
+  "remind": { "what": "Remind me inside YuhShi (NOTICE 121): in 1 hour, tonight, in the morning, or on Wi-Fi, by the device's own clock. Something live only in 1 hour. Wi-Fi is offered only where the device says that it isn't on Wi-Fi now, and comes when YuhShi is next open there on Wi-Fi, or after wifiDays.", "tonight": 19, "tonightUntil": 18, "morning": 8, "morningLatest": 12, "wifiDays": 7 },
   "webMost": 2,
   "remindMinutes": 60,
   "pauseDays": 1

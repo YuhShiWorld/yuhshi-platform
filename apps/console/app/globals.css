@@ -237,3 +237,39 @@ input:not([type='checkbox']):not([type='radio']), select, textarea { inline-size
 .review-video { display: block; inline-size: 100%; max-inline-size: 22.5rem; max-block-size: 60vh; background: var(--yh-background-secondary); border-radius: var(--yh-card-radius); }
 
 audio { display: block; inline-size: 100%; max-inline-size: 22.5rem; }
+
+/* The calendar (rule "day-pick"): one field, and in it the days, the months or the years. */
+.day-box { display: grid; gap: var(--yh-field-gap); min-inline-size: 0; }
+.day-label { font-size: var(--yh-type-label-control-size); font-weight: var(--yh-type-label-control-weight); line-height: var(--yh-type-label-control-line-height); color: var(--yh-text-primary); }
+.day-line { display: flex; flex-wrap: wrap; gap: var(--yh-space-sm); }
+.day-line > .day-field { flex: 1 1 14rem; min-inline-size: 0; }
+.day-line > input[type="time"] { flex: 1 1 8rem; inline-size: auto; }
+.day-field { display: flex; align-items: center; justify-content: space-between; gap: var(--yh-space-sm); min-block-size: var(--yh-control-height); padding: var(--yh-space-sm) var(--yh-control-padding-inline); font: inherit; text-align: start; color: var(--yh-text-primary); background: var(--yh-background-card); border: var(--yh-control-border) solid var(--yh-border-control); border-radius: var(--yh-control-radius); cursor: pointer; }
+.day-field [data-none="true"] { color: var(--yh-text-secondary); }
+.day-field span { overflow-wrap: anywhere; }
+.day-box svg { display: block; inline-size: 1.25rem; block-size: 1.25rem; flex: none; }
+.day-grid { display: grid; gap: var(--yh-space-xs); inline-size: 100%; max-inline-size: 26rem; }
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: var(--yh-space-xs); }
+.day-head > div { display: flex; flex-wrap: wrap; justify-content: center; }
+.day-head button { display: inline-flex; align-items: center; justify-content: center; gap: var(--yh-space-xs); min-block-size: var(--yh-touch-min); min-inline-size: var(--yh-touch-min); padding: 0 var(--yh-space-sm); font: inherit; font-weight: 700; color: var(--yh-text-primary); background: transparent; border: 0; border-radius: var(--yh-chip-radius); cursor: pointer; }
+.day-head button[aria-expanded="true"], .day-head button:hover:not(:disabled) { background: var(--yh-background-secondary); }
+.day-head .step { padding: 0; }
+[dir="rtl"] .day-head .step svg { transform: scaleX(-1); }
+.day-cells { display: grid; justify-items: stretch; }
+.day-cells.days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.day-cells.months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.day-cells.years { grid-template-columns: repeat(auto-fit, minmax(max(20%, 3.25rem), 1fr)); }
+.day-name { padding-block: var(--yh-space-xs); text-align: center; font-size: var(--yh-type-meta-footnote-size); color: var(--yh-text-secondary); }
+.day-name abbr { text-decoration: none; }
+.day-cells button { min-block-size: var(--yh-touch-min); min-inline-size: 0; padding: 0; font: inherit; color: var(--yh-text-primary); background: transparent; border: 1px solid transparent; border-radius: var(--yh-chip-radius); cursor: pointer; }
+.day-cells button:hover:not(:disabled) { background: var(--yh-background-secondary); }
+.day-cells button[aria-current] { border-color: var(--yh-border-control); }
+.day-cells button[aria-pressed="true"] { color: var(--yh-brand-on-fill); background: var(--yh-brand-fill); font-weight: 700; }
+.day-box button:disabled { opacity: .38; cursor: default; }
+/* Very narrow (large text): the month and year above their arrows, so no word breaks. */
+.day-head .turn { white-space: nowrap; }
+@media (max-width: 16rem) {
+  .day-head { flex-wrap: wrap; }
+  .day-head > div { order: -1; flex: 1 0 100%; }
+}
+select { text-overflow: ellipsis; }

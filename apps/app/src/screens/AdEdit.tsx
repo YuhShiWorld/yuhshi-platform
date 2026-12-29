@@ -18,6 +18,7 @@ import { CutVideo, MoreOptions, PairResults, Sentence, useDrafts } from '../comp
 import { AdWhere } from '../components/AdWhere';
 import type { ApiResult } from '../api';
 import { HowItGoes } from '../components/AdRunning';
+import { AdResults, countHint, WorkedBefore } from '../components/AdResults';
 import { AnswerResults } from '../components/AdExtra';
 import { AdHead } from '../components/AdHead';
 import { AdMark, AdWords } from '../components/AdSlot';
@@ -350,6 +351,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onSave, onChoose, onP
   const bad = (k: string) => (err(k).error ? <Text variant="meta.footnote" color={colors.state.error.text} accessibilityRole="alert">{err(k).error}</Text> : null);
   return (
     <View style={{ gap: space.lg }}>
+      {ad.state === 'draft' && !ad.sent ? <WorkedBefore orgId={orgId} format={ad.format} /> : null}
       {spec.things.length && !['shop', 'form', 'talk'].includes(spec.things[0]!) ? <View style={{ gap: space.sm }}>
         {noThings ? <CouldntLoad onRetry={readThings} testID="ad-things-problem" /> : null}
         <Text variant="label.control" aria-hidden>{w.t(spec.own ? 'ads.f.promote' : 'ads.f.opens')}</Text>
@@ -531,11 +533,12 @@ function Checks({ ad, fresh, freshBusy, busy, err, onChange, onFix, onOpen }: { 
           </View>
         </Card>
       ) : null}
-      {ad.results.views ? <Text variant="meta.footnote" tone="secondary">{w.t('ads.r.salesHint')}</Text> : null}
+      {ad.results.views && ad.thing && ad.thing.kind !== 'link' ? <Text variant="meta.footnote" tone="secondary">{countHint(w)}</Text> : null}
+      {ad.results.views && !ad.practice ? <AdResults key={`see-${ad.id}`} ad={ad} /> : null}
       <WhatIsLeft key={ad.id} ad={ad} busy={busy} onChange={onChange} err={err} />
       <AnswerResults ad={ad} />
       <PairResults ad={ad} />
-      <PlaceResults ad={ad} />
+      {ad.practice ? <PlaceResults ad={ad} /> : null}
       {adFormat(ad.format).form && !ad.practice && ad.may !== 'look' && ad.may !== 'make' && (ad.state === 'running' || ad.state === 'ended') ? <LeadsCard ad={ad} /> : null}
       {ad.state !== 'draft' && !ad.practice && ad.may !== 'look' && ad.may !== 'make' && ad.format !== 'mission' && ad.format !== 'today' && ad.format !== 'letter' ? <TestCard ad={ad} onOpen={onOpen} /> : null}
       {(ad.state === 'running' || ad.state === 'ended') && !ad.practice && ad.may !== 'look' && ad.may !== 'make' ? <Asks ad={ad} /> : null}

@@ -139,6 +139,34 @@ describe('who gets the chat', () => {
     expect((await lines(id, ama)).length).toBe((await seen(id, ama)).events.length);
   });
 
+  it('ends a live chat for hurtful words only after the warning, keeps the conversation open, and never in danger', async () => {
+    const ama = (await signIn('ama@example.com')).sessionToken;
+    const john = await helper('John');
+    const { id } = await open(ama);
+    await accept(id, john);
+    const write = (words: string) => post(`/v1/me/support/${id}/messages`, { words }, ama);
+    const end = () => post(`/internal/v1/support/${id}/unkind`, {}, john);
+    expect((await end()).statusCode).toBe(403);
+    expect((await write('You idiot, fix it')).statusCode).toBe(201);
+    expect((await end()).statusCode).toBe(403);
+    expect((await write('You are useless')).statusCode).toBe(201);
+    expect((await get(`/internal/v1/support/${id}`, john)).hurt).toBe(2);
+    // A helper keeps kind words too.
+    expect((await post(`/internal/v1/support/${id}/messages`, { words: 'You are stupid' }, john)).statusCode).toBe(422);
+    expect((await end()).statusCode).toBe(200);
+    // The person reads who ended it; what is noted for staff stays with staff. Help goes on in writing.
+    expect(await lines(id, ama)).toContain('unkind John');
+    expect((await lines(id, ama)).some((l) => l.startsWith('hurt'))).toBe(false);
+    expect((await seen(id, ama)).live).toMatchObject({ state: 'idle', tell: false });
+    expect((await write('Please, my video')).statusCode).toBe(201);
+    expect(await rings(john)).toEqual([]);
+    expect((await post(`/internal/v1/support/${id}/messages`, { words: 'Your video is ready now.' }, john)).statusCode).toBe(201);
+    // Danger always gets a person at once, whatever was said before.
+    await write('Someone is going to kill me, help me now');
+    expect((await get(`/internal/v1/support/${id}`, john)).urgent).toBe(true);
+    expect((await end()).statusCode).toBeGreaterThanOrEqual(403);
+  });
+
   it('gives one chat to one helper, even when two accept at the same moment', async () => {
     const ama = (await signIn('ama@example.com')).sessionToken;
     const john = await helper('John');

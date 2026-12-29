@@ -1821,4 +1821,145 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhAds, results (registers/ads.v1.json results; YA-37 to YA-44).
+    id: 'm5_039_ads_results',
+    sql: `
+      ALTER TABLE ad_days
+        -- How far the video played: started, a quarter, half, three quarters, finished.
+        ADD COLUMN v0 integer NOT NULL DEFAULT 0, ADD COLUMN v1 integer NOT NULL DEFAULT 0, ADD COLUMN v2 integer NOT NULL DEFAULT 0, ADD COLUMN v3 integer NOT NULL DEFAULT 0, ADD COLUMN v4 integer NOT NULL DEFAULT 0,
+        -- Already taken off sales and places; kept to say how many.
+        ADD COLUMN returned integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_shows ADD COLUMN played smallint;
+      -- Seen and tapped by one thing at a time. people: who had not seen this ad before, as a number.
+      CREATE TABLE ad_by_days (
+        ad_id  text    NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day    date    NOT NULL,
+        kind   text    NOT NULL,
+        key    text    NOT NULL,
+        views  integer NOT NULL DEFAULT 0,
+        clicks integer NOT NULL DEFAULT 0,
+        people integer NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, day, kind, key)
+      );
+      CREATE INDEX ad_reach_who ON ad_reach (ad_id, who);
+      -- What was counted, by a code made with the ad's own key, so a return can be taken off its day; gone after returns.days.
+      CREATE TABLE ad_counted (
+        ad_id     text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        kind      text NOT NULL CHECK (kind IN ('sale', 'place')),
+        code      text NOT NULL,
+        -- What the ad opened then; it may open something else later.
+        thing_kind text NOT NULL,
+        thing_id  text NOT NULL,
+        day       date NOT NULL,
+        looked_on date,
+        back      boolean NOT NULL DEFAULT false,
+        PRIMARY KEY (ad_id, kind, code)
+      );
+      CREATE INDEX ad_counted_day ON ad_counted (day);
+      -- What the business changed on a running ad, by the day; never who.
+      CREATE TABLE ad_changes (
+        ad_id text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day   date NOT NULL,
+        what  text NOT NULL,
+        PRIMARY KEY (ad_id, day, what)
+      );
+      -- Did it really help: the countries kept without the ad until to_day.
+      CREATE TABLE ad_helps (
+        ad_id      text   PRIMARY KEY REFERENCES ads (id) ON DELETE CASCADE,
+        org_id     text   NOT NULL,
+        thing_kind text   NOT NULL,
+        thing_id   text   NOT NULL,
+        out        text[] NOT NULL,
+        ins        text[] NOT NULL,
+        from_at    timestamptz NOT NULL,
+        to_at      timestamptz NOT NULL,
+        ended_at   timestamptz,
+        word       text   CHECK (word IN ('yes', 'no', 'unsure', 'stopped')),
+        by_share   real
+      );
+      CREATE INDEX ad_helps_on ON ad_helps (org_id) WHERE ended_at IS NULL;
+      ALTER TABLE ads ADD COLUMN offer text, ADD COLUMN offer_count integer, ADD COLUMN offer_on date;
+      CREATE TABLE ad_notes (
+        id     text        PRIMARY KEY,
+        org_id text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        ad_id  text        REFERENCES ads (id) ON DELETE SET NULL,
+        format text        NOT NULL,
+        about  text        NOT NULL,
+        words  text        NOT NULL,
+        at     timestamptz NOT NULL
+      );
+      CREATE INDEX ad_notes_org ON ad_notes (org_id, at);
+      -- A report as it was when it was made.
+      CREATE TABLE ad_reports (
+        id         text        PRIMARY KEY,
+        ad_id      text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        what       jsonb       NOT NULL,
+        made_at    timestamptz NOT NULL,
+        code       text        UNIQUE,
+        link_until timestamptz
+      );
+      CREATE INDEX ad_reports_ad ON ad_reports (ad_id, made_at);
+    `,
+  },
+  {
+    // The picture checks (registers/image-scan.v1.json scenes, copies) and the Console's Pictures desk.
+    id: 'm5_040_picture_checks',
+    sql: `
+      -- What a check saw in a held picture, for the person who looks, and who decided.
+      ALTER TABLE profile_photos ADD COLUMN found text[];
+      ALTER TABLE profile_photos ADD COLUMN reviewed_by text REFERENCES users (id) ON DELETE SET NULL;
+      ALTER TABLE media_items ADD COLUMN found text[];
+      ALTER TABLE media_items ADD COLUMN reviewed_by text REFERENCES users (id) ON DELETE SET NULL;
+      -- Fingerprints of shown profile photos and of things for sale: only the fingerprint, never the picture.
+      CREATE TABLE picture_prints (
+        picture_id text        PRIMARY KEY,
+        place      text        NOT NULL,
+        used       text        NOT NULL CHECK (used IN ('profile', 'listing')),
+        owner_id   text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        print      text        NOT NULL,
+        -- Its 16 words, each with its place, so near copies are found without comparing every picture.
+        words      integer[]   NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE INDEX picture_prints_words ON picture_prints USING gin (words);
+      CREATE INDEX picture_prints_owner ON picture_prints (owner_id);
+    `,
+  },
+  {
+    // End for everyone waits a few seconds, with Undo (registers/calls.v1.json gyuhgo.endForAll).
+    id: 'm5_041_end_for_all',
+    sql: 'ALTER TABLE go_rooms ADD COLUMN ending_at timestamptz;',
+  },
+  {
+    // The public address of a Public YuhPub: yuhshi.com/live/{code}.
+    id: 'm5_042_pub_code',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN code text;
+      CREATE UNIQUE INDEX pub_streams_code ON pub_streams (code) WHERE code IS NOT NULL;
+    `,
+  },
+  {
+    // A receipt shown to someone else through a secret address that ends by itself (registers/billing.v1.json receipts.link).
+    id: 'm5_043_receipt_links',
+    sql: `
+      CREATE TABLE pay_receipt_links (
+        code       text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        receipt_id text        NOT NULL,
+        until      timestamptz NOT NULL,
+        UNIQUE (user_id, receipt_id)
+      );
+    `,
+  },
+  {
+    // Reactions in a YuhPub (registers/calls.v1.json reactions): each person's newest one, only while the live is on.
+    id: 'm5_044_pub_reactions',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN reactions boolean NOT NULL DEFAULT true;
+      ALTER TABLE pub_people ADD COLUMN reaction text;
+      ALTER TABLE pub_people ADD COLUMN reacted_at timestamptz;
+      CREATE INDEX pub_people_reacted ON pub_people (stream_id, reacted_at) WHERE reacted_at IS NOT NULL;
+    `,
+  },
 ];

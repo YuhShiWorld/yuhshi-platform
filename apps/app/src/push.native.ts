@@ -10,7 +10,7 @@ import type { Coming } from '@yuhshi/registers/notice';
 import { closeAlerts, GONE_TASK } from './alert-task.native';
 import { comingUrl } from './coming';
 import { noAlertService, NoAlertService } from './no-service';
-import { ALERT_SOUNDS, actionSet, actionSets } from '@yuhshi/registers/push';
+import { ALERT_SOUNDS, isAnswer, readyOf, actionSet, actionSets } from '@yuhshi/registers/push';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
@@ -54,7 +54,7 @@ export async function preparePush(say: (key: WordKey, vars?: Record<string, stri
     await Notifications.setNotificationChannelAsync('yuhshi-vibrate', { name: say('tones.vibrate'), importance: Notifications.AndroidImportance.DEFAULT, sound: null, enableVibrate: true, vibrationPattern: [0, 400, 200, 400], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
     await Notifications.setNotificationChannelAsync('yuhshi-quiet', { name: say('push.sound.none'), importance: Notifications.AndroidImportance.DEFAULT, sound: null });
   }
-  for (const set of actionSets()) await Notifications.setNotificationCategoryAsync(actionSet(set), set.map((a) => ({ identifier: a, buttonTitle: say(`notice.do.${a}` as WordKey), options: { opensAppToForeground: true } })));
+  for (const set of actionSets()) await Notifications.setNotificationCategoryAsync(actionSet(set), set.map((a) => ({ identifier: a, buttonTitle: say((isAnswer(a) ? `chat.ready.${readyOf(a)}` : `notice.do.${a}`) as WordKey), options: { opensAppToForeground: true, ...(isAnswer(a) ? { isAuthenticationRequired: true } : {}) } })));
 }
 export async function pushOn(_key: string): Promise<PushAddress | null> {
   const p = await Notifications.requestPermissionsAsync();

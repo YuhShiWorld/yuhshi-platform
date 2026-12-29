@@ -16,7 +16,7 @@ export interface QueueItem {
   from?: { kind: string; id: string } | null;
   reportedAt: string;
   overdue: boolean;
-  person: { userId: string; displayName: string | null; username: string | null; earlierDecisions: number } | null;
+  person: { userId: string; displayName: string | null; username: string | null; earlierDecisions: number; nextStep?: string } | null;
 }
 export interface AppealItem {
   id: string;
@@ -184,7 +184,7 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
           <p>
             <strong>{item.person.displayName ?? 'No display name'}</strong>
             {item.person.username ? <span className="muted" dir="ltr"> @{item.person.username.replace(/([._])/g, '$1\u200B')}</span> : null}
-            <span className="muted small"> · {item.person.earlierDecisions ? `${item.person.earlierDecisions} earlier decision${item.person.earlierDecisions === 1 ? '' : 's'}` : 'no earlier decisions'}</span>
+            <span className="muted small"> · {item.person.earlierDecisions ? `${item.person.earlierDecisions} earlier decision${item.person.earlierDecisions === 1 ? '' : 's'} in 12 months` : 'no earlier decisions'}</span>
           </p>
         ) : null}
         {item.note ? (
@@ -195,6 +195,11 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
         ) : null}
         {item.subjectKind === 'message' && item.subjectId ? <ReportedMessage id={item.subjectId} person={item.person?.userId ?? null} /> : null}
       </div>
+      {item.person?.nextStep ? (
+        <p className="muted small" data-testid={`next-step-${item.id}`}>
+          If a rule was broken, the next step is: <strong>{OUTCOME_LABEL[item.person.nextStep]}</strong>. You decide; a threat can start at any step.
+        </p>
+      ) : null}
       <fieldset className="picker">
         <legend id={ids.outcome}>Outcome</legend>
         {choices.map((o) => (

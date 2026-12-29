@@ -22,7 +22,7 @@ zones = ask('GET', f'/zones?name={zone}')
 if not zones:
     sys.exit(f'This token does not reach {zone}.')
 base = f"/zones/{zones[0]['id']}/dns_records"
-names = [n + domain for n in ('', 'app.', 'api.', 'status.', 'partners.', 'rooms.', 'relay.')]
+names = [n + domain for n in ('', 'app.', 'api.', 'status.', 'partners.', 'pay.', 'rooms.', 'relay.')]
 there = {n: [r for r in ask('GET', f'{base}?name={n}') if r['type'] in ('A', 'AAAA', 'CNAME')] for n in names}
 for n, rs in there.items():
     if len(rs) > 1 or any(r['type'] != 'A' for r in rs):

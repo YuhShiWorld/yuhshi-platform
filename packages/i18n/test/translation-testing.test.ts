@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { emojiSourceWords } from '@yuhshi/registers/emoji';
 import { ar, CHECKS, en, LANGUAGES, testTranslations, type Glossary, type Records } from '../src/all';
 import { EMOJI_WORDS } from '../src/emoji-words';
@@ -14,6 +15,12 @@ import { EMOJI_WORDS } from '../src/emoji-words';
 const here = dirname(fileURLToPath(import.meta.url));
 const PACKS = { en, ar } as Record<string, Record<string, string>>;
 const read = <T>(file: string, fallback: T): T => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : fallback);
+/** A language's words as they are kept: the tool's file, or the pack written before it. */
+const packFor = (code: string) => read<Record<string, string> | null>(join(here, `../made/${code}.json`), null) ?? PACKS[code]!;
+const recordsFor = (code: string): Records => {
+  const file = join(here, `../records/${code}.json.gz`);
+  return existsSync(file) ? (JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as Records) : {};
+};
 const source = en as Record<string, string>;
 /** Emoji search words are part of every language's words (owner, 2026-12-11: "It should work for 122 languages"). */
 const emojiSource = emojiSourceWords();
@@ -27,10 +34,10 @@ describe('full translation testing (11 checks)', () => {
   it('runs on every language, keeps every result, and lets people choose only languages that pass 100%', () => {
     mkdirSync(join(here, '../results'), { recursive: true });
     for (const l of LANGUAGES) {
-      const records = read<Records>(join(here, `../records/${l.code}.json`), {});
+      const records = recordsFor(l.code);
       const glossary = read<Glossary>(join(here, `../glossary/${l.code}.json`), {});
       const emojiWords = read<Record<string, string>>(join(emojiDir, `${l.code}.json`), {});
-      const report = testTranslations(l.code, { ...PACKS[l.code]!, ...emojiWords }, { ...source, ...emojiSource }, records, glossary);
+      const report = testTranslations(l.code, { ...packFor(l.code), ...emojiWords }, { ...source, ...emojiSource }, records, glossary);
       const { failures, ...summary } = report;
       writeFileSync(join(here, `../results/${l.code}.json`), `${JSON.stringify({ ...summary, failures: failures.map((f) => `${f.check} ${f.key}: ${f.detail}`) }, null, 1)}\n`);
       if (l.tested) expect(report.failures.slice(0, 5), `${l.code} is marked tested but fails`).toEqual([]);
@@ -40,7 +47,7 @@ describe('full translation testing (11 checks)', () => {
 
   it("every language's emoji search words come with it: a file per language, loaded by the app, for every emoji", () => {
     const files = existsSync(emojiDir) ? readdirSync(emojiDir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')) : [];
-    expect(files.sort(), 'each emoji words file has its line in src/emoji-words.ts').toEqual(Object.keys(EMOJI_WORDS).sort());
+    expect(files.sort(), 'each emoji words file has its line in src/made-list.ts').toEqual(Object.keys(EMOJI_WORDS).sort());
     for (const code of files) expect(LANGUAGES.map((l) => l.code), `${code} emoji words for a language YuhShi has`).toContain(code);
     expect(files, 'English search words live in registers/emoji.v1.json').not.toContain('en');
     for (const l of LANGUAGES) if (l.tested && l.code !== 'en') expect(files, `${l.code} is tested, so its emoji search words exist`).toContain(l.code);

@@ -589,6 +589,14 @@
     "often": "once",
     "asked": false
    },
+   "goodbye": {
+    "shape": "sheet",
+    "order": "doing",
+    "file": "apps/app/src/calls/Goodbye.tsx",
+    "who": "the person whose call has just ended",
+    "often": "after a call with someone to keep up with, or a new stamp",
+    "asked": true
+   },
    "drop": {
     "shape": "sheet",
     "order": "waiting",
@@ -603,6 +611,14 @@
     "file": "apps/app/src/components/InstallHost.tsx",
     "who": "adults on the web app who came back for a second useful visit",
     "often": "Not now waits 14 days, then 60, then only from Settings",
+    "asked": false
+   },
+   "lite-kept": {
+    "shape": "sheet",
+    "order": "tip",
+    "file": "apps/app/src/components/LiteHost.tsx",
+    "who": "someone who tried YuhShi Lite for a day",
+    "often": "once, after the day",
     "asked": false
    },
    "permission": {
@@ -743,12 +759,19 @@
    ],
    "downlinkMbps": 0.7,
    "freeMb": 500,
-   "what": "Any one of these, or Data Saver, and YuhShi Lite is suggested. Worked out on the device and never sent. If the device doesn't tell, YuhShi is suggested."
+   "slowDays": 3,
+   "withinDays": 14,
+   "what": "Any one of these, or Data Saver, and YuhShi Lite is suggested, and YuhShi says which. A slow line counts only when it was slow on three of the days looked at in two weeks, more often than not on each. Worked out on the device and never sent. If the device doesn't tell, YuhShi is suggested."
   },
-  "sizesMb": {
-   "full": null,
-   "lite": null,
-   "why": "Shown once the phone builds give real sizes; never guessed."
+  "offline": {
+   "waitSeconds": 8,
+   "startAfterSeconds": 12,
+   "rule": "In a browser YuhShi keeps its own files (storage item yuh_app_cache), so it opens without internet. Signed-in people only. What was loaded anyway is kept for every browser, at no extra data. The rest is kept only where YuhShi is installed, never for YuhShi Lite, and on mobile data or with Data Saver only after a tap that showed the size. The page itself always comes from the network when there is one, so nobody stays on an old version."
+  },
+  "sizes": "Real numbers only: apps/edge/src/app-files.ts writes what each file weighs as it is sent. Where they aren't known, no size is shown.",
+  "tryLite": {
+   "hours": 24,
+   "rule": "YuhShi Lite for a day: one tap there, one tap back at any time. Nothing kept on the device is removed. After it, one question, once: keep it or go back. Closing the question goes back, because it was for a day. Choosing in Appearance ends the try-out."
   }
  },
  "cost": {

@@ -14,7 +14,7 @@
   ],
   "noVoiceNotes": true,
   "noGifts": "never a YuhGift button in YuhChat (L25)",
-  "checks": "the same as YuhComments: no phone numbers, addresses, other apps or payment details; links get the shared preview card; media is checked before the other person sees it; Kind Words asks once and never blocks"
+  "checks": "the same as YuhComments: no phone numbers, addresses, other apps or payment details; links get the shared preview card; media is checked before the other person sees it; Kind Words (registers/kind-words.v1.json) names the rule before a hurtful message goes, says what happens next, and pauses writing in that chat when it goes on"
  },
  "editing": "registers/edits.v1.json words: 15 minutes, 5 times, then Edited (only when the other person had already read it; always when either of them doesn't share Read, so Edited never tells what the sign leaves out); Undo send for 5 seconds; the up arrow edits your last message on computers",
  "removing": "registers/edits.v1.json deleting: for everyone within 24 hours, leaving Message removed; for me any time; a message the other person reported is kept as evidence and can't be removed for everyone",

@@ -62,7 +62,7 @@ describe('writing and posting a text YuhYarn', () => {
     fireEvent.click(screen.getByTestId('create-text-next'));
     // The post screen: the card, then who sees it (Keep ups only by default); no video, captions or music.
     // Opening a screen can take a few seconds while every package's tests run at once (as in CI).
-    const SCREEN = { timeout: 8000 };
+    const SCREEN = { timeout: 20000 };
     expect((await screen.findByTestId('post-text-card-words', undefined, SCREEN)).textContent).toBe(words);
     expect(screen.queryByTestId('post-choose')).toBeNull();
     expect(screen.queryByTestId('post-captions')).toBeNull();

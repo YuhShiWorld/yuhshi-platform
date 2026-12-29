@@ -52,7 +52,7 @@ def stays_for_fonts(page):
     (at most 5 seconds), and the parts of YuhShi it fetches ahead. Leaving earlier cancels them, and Firefox reports that
     as an error of the page (CI, 2026-12-25 and 26)."""
     coming = set()
-    page.on('request', lambda r: coming.add(r) if r.resource_type == 'script' else None)
+    page.on('request', lambda r: coming.add(r) if r.resource_type in ('script', 'font') else None)  # a part that came later may ask for letters of its own
     for done in ('requestfinished', 'requestfailed'):
         page.on(done, lambda r: coming.discard(r))
     def first(go):
@@ -652,6 +652,11 @@ class FakeApi:
             if path == '/v1/now/call':
                 invite = {'roomId': 'rom_g1', 'host': {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, 'others': 3} if st == 'group-incoming' else None
                 return body(200, {'ok': True, 'call': None, 'invite': invite, 'lastCall': None})
+            if path.endswith('/end') and req.method == 'POST':
+                # End for everyone, seen coming, and taken back.
+                sent = json.loads(req.post_data or '{}')
+                self.room_ends = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() + 5)) if sent.get('soon') else None
+            room['endingAt'] = getattr(self, 'room_ends', None)
             if path.endswith('/pass'):
                 return body(503, {'ok': False, 'code': 'unavailable', 'message': 'Group calls are not open yet.'})
             return body(200, {'ok': True, 'room': room})
@@ -781,7 +786,7 @@ class FakeApi:
                 return body(200, {'ok': True, 'lines': lines if '?after=' not in route.request.url else []})
             if path.endswith('/pass'):
                 return body(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhPub is not open yet. Try again soon.'})
-            view = {'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'host': me_ if hosting else kofi_, 'youAreHost': hosting, 'startedAt': '2026-12-18T10:00:00.000Z', 'live': True, 'ended': None,
+            view = {'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'host': me_ if hosting else kofi_, 'youAreHost': hosting, 'startedAt': '2026-12-18T10:00:00.000Z', 'live': True, 'ended': None, 'link': 'https://yuhshi.com/live/k7m2p9qa',
                     'onScreen': [me_, longp_] if hosting else [kofi_], 'youOnScreen': hosting, 'youInvited': st == 'pub-invited',
                     'watchers': [dict(kofi_, invited=False), {'userId': 'usr_go3', 'username': 'priya.r', 'displayName': 'Priya Raman', 'country': 'IN', 'invited': True}] if hosting else None,
                     'counts': {'watching': 37, 'minutesLeft': 4, 'warn': True} if hosting else None}
@@ -905,6 +910,29 @@ CAPTIONS = {'tracks': [
     {'lang': 'en', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'The bottom of the pot is everyone’s favourite part, look how good it is', 'k': [7]}]},
 ]}
 
+
+def born(page, year, taps=4):
+    """Chooses 4 July of a year in the birth date's calendar: its field, the year, the month, the day."""
+    for x in ('menu', f'y-{year}', 'm-7', f'{year}-07-04')[:taps]:
+        while x.startswith('y-') and not page.get_by_test_id(f'birth-date-{x}').count():
+            page.get_by_test_id('birth-date-next').click()
+        page.get_by_test_id(f'birth-date-{x}').click()
+
+
+
+
+def create_live(page):
+    """Chooses Live in Create with its key. The picture stands a moment before the keys are heard, so a key pressed in that
+    moment is pressed again, as a person would."""
+    live = page.get_by_test_id('create-live')
+    for _ in range(20):
+        if live.count():
+            break
+        page.keyboard.press('4')
+        page.wait_for_timeout(500)
+    live.wait_for()
+
+
 STATES = [
     # name, path, signed in, setup
     ('signin', '/signin', False, None),
@@ -921,6 +949,7 @@ STATES = [
     ('recover-waiting', '/recover', False, 'recover-friends'),
     ('signup-language', '/welcome', 'signup', None),
     ('signup-birth', '/welcome', 'signup', 'signup-birth'),
+    *((f'signup-birth-{x}', '/welcome', 'signup', f'signup-birth-{x}') for x in ('years', 'months', 'days', 'chosen')),
     ('signup-under18', '/welcome', 'signup', 'signup-under18'),
     ('signup-safe', '/welcome', 'signup', 'signup-safe'),
     ('signup-way', '/welcome', 'signup', 'signup-way'),
@@ -1663,6 +1692,22 @@ def settled(page, test_id):
 
 # Where the run is, so a step that stops says which state and size it was in and what the page last said (rule 32).
 NOW = {}
+# What this run has checked, and which states the browser's own page process died in (headless WebKit, now and then, while a
+# video starts). Such a state is looked at again in a new browser and the run goes on from there; one it dies in three times,
+# or more than six in one run, fails: then it is not the browser's own mishap.
+DONE = set()
+# Firefox says so when a page is left while its letters are still coming (NS_BINDING_ABORTED): the leaving, not a fault.
+# Letters that really can't be had come with another number.
+LEFT_EARLY = re.compile(r'downloadable font: download failed .*status=2152398850')
+REPORT = []
+CRASHED = []
+
+
+def close_blocked(page):
+    """Closes YuhShi's card about the camera as a person would. It may be gone by itself between being seen and the tap."""
+    with contextlib.suppress(Exception):
+        page.get_by_test_id('permission-blocked-close').click(timeout=2000)
+
 
 
 @contextlib.contextmanager
@@ -1684,10 +1729,10 @@ def stop_note():
         raise
 
 
-def run():
+def checks():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
-    report = []
+    report = REPORT
     with sync_playwright() as p, stop_note():
         # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
         # Videos start with sound (owner, 2026-12-10): the states show a browser that allows it, as most do after the
@@ -1732,6 +1777,8 @@ def run():
             states = states[i::n]
         for width, scheme, lang, zoom in combos:
             for name, path, signed, setup in states:
+                if (name, width, scheme, lang, zoom) in DONE:
+                    continue
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
                 # Phones and tablets are touch devices (sheets swipe, no Close); 1280 px is a computer with a mouse (Close shows).
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
@@ -1739,11 +1786,12 @@ def run():
                 # Say which state and size a browser crash happened in, so a crash is never a mystery (rule 32).
                 recent = []
                 page.on('console', lambda m, r=recent: (r.append(f'{m.type}: {m.text[:200]}'), r.__delitem__(slice(0, max(0, len(r) - 8)))))
-                page.on('crash', lambda _p, n=name, w=width, sc=scheme, lg=lang, z=zoom, r=recent: print(f'L20 page crashed: {n} {w} {sc} {lg} x{z}; last console lines: {r}', flush=True))
+                page.on('crash', lambda _p, n=name, w=width, sc=scheme, lg=lang, z=zoom, r=recent: (CRASHED.append((n, w, sc, lg, z)), print(f'L20 page crashed: {n} {w} {sc} {lg} x{z}; last console lines: {r}', flush=True)))
                 errors = []
                 # Safari's notice that it doesn't know interactive-widget (kept for Chrome on Android, rule 23) is the
                 # browser's own note, not an error in the page.
-                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
+                # A screen that can't be loaded is what notice-not-here is about; React says it caught that.
+                page.on('console', lambda m, st=setup: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text and not LEFT_EARLY.search(m.text) and not (st == 'notice-not-here' and ('Loading module' in m.text or 'Failed to load resource' in m.text)) else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight', 'thread-new-reply': 'thread-new-reply'}.get(setup or '', 'avatar'))
                 api.setup = setup
@@ -1759,7 +1807,7 @@ def run():
                 if os.environ.get('L20_NO_CAMERA'):
                     page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));")
                 if not str(setup).startswith('m1-perm'):
-                    page.add_locator_handler(page.get_by_test_id('permission-blocked'), lambda: page.get_by_test_id('permission-blocked-close').click(), no_wait_after=True)
+                    page.add_locator_handler(page.get_by_test_id('permission-blocked'), lambda pg=page: close_blocked(pg), no_wait_after=True)
                 if setup in ('mini-player', 'float-upright', 'float-buttons', 'float-large'):
                     # These states look at the in-app window; the computer window has its own state (float-desktop).
                     page.add_init_script("try { Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true }); } catch (e) {}")
@@ -1839,19 +1887,17 @@ def run():
                     page.wait_for_timeout(600)
                 if setup and setup.startswith('signup-'):
                     order = ['signup-birth', 'signup-safe', 'signup-way', 'signup-codes', 'signup-agree']
-                    target = 'signup-safe' if setup == 'signup-under18' else setup
+                    target = 'signup-safe' if setup == 'signup-under18' else 'signup-birth' if setup.startswith('signup-birth') else setup
                     page.get_by_test_id('signup-next').click()
                     page.wait_for_timeout(300)
-                    if setup == 'signup-under18':
-                        page.get_by_test_id('birth-day').fill('4')
-                        page.get_by_test_id('birth-month').fill('7')
-                        page.get_by_test_id('birth-year').fill('2012')
+                    if setup.startswith('signup-birth-'):
+                        born(page, 1996, {'years': 1, 'months': 2, 'days': 3, 'chosen': 4}[setup.split('-')[-1]])
+                    elif setup == 'signup-under18':
+                        born(page, 2012)
                         page.get_by_test_id('signup-next').click()
                         page.wait_for_timeout(400)
                     elif order.index(target) > 0:
-                        page.get_by_test_id('birth-day').fill('4')
-                        page.get_by_test_id('birth-month').fill('7')
-                        page.get_by_test_id('birth-year').fill('1996')
+                        born(page, 1996)
                         page.get_by_test_id('signup-next').click()
                         page.wait_for_timeout(300)
                         page.get_by_test_id('real-name').fill('Ama Serwaa Mensah')
@@ -2499,8 +2545,7 @@ def run():
                 if (setup or '').startswith('go-') and setup != 'go-incoming':
                     page.get_by_test_id('tab-create').click()
                     page.get_by_test_id('create').wait_for()
-                    page.keyboard.press('4')
-                    page.get_by_test_id('create-live').wait_for()
+                    create_live(page)
                     open_menu(page, 'create-live-way')
                     page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
                     page.get_by_test_id('create-live-people').click()
@@ -2537,8 +2582,7 @@ def run():
                 if (setup or '').startswith('group-') and setup != 'group-incoming':
                     page.get_by_test_id('tab-create').click()
                     page.get_by_test_id('create').wait_for()
-                    page.keyboard.press('4')
-                    page.get_by_test_id('create-live').wait_for()
+                    create_live(page)
                     open_menu(page, 'create-live-way')
                     page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
                     page.get_by_test_id('create-live-people').click()
@@ -3913,6 +3957,7 @@ def run():
                     # Said at once too: a run that is stopped half way (a time limit, a crash) keeps what it found.
                     print('L20 found:', report[-1], flush=True)
                 ctx.close()
+                DONE.add((name, width, scheme, lang, zoom))
 
         # Keyboard only: every control on the sign-in screen is reachable and shows focus.
         ctx = browser.new_context(viewport={'width': 390, 'height': 800})
@@ -3931,6 +3976,18 @@ def run():
     with open(os.path.join(OUT, 'report.json'), 'w') as f:
         json.dump(report, f, indent=1, ensure_ascii=False)
     print(json.dumps(report, indent=1, ensure_ascii=False))
+
+
+def run():
+    while True:
+        before = len(CRASHED)
+        try:
+            checks()
+            return
+        except Exception:
+            if len(CRASHED) == before or len(CRASHED) > 6 or CRASHED.count(CRASHED[-1]) >= 3:
+                raise
+            print(f'L20 goes on in a new browser after the crash; {len(DONE)} checked so far.', flush=True)
 
 
 run()

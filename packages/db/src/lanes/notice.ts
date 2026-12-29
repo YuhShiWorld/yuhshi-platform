@@ -118,4 +118,26 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE now_calls ADD COLUMN b_move_as text;
     `,
   },
+  {
+    id: 'notice_011_answers',
+    sql: `
+      -- A ready answer waits here while it can be undone; then it becomes an ordinary message.
+      CREATE TABLE ready_answers (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        other_id text NOT NULL REFERENCES users (id),
+        notification_id text NOT NULL,
+        ready text NOT NULL,
+        lang text NOT NULL,
+        reads text[] NOT NULL DEFAULT '{}',
+        goes_at timestamptz NOT NULL,
+        UNIQUE (user_id, other_id)
+      );
+      CREATE INDEX ready_answers_go ON ready_answers (goes_at);
+      -- Which ready answer a message is, so each person reads it in their own language.
+      ALTER TABLE chat_messages ADD COLUMN ready text;
+      -- Remind me on Wi-Fi: it comes back when that device says so, or at remind_at.
+      ALTER TABLE notifications ADD COLUMN remind_wifi boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];

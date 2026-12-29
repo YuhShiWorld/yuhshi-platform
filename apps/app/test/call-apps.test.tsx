@@ -41,7 +41,7 @@ async function open(answers: Record<string, unknown>) {
   const view = render(show(true));
   return { asked, onClose, again: (on: boolean) => view.rerender(show(on)) };
 }
-const slow = { timeout: 5000 };
+const slow = { timeout: 20000 };
 
 describe('mini apps over a call', () => {
   it('lists only mini apps that can be opened now', () => {

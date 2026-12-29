@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALERT_SOUNDS, actionsOf, push } from '@yuhshi/registers/push';
+import { ar, en } from '@yuhshi/i18n';
+import { ALERT_SOUNDS, ANSWERS, actionsOf, push, readyOf } from '@yuhshi/registers/push';
 import { notifications } from '@yuhshi/registers/notifications';
 import { App } from '../src/App';
 import { fakeApi, fakeDevice } from './fakes';
@@ -55,6 +56,25 @@ describe('More on a notice', () => {
     fireEvent.click(screen.getByTestId('notice-change'));
     expect(await screen.findByTestId('keepup-alerts')).toBeTruthy();
   });
+  it('Remind me offers only what this device can keep, sends its own time and zone, and answers go in one tap', async () => {
+    const t = open([NEW, { ...NEW, id: 'evt_c1', kind: 'chat', subject: 'cht_1', actions: ['say-on-way', 'say-yes'], why: null }]);
+    fireEvent.click(await screen.findByTestId('note-more-evt_n1'));
+    await screen.findByTestId('notice-remind');
+    // This device doesn't say whether it is on Wi-Fi.
+    expect(screen.queryByTestId('notice-remind-wifi')).toBeNull();
+    fireEvent.click(screen.getByTestId('notice-remind-morning'));
+    await screen.findByTestId('notice-do-remind-1h');
+    const sent = (t.acts[0] as [string, { at: string; zone: string }])[1];
+    expect(sent).toMatchObject({ action: 'remind', when: 'morning', zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    expect(new Date(sent.at).getHours()).toBe(8);
+    cleanup();
+    const u = open([{ ...NEW, id: 'evt_c1', kind: 'chat', subject: 'cht_1', actions: ['say-on-way', 'say-yes'], why: null }]);
+    fireEvent.click(await screen.findByTestId('note-more-evt_c1'));
+    fireEvent.click(await screen.findByTestId('notice-do-say-yes'));
+    await screen.findByTestId('notice-answered');
+    expect(screen.queryByTestId('notice-answers')).toBeNull();
+    expect(u.acts).toEqual([['/v1/notifications/evt_c1/act', { action: 'say-yes', lang: 'en' }]]);
+  });
   it('opens there when a button on the alert could not be done', async () => {
     open([NEW], { open: 'evt_n1', more: '1' });
     expect(await screen.findByTestId('notice-more')).toBeTruthy();
@@ -83,6 +103,9 @@ describe('the register of alerts', () => {
     }
     const kinds = notifications.kinds.map((k) => k.id);
     for (const k of [...Object.keys(push.actions.of), ...Object.values(push.sounds.of).flat()]) expect(kinds, k).toContain(k);
-    expect(actionsOf('chat')).toEqual([]);
+    // A message has only its ready answers, and the words of every one of them are there.
+    expect(actionsOf('chat')).toEqual([...ANSWERS]);
+    for (const a of ANSWERS) for (const pack of [en, ar] as Record<string, string>[]) expect(pack[`chat.ready.${readyOf(a)}`], a).toBeTruthy();
+    expect(actionsOf('order-moved')).toEqual([]);
   });
 });

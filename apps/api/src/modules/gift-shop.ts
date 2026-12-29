@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
-import { giving as G } from '@yuhshi/registers/gifts';
+import { cultureGiftOf, giving as G } from '@yuhshi/registers/gifts';
 import { giftSale } from '@yuhshi/registers/points';
 import { requireUser } from '../auth';
+import { openCultureGifts, theirCultureGifts } from '../culture-art';
 import { forSale, refundUnused, roomToBuy, shopPrice, unusedGifts, waitOver } from '../gift-shop';
 import { fail, type AppContext } from '../server';
 import { givingSettings } from './giving';
@@ -33,7 +34,7 @@ export function giftShopModule(ctx: AppContext) {
         stop: room.stop,
         // The most they may still buy now, by every limit.
         roomMinor: room.cents,
-        prices: Object.fromEntries(G.gifts.filter((g) => g.giftValueUsd > 0).map((g) => [g.id, shopPrice(g, country)])),
+        prices: Object.fromEntries([...G.gifts.filter((g) => g.giftValueUsd > 0), ...(await openCultureGifts(ctx.db)).map(cultureGiftOf)].map((g) => [g.id, shopPrice(g, country)])),
         mine: await unusedGifts(ctx.db, userId, now),
         thinkFirst: s.coolingOff,
         waits: waits.filter((x) => new Date(x.ready_at) > now || waitOver(x.ready_at, now)).map((x) => ({ id: x.item_id, readyAt: new Date(x.ready_at).toISOString(), ready: new Date(x.ready_at) <= now })),
@@ -41,6 +42,11 @@ export function giftShopModule(ctx: AppContext) {
         coming: coming.map((c) => ({ id: c.id, gift: c.gift_id, from: who.get(c.giver_id)?.username ?? null, ...(c.circle ? { together: true } : {}), ...(c.status === 'held' ? { checked: true } : { readyAt: new Date(c.ready_at).toISOString(), ...(c.arrives === 'cash' ? { cashMinor: c.cash_minor } : { points: c.received }) }) })),
       };
     }
+    /** The culture gifts everyone can choose now, and the names of those this person has that aren't offered any more. */
+    app.get('/v1/gifts/culture', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      return userId ? reply.send({ ok: true, gifts: await openCultureGifts(ctx.db), had: await theirCultureGifts(ctx.db, userId) }) : reply;
+    });
     app.get('/v1/gifts/shop', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       return userId ? reply.send(await look(userId)) : reply;
@@ -52,7 +58,7 @@ export function giftShopModule(ctx: AppContext) {
       if (!userId) return reply;
       const id = typeof req.body?.id === 'string' ? req.body.id : '';
       const sale = giftSale(id);
-      if (!sale || !forSale(sale.gift)) return fail(reply, 'notFound', 'This gift isn’t available.');
+      if (!sale || !(await forSale(ctx.db, sale.gift))) return fail(reply, 'notFound', 'This gift isn’t available.');
       const now = ctx.now();
       const was = (await ctx.db.query<{ ready_at: string | Date }>('SELECT ready_at FROM gift_waits WHERE user_id = $1 AND item_id = $2', [userId, id]))[0];
       const running = was && (new Date(was.ready_at) > now || waitOver(was.ready_at, now));

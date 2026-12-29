@@ -1,0 +1,23 @@
+{
+  "name": "@yuhshi/translate-tool",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "description": "The one tool that writes YuhShi's languages (language system L5): two independent passes, a third for crucial texts, back-translation, plural forms, emoji search words, and the records the full translation testing reads. Never part of the app or the API.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@yuhshi/i18n": "workspace:*",
+    "@yuhshi/registers": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  }
+}

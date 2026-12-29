@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import { partsFor } from '@yuhshi/registers/gift-circles';
+import { isCultureId } from '@yuhshi/registers/culture-art';
 import { giving as G, gift as giftById, type Gift } from '@yuhshi/registers/gifts';
 import { giftSale } from '@yuhshi/registers/points';
 import { space } from '@yuhshi/tokens';
@@ -14,8 +15,9 @@ import type { ApiResult } from '../api';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
-import { GiftGrid, giftMeaning, GiftStill } from '../components/GiftsSheet';
+import { AboutGift, GiftGrid, giftMeaning, GiftStill } from '../components/GiftsSheet';
 import { useApp } from '../context';
+import { useCultureGifts } from '../culture-art';
 import { openCircles } from '../gift-circles';
 import { giftMoments } from '../gift-moments';
 import { useLocalPrice } from '../local-price';
@@ -40,13 +42,14 @@ function Moment({ g }: { g: Gift }) {
   const { scheme } = useTheme();
   const reduced = useReducedMotion();
   const art = giftMoments[g.id];
-  if (!art || lite || reduced || Platform.OS !== 'web') return <GiftStill id={g.id} lite={lite} />;
+  if (!art || lite || reduced || Platform.OS !== 'web') return <GiftStill id={g.id} lite={lite} {...(isCultureId(g.id) ? { size: MOMENT } : {})} />;
   return <Image source={scheme === 'dark' ? art.dark : art.light} style={{ width: MOMENT, height: MOMENT }} accessibilityIgnoresInvertColors />;
 }
 
 export function Gifts({ nav }: { nav: Navigate }) {
   const { w, session, lite } = useApp();
   const price = useLocalPrice();
+  const cultures = useCultureGifts();
   const [shop, setShop] = useState<Shop | null>(null);
   const [giving, setGiving] = useState<Giving | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -96,11 +99,14 @@ export function Gifts({ nav }: { nav: Navigate }) {
   };
   const open = (g: Gift, count?: number) => {
     setDone(null);
+    const p = shop.prices[g.id];
+    // Taken down since this page was opened.
+    if (!p) return;
     setPicked(g);
-    const p = shop.prices[g.id]!;
     setN(String(count ?? p.pack));
   };
-  const cost = picked ? shop.prices[picked.id]! : null;
+  const culture = cultures.find((c) => c.id === picked?.id);
+  const cost = picked ? (shop.prices[picked.id] ?? null) : null;
   const amounts = cost ? G.shop.amounts.map((x) => x * cost.pack).filter((x, i) => i === 0 || x * cost.eachCents <= shop.roomMinor) : [];
   const count = Number(n ?? 0);
   if (cost && count && !amounts.includes(count)) amounts.push(count);
@@ -157,7 +163,7 @@ export function Gifts({ nav }: { nav: Navigate }) {
       ) : null}
       <Padded>
         <View style={{ gap: space.lg, paddingTop: space.lg }}>
-          <GiftGrid sold picked={null} onPick={(g) => open(g)} under={(g) => price(shop.prices[g.id]!.eachCents)} />
+          <GiftGrid sold picked={null} onPick={(g) => open(g)} under={(g) => (shop.prices[g.id] ? price(shop.prices[g.id]!.eachCents) : null)} />
         </View>
       </Padded>
       {shop.coming.length ? (
@@ -210,7 +216,7 @@ export function Gifts({ nav }: { nav: Navigate }) {
         {picked && cost ? (
           <View style={{ gap: space.md }}>
             <View style={{ alignItems: 'center' }}><Moment g={picked} /></View>
-            <Text variant="body.primary" align="center">{giftMeaning(w, picked)}</Text>
+            {culture ? <AboutGift gift={culture} /> : <Text variant="body.primary" align="center">{giftMeaning(w, picked)}</Text>}
             {shop.stop ? <Text variant="body.secondary" tone="secondary" align="center" testID="gift-sheet-stop">{w.t(`giftShop.stop.${shop.stop}`, { price: price(G.safety.newAccount.maxBuyPerDayUsd * 100) })}</Text> : null}
             {!shop.stop && amounts.length > 1 ? <Choice flush order={{ fixed: 'amounts' }} label={w.t('giftShop.howMany')} value={n} onChange={setN} options={amounts.map((x) => ({ value: String(x), label: w.t('giftShop.amount', { n: w.number(x), price: price(x * cost.eachCents) }) }))} layout="list" testID="gift-amount" /> : null}
             {shop.stop ? null : <Text variant="meta.footnote" tone="secondary" align="center">{shop.thinkFirst && !thought ? w.t('giftShop.thinkNote') : w.t('gifts.each', { price: price(cost.eachCents), days: G.rules.refundUnusedDays })}</Text>}

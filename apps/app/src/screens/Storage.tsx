@@ -12,6 +12,7 @@ import { Banner, Button, Row, SyncStatus, Text, useTheme, useSpacing } from '@yu
 import { useApp } from '../context';
 import { KeptParts } from '../components/KeptParts';
 import { Padded, Page, Section } from '../components/Chrome';
+import type { Navigate } from './Shell';
 
 const PARTS: Array<{ table: Table; name: StorageName; label: WordKey }> = [
   { table: 'outbox', name: 'yuhshi.db:outbox', label: 'storage.outbox' },
@@ -35,7 +36,7 @@ function Meter({ used, budget, label }: { used: number; budget: number; label: s
   );
 }
 
-export function Storage() {
+export function Storage({ nav }: { nav: Navigate }) {
   const { edge } = useSpacing();
   const { w, session, snap, lite, clearSettings } = useApp();
   const [used, setUsed] = useState<Record<string, number> | null>(null);
@@ -179,6 +180,7 @@ export function Storage() {
             </View>
           </View>
         </Padded>
+        <Row icon="storage" title={w.t('here.kept')} detail={w.t('here.one')} onPress={() => nav.open('settings.this-device')} testID="storage-this-device" />
       </Section>
 
       <KeptParts />

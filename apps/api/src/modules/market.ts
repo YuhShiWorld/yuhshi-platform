@@ -143,7 +143,7 @@ async function dropPreview(ctx: AppContext, p: Preview): Promise<void> {
 async function scanPreview(ctx: AppContext, scanner: ImageScanner, p: Preview, ownerId: string, original: Uint8Array, frames: { data: Uint8Array; width: number; height: number }[]): Promise<string> {
   const labels: ImageLabel[] = [];
   try {
-    for (const pixels of frames) labels.push(...(await scanner.scan({ original, pixels })));
+    for (const pixels of frames) labels.push(...(await scanner.scan({ original, pixels, ...(p.kind === 'picture' ? { about: { use: 'listing' as const, place: 'market_previews' as const, id: p.id, ownerId } } : { frame: true }) })));
   } catch {
     return 'checking';
   }

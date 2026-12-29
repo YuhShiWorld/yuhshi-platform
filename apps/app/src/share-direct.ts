@@ -4,6 +4,7 @@
  * the platform's own sign-in in a window of its own, sending each part of the file made on the phone to the place
  * chosen, and following each post until it is up, with honest words when it is not.
  */
+import { sendPieces, sendsInPieces } from './upload-pieces';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Api, ApiResult } from './api';
 
@@ -77,7 +78,11 @@ export async function postDirect(
       q.set('duet', a.tiktok.duet ? '1' : '0');
       q.set('stitch', a.tiktok.stitch ? '1' : '0');
     }
-    const r = await api.upload<{ post: DirectPost }>(`/v1/share/posts?${q.toString()}`, a.files[i]!, 'video/mp4');
+    // A big one goes in pieces: no single upload may be larger than what stands in front of YuhShi lets through.
+    const file = a.files[i]!;
+    const r = sendsInPieces(file.size)
+      ? await sendPieces<{ post: DirectPost }>(api, file, { piece: (set, n) => `/v1/share/pieces?set=${set}&n=${n}`, finish: (set, count) => api.post<{ post: DirectPost }>(`/v1/share/posts?${q.toString()}`, { set, count }) })
+      : await api.upload<{ post: DirectPost }>(`/v1/share/posts?${q.toString()}`, file, 'video/mp4');
     out.push(r);
     onPart?.(i + 1);
     if (!r.ok) break;

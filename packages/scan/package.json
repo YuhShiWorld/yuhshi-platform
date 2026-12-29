@@ -24,6 +24,7 @@
     "@yuhshi/providers": "workspace:*",
     "@yuhshi/registers": "workspace:*",
     "nsfwjs": "4.4.0",
+    "onnxruntime-web": "1.31.1",
     "pdq-wasm": "0.3.9",
     "tesseract.js": "7.0.0"
   },

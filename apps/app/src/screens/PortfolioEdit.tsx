@@ -10,6 +10,7 @@ import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, IconButton, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { AppSheet } from '../components/AppSheet';
+import { YearField } from '../components/DayField';
 import { Padded, Page } from '../components/Chrome';
 import { PieceCover, THING_ICONS } from '../components/PortfolioParts';
 import { PictureImage } from '../components/Still';
@@ -261,7 +262,7 @@ export function PieceEdit({ nav }: { nav: Navigate }) {
           {p?.thing ? <Text variant="body.secondary" tone="secondary" testID="piece-thing">{`${w.t(`pf.kind.${p.thing.kind}` as WordKey)} · ${isolate(p.thing.title)}${p.thing.open ? '' : `\n${w.t('pf.is.closed')}`}`}</Text> : null}
           <TextField label={w.t('pf.f.title')} value={f.title} onChangeText={(title) => set({ title })} maxLength={R.words.titleMax} counter {...err('title')} testID="piece-title" />
           <TextField label={w.t('pf.f.part')} hint={w.t('pf.f.partHint')} value={f.part} onChangeText={(part) => set({ part })} maxLength={R.words.partMax} counter {...err('part')} testID="piece-part-field" />
-          <TextField label={w.t('pf.f.year')} value={f.year} onChangeText={(year) => set({ year })} keyboardType="number-pad" maxLength={4} {...err('year')} testID="piece-year" />
+          <YearField label={w.t('pf.f.year')} value={Number(f.year) || null} onChange={(year) => set({ year: String(year) })} min={R.firstYear} max={new Date().getFullYear()} {...(f.year ? { none: { label: w.t('pf.f.noYear'), onPress: () => set({ year: '' }) } } : {})} {...err('year')} testID="piece-year" />
           <TextField label={w.t('pf.f.about')} hint={w.t('pf.f.aboutHint')} value={f.about} onChangeText={(about) => set({ about })} multiline maxLength={R.words.pieceMax} counter {...err('about')} testID="piece-about-field" />
           <View style={{ gap: space.sm }}>
             <Text variant="heading.card" accessibilityRole="header">{w.t('work.f.pictures')}</Text>

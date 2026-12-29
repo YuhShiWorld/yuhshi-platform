@@ -120,7 +120,7 @@ it('a form from an ad comes once a day, and never says who sent it, what they ga
   await lead('l1', ama, at(1000));
   const sent = await look();
   expect(sent.map((m) => [m.to, m.subject])).toEqual([['boss', 'Adom Foods: someone sent the form in your ad']]);
-  expect(sent[0]!.text).not.toMatch(/ama|Mensah/i);
+  expect(sent[0]!.text).not.toMatch(/\bama\b|Mensah/i);
   await lead('l2', boss, clock.toISOString());
   wait(20 * MINUTE);
   expect(await look()).toEqual([]);

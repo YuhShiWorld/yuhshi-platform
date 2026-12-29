@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { klipyGifs, vaultName, type Gif, type GifPartner } from '@yuhshi/providers';
 import type { Db } from '@yuhshi/db';
-import { mayLandHard } from '@yuhshi/registers/video';
+import { mayLandHard } from '@yuhshi/registers/kind-words';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { partnersOn } from '../switches';

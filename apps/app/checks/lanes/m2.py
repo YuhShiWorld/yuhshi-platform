@@ -77,6 +77,18 @@ STATES = [
     ('m2-screen-ask', '/discover', True, 'm2-screen-ask'),
     ('m2-screen-on', '/discover', True, 'm2-screen-on'),
     ('m2-screen-group', '/discover', True, 'm2-screen-group'),
+    # Reactions in a call: the eight, one shown in a YuhHop and in a G-YuhGo; and someone hidden for me.
+    ('m2-react-sheet', '/now', True, 'm2-react-sheet'),
+    ('m2-react', '/now', True, 'm2-react'),
+    ('m2-react-group', '/discover', True, 'm2-react-group'),
+    ('m2-hide', '/discover', True, 'm2-hide'),
+    ('m2-hidden', '/discover', True, 'm2-hidden'),
+    # After a call: thanks, Keep up and the new stamp; and End for everyone counted down with Undo.
+    ('m2-goodbye', '/now', True, 'm2-goodbye'),
+    ('m2-goodbye-group', '/discover', True, 'm2-goodbye-group'),
+    ('m2-ending', '/discover', True, 'm2-ending'),
+    # Reactions in a YuhPub, from people watching.
+    ('m2-react-pub', '/keepups', True, 'm2-react-pub'),
 ]
 DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
 SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
@@ -94,7 +106,7 @@ def _screen_open(page, more):
         page.get_by_test_id(more).click()
         page.get_by_test_id('call-screen').last.click()
     page.get_by_test_id('call-screen-sheet').wait_for()
-LIKE = {'m2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-react-pub': 'pub-viewer', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -178,6 +190,15 @@ def answer(api, method, path, req):
         n = lambda i, kind, subject, link=None, person=None: {'id': f'ntf_w{i}', 'kind': kind, 'subject': subject, 'at': f'2026-12-24T0{9 - i}:40:00.000Z', 'unread': i < 3, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None}
         kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
         return (200, {'ok': True, 'unread': 3, 'items': [n(0, 'drop-ask', 'drp_1', {'dropId': 'drp_1'}, kofi), n(1, 'market-harmful', 'lst_1'), n(2, 'report-shared', 'irp_1'), n(3, 'survey-answered', 'svy_1'), n(4, 'survey-moved', 'svy_2')]})
+    if mine == 'm2-react-pub' and path.endswith('/chat') and method == 'GET':
+        now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+        return (200, {'ok': True, 'lines': [{'id': 'pch_1', 'userId': 'usr_go3', 'name': 'Priya Raman', 'isHost': False, 'words': 'Watching from Chennai!', 'at': '2026-12-18T10:01:00.000Z'}] if 'after=' not in req.url else [],
+                      'reactions': [{'userId': 'usr_go2', 'name': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'NG', 'id': 'clapping', 'at': now}, {'userId': 'usr_go3', 'name': 'Priya Raman', 'country': 'IN', 'id': 'countries', 'at': now}]})
+    if re.match(r'^/v1/calls/[^/]+/goodbye$', path):
+        one = {'userId': 'usr_x1', 'username': 'joao.pedro', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'keeping': False}
+        if mine == 'm2-goodbye-group':
+            return (200, {'ok': True, 'stamp': None, 'people': [dict(_KOFI, country='GH', keeping=True), dict(_AMARA, country='NG', keeping=False), {'userId': 'usr_go3', 'username': 'priya.raman', 'displayName': 'Priya Raman', 'country': 'IN', 'keeping': False}]})
+        return (200, {'ok': True, 'stamp': 'BR', 'people': [one]}) if mine == 'm2-goodbye' else (200, {'ok': True, 'stamp': None, 'people': []})
     if mine is None and getattr(api, 'setup', None) in DROP_SETUPS:
         mine = api.m2_setup = api.setup
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
@@ -295,6 +316,15 @@ def _text_photo(page):
     page.wait_for_timeout(300)
 
 
+def close_blocked(page):
+    """Closes YuhShi's card about the camera. l20.py's own handler may close it in the same moment, so a card that is gone is fine."""
+    try:
+        page.get_by_test_id('permission-blocked-close').click(timeout=2000)
+    except Exception:
+        if page.get_by_test_id('permission-blocked-close').count():
+            raise
+
+
 def prepare(page, setup):
     if setup in DAY_SETUPS:
         # The morning of the first YuhShi Day; the app works the Day out from the clock.
@@ -397,7 +427,7 @@ def prepare(page, setup):
         # WebKit has no pretend camera: the card that says it is off opens over the call, and is closed as a person would.
         if page.get_by_test_id('permission-blocked').count():
             assert page.get_by_test_id('yuhcheck').count() == 0, 'a check-in shows under the card about the camera'
-            page.get_by_test_id('permission-blocked-close').click()
+            close_blocked(page)
         page.get_by_test_id('now-phrases').click()
         page.get_by_test_id('now-tip').wait_for()
         page.wait_for_timeout(400)
@@ -445,12 +475,81 @@ def prepare(page, setup):
         page.get_by_test_id('group-call-start').click()
         page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
         if page.get_by_test_id('permission-blocked').count():
-            page.get_by_test_id('permission-blocked-close').click()
+            close_blocked(page)
         page.wait_for_timeout(1000)
         _screen_open(page, 'group-more')
         page.get_by_test_id('call-screen-go').click()
         page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
         page.wait_for_timeout(500)
+        return
+    if setup == 'm2-react-pub':
+        page.get_by_test_id('keepups-pub-pub_1').click() if page.get_by_test_id('keepups-pub-pub_1').count() else page.get_by_text('Kente weaving live from Bonwire').first.click()
+        page.get_by_test_id('pub-room').wait_for()
+        page.get_by_test_id('pub-react').click()
+        page.get_by_test_id('call-react-wave').click()
+        page.get_by_test_id('call-reaction-wave').wait_for()
+        page.get_by_test_id('call-reaction-clapping').wait_for(timeout=8000)
+        page.wait_for_timeout(400)
+        return
+    if setup in ('m2-react-sheet', 'm2-react', 'm2-react-group', 'm2-hide', 'm2-hidden', 'm2-goodbye', 'm2-goodbye-group', 'm2-ending'):
+        tid = page.get_by_test_id
+        group = setup not in ('m2-react-sheet', 'm2-react', 'm2-goodbye')
+        if group:
+            tid('tab-create').click()
+            tid('create').wait_for()
+            page.keyboard.press('4')
+            tid('create-live').wait_for()
+            page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+            if tid('create-live-way-menu').count():
+                tid('create-live-way-menu').first.click()
+            tid('create-live-way').get_by_role('radio').nth(3).click()
+            tid('create-live-people').click()
+            tid('group-choose-usr_go1').click()
+            tid('group-choose-usr_go2').click()
+            tid('group-call-start').click()
+            tid('group-tile-usr_go1').wait_for(timeout=8000)
+        else:
+            tid('now-tools').wait_for()
+        page.wait_for_timeout(1000)
+        if tid('permission-blocked').count():
+            close_blocked(page)
+        if setup in ('m2-goodbye', 'm2-goodbye-group'):
+            tid('group-leave' if group else 'now-end').click()
+            tid('goodbye').wait_for(timeout=8000)
+            page.wait_for_timeout(500)
+            return
+        if setup == 'm2-ending':
+            # The countdown stands still for the picture, and Undo keeps the call on.
+            tid('group-end-all').click()
+            tid('group-ending').wait_for()
+            tid('group-ending').click()
+            tid('group-ending').wait_for(state='hidden')
+            page.wait_for_timeout(300)
+            assert tid('group-tile-usr_go1').count(), 'Undo did not keep the call'
+            tid('group-end-all').click()
+            tid('group-ending').wait_for()
+            page.evaluate('() => { const n = setInterval(() => {}, 1e9); for (let i = 0; i <= n; i++) clearInterval(i) }')
+            page.wait_for_timeout(300)
+            return
+        if setup in ('m2-hide', 'm2-hidden'):
+            tid('group-tile-usr_go1').click()
+            tid('group-person-hide').wait_for()
+            if setup == 'm2-hidden':
+                tid('group-person-hide').click()
+                page.get_by_test_id('group-person-sheet').wait_for(state='hidden')
+                assert page.locator('[data-testid="group-tile-usr_go1"] video').count() == 0, 'someone hidden can still be seen'
+            page.wait_for_timeout(500)
+            return
+        if not (tid('call-react').count() and tid('call-react').first.is_visible()):
+            tid('group-more' if group else 'now-more').click()
+            page.wait_for_timeout(400)
+        tid('call-react').last.click()
+        tid('call-react-sheet').wait_for()
+        page.wait_for_timeout(500)
+        if setup != 'm2-react-sheet':
+            tid('call-react-countries' if group else 'call-react-clapping').click()
+            tid('call-reactions').wait_for()
+            page.wait_for_timeout(600)
         return
     if setup == 'm2-group-names':
         page.get_by_test_id('tab-create').click()
@@ -468,7 +567,7 @@ def prepare(page, setup):
         page.get_by_test_id('group-call-start').click()
         page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
         if page.get_by_test_id('permission-blocked').count():
-            page.get_by_test_id('permission-blocked-close').click()
+            close_blocked(page)
         page.get_by_test_id('call-captions-over').wait_for(timeout=10000)
         page.wait_for_timeout(600)
         return

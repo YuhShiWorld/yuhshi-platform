@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState } from 'react';
+import { DayBox, dayHere } from './DayBox';
 import { divided, worldDays } from '@yuhshi/registers/world-days';
 import { call } from '../lib/api';
 import { countryName } from '../lib/model';
@@ -57,7 +58,7 @@ export function TwinDaysView({ announce }: { announce: (words: string) => void }
         <h2>Pair two cities</h2>
         {city('aCity', 'aCountry', 'First')}
         {city('bCity', 'bCountry', 'Second')}
-        <div className="field"><label htmlFor={`${id}-day`}>Day</label><input id={`${id}-day`} type="date" value={form.day} onChange={set('day')} /></div>
+        <div className="field"><DayBox id={`${id}-day`} label="Day" min={dayHere()} value={form.day} onChange={(day) => setForm((x) => ({ ...x, day }))} /></div>
         {problem ? <p className="error" role="alert">{problem}</p> : null}
         <div className="row"><button type="submit" className="button primary" disabled={busy}>Make it</button></div>
       </form>

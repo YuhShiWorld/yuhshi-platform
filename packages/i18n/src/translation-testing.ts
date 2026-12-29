@@ -8,7 +8,7 @@
  * (packages/i18n/results/<lang>.json).
  *
  * Checks 6 and 7 read the records that the translation tool writes for every word
- * (packages/i18n/records/<lang>.json): the back-translation and its meaning score, and the two
+ * (packages/i18n/records/<lang>.json.gz): the back-translation and its meaning score, and the two
  * independent passes and how well they agree. A word without a record fails them.
  */
 
@@ -30,6 +30,8 @@ export type CheckId = (typeof CHECKS)[number]['id'];
 
 /** What the translation tool records for every word in every language. */
 export interface TranslationRecord {
+  /** The English it was made from: when that changes, the word is out of date and has to be made again. */
+  en?: string;
   /** The text that went into the pack. */
   text: string;
   /** The text translated back to English, and its meaning score against the source (0 to 1). */
@@ -191,6 +193,7 @@ export function testTranslations(
 
     // 6 and 7. Back-translation and two independent passes, from the tool's records.
     const r = records[key];
+    if (r?.en !== undefined && r.en !== en && !pluralForm) fail(6, key, 'the English has changed since');
     if (!r || r.text !== text) {
       fail(6, key, 'no back-translation record for this text');
       fail(7, key, 'no record of two passes for this text');

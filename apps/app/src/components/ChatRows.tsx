@@ -13,6 +13,7 @@ import { openChat, type ChatPerson } from '../chat';
 import { setChatUnread } from '../dots';
 import { doingWords, signWords, useDoingList, type ChatDoing, type SignState } from '../chat-signs';
 import { onChatSent, useOutgoing } from '../chat-store';
+import { coverFor } from '../kind-words';
 import { whatWords } from './ChatMessage';
 import type { Navigate } from '../screens/Shell';
 
@@ -22,15 +23,15 @@ type W = ReturnType<typeof useApp>['w'];
 export const chatName = (w: W, p: ChatPerson | null | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('chat.deleted'));
 export const shortName = (w: W, p: ChatPerson | null | undefined) => (p?.displayName || p?.username ? chatName(w, p).split(' ')[0]! : chatName(w, p));
 
-type ChatRow = { person: ChatPerson | null; /** Their first message waits for an answer. */ first?: boolean; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string; sign?: SignState } };
+type ChatRow = { person: ChatPerson | null; /** Their first message waits for an answer. */ first?: boolean; /** "This is fine between us" (Kind Words). */ fine?: boolean; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string; sign?: SignState } };
 
 /** Your chats, newest first: from YuhShi, or from what this phone kept while offline. */
 export function useChats() {
-  const { session, snap } = useApp();
+  const { session, snap, lang } = useApp();
   const [chats, setChats] = useState<ChatRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ chats: ChatRow[]; unread: boolean }>('/v1/chat/list');
+    const r = await session.api.get<{ chats: ChatRow[]; unread: boolean }>(`/v1/chat/list?lang=${encodeURIComponent(lang)}`);
     if (r.ok) {
       setChats(r.data.chats);
       setFailed(false);
@@ -40,7 +41,7 @@ export function useChats() {
     const kept = await session.kept<ChatRow[]>('chat:list');
     setChats((c) => c ?? kept);
     setFailed(true);
-  }, [session]);
+  }, [session, lang]);
   useEffect(() => {
     void load();
     const off = onChatSent(() => void load());
@@ -76,9 +77,10 @@ export function Face({ person, name, ring, size = P.face, door = true }: { /** F
 }
 
 export function ChatRowView({ c, ring, doing }: { c: ChatRow; ring?: 'new' | 'watched' | undefined; doing?: ChatDoing | undefined }) {
-  const { w } = useApp();
+  const { w, prefs } = useApp();
   const name = chatName(w, c.person);
-  const words = c.last.words || whatWords(w, c.last.what);
+  const covered = !c.last.mine && !!coverFor(c.last.words, { cover: prefs.kindCover, mask: prefs.kindMask, fine: c.fine });
+  const words = covered ? w.t('kw.coveredRow') : c.last.words || whatWords(w, c.last.what);
   const ago = w.ago(c.last.at);
   const said = c.last.mine ? w.t('chat.you', { words }) : words;
   const last = c.first ? `${w.t('person.firstRow')}: ${said}` : doing ? doingWords(w, doing, shortName(w, c.person)) : said;

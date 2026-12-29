@@ -3,7 +3,7 @@ import { avatars } from '@yuhshi/registers';
 import { avatarPartSvg, avatarSvg, defaultAvatar, isAvatarSpec, surpriseAvatar, type AvatarSpec } from '../src/avatar-art';
 
 function* every(): Generator<AvatarSpec> {
-  const keys = Object.keys(avatars.parts) as (keyof AvatarSpec)[];
+  const keys = Object.keys(avatars.parts) as (keyof typeof avatars.parts)[];
   const walk = function* (i: number, acc: Partial<AvatarSpec>): Generator<AvatarSpec> {
     if (i === keys.length) return yield acc as AvatarSpec;
     for (const o of avatars.parts[keys[i]!].options) yield* walk(i + 1, { ...acc, [keys[i]!]: o });
@@ -23,6 +23,19 @@ describe('YuhShi avatar (L26)', () => {
       }
     }
     expect(n).toBe(6 * 6 * 4 * 3 * 3 * 4);
+  });
+  it('carries a culture pattern of any allowed length in place of the plain one, still under 2 KB', async () => {
+    const { coverSvg, defaultCover } = await import('../src/avatar-art');
+    const d = `M0 0${'L9 9 '.repeat(103)}`.trim();
+    const culture = { id: 'lns_01JD3Z8K7Q2M4N5P6R7S8T9V0W', d };
+    const all = [avatarSvg({ ...defaultAvatar, background: 'fusion', ring: 'tilted', sparks: 'many', pattern: 'dots', culture }), coverSvg({ ...defaultCover, sparks: 'many', paths: 'double', culture })];
+    for (const svg of all) {
+      expect(svg).toContain('fill-rule="evenodd"');
+      expect(new TextEncoder().encode(svg).length).toBeLessThanOrEqual(avatars.maxSvgBytes);
+    }
+    expect(all[0]).not.toContain('cx="15" cy="12"');
+    expect(avatarSvg({ ...defaultAvatar, culture: { id: culture.id, d: '"/><script>' } })).toBe(avatarSvg(defaultAvatar));
+    expect(isAvatarSpec({ ...defaultAvatar, culture })).toBe(true);
   });
   it('is flat on Lite: no gloss gradient', () => {
     expect(avatarSvg(defaultAvatar, { lite: true })).not.toMatch(/radialGradient/);

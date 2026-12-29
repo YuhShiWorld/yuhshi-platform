@@ -5,19 +5,20 @@
  * gradients only (no lighting filters), flat on Lite. Every part comes from registers/avatars.v1.json.
  */
 import { avatars, isAvatarSpec as registerCheck, isCoverSpec as coverCheck, type AvatarParts, type CoverParts } from '@yuhshi/registers';
+import { patternPath, type CulturePart } from '@yuhshi/registers/culture-art';
 
 export type AvatarSpec = AvatarParts;
 
 const C = avatars.colours as Record<string, string>;
 
-export const defaultAvatar: AvatarSpec = Object.fromEntries(Object.entries(avatars.parts).map(([k, v]) => [k, v.default])) as AvatarSpec;
+export const defaultAvatar: AvatarSpec = Object.fromEntries(Object.entries(avatars.parts).map(([k, v]) => [k, v.default])) as unknown as AvatarSpec;
 
 /** True when every part is one of the register's options (devices and the server use the same check). */
 export const isAvatarSpec = registerCheck;
 
 /** A random avatar for "Surprise me", from a seed in [0, 1). */
 export function surpriseAvatar(random: () => number = Math.random): AvatarSpec {
-  return Object.fromEntries(Object.entries(avatars.parts).map(([k, v]) => [k, v.options[Math.floor(random() * v.options.length)]])) as AvatarSpec;
+  return Object.fromEntries(Object.entries(avatars.parts).map(([k, v]) => [k, v.options[Math.floor(random() * v.options.length)]])) as unknown as AvatarSpec;
 }
 
 /** Mixes a colour with white: 0 = the colour, 1 = white. */
@@ -26,6 +27,9 @@ function tint(hex: string, amount: number): string {
   const ch = (s: number) => Math.round(((n >> s) & 255) + (255 - ((n >> s) & 255)) * amount);
   return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`;
 }
+
+/** A culture pattern's line, checked again where it is drawn; nothing when it isn't there (it was taken down). */
+const cultureLine = (c: CulturePart | undefined): string | null => (c?.d ? patternPath(c.d) : null);
 
 /** The wings take a Human Spectrum colour that stands apart from both the head and the background. */
 function wingColour(head: string, background: string): string {
@@ -47,9 +51,11 @@ export function avatarSvg(spec: AvatarSpec, opts: { lite?: boolean; id?: string 
     bg = spec.background === 'soft' ? tint(head, 0.82) : tint(C[spec.background]!, 0.55);
   }
   const art: string[] = [`<rect width="100" height="100" fill="${bg}"/>`];
-  if (spec.pattern === 'dots') art.push('<g fill="#fff" opacity=".35">' + [15, 35, 55, 75, 95].flatMap((x) => [12, 30].map((y) => `<circle cx="${x}" cy="${y}" r="2.2"/>`)).join('') + '</g>');
-  if (spec.pattern === 'waves') art.push('<path d="M0 20q12-8 25 0t25 0 25 0 25 0M0 32q12-8 25 0t25 0 25 0 25 0" fill="none" stroke="#fff" stroke-width="2.5" opacity=".4"/>');
-  if (spec.pattern === 'rays') art.push('<g stroke="#fff" stroke-width="3" opacity=".3">' + [-60, -30, 0, 30, 60].map((a) => `<path d="M50 56L50 0" transform="rotate(${a} 50 56)"/>`).join('') + '</g>');
+  const culture = cultureLine(spec.culture);
+  if (culture) art.push(`<path d="${culture}" fill="#fff" fill-rule="evenodd" opacity=".4"/>`);
+  else if (spec.pattern === 'dots') art.push('<g fill="#fff" opacity=".35">' + [15, 35, 55, 75, 95].flatMap((x) => [12, 30].map((y) => `<circle cx="${x}" cy="${y}" r="2.2"/>`)).join('') + '</g>');
+  else if (spec.pattern === 'waves') art.push('<path d="M0 20q12-8 25 0t25 0 25 0 25 0M0 32q12-8 25 0t25 0 25 0 25 0" fill="none" stroke="#fff" stroke-width="2.5" opacity=".4"/>');
+  else if (spec.pattern === 'rays') art.push('<g stroke="#fff" stroke-width="3" opacity=".3">' + [-60, -30, 0, 30, 60].map((a) => `<path d="M50 56L50 0" transform="rotate(${a} 50 56)"/>`).join('') + '</g>');
   // Leaf-wings behind the head: rounded leaves, never the logo's three flat wings.
   const leaf = 'M50 66C30 64 14 50 16 30C33 31 46 45 50 66Z';
   if (spec.wings === 'leaf') art.push(`<path d="${leaf}" fill="${wing}"/>`);
@@ -74,7 +80,7 @@ export function avatarSvg(spec: AvatarSpec, opts: { lite?: boolean; id?: string 
 }
 
 /** The parts a person picks one by one in the avatar maker (everything but the colour, which is a swatch). */
-export type AvatarPart = Exclude<keyof AvatarSpec, 'head'>;
+export type AvatarPart = Exclude<keyof AvatarSpec, 'head' | 'culture'>;
 
 /**
  * A close-up of one part for the avatar maker's option tiles (owner, 2026-12-10): the full avatar at tile size
@@ -101,9 +107,11 @@ export function avatarPartSvg(spec: AvatarSpec, part: AvatarPart, opts: { id?: s
   const art: string[] = [`<rect x="-20" y="-20" width="140" height="140" fill="${bg}"/>`];
   const ghost = `<circle cx="50" cy="58" r="22" fill="${head}" opacity=".35"/>`;
   const slash = `<path d="M${x + size * 0.28} ${y + size * 0.72}L${x + size * 0.72} ${y + size * 0.28}" stroke="#fff" stroke-width="${size * 0.06}" stroke-linecap="round" opacity=".8"/>`;
-  const option = spec[part];
+  const option = part === 'pattern' && spec.culture ? 'culture' : spec[part];
   if (part === 'pattern') {
-    if (option === 'dots') art.push('<g fill="#fff" opacity=".75">' + [15, 35, 55, 75].flatMap((px) => [12, 30, 48].map((py) => `<circle cx="${px}" cy="${py}" r="3.2"/>`)).join('') + '</g>');
+    const culture = cultureLine(spec.culture);
+    if (culture) art.push(`<path d="${culture}" fill="#fff" fill-rule="evenodd" opacity=".8"/>`);
+    else if (option === 'dots') art.push('<g fill="#fff" opacity=".75">' + [15, 35, 55, 75].flatMap((px) => [12, 30, 48].map((py) => `<circle cx="${px}" cy="${py}" r="3.2"/>`)).join('') + '</g>');
     if (option === 'waves') art.push('<path d="M0 16q12-8 25 0t25 0 25 0 25 0M0 30q12-8 25 0t25 0 25 0 25 0M0 44q12-8 25 0t25 0 25 0 25 0" fill="none" stroke="#fff" stroke-width="3.5" opacity=".75"/>');
     if (option === 'rays') art.push('<g stroke="#fff" stroke-width="4" opacity=".65">' + [-60, -30, 0, 30, 60].map((a) => `<path d="M44 64L44 -20" transform="rotate(${a} 44 64)"/>`).join('') + '</g>');
   }
@@ -136,9 +144,9 @@ export function avatarPartSvg(spec: AvatarSpec, part: AvatarPart, opts: { id?: s
 
 export type CoverSpec = CoverParts;
 export const isCoverSpec = coverCheck;
-export const defaultCover: CoverSpec = Object.fromEntries(Object.entries(avatars.cover.parts).map(([k, v]) => [k, v.default])) as CoverSpec;
+export const defaultCover: CoverSpec = Object.fromEntries(Object.entries(avatars.cover.parts).map(([k, v]) => [k, v.default])) as unknown as CoverSpec;
 export function surpriseCover(random: () => number = Math.random): CoverSpec {
-  return Object.fromEntries(Object.entries(avatars.cover.parts).map(([k, v]) => [k, v.options[Math.floor(random() * v.options.length)]])) as CoverSpec;
+  return Object.fromEntries(Object.entries(avatars.cover.parts).map(([k, v]) => [k, v.options[Math.floor(random() * v.options.length)]])) as unknown as CoverSpec;
 }
 
 /**
@@ -161,9 +169,14 @@ export function coverSvg(spec: CoverSpec | null, opts: { lite?: boolean; hue?: s
     art.push('<path d="M-10 78C70 40 170 30 310 52" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"${defs.length ? `><defs>${defs.join('')}</defs>` : '>'}${art.join('')}</svg>`;
   }
-  if (spec.pattern === 'dots') art.push('<g fill="#fff" opacity=".3">' + Array.from({ length: 12 }, (_, i) => `<circle cx="${12 + i * 25}" cy="${i % 2 ? 22 : 12}" r="2.2"/>`).join('') + '</g>');
-  if (spec.pattern === 'waves') art.push('<path d="M0 18q19-10 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0M0 32q19-10 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0" fill="none" stroke="#fff" stroke-width="2.5" opacity=".35"/>');
-  if (spec.pattern === 'rays') art.push('<g stroke="#fff" stroke-width="4" opacity=".22">' + [-50, -25, 0, 25, 50].map((a) => `<path d="M220 110L220 -60" transform="rotate(${a} 220 110)"/>`).join('') + '</g>');
+  const culture = cultureLine(spec.culture);
+  if (culture) {
+    // The same sheet three times along the cover, drawn once.
+    defs.push(`<path id="${id}p" d="${culture}" fill="#fff" fill-rule="evenodd" opacity=".35"/>`);
+    art.push([0, 100, 200].map((x) => `<use href="#${id}p" x="${x}"/>`).join(''));
+  } else if (spec.pattern === 'dots') art.push('<g fill="#fff" opacity=".3">' + Array.from({ length: 12 }, (_, i) => `<circle cx="${12 + i * 25}" cy="${i % 2 ? 22 : 12}" r="2.2"/>`).join('') + '</g>');
+  else if (spec.pattern === 'waves') art.push('<path d="M0 18q19-10 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0M0 32q19-10 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0" fill="none" stroke="#fff" stroke-width="2.5" opacity=".35"/>');
+  else if (spec.pattern === 'rays') art.push('<g stroke="#fff" stroke-width="4" opacity=".22">' + [-50, -25, 0, 25, 50].map((a) => `<path d="M220 110L220 -60" transform="rotate(${a} 220 110)"/>`).join('') + '</g>');
   const path = (d: string, w: number, o: number) => `<path d="${d}" fill="none" stroke="${C.horizon}" stroke-width="${w}" opacity="${o}"/>`;
   if (spec.paths === 'orbit' || spec.paths === 'double') art.push(path('M-10 80C70 36 190 26 310 50', 3.5, 0.9));
   if (spec.paths === 'double') art.push(path('M-10 92C90 60 200 58 310 74', 2.5, 0.7));

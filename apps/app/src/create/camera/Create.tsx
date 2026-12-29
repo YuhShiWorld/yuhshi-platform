@@ -7,7 +7,7 @@
  * Never: beauty or face-changing filters, fake counts, numbers on rising topics, or anything that leaves YuhShi.
  */
 import { CouldntLoad } from '../../components/CouldntLoad';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -433,8 +433,9 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     await toPost(record, files, clips[0]?.type ?? 'video/webm', used, clips.map((c) => c.id));
   }
 
-  // Desktop keys: Space records, U uploads, 1–5 choose a mode, arrows step, Esc closes.
-  useEffect(() => {
+  // Desktop keys: Space records, U uploads, 1–5 choose a mode, arrows step, Esc closes. Heard from the moment
+  // Create is on the screen: a key pressed at once was lost before (layout effect, not after the first paint).
+  useLayoutEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       const el = typeof HTMLElement !== 'undefined' && e.target instanceof HTMLElement ? e.target : null;

@@ -8,19 +8,20 @@
  */
 import { CallWindow } from './CallWindow';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
-import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Fragment, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { AccessibilityInfo, Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { calls as CALLS_REG, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
-import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { brand, cinemaFor, iconSize, parts, promptMs, space } from '@yuhshi/tokens';
 import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner, SpeakProvider } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useCallLens } from './call-lens';
 import { LensSheet, LensTile } from './CallLenses';
+import { shareInvite } from '../invite';
 import { AppSheet } from '../components/AppSheet';
 import { AskButton, AskCard, MomentSheets, useLiveMoments } from '../components/LiveMoments';
 import { OutsideButton, OutsideLine, OutsideRow, OutsideSheet, useOutside } from '../components/LiveElsewhere';
@@ -28,6 +29,7 @@ import { Picker } from '../components/Picker';
 import { signWords } from '../chat-signs';
 import { PREVIEW } from '../settings';
 import { CallCaptions } from './CallCaptions';
+import { CallReactions, pairFlags, reactionMessage, ReactSheet, useCallReactions, type CallReaction } from './reactions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
@@ -78,6 +80,16 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const floatSince = useRef(Date.now()).current;
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
+  const [copied, setCopied] = useState(false);
+  // "Live on YuhShi now": the words and the address, through the phone's own share sheet, or copied where there is none.
+  const share = async () => {
+    if (!pub?.link) return;
+    const how = await shareInvite(pub.link, pub.title ? w.t('pub.shareWordsTitle', { title: pub.title }) : w.t('pub.shareWords'));
+    if (how !== 'copied') return;
+    setCopied(true);
+    AccessibilityInfo.announceForAccessibility(w.t('pub.linkCopied'));
+    setTimeout(() => setCopied(false), promptMs * 2);
+  };
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
   const [serverOff, setServerOff] = useState(false);
@@ -94,7 +106,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
   useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block' | 'lens'>(null);
+  const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block' | 'lens' | 'react'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [line, setLine] = useState<PubLine | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
@@ -139,6 +151,20 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     };
   }, [at, session]);
 
+  // Reactions come with the chat, from YuhShi's server: people who only watch send nothing through the room itself.
+  const heardReact = useRef(new Set<(raw: string, from: string) => void>());
+  const reactedBy = useRef(new Map<string, { at: string; name: string | null; country: string | null }>());
+  const reactLink = useMemo<CaptionLink>(() => ({
+    send: (raw) => void session.api.post(`${at}/react`, { react: (JSON.parse(raw) as { react: string }).react }),
+    listen: (fn) => {
+      heardReact.current.add(fn);
+      return () => void heardReact.current.delete(fn);
+    },
+  }), [session, at]);
+  const myCountry = snap.me?.country ?? null;
+  const reactions = useCallReactions(reactLink, { me: 'you', quiet: true, nameOf: (id) => reactedBy.current.get(id)?.name ?? w.t('video.someone') });
+  const canReact = live && !gone && pub?.reactions !== false;
+
   // Live chat: newest lines since the last look.
   useEffect(() => {
     if (!live) return;
@@ -146,11 +172,16 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     let timer: ReturnType<typeof setTimeout> | undefined;
     let after = '';
     const poll = async () => {
-      const r = await session.api.get<{ lines: PubLine[] }>(`${at}/chat${after ? `?after=${encodeURIComponent(after)}` : ''}`);
+      const r = await session.api.get<{ lines: PubLine[]; reactions?: Array<{ userId: string; name: string | null; country: string | null; id: CallReaction; at: string }> }>(`${at}/chat${after ? `?after=${encodeURIComponent(after)}` : ''}`);
       if (!on) return;
       if (r.ok && r.data.lines.length) {
         after = r.data.lines[r.data.lines.length - 1]!.at;
         setLines((old) => [...old, ...r.data.lines.filter((l) => !old.some((o) => o.id === l.id))].slice(-P.chat.keep));
+      }
+      if (r.ok) for (const x of [...(r.data.reactions ?? [])].reverse()) {
+        if (reactedBy.current.get(x.userId)?.at === x.at) continue;
+        reactedBy.current.set(x.userId, x);
+        heardReact.current.forEach((f) => f(reactionMessage(x.id), x.userId));
       }
       timer = setTimeout(() => void poll(), POLL);
     };
@@ -381,8 +412,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             </View>
             <PassThroughScrims />
             <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-              <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />{pub?.youAreHost && live && !gone ? <AskButton m={moments} /> : null}{live && !gone ? <OutsideButton m={outside} host={Boolean(pub?.youAreHost)} /> : null}</View>}>
-                <PassThroughPill icon="live" label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
+              <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />{pub?.youAreHost && live && !gone ? <AskButton m={moments} /> : null}{live && !gone ? <OutsideButton m={outside} host={Boolean(pub?.youAreHost)} /> : null}{pub?.link && !gone ? <RailButton icon={copied ? 'check' : 'share'} size={iconSize.md + 4} accessibilityLabel={w.t(copied ? 'pub.linkCopied' : 'pub.shareLabel')} onPress={() => void share()} testID="pub-share" /> : null}</View>}>
+                <PassThroughPill {...(compact && pub?.link && !gone ? {} : { icon: 'live' as const })} label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
               </PassThroughBar>
 
               <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', gap: space.sm }} pointerEvents="box-none">
@@ -460,6 +491,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     ) : null}
                   </KeyboardScroll>
                 )}
+                {canReact ? <CallReactions quiet shown={compact ? reactions.shown.slice(-1) : reactions.shown} me="you" nameOf={(id) => reactedBy.current.get(id)?.name ?? w.t('video.someone')} flagsOf={(id) => pairFlags(id === 'you' ? myCountry : reactedBy.current.get(id)?.country, [pub?.host.country, myCountry])} /> : null}
               </View>
 
               {!gone ? (
@@ -501,7 +533,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                 sendLabel={w.t('pub.send')}
                 maxLength={P.chat.maxChars}
                 note={chatNote}
-                tools={<IconButton icon={emoji && touch ? 'keyboard' : 'add'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="pub-emoji" />}
+                tools={<>{canReact ? <IconButton icon="rail-react" accessibilityLabel={w.t('call.react.label')} onPress={() => { setEmoji(false); setSheet('react'); }} testID="pub-react" /> : null}<IconButton icon={emoji && touch ? 'keyboard' : 'add'} accessibilityLabel={emoji && touch ? w.t('composer.backToTyping') : w.t('comments.emoji')} selected={emoji && !touch} onPress={() => setEmoji((x) => !x)} testID="pub-emoji" /></>}
                 panel={emoji ? <Picker onEmoji={(e) => setWords((x) => x + e)} testID="pub-emojis" /> : null}
                 onPanelClose={() => setEmoji(false)}
                 panelCloseLabel={w.t('composer.backToTyping')}
@@ -517,6 +549,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
         {/* The host's people: who is on screen (take off) and who is watching (ask on screen, take out). */}
         <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <OutsideSheet m={outside} host={Boolean(pub?.youAreHost)} isPublic={pub?.audience === 'public'} />
+        <ReactSheet open={sheet === 'react'} onClose={() => setSheet(null)} onPick={reactions.send} flags={pairFlags(myCountry, [pub?.host.country])} />
         <AppSheet open={sheet === 'people'} title={w.t('pub.people')} onClose={() => setSheet(null)} testID="pub-people-sheet">
           <View>
             {compact && live ? <OutsideRow m={outside} /> : null}
@@ -537,6 +570,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             ) : (
               <Text variant="body.secondary" tone="secondary" testID="pub-people-none">{w.t('pub.nobodyYet')}</Text>
             )}
+            {pub ? <Check label={w.t('pub.reactions')} hint={w.t('pub.reactionsHint')} checked={pub.reactions !== false} onChange={(on) => { setPub((v) => (v ? { ...v, reactions: on } : v)); void post('reactions', { on }).then(apply); }} testID="pub-reactions" /> : null}
             <Text variant="meta.footnote" tone="secondary">{w.t('pub.guestsNote', { n: String(P.guests.max) })}</Text>
           </View>
         </AppSheet>

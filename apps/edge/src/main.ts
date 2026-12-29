@@ -1,4 +1,5 @@
 /** Starts one of YuhShi's two addresses, with the Next.js server it needs beside it. */
+import { loadLanguages } from '@yuhshi/i18n';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import addresses from '../../../registers/addresses.v1.json';
@@ -36,4 +37,6 @@ for (let i = 0; i < 120; i++) {
   }
   await new Promise((r) => setTimeout(r, 500));
 }
+// The closed page speaks every language YuhShi has; until its words are read, it is English.
+void loadLanguages().catch((e: Error) => console.error(e.message));
 server.listen(Number(process.env.PORT ?? 8080), '0.0.0.0', () => console.log(`YuhShi ${serve} is open`));

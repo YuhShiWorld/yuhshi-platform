@@ -5,6 +5,8 @@
 //    pictures: whatever is a person's, and everything from the server, never passes through here.
 const FILES = 'yuh_app_cache';
 const PAGE = '/index.html';
+// After this long without an answer the YuhShi kept here opens (registers/notice.v1.json install.offline.waitSeconds).
+const WAIT = 8000;
 // A file whose name holds the print of its content never changes under that name.
 const settled = (path) => /^\/(_expo\/static|assets)\/.*[.-][0-9a-f]{16,}\.\w+$/.test(path);
 const keep = async (key, answer) => { try { await (await caches.open(FILES)).put(key, answer); } catch { /* No room: it works as before, with internet. */ } };
@@ -25,9 +27,9 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  // The page itself is always asked for first, so an update is never missed; without an answer in 6 seconds the kept one opens.
-  // An address of the server (/v1, /webhooks) or of a file is none of these.
-  if (request.mode === 'navigate' && !/^\/(v1|api|webhooks|internal)\//.test(url.pathname) && !/\.\w+$/.test(url.pathname) || url.pathname === '/start.js') {
+  // The page itself is always asked for first, so an update is never missed; without an answer in time the kept one opens.
+  // An address of the server, the Console or a file is none of these; a username may hold a full stop.
+  if (request.mode === 'navigate' && !/^\/(v1|api|webhooks|internal|staff|\.well-known)(\/|$)/.test(url.pathname) && (!/\.\w+$/.test(url.pathname) || url.pathname.includes('@')) || url.pathname === '/start.js') {
     const key = url.pathname === '/start.js' ? '/start.js' : PAGE;
     e.respondWith((async () => {
       const asked = fetch(request).then((answer) => {
@@ -36,7 +38,7 @@ self.addEventListener('fetch', (e) => {
       });
       const here = await kept(key);
       if (!here) return asked;
-      return Promise.race([asked.catch(() => here), new Promise((go) => setTimeout(() => go(here), 6000))]);
+      return Promise.race([asked.catch(() => here), new Promise((go) => setTimeout(() => go(here), WAIT))]);
     })());
   }
 });
@@ -53,6 +55,21 @@ const buttons = (list) => {
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
+// Where YuhShi is installed, every screen is kept, also those nobody opened yet (src/offline-app.ts asks for them).
+self.addEventListener('message', (e) => {
+  if (!e.data || e.data.yuhshi !== 'keep-app') return;
+  e.waitUntil((async () => {
+    let ok = true;
+    for (const path of e.data.files) {
+      if (!settled(path) || (await kept(path))) continue;
+      const answer = await fetch(path, { credentials: 'same-origin' }).catch(() => null);
+      if (answer && answer.ok && (!path.endsWith('.js') || /javascript/.test(answer.headers.get('content-type') || ''))) await keep(path, answer);
+      else ok = false;
+    }
+    if (e.ports[0]) e.ports[0].postMessage({ ok });
+  })());
+});
 
 const close = async (ids) => {
   for (const n of await self.registration.getNotifications()) if (n.data && ids.includes(n.data.id)) n.close();

@@ -1,0 +1,10 @@
+/* A receipt on pay.yuhshi.com: one sheet, each thing with its price at the end, the total standing out. */
+.paper { display: grid; gap: var(--yh-space-md); padding: var(--yh-space-lg) var(--yh-card-padding-fluid); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); background: var(--yh-background-card); overflow-wrap: anywhere; }
+.paper > * { margin: 0; min-width: 0; }
+.quiet { color: var(--yh-text-secondary); }
+.items { list-style: none; padding: 0; display: grid; gap: var(--yh-space-md); }
+.items li, .total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--yh-space-xs) var(--yh-space-md); margin: 0; }
+.what { display: grid; gap: var(--yh-space-xxs); flex: 1 1 12rem; min-width: 0; }
+.what > :not(strong) { color: var(--yh-text-secondary); font-size: var(--yh-type-body-secondary-size); }
+.total { font-size: var(--yh-type-heading-card-size); border-block-start: 1px solid var(--yh-border-subtle); padding-block-start: var(--yh-space-md); }
+@media print { .paper { break-inside: avoid; } }

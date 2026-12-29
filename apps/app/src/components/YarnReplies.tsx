@@ -147,6 +147,7 @@ export function ReplyLayer({ creator, quick, at, answering, words, onWords, onRe
       <View style={{ ...(width ? { width, alignSelf: 'center' as const, borderTopLeftRadius: R.ask.radius, borderTopRightRadius: R.ask.radius } : {}), backgroundColor: colors.background.card, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: typing || panel ? space.sm : space.sm + foot }}>
         <ChatBar
           to={creator.userId}
+          name={first}
           label={answering ? w.t('yarnReply.answerField') : w.t('yarnReply.toShort', { name: first })}
           hint={w.t('yarnReply.hint', { name: first })}
           words={words}

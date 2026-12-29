@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds YuhShi's seven names in Cloudflare, straight to this server. It asks for a Cloudflare API token that may only edit
+# Adds YuhShi's eight names in Cloudflare, straight to this server. It asks for a Cloudflare API token that may only edit
 # yuhshi.com's DNS ("Edit zone DNS", one zone); the token is used once and never kept. Only these names are touched: the
 # email records stay as they are, and a name that already holds something else stops it before anything is changed.
 set -euo pipefail

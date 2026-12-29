@@ -15,7 +15,7 @@ const SECTIONS = new Set([...addresses.pages, ...addresses.items.kinds].map((p) 
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_[a-z]+|igshid|ref_src)$/i;
 
 /** Things never in search have no language in front (Address Framework): the page speaks the reader's language itself. */
-const NO_FOLDER = /^(@|(glint|drop|set|yarn|live|invite|partner|certificate|licence)$)/;
+const NO_FOLDER = /^(@|(glint|drop|set|yarn|live|invite|partner|certificate|licence|ad-report)$)/;
 const KNOWN = new Set(languages.languages.map((l) => l.code.toLowerCase()));
 const MOVED = new Map(addresses.redirects.map((r) => [r.from, r.to]));
 
@@ -64,7 +64,7 @@ export function preferredLanguage(accept: string | null): string {
 
 export const API_ORIGIN = process.env.YUHSHI_API_ORIGIN ?? null;
 
-export type PublicItem = { ok: true; kind: string; code: string; private: boolean; title?: string | null; /** The business that paid for it (YuhCampaign). */ paidBy?: string; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
+export type PublicItem = { ok: true; kind: string; code: string; private: boolean; /** A YuhPub that is over. */ ended?: boolean; title?: string | null; /** The business that paid for it (YuhCampaign). */ paidBy?: string; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
 export type PublicList = {
   ok: true;
   moved?: string;

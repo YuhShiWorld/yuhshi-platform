@@ -143,6 +143,39 @@ const later = (ms: number) => {
 };
 
 describe('YuhChat', () => {
+  it('keeps Kind Words private: "fine between us" is only the reader\'s, and a Warning lasts 7 days', async () => {
+    const { ama, kofi } = await friends();
+    const kind = async (t: string, to: string) => (await app.inject({ url: `/v1/chat/with/${to}/kind`, headers: auth(t) })).json();
+    expect(await kind(ama.sessionToken, kofi.userId)).toEqual({ ok: true, fine: false, theirs: false, warned: null });
+    // Hurtful words are not refused by the server, and nothing about them is written down.
+    const sent = await say(ama.sessionToken, kofi.userId, { words: 'You idiot' });
+    expect(sent.ok).toBe(true);
+    // Ama can't say that her own words are fine: only Kofi can.
+    await post(kofi.sessionToken, `/v1/chat/with/${ama.userId}/kind`, { fine: true });
+    expect(await kind(ama.sessionToken, kofi.userId)).toMatchObject({ fine: false, theirs: true });
+    expect((await list(kofi.sessionToken)).chats[0]).toMatchObject({ fine: true });
+    expect((await list(ama.sessionToken)).chats[0]!.fine).toBeUndefined();
+    await post(kofi.sessionToken, `/v1/chat/with/${ama.userId}/kind`, { fine: false });
+    expect(await kind(ama.sessionToken, kofi.userId)).toMatchObject({ theirs: false });
+
+    // Kofi reports it. The reviewer sees the first step, gives a Warning, and the next report shows the step after it.
+    await op(kofi.sessionToken, 'report.filed', newId('report'), { subjectKind: 'message', subjectId: sent.id, userId: ama.userId, reason: 'harassment' });
+    const staff = await reviewer('mercy-s@example.com');
+    const queue = async () => (await app.inject({ url: '/internal/v1/safety/queue', headers: auth(staff) })).json().items as Array<Record<string, any>>;
+    const first = (await queue())[0]!;
+    expect(first.person).toMatchObject({ earlierDecisions: 0, nextStep: 'reminder' });
+    const done = await app.inject({ method: 'POST', url: `/internal/v1/safety/reports/${first.id}/decide`, headers: auth(staff), payload: { outcome: 'warning', rule: 'no-harassment' } });
+    expect(done.statusCode).toBe(200);
+    const until = new Date(clock.getTime() + 7 * 86_400_000).toISOString();
+    expect(await kind(ama.sessionToken, kofi.userId)).toMatchObject({ warned: until });
+    // A Warning is not a Limit: she can still write.
+    expect((await say(ama.sessionToken, kofi.userId, { words: 'Sorry, Kofi' })).ok).toBe(true);
+    const again = await say(ama.sessionToken, kofi.userId, { words: 'loser' });
+    await op(kofi.sessionToken, 'report.filed', newId('report'), { subjectKind: 'message', subjectId: again.id, userId: ama.userId, reason: 'harassment' });
+    expect((await queue())[0]!.person).toMatchObject({ earlierDecisions: 1, nextStep: 'limit' });
+    later(8 * 86_400_000);
+    expect(await kind((await signIn('ama-c@example.com')).sessionToken, kofi.userId)).toMatchObject({ warned: null });
+  });
   it('carries words both ways, says what is new with a dot, and never doubles a message sent again', async () => {
     const { ama, kofi } = await friends();
     const one = await say(ama.sessionToken, kofi.userId, { words: 'Good morning Kofi' });

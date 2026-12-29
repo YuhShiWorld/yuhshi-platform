@@ -129,6 +129,8 @@ with sync_playwright() as p:
     if gone.count():
         gone.click()
         page.wait_for_selector('[data-testid="parts-said"]', timeout=10000)
+        # The list is read again after the words are said.
+        page.wait_for_selector('[data-testid="part-yuhmarket"]', state='detached', timeout=10000)
     ok('Remove takes it off', len(page.evaluate(names)) < before and page.locator('[data-testid="part-yuhmarket"]').count() == 0)
     keep('/market')
     page.wait_for_timeout(2000)

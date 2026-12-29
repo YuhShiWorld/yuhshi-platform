@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import type { PictureAbout } from '@yuhshi/providers';
 import type { Pixels } from './codecs';
 import { rgb } from './codecs';
 
@@ -71,6 +72,8 @@ export interface FingerprintStore {
   /** Entries whose exact value matches, or every PDQ entry to compare (a match index can replace this as lists grow). */
   exact(kind: 'md5' | 'sha1', value: string): Promise<ListedFingerprint[]>;
   pdqEntries(): Promise<ListedFingerprint[]>;
+  /** The fingerprints of pictures people see, where they are kept. */
+  prints?: PrintStore;
 }
 
 export class MemoryFingerprintStore implements FingerprintStore {
@@ -134,4 +137,21 @@ export function contentBox(p: Pixels, tolerance = 28): Pixels {
   const out = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) out.set(p.data.subarray(at(x0, y0 + y), at(x0, y0 + y) + w * 4), y * w * 4);
   return { data: out, width: w, height: h };
+}
+
+/**
+ * The parts a fingerprint is found by. Two PDQ fingerprints within 31 bits share at least one of their 16 words but for
+ * one bit at most, so looking for every word and each of its 16 near ones misses none of them.
+ */
+export function wordsOf(pdqHex: string): number[] {
+  return Array.from({ length: 16 }, (_, i) => i * 65_536 + parseInt(pdqHex.slice(i * 4, i * 4 + 4), 16));
+}
+export const nearWords = (pdqHex: string): number[] => wordsOf(pdqHex).flatMap((w) => [w, ...Array.from({ length: 16 }, (_, b) => w ^ (1 << b))]);
+
+/** The fingerprints of pictures people see, so a copy of one is noticed (registers/image-scan.v1.json copies). */
+export interface PrintStore {
+  /** Whether someone else already shows this picture in the same kind of place. */
+  copied(about: PictureAbout, pdqHex: string): Promise<boolean>;
+  /** Remembers a picture that is about to be shown. */
+  keep(about: PictureAbout, pdqHex: string): Promise<void>;
 }

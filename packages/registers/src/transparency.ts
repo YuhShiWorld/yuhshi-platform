@@ -30,7 +30,7 @@ export const showsBy = (h: Half): string => new Date(Date.parse(`${h.to}T00:00:0
 /** What a line is called; a line the registers no longer know keeps a plain name rather than leaving the report. */
 export function lineName(t: Table, key: string): string {
   if (t.names?.[key]) return t.names[key];
-  if (t.id === 'outcomes') return { 'no-breach': 'No rule was broken', reminder: 'A reminder of the rule', 'content-removed': 'Something was removed', limit: 'An account was limited for 7 days', suspension: 'An account was paused for 30 days', removal: 'An account was closed' }[key] ?? 'Something else';
+  if (t.id === 'outcomes') return { 'no-breach': 'No rule was broken', reminder: 'A reminder of the rule', warning: 'A warning for 7 days', 'content-removed': 'Something was removed', limit: 'An account was limited for 7 days', suspension: 'An account was paused for 30 days', removal: 'An account was closed' }[key] ?? 'Something else';
   const of = t.of === 'reasons' ? safety.reasons : safety.guidelines;
   return of.find((x) => x.id === key)?.words.en ?? 'Something else';
 }

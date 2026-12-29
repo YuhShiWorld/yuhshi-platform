@@ -704,4 +704,19 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX market_licence_asks_open ON market_licence_asks (listing_id, asker_id) WHERE state IN ('asked', 'priced');
     `,
   },
+  {
+    id: 'm3_014_kind_words',
+    sql: `
+      -- Kind Words in YuhChat: someone said "This is fine between us" about one person's insults and strong language.
+      -- Never the words. Seen by nobody else; the other phone only learns not to ask.
+      CREATE TABLE chat_kind_fine (
+        user_id  text        NOT NULL REFERENCES users (id),
+        from_id  text        NOT NULL REFERENCES users (id),
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (user_id, from_id)
+      );
+      -- YuhSupport: a helper ended the live chat because of hurtful words; live help for this case is back after this time.
+      ALTER TABLE support_cases ADD COLUMN live_off_until timestamptz;
+    `,
+  },
 ];

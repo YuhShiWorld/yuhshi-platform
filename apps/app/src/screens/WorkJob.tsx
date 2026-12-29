@@ -12,6 +12,7 @@ import { market as M } from '@yuhshi/registers/market';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Composer, IconButton, Row, Skeleton, Text, TextField, useInputKind, useSpacing } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
+import { DayField, dayHere } from '../components/DayField';
 import { Padded, Page, Section } from '../components/Chrome';
 import { Picker } from '../components/Picker';
 import { FileLine, NoteView, PersonLine } from '../components/WorkParts';
@@ -289,7 +290,8 @@ function ActSheet({ asking, job, busy, share, onClose, onAct, onFile, onTakeOut 
   const buyer = job.role === 'buyer';
   const go = (path: string, body: Record<string, unknown> = {}) => void onAct(what, path, body).then(setProblem);
   const title = { stop: job.stages.some((s) => s.step) ? 'work.stopRest' : buyer && job.state === 'quoted' ? 'work.sayNo' : 'work.declineAsk', cancel: buyer ? 'work.cancelFull' : 'work.cancelSeller', 'cancel-ask': 'work.cancelAsk', changes: 'work.changes', date: 'work.newDate', deliver: 'work.deliver' } as const;
-  const days = Number(words.replace(/[^\d]/g, ''));
+  // The server counts in days from today.
+  const days = what === 'date' && words ? Math.round((Date.parse(words) - Date.parse(dayHere())) / 86_400_000) : 0;
   return (
     <AppSheet open={asking !== null} title={w.t(title[what])} onClose={onClose} testID="work-act">
       <View style={{ gap: space.md }}>
@@ -302,8 +304,8 @@ function ActSheet({ asking, job, busy, share, onClose, onAct, onFile, onTakeOut 
           </>
         ) : what === 'date' ? (
           <>
-            <TextField label={w.t('work.newDateDays')} value={words} onChangeText={setWords} keyboardType="number-pad" maxLength={2} error={problem ?? undefined} autoFocus testID="work-act-words" />
-            <Button fullWidth label={w.t('work.newDateGo')} needs={[needChoice(w, days)]} loading={busy === what} onPress={() => go(`${at}/date`, { days })} testID="work-act-yes" />
+            <DayField fields={[{ label: w.t('work.newDateDay'), value: words || null, onChange: setWords, min: dayHere(1), max: dayHere(W.quote.daysMax), error: problem ?? undefined, testID: 'work-act-day' }]} />
+            <Button fullWidth label={w.t('work.newDateGo')} needs={[needChoice(w, words, { field: 'work-act-day', label: w.t('work.newDateDay') })]} loading={busy === what} onPress={() => go(`${at}/date`, { days })} testID="work-act-yes" />
           </>
         ) : what === 'deliver' ? (
           <>

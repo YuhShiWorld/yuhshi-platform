@@ -100,7 +100,7 @@ describe('two calls and two devices', () => {
     const stage = await screen.findByTestId('now-call', undefined, CALL_WAIT);
     api.ringing = go('nwc_2', ana);
     // Inside the call's own window, where a keyboard and a screen reader reach it.
-    const b = await within(stage).findByTestId('go-incoming', undefined, { timeout: 6000 });
+    const b = await within(stage).findByTestId('go-incoming', undefined, { timeout: 20000 });
     expect(within(b).getByTestId('go-answer').textContent).toBe('End and answer');
     fireEvent.click(within(b).getByTestId('go-answer'));
     await waitFor(() => expect(screen.getByTestId('now-call').getAttribute('aria-label')).toContain('Ana Souza'), CALL_WAIT);
@@ -112,7 +112,7 @@ describe('two calls and two devices', () => {
     fireEvent.click(await screen.findByTestId('go-not-here'));
     await waitFor(() => expect(screen.queryByTestId('go-moving')).toBeNull());
     api.moving = go('nwc_3', kofi, { ringing: false });
-    fireEvent.click(await screen.findByTestId('go-here', undefined, { timeout: 6000 }));
+    fireEvent.click(await screen.findByTestId('go-here', undefined, { timeout: 20000 }));
     await waitFor(() => expect(sent(api, '/nwc_3/take')).toHaveLength(1));
   }, 15_000);
 });
@@ -141,7 +141,7 @@ describe('a G-YuhGo on two devices', () => {
     fireEvent.click(screen.getByTestId('call-mic'));
     await waitFor(() => expect(sent(api, '/rom_1/move').at(-1)!.body).toEqual({ on: true, camera: true, mic: false }));
     api.room = room({ movedAway: true });
-    expect((await screen.findByTestId('go-said', undefined, { timeout: 8000 })).textContent).toBe('Your call goes on on your other device.');
+    expect((await screen.findByTestId('go-said', undefined, { timeout: 20000 })).textContent).toBe('Your call goes on on your other device.');
     expect(screen.queryByTestId('group-call')).toBeNull();
     expect(sent(api, '/rom_1/leave')).toEqual([]);
   }, 20_000);

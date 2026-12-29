@@ -62,7 +62,10 @@ Still to come in W1: passkeys, age check before first contact (L4), usernames, c
 | Fake official accounts using the YuhShi emblem or logo | Members trusting a fake "YuhShi" | Copies are compared on their drawn part against fingerprints of the official masters (any size, position or plain background); held for a person |
 | Sexual content | Everyone | Open model (NSFWJS MobileNetV2, MIT): clear cases refused, doubtful ones held for a person; thresholds tuned with the trust-and-safety partner before the launch gate |
 | Wrong refusals of ordinary pictures | Members | Only clear results refuse; doubt goes to a person; every decision records the checks and versions behind it (`scanned_by`) so it can be explained and appealed |
-| Checks YuhShi cannot run yet (violence, weapons, gore, drugs, hate symbols, children in pictures, copied photos) | Everyone | Listed in `registers/image-scan.v1.json` (`awaiting`); production does not start while any label is uncovered (W5.2 adds the models) |
+| Weapons, drugs, violence, gore, hate symbols, children in profile photos, copied photos | Everyone | An open model on YuhShi's own server asks a person to look, and never refuses by itself; a copy of someone else's photo or shop picture is noticed by its fingerprint. Production does not start while a check was never tried on the real thing (`registers/image-scan.v1.json`, `scenes.unproven`) |
+| A sacred sign taken for a hate symbol (a swastika of Hindus, Buddhists and Jains) | Members | A person decides, and the Console says so beside the picture |
+| A picture that waits for a person for ever | Members | Console, Pictures: every held picture and short video, oldest first; nobody decides about their own |
+| Staff looking into private messages | Members | A picture in YuhChat a check wasn't sure of never reaches staff: it isn't sent, and its sender is told at once |
 | Fingerprint lists exposing members | Members | Lists hold fingerprints only, never pictures or who uploaded them; only the register's lists are accepted, malformed values refused |
 
 

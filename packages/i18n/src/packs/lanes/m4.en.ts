@@ -886,6 +886,8 @@ export const m4En = {
   "lens.none": "None",
   "lens.culture": "From cultures around the world",
   "lens.cultureHint": "Drawn with people of that culture and approved by its advisors.",
+  "gifts.culture": "Culture gifts",
+  "cultureArt.place": "Country or territory",
   "lens.by": "Drawn by {artist}",
   "lens.face": "A lens goes on top of the picture. It never looks for or changes your face or body.",
   "lens.wrong": "Something isn’t right",

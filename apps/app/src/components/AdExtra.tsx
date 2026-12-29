@@ -7,11 +7,12 @@ import { View, type StyleProp, type TextStyle } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { ads as R, type AdExtra } from '@yuhshi/registers/ads';
 import { iconSize, space } from '@yuhshi/tokens';
-import { Button, Card, Icon, Text } from '@yuhshi/ui';
+import { Button, Card, CopyLine, Icon, Text } from '@yuhshi/ui';
 import { answeredAd, type AdView, type ShownAd } from '../ads';
 import { useApp } from '../context';
 import { breakable, isolate } from '../text-breaks';
 import { dayHere } from './DayField';
+import { useCopyOf } from './CopySecret';
 import { PaidLabel } from './PaidLabel';
 
 /** The answers in the reader's words: a poll's own, or Yes, No, Not sure. */
@@ -62,6 +63,18 @@ export function AdExtraPart({ ad }: { ad: Pick<ShownAd, 'id' | 'show' | 'lang' |
       )}
       {problem ? <Text variant="meta.footnote" accessibilityRole="alert" testID="ad-answer-problem">{problem}</Text> : null}
     </View>
+  );
+}
+
+/** A code for the business's own shop, with the copy icon (registers/ads.v1.json results.offer). */
+export function AdOffer({ code }: { code: string | null | undefined }) {
+  const { w } = useApp();
+  const of = useCopyOf();
+  if (!code) return null;
+  return (
+    <CopyLine copy={of(w.t('ads.code'), code, 'ad-code-copy')}>
+      <Text variant="body.primary" testID="ad-code">{`${w.t('ads.code')}: `}<Text variant="body.primary" style={{ fontWeight: '700' }}>{isolate(code)}</Text></Text>
+    </CopyLine>
   );
 }
 

@@ -67,7 +67,7 @@ export const unitMilli = (pay: AdPay, cents: number, bandShare: number): number 
 
 /** How often an ad is tapped, from what it has had so far; a new ad starts at one tap in 100 views. */
 export const tapShare = (views: number, clicks: number): number => (clicks + 1) / (Math.max(views, clicks) + 100);
-export interface Bidder { id: string; pay: AdPay; cents: number; views: number; clicks: number; /** 0.25 to 1: how little it is hidden and reported (`qualityOf`). */ quality?: number }
+export interface Bidder { id: string; pay: AdPay; cents: number; views: number; clicks: number; /** 0.25 to 1: how little it is hidden and reported (`qualityOf`). */ quality?: number; /** Its business: a business's own ads never raise each other's price (registers/ads.v1.json ways.own). */ org?: string | null }
 /** Which ad shows and what one view or tap of it costs, in thousandths of a cent. `spin` (0 to 1) settles a draw. */
 export function auction<T extends Bidder>(all: readonly T[], bandShare: number, spin: number): { ad: T; milli: number } | null {
   if (!all.length) return null;
@@ -76,7 +76,7 @@ export function auction<T extends Bidder>(all: readonly T[], bandShare: number, 
   const best = Math.max(...all.map(worth));
   const top = all.filter((a) => worth(a) === best);
   const ad = top[Math.min(top.length - 1, Math.floor(spin * top.length))]!;
-  const next = Math.max(0, ...all.filter((a) => a !== ad).map(worth));
+  const next = Math.max(0, ...all.filter((a) => a !== ad && (!ad.org || a.org !== ad.org)).map(worth));
   const low = unitMilli(ad.pay, lowestCents(ad.pay), bandShare);
   // A better ad (fewer hides and reports) pays less to win the same place.
   const toWin = (ad.pay === 'views' ? next : next / tapShare(ad.views, ad.clicks)) / (ad.quality ?? 1);
@@ -512,3 +512,120 @@ export function readWhere(text: string, names: readonly WhereName[], words: read
   if (on.length && on.length < adDevices.length) put('devices', on);
   return Object.keys(c).length ? c : null;
 }
+
+// ---- Results (registers/ads.v1.json results) ----
+
+export type ByKind = 'place' | 'country' | 'language' | 'topic' | 'device' | 'hour';
+export const byKinds = register.results.by.kinds as ByKind[];
+export interface ByRow { key: string; views: number; clicks: number }
+/** Named rows first, most seen on top (hours in the day's order); what too few people saw is one line without a name. */
+export function byRows(kind: ByKind, rows: ReadonlyArray<ByRow & { /** Different people; null where only totals are kept. */ people: number | null }>): { rows: ByRow[]; others: { views: number; clicks: number } | null } {
+  const enough = (r: { views: number; people: number | null }) => r.people === null || (r.people >= register.few && r.views >= register.few);
+  const named = rows.filter(enough).map(({ key, views, clicks }) => ({ key, views, clicks })).sort((a, b) => (kind === 'hour' ? Number(a.key) - Number(b.key) : b.views - a.views || (a.key < b.key ? -1 : 1)));
+  const top = kind === 'hour' ? named : named.slice(0, register.results.by.shown);
+  const rest = [...named.slice(top.length), ...rows.filter((r) => !enough(r))];
+  const others = rest.reduce((n, r) => ({ views: n.views + r.views, clicks: n.clicks + r.clicks }), { views: 0, clicks: 0 });
+  return { rows: top, others: others.views || others.clicks ? others : null };
+}
+/** The first hour of the block an hour is in: 0, 3, 6 and so on. */
+export const hourBlock = (hour: number): number => Math.floor(hour / register.results.by.hourBlock) * register.results.by.hourBlock;
+/** Where people tap it most for each view, with enough views to say; null when there is nothing to choose between. */
+export function bestOf(rows: readonly ByRow[]): string | null {
+  const from = rows.filter((r) => r.views >= register.results.by.bestFrom);
+  if (from.length < 2) return null;
+  const best = [...from].sort((a, b) => b.clicks / b.views - a.clicks / a.views)[0]!;
+  return best.clicks ? best.key : null;
+}
+
+/** How far a video really played, as a step 0 (started) to 4 (finished). A second is given for its end. */
+export function videoStep(played: number, length: number): number {
+  if (!(length > 0)) return 0;
+  if (played >= length - 1) return register.results.video.steps.length - 1;
+  return register.results.video.steps.filter((x) => x < 1 && played >= x * length).length - 1;
+}
+
+export type QualityWord = 'early' | 'good' | 'better';
+export type QualityFix = 'hidden' | 'tired' | 'leave' | 'taps';
+/** An ad's quality in a word, and what to improve, the most important first. */
+export function qualityWords(a: { views: number; clicks: number; quality: number; tired: boolean; /** People who started its video, and who were still there at a quarter. */ started: number; quarter: number; /** Taps for each view of the same kind of ad of enough other businesses. */ usual: number | null }): { word: QualityWord; fix: QualityFix[] } {
+  const Q = register.results.quality;
+  if (a.views < Q.minViews) return { word: 'early', fix: [] };
+  const fix: QualityFix[] = [
+    ...(a.quality < Q.hiddenUnder ? (['hidden'] as const) : []),
+    ...(a.tired ? (['tired'] as const) : []),
+    ...(a.started >= Q.minViews / 10 && a.quarter < a.started * Q.leaveBy ? (['leave'] as const) : []),
+    ...(a.usual !== null && a.usual > 0 && a.clicks / a.views < a.usual * Q.tapsUnder ? (['taps'] as const) : []),
+  ];
+  return { word: fix.length ? 'better' : 'good', fix: fix.slice(0, Q.most) };
+}
+
+export type AdChange = 'amount' | 'audience' | 'pay' | 'pause' | 'picture' | 'times' | 'words';
+/** How far something moved against the days before: a share, 0 for about the same, null where there was nothing to compare with. */
+export function moved(before: number, now: number): number | null {
+  if (!before) return null;
+  const by = (now - before) / before;
+  return Math.abs(by) <= register.results.changed.about ? 0 : by;
+}
+/** The one row most of a rise or a fall came from; null when no single one did. */
+export function mostFrom(before: readonly ByRow[], now: readonly ByRow[]): string | null {
+  const sum = (l: readonly ByRow[]) => l.reduce((n, r) => n + r.views, 0);
+  const all = sum(now) - sum(before);
+  const keys = [...new Set([...before, ...now].map((r) => r.key))];
+  if (!all || keys.length < 2) return null;
+  const of = (l: readonly ByRow[], k: string) => l.find((r) => r.key === k)?.views ?? 0;
+  const best = keys.map((key) => ({ key, by: (of(now, key) - of(before, key)) / all })).sort((a, b) => b.by - a.by)[0]!;
+  return best.by >= register.results.changed.mostFrom ? best.key : null;
+}
+
+export interface Orders { withBefore: number; withNow: number; outBefore: number; outNow: number }
+/** The countries kept without the ad: every third by how much was ordered, never the largest; null while there are too few orders. */
+export function keptOut(orders: ReadonlyArray<{ country: string; n: number }>): string[] | null {
+  const H = register.results.help;
+  const all = orders.filter((o) => o.n > 0).sort((a, b) => b.n - a.n || (a.country < b.country ? -1 : 1));
+  const out = all.filter((_, i) => i % H.every === 1);
+  const n = out.reduce((x, o) => x + o.n, 0);
+  return n >= H.minBefore && all.reduce((x, o) => x + o.n, 0) - n >= H.minBefore ? out.map((o) => o.country) : null;
+}
+/** Whether orders really grew more where the ad was shown, and by how much; not sure unless it is sure. */
+export function helped(o: Orders): { word: 'yes' | 'no' | 'unsure'; by: number | null } {
+  const [a, b, c, d] = [o.withNow, o.withBefore, o.outNow, o.outBefore].map((n) => n + 0.5) as [number, number, number, number];
+  const ratio = (a / b) / (c / d);
+  const z = Math.log(ratio) / Math.sqrt(1 / a + 1 / b + 1 / c + 1 / d);
+  if (Math.abs(z) < register.results.help.sure) return { word: 'unsure', by: null };
+  return z > 0 ? { word: 'yes', by: ratio - 1 } : { word: 'no', by: null };
+}
+
+export const takesOffer = (f: AdFormat): boolean => (register.results.offer.formats as string[]).includes(f);
+/** A code as people type it: capital letters, digits and dashes. Null when it can't be one. */
+export function offerCode(text: unknown): string | null {
+  const O = register.results.offer;
+  const t = typeof text === 'string' ? text.trim().toUpperCase() : '';
+  return new RegExp(`^(?=.*[A-Z0-9])[A-Z0-9-]{${O.min},${O.max}}$`).test(t) ? t : null;
+}
+
+/** What a report says, kept as it was (registers/ads.v1.json results.report). */
+export interface ReportFacts { views: number; clicks: number; spentCents: number; watched: number | null; video: number[] | null; leads: number | null; messages: number | null; installs: number | null; done: number | null; places: number | null; sales: number | null; returned: number | null; /** Which of the last three this ad has at all; null there means fewer than few. */ has: Array<'places' | 'sales'>; offer: { code: string; count: number; on: string } | null }
+export interface AdReport { name: string; business: string; format: AdFormat; from: string; to: string; madeAt: string; salesDays: number; returnDays: number; facts: ReportFacts; by: Partial<Record<ByKind, { rows: ByRow[]; others: { views: number; clicks: number } | null }>> }
+/** The word (its key in the language packs) of a YuhTopic from an ad's own lists, by the place it comes from; null for any other topic. */
+export function topicWord(f: AdFormat, t: string): string | null {
+  if (!topicsOf(f).includes(t)) return null;
+  const from = f === 'listing' ? 'market' : f === 'event' ? 'events' : f === 'post' ? 'kin' : f === 'lesson' ? 'learn' : (placesOf(f).find((p) => (register.places[p].topics as string[]).includes(t)) ?? 'learn');
+  return `${from === 'market' ? 'market.group' : from === 'events' ? 'events.topic' : from === 'kin' || from === 'space' ? 'interest' : 'learn.subject'}.${t}`;
+}
+
+/** What someone wants to see fewer ads about, and when one last came (registers/ads.v1.json less). Kept on their device alone. */
+export type LessOf = Record<string, number>;
+export const canSeeLess = (subject: string | null | undefined): subject is string => !!subject && (register.subjects as string[]).includes(subject) && !(register.less.notFor as string[]).includes(subject);
+export function readLess(raw: string | null): LessOf {
+  try {
+    const all = JSON.parse(raw ?? '{}') as unknown;
+    return all && typeof all === 'object' ? Object.fromEntries(Object.entries(all).filter(([k, at]) => canSeeLess(k) && typeof at === 'number')) : {};
+  } catch {
+    return {};
+  }
+}
+/** Whether an ad about this may come now. A clock that was set back never holds one longer than the days themselves. */
+export const lessAllows = (less: LessOf, subject: string | null | undefined, now: number): boolean => {
+  const at = subject ? less[subject] : undefined;
+  return at === undefined || Math.abs(now - at) >= register.less.everyDays * 86_400_000;
+};

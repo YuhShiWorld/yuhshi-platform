@@ -149,4 +149,5 @@ for(const l of Object.values(allLocales)){for(const k of ['first_name','last_nam
     print(len(inside), 'anywhere;', len(whole), 'as a word;', len(review), 'for a person;', len(safe), 'safe;', len(codes), 'for codes')
 
 
-main()
+if __name__ == '__main__':
+    main()

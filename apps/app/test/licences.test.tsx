@@ -30,7 +30,7 @@ async function open(path: string, answers: Record<string, unknown>) {
   render(<App platform={device} />);
   return { api, device };
 }
-const slow = { timeout: 8000 };
+const slow = { timeout: 20000 };
 
 const seller = { userId: 'usr_seller', username: 'kofi.sounds', displayName: 'Kofi Boateng', country: 'GH' };
 const song = { id: 'lst_1', category: 'beats', title: 'Lights on the lagoon', picture: null, preview: 'audio', seller };

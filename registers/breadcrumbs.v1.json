@@ -39,6 +39,7 @@
   "portfolios": "home",
   "tutoring": "home",
   "yuhbusiness": "home",
+  "yuhmpay": "home",
   "yuhcampaign": "yuhbusiness",
   "yuhinsights": "yuhbusiness",
   "talent-research": "yuhbusiness",
@@ -161,6 +162,9 @@
   },
   "tutoring": {
    "en": "YuhShi Tutor"
+  },
+  "yuhmpay": {
+   "en": "YuhMPay"
   },
   "yuhbusiness": {
    "en": "YuhBusiness"

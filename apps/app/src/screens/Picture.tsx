@@ -5,16 +5,20 @@
  * A photo is cropped square, shrunk (512 px, 256 on Lite) and re-encoded on the phone, which removes location
  * and device data, then checked by YuhShi before anyone else sees it (needs a connection, with an honest status).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { editPhoto } from '../create/host';
 import type { WordKey } from '@yuhshi/i18n';
 import { avatars, photos } from '@yuhshi/registers';
+import type { CulturePattern } from '@yuhshi/registers/culture-art';
 import { parts, space } from '@yuhshi/tokens';
 import { SvgXml } from 'react-native-svg';
 import { Avatar, Banner, Button, Choice, Icon, Text, avatarPartSvg, coverSvg, defaultAvatar, defaultCover, surpriseAvatar, surpriseCover, useTheme, type AvatarPart, type AvatarSpec, type CoverSpec } from '@yuhshi/ui';
+import { AboutCulture } from '../components/AboutCulture';
 import { useApp } from '../context';
+import { useCulturePatterns, usePlaceOf } from '../culture-art';
+import { isolate } from '../text-breaks';
 import { useMyAvatarPicture, useMyPicture, type CoverUse, type PhotoState, type Use, type Who } from '../picture-state';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -153,6 +157,32 @@ function Tile({ label, selected, onPress, children, testID }: { label: string; s
   );
 }
 
+/** The same avatar or cover with one part changed; a plain pattern takes the place of a culture one. */
+function withPart<T extends AvatarSpec | CoverSpec>(spec: T, part: string, option: string): T {
+  const next = { ...spec, [part]: option };
+  if (part === 'pattern') delete next.culture;
+  return next;
+}
+
+/** Patterns drawn with people of a culture (avatars.v1.json culture), one place at a time. Nothing shows while there are none. */
+function CulturePatterns({ value, onChange, tile }: { value: string | undefined; onChange: (c: { id: string; d: string }) => void; tile: (c: CulturePattern, selected: boolean, press: () => void) => ReactNode }) {
+  const { w } = useApp();
+  const all = useCulturePatterns();
+  const { place, choose, options, shown } = usePlaceOf(all, value);
+  const chosen = shown.find((c) => c.id === value);
+  if (!all.length) return null;
+  return (
+    <View style={{ gap: space.sm, marginTop: space.md }} testID="culture-patterns">
+      <Text variant="label.control">{w.t('lens.culture')}</Text>
+      <Choice flush layout="menu" label={w.t('cultureArt.place')} options={options} value={place} onChange={choose} testID="culture-patterns-place" />
+      <View accessibilityRole="radiogroup" accessibilityLabel={w.t('lens.culture')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: parts.tile.gap }}>
+        {shown.map((c) => tile(c, c.id === value, () => onChange({ id: c.id, d: c.d })))}
+      </View>
+      {chosen ? <AboutCulture key={chosen.id} id={chosen.id} lines={[`${chosen.name} · ${chosen.origin}`, chosen.meaning, w.t('lens.by', { artist: isolate(chosen.artist) })]} /> : null}
+    </View>
+  );
+}
+
 export function AvatarMaker({ nav }: { nav: Navigate }) {
   const { w, snap, lite } = useApp();
   const { colors } = useTheme();
@@ -173,7 +203,7 @@ export function AvatarMaker({ nav }: { nav: Navigate }) {
     setHistory((h) => [...h.slice(-19), spec]);
     setSpec(next);
   };
-  const keys = Object.keys(avatars.parts) as (keyof AvatarSpec)[];
+  const keys = Object.keys(avatars.parts) as (keyof typeof avatars.parts)[];
   const colours = avatars.colours as Record<string, string>;
 
   async function done() {
@@ -203,22 +233,30 @@ export function AvatarMaker({ nav }: { nav: Navigate }) {
               {(avatars.parts[k].options as readonly string[]).map((o) => {
                 // Ring options have their own names, so the flat orbit ring is never read as the colour Blue (owner, 2026-12-10).
                 const label = w.t((k === 'ring' && o !== 'none' ? `avatar.option.ring.${o}` : `avatar.option.${o}`) as WordKey);
-                const selected = spec[k] === o;
+                // A plain pattern takes the place of a culture one, and the other way round.
+                const selected = spec[k] === o && !(k === 'pattern' && spec.culture);
                 const swatch = k === 'head' ? colours[o] : null;
                 return (
-                  <Tile key={o} label={label} selected={selected} onPress={() => change({ ...spec, [k]: o } as AvatarSpec)} testID={`avatar-${k}-${o}`}>
+                  <Tile key={o} label={label} selected={selected} onPress={() => change(withPart(spec, k, o))} testID={`avatar-${k}-${o}`}>
                     {swatch ? (
                       <View style={{ flex: 1, borderRadius: parts.tile.radius, backgroundColor: swatch, borderWidth: parts.control.borderWidth, borderColor: colors.border.control }} />
                     ) : (
                       // A close-up of just this part (owner, 2026-12-10): the whole avatar at this size made every option look alike.
                       <View style={{ flex: 1, borderRadius: parts.tile.radius, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                        <SvgXml xml={avatarPartSvg({ ...spec, [k]: o } as AvatarSpec, k as AvatarPart, { id: `t-${k}-${o}` })} width="100%" height="100%" />
+                        <SvgXml xml={avatarPartSvg(withPart(spec, k, o), k as AvatarPart, { id: `t-${k}-${o}` })} width="100%" height="100%" />
                       </View>
                     )}
                   </Tile>
                 );
               })}
             </View>
+            {k === 'pattern' ? <CulturePatterns value={spec.culture?.id} onChange={(culture) => change({ ...spec, pattern: 'none', culture })} tile={(c, selected, press) => (
+              <Tile key={c.id} label={c.name} selected={selected} onPress={press} testID={`avatar-culture-${c.id}`}>
+                <View style={{ flex: 1, borderRadius: parts.tile.radius, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <SvgXml xml={avatarPartSvg({ ...spec, pattern: 'none', culture: { id: c.id, d: c.d } }, 'pattern', { id: `t-${c.id}` })} width="100%" height="100%" />
+                </View>
+              </Tile>
+            )} /> : null}
           </Block>
         </Section>
       ))}
@@ -320,7 +358,7 @@ export function CoverScreen() {
   const statusWords =
     status === 'checking' ? w.t('picture.checking') : status === 'held' ? w.t('picture.held') : status === 'shown' ? w.t('picture.ready')
       : status && typeof status === 'object' ? w.t('picture.refused', { reason: w.t((`picture.reason.${status.refused}` in REASONS ? `picture.reason.${status.refused}` : 'picture.reason.other') as WordKey) }) : null;
-  const keys = Object.keys(avatars.cover.parts) as (keyof CoverSpec)[];
+  const keys = Object.keys(avatars.cover.parts) as (keyof typeof avatars.cover.parts)[];
 
   return (
     <Page testID="cover">
@@ -381,9 +419,12 @@ export function CoverScreen() {
           <Block>
             <View accessibilityRole="radiogroup" accessibilityLabel={w.t(`cover.part.${k}` as WordKey)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: parts.tile.gap }}>
               {(avatars.cover.parts[k].options as readonly string[]).map((o) => (
-                <WideTile key={o} label={w.t(`avatar.option.${o}` as WordKey)} selected={spec[k] === o} onPress={() => change({ ...spec, [k]: o } as CoverSpec)} spec={{ ...spec, [k]: o } as CoverSpec} testID={`cover-${k}-${o}`} />
+                <WideTile key={o} label={w.t(`avatar.option.${o}` as WordKey)} selected={spec[k] === o && !(k === 'pattern' && spec.culture)} onPress={() => change(withPart(spec, k, o))} spec={withPart(spec, k, o)} testID={`cover-${k}-${o}`} />
               ))}
             </View>
+            {k === 'pattern' ? <CulturePatterns value={spec.culture?.id} onChange={(culture) => change({ ...spec, pattern: 'none', culture })} tile={(c, selected, press) => (
+              <WideTile key={c.id} label={c.name} selected={selected} onPress={press} spec={{ ...spec, pattern: 'none', culture: { id: c.id, d: c.d } }} testID={`cover-culture-${c.id}`} />
+            )} /> : null}
           </Block>
         </Section>
       ))}

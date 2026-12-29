@@ -12,12 +12,12 @@ export type KeptPicture = { id: string; storage_key: string; sizes: string; widt
 export const NOT_USABLE = 'This picture can’t be used. Choose another one.';
 
 /** What the check says; `null` while it doesn't answer. Files that may not stay are gone before this returns. */
-export async function checkPicture(ctx: AppContext, p: Pick<KeptPicture, 'id' | 'storage_key' | 'sizes'>, ownerId: string, raw: Uint8Array): Promise<{ status: PictureStatus; reason: string | null } | null> {
+export async function checkPicture(ctx: AppContext, p: Pick<KeptPicture, 'id' | 'storage_key' | 'sizes'>, ownerId: string, raw: Uint8Array, place?: 'portfolio_pictures'): Promise<{ status: PictureStatus; reason: string | null } | null> {
   const seen = inspect(raw);
   if (!seen.ok) return { status: 'refused', reason: null };
   let labels: ImageLabel[];
   try {
-    labels = await (ctx.providers.imageScan ?? new TestImageScanner()).scan({ original: raw, pixels: await decode(raw, seen.type) });
+    labels = await (ctx.providers.imageScan ?? new TestImageScanner()).scan({ original: raw, pixels: await decode(raw, seen.type), ...(place ? { about: { use: 'listing' as const, place, id: p.id, ownerId } } : {}) });
   } catch {
     return null;
   }

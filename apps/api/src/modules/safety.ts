@@ -1,3 +1,4 @@
+import { kindWords } from '@yuhshi/registers/kind-words';
 import type { FastifyInstance } from 'fastify';
 import { clearBetween } from './notifications';
 import { isId, newId, type AppealFiledPayload, type BlockPayload, type DecisionAboutMe, type MyReport, type ReportFiledPayload, type ReportFrom } from '@yuhshi/contracts';
@@ -12,6 +13,11 @@ import type { OpResult } from './sync';
 
 type Tx = Db;
 const DAY = 24 * 60 * 60 * 1000;
+const monthsBefore = (now: Date, n: number) => {
+  const d = new Date(now);
+  d.setUTCMonth(d.getUTCMonth() - n);
+  return d.toISOString();
+};
 const USER_ID = /^usr_[0-9A-HJKMNP-TV-Z]{26}$/;
 
 /** Safety changes a phone may send through its outbox; each is checked and applied here, in the same transaction as its event. */
@@ -265,14 +271,17 @@ export function safetyModule(ctx: AppContext) {
     app.get('/internal/v1/safety/queue', async (req, reply) => {
       const me = await requireStaffRole(ctx, req, reply, 'safety');
       if (!me) return reply;
-      const rows = await ctx.db.query<{ id: string; queue: string; reason: string; subject_kind: string; subject_id: string | null; note: string | null; created_at: string | Date; target_id: string | null; display_name: string | null; username: string | null; reporter_id: string; earlier: number | string; from_kind: string | null; from_id: string | null }>(
+      const rows = await ctx.db.query<{ id: string; queue: string; reason: string; subject_kind: string; subject_id: string | null; note: string | null; created_at: string | Date; target_id: string | null; display_name: string | null; username: string | null; reporter_id: string; earlier: number | string; last_step: string | null; from_kind: string | null; from_id: string | null }>(
         `SELECT r.id, r.queue, r.reason, r.subject_kind, r.subject_id, r.note, r.created_at, r.target_id, r.reporter_id, r.from_kind, r.from_id,
                 u.display_name, n.name AS username,
-                (SELECT count(*) FROM decisions d WHERE d.target_id = r.target_id AND d.outcome <> 'no-breach' AND d.reversed_at IS NULL) AS earlier
+                (SELECT count(*) FROM decisions d WHERE d.target_id = r.target_id AND d.outcome <> 'no-breach' AND d.reversed_at IS NULL AND d.decided_at > $1) AS earlier,
+                (SELECT d.outcome FROM decisions d WHERE d.target_id = r.target_id AND d.outcome = ANY($2) AND d.reversed_at IS NULL AND d.decided_at > $1 ORDER BY array_position($2::text[], d.outcome) DESC LIMIT 1) AS last_step
            FROM reports r LEFT JOIN users u ON u.id = r.target_id
            LEFT JOIN usernames n ON n.owner_id = r.target_id AND n.status = 'current'
           WHERE r.status = 'open'
           ORDER BY CASE r.queue WHEN 'urgent' THEN 0 ELSE 1 END, r.created_at LIMIT 100`,
+        // Steps fade after 12 months without another break (registers/kind-words.v1.json people).
+        [monthsBefore(ctx.now(), kindWords.people.fadeMonths), kindWords.people.steps],
       );
       const now = ctx.now().getTime();
       const items = rows
@@ -291,7 +300,7 @@ export function safetyModule(ctx: AppContext) {
             from: r.from_kind && r.from_id ? { kind: r.from_kind, id: r.from_id } : null,
             reportedAt: iso(r.created_at),
             overdue: now > due,
-            person: r.target_id ? { userId: r.target_id, displayName: r.display_name, username: r.username, earlierDecisions: Number(r.earlier) } : null,
+            person: r.target_id ? { userId: r.target_id, displayName: r.display_name, username: r.username, earlierDecisions: Number(r.earlier), nextStep: kindWords.people.steps[Math.min(kindWords.people.steps.indexOf(r.last_step ?? '') + 1, kindWords.people.steps.length - 1)]! } : null,
           };
         });
       return reply.send({ ok: true, me, items });

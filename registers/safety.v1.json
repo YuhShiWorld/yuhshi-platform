@@ -208,6 +208,18 @@
       }
     },
     {
+      "id": "warning",
+      "level": "Warning",
+      "affects": "person",
+      "days": 7,
+      "forReporter": {
+        "en": "We looked and gave them a warning."
+      },
+      "forPerson": {
+        "en": "This is a warning. For 7 days, words that may hurt someone can't be sent."
+      }
+    },
+    {
       "id": "content-removed",
       "level": null,
       "affects": "content",
@@ -284,7 +296,7 @@
     "Every decision can be appealed within 30 days and is looked at again by a different reviewer.",
     "Blocking is silent, instant and works offline; it stops contact both ways and hides each person from the other.",
     "A paused or closed account can still sign in, read decisions about it and appeal.",
-    "Outcomes follow the Community Guidelines levels: Reminder, Limit, Suspension and Removal; a Removal has no end date and is lifted only by an appeal.",
+    "Outcomes follow the Community Guidelines levels: Reminder, Warning, Limit, Suspension and Removal; a Removal has no end date and is lifted only by an appeal.",
     "Reviewers choose the rule from guidelines, never type it, so every person reads it in their own language."
   ],
   "guidelines": [

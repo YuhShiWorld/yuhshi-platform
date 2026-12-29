@@ -8,6 +8,7 @@
 import { part } from '../part';
 import { endHeldGroup, endHeldHop, endHeldRoom, holdGroup, useHeldGroup, useHeldHop, useHeldRoom } from './held';
 import { isRoom, useAnswer } from './answer';
+import { GoodbyeCard, useGoodbye } from './Goodbye';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, View } from 'react-native';
 import { calls as CALLS, laterNow, weakToAnswer, type CallAbout, type Later } from '@yuhshi/registers/calls';
@@ -114,6 +115,9 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     const t = setTimeout(() => setSaid(null), promptMs * 2);
     return () => clearTimeout(t);
   }, [said]);
+
+  const goodbye = useGoodbye(tell);
+  const seen = (p: { userId: string; username: string | null; displayName: string | null; country: string | null } | null | undefined) => (p ? [{ userId: p.userId, username: p.username, displayName: p.displayName, country: p.country }] : []);
 
   const last = useRef(on);
   last.current = on;
@@ -269,9 +273,10 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
           </MenuGroup>
         </View>
       </AppSheet>
+      <GoodbyeCard card={goodbye.card} onClose={goodbye.close} />
       {call ? (
         <Suspense fallback={null}>
-          <CallStage key={call.view.id} call={call.view} camera={call.camera} mic={call.mic !== false} plus={false} onDone={(how) => { setCall(null); if (how === 'moved') tell(w.t('go.movedAway')); }} />
+          <CallStage key={call.view.id} call={call.view} camera={call.camera} mic={call.mic !== false} plus={false} onDone={(how) => { setCall(null); if (how === 'moved') tell(w.t('go.movedAway')); void goodbye.after(call.view.id, how, seen(call.view.other)); }} />
         </Suspense>
       ) : null}
       {/* The YuhEvent or YuhSpace room on now, held here the same way. */}
@@ -283,12 +288,12 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
       {/* The YuhHop on now, held here so it outlives its screen (rule "floating-player"). */}
       {hop ? (
         <Suspense fallback={null}>
-          <CallStage key={hop.call.id} call={hop.call} plus={hop.plus} onDone={endHeldHop} />
+          <CallStage key={hop.call.id} call={hop.call} plus={hop.plus} onDone={(how) => { endHeldHop(how); void goodbye.after(hop.call.id, how, seen(hop.call.other)); }} />
         </Suspense>
       ) : null}
       {room ? (
         <Suspense fallback={null}>
-          <GroupStage key={room.room.id} room={room.room} onDone={(how) => { endHeldGroup(how); if (how === 'moved') tell(w.t('go.movedAway')); }} {...(room.camera === false ? { camera: false } : {})} {...(room.mic === false ? { mic: false } : {})} {...(nav ? { nav } : {})} />
+          <GroupStage key={room.room.id} room={room.room} onDone={(how) => { endHeldGroup(how); if (how === 'moved') tell(w.t('go.movedAway')); void goodbye.after(room.room.id, how, room.room.people.filter((p) => !p.isYou).flatMap(seen)); }} {...(room.camera === false ? { camera: false } : {})} {...(room.mic === false ? { mic: false } : {})} {...(nav ? { nav } : {})} />
         </Suspense>
       ) : null}
     </>

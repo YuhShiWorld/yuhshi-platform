@@ -140,7 +140,7 @@ describe('calls and Live in the floating player', () => {
     expect(src('screens/Events.tsx')).toContain('<HeldRoom');
     expect(src('screens/Spaces.tsx')).toContain('<HeldRoom');
     const host = src('calls/Incoming.tsx');
-    expect(host).toContain('onDone={endHeldHop}');
+    expect(host).toContain('endHeldHop(how)');
     expect(host).toContain('onDone={endHeldRoom}');
     expect(host).toContain('endHeldGroup(how)');
     // A G-YuhGo started in ＋ is handed to the app too, so it goes on once ＋ steps aside.

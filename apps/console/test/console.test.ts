@@ -51,7 +51,7 @@ describe('console source rules', () => {
     for (const w of ['Loading', 'Working', 'Try again']) expect(placeholders.waiting.words).toContain(w);
   });
   it('switches no button off without a word: a button only waits while it works, what is missing is said (rule "before-sending")', () => {
-    const wrong = tsx.flatMap(({ p, text }) => [...text.matchAll(/<button\b[^<]*?\bdisabled=\{([^{}]*)\}/g)].map((m) => m[1]!).filter((x) => !/^(!!)?(props\.)?busy( [!=]== [\w.']+)?$|^Boolean\(busy\)$|^!chosen\.size$/.test(x)).map((x) => `${p}: ${x}`));
+    const wrong = tsx.flatMap(({ p, text }) => [...text.matchAll(/<button\b[^<]*?\bdisabled=\{([^{}]*)\}/g)].map((m) => m[1]!).filter((x) => !/^(!!)?(props\.)?busy( [!=]== [\w.']+)?$|^Boolean\(busy\)$|^!chosen\.size$/.test(x) && !(p.endsWith('DayBox.tsx') && ['off', '!goes(-1)', '!goes(1)'].includes(x))/* the calendar's days and arrows with nothing to choose */).map((x) => `${p}: ${x}`));
     expect(wrong).toEqual([]);
     expect(source.find((f) => f.p.endsWith(join('app', 'layout.tsx')))!.text).toMatch(/<FormChecks \/>/);
   });

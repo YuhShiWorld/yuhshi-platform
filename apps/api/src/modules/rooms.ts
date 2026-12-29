@@ -26,7 +26,7 @@ const DAY = 86_400_000;
 const PAID = new Set(['plus', 'pro', 'max', 'fam', 'life', 'team', 'business', 'enterprise']);
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 
-type Room = { id: string; host_id: string; started_at: string | Date; ended_at: string | Date | null; ended_by: string | null; end_reason: string | null; wrap_at: string | Date | null };
+type Room = { id: string; host_id: string; started_at: string | Date; ended_at: string | Date | null; ended_by: string | null; end_reason: string | null; wrap_at: string | Date | null; ending_at: string | Date | null };
 type Seat = { user_id: string; state: 'ringing' | 'in' | 'declined' | 'no-answer' | 'left' | 'removed'; invited_at: string | Date; joined_at: string | Date | null; left_at: string | Date | null; on_break: boolean; session: string | null };
 type Member = { id: string; session: string; plan: string; age_checked_at: string | Date | null };
 
@@ -79,6 +79,11 @@ const seenAs = (s: Seat, now: Date): Seat['state'] => (s.state !== 'declined' ? 
 async function settle(ctx: AppContext, room: Room): Promise<Room> {
   if (room.ended_at) return room;
   const t = ctx.now();
+  // End for everyone was pressed and its Undo time is over.
+  if (room.ending_at && new Date(room.ending_at).getTime() <= t.getTime()) {
+    await closeRoom(ctx, room, room.host_id, 'end');
+    return (await getRoom(ctx.db, room.id))!;
+  }
   await stopRoomRinging(ctx.db, t);
   const all = await seats(ctx.db, room.id);
   const inside = all.filter((s) => s.state === 'in');
@@ -108,7 +113,7 @@ async function roomPoints(ctx: AppContext, roomId: string) {
 }
 
 async function getRoom(db: Db, id: string): Promise<Room | null> {
-  return (await db.query<Room>('SELECT id, host_id, started_at, ended_at, ended_by, end_reason, wrap_at FROM go_rooms WHERE id = $1', [id]))[0] ?? null;
+  return (await db.query<Room>('SELECT id, host_id, started_at, ended_at, ended_by, end_reason, wrap_at, ending_at FROM go_rooms WHERE id = $1', [id]))[0] ?? null;
 }
 
 /** What each person sees: who is ringing and who is in (the host also sees who didn't answer); never who declined. */
@@ -133,6 +138,8 @@ async function roomView(ctx: AppContext, room: Room, { id: userId, session }: Pi
     youJoinedAt: iso(mine?.joined_at ?? null),
     youBreak: mine?.on_break ?? false,
     wrapUntil: room.wrap_at ? new Date(new Date(room.wrap_at).getTime() + CALLS.yuhcheck.wrapUp.minutes * 60_000).toISOString() : null,
+    // End for everyone: everyone sees it coming, and the host can take it back until then.
+    endingAt: room.ended_at ? null : iso(room.ending_at),
     videoSecondsLeft: videoSecondsLeft({ paid: PAID.has(plan), usedSecondsToday: await goVideoToday(ctx.db, userId, ctx.now()) }),
     people: shown.map((s) => {
       const p = found.get(s.user_id);
@@ -300,13 +307,20 @@ export function roomsModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
 
-    // End for everyone: the host only.
-    app.post<{ Params: { id: string } }>('/v1/go/rooms/:id/end', async (req, reply) => {
+    // End for everyone: the host only. With `soon` everyone sees it coming for undoSeconds, and `undo` takes it back.
+    app.post<{ Params: { id: string }; Body: { soon?: unknown; undo?: unknown } | undefined }>('/v1/go/rooms/:id/end', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const r = await myRoom(req.params.id, m.id, reply);
       if (!r) return reply;
       if (r.room.host_id !== m.id) return fail(reply, 'forbidden', 'Only the host can end the call for everyone.');
+      if (req.body?.soon === true || req.body?.undo === true) {
+        if (r.room.ended_at) return fail(reply, 'conflict', 'This call has ended.');
+        const at = req.body.undo === true ? null : new Date(ctx.now().getTime() + G.endForAll.undoSeconds * 1000).toISOString();
+        // Pressed twice: the first countdown stands.
+        await ctx.db.query('UPDATE go_rooms SET ending_at = CASE WHEN $2::timestamptz IS NULL THEN NULL ELSE coalesce(ending_at, $2) END WHERE id = $1 AND ended_at IS NULL', [r.room.id, at]);
+        return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, r.room.id))!, m) });
+      }
       await closeRoom(ctx, r.room, m.id, 'end');
       return reply.send({ ok: true });
     });

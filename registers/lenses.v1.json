@@ -19,7 +19,8 @@
   "asks": ["origin", "meaning", "artist", "sacred"],
   "never": ["sacred, ceremonial or mourning designs, or ones only some people may wear", "stereotypes or costumes", "flags, coats of arms or political signs", "faces, skin or bodies", "words nobody has checked", "a lens sold, ranked or earned"],
   "ways": ["behind", "corners", "drift", "foot", "sides", "top"],
-  "art": { "type": "image/png", "minSidePx": 256, "maxSidePx": 1024, "maxBytes": 512000, "seeThroughAtLeast": 0.15 },
+   "kinds": { "what": "The same advisors, the same two yeses and the same rules for art that is never a lens", "all": ["gift", "pattern", "stamp"], "gift": "A YuhGift (registers/gifts.v1.json culture): one square still picture with a see-through background", "pattern": "A pattern for avatars and YuhShi covers (registers/avatars.v1.json culture): one drawn line on a 100 by 100 sheet, at most 520 letters and numbers, in white over the person's own colours", "stamp": "An artist's stamp for one place in YuhPassport (registers/passport.v1.json)" },
+   "art": { "type": "image/png", "minSidePx": 256, "maxSidePx": 1024, "maxBytes": 512000, "seeThroughAtLeast": 0.15 },
   "limits": { "name": 40, "origin": 80, "meaning": 280, "artist": 80, "hidden": 140, "note": 500, "atMost": 60 },
   "landmarks": "A landmark or skyline is a \"foot\" lens, along the foot of the picture in front of the person, or a \"behind\" lens that fills the picture behind them."
  },

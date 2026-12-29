@@ -21,6 +21,10 @@ import { useKindlyPerson } from '../components/Kindly';
 import { AppSheet } from '../components/AppSheet';
 import { ChatStarters } from '../components/AssistTips';
 import { openAssist } from '../assist';
+import { coverFor, flagOf, hurtful, useKindState, useKindSteps } from '../kind-words';
+import { KindAsk, reasonFor } from '../components/KindWords';
+import { assistFind } from '@yuhshi/registers/assist';
+import { hurts, kindWords as KW, mayBeJoking, type KindFlag } from '@yuhshi/registers/kind-words';
 import { AssistFace } from '../components/AssistFace';
 import { ChatBar } from '../components/ChatBar';
 import { MessageTranslationSheet, MessageView, useChatTranslations, type ChatMessage, type Shown } from '../components/ChatMessage';
@@ -113,7 +117,12 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   const [replying, setReplying] = useState<ChatMessage | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [menu, setMenu] = useState<ChatMessage | null>(null);
-  const [editing, setEditing] = useState<{ m: ChatMessage; words: string; problem?: string } | null>(null);
+  const [editing, setEditing] = useState<{ m: ChatMessage; words: string; problem?: string; kind?: KindFlag } | null>(null);
+  const kind = useKindState(userId);
+  const steps = useKindSteps(userId);
+  // Covered messages the reader chose to see, while this chat is open.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [struggle, setStruggle] = useState(false);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [personSheet, setPersonSheet] = useState<'more' | 'report' | null>(null);
   const [rating, setRating] = useState<ChatMessage | null>(null);
@@ -274,6 +283,8 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
     buzz(12);
     atEnd.current = true;
     setNewFrom(null);
+    // Someone who says they are in danger or can't go on is offered help, never a rule.
+    setStruggle(!!text && assistFind(text, (k) => w.t(k as never))[0]?.id === 'safety' && !hurtful(text));
     sendChat(session, userId, { ...(text ? { words: text } : {}), ...(a ? { attachment: a } : {}), ...(replying ? { replyTo: replying.id } : {}), ...(about && about.kind !== 'yarn' ? { about } : {}) });
     setWords('');
     setAttachment(null);
@@ -284,6 +295,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   const undo = (id: string) => {
     const o = takeBack(session, id);
     if (!o) return;
+    steps.back(id);
     setWords((x) => (x.trim() ? x : (o.body.words ?? '')));
     setAttachment(o.body.attachment && o.body.attachment.kind !== 'sticker' && o.body.attachment.kind !== 'gif' ? o.body.attachment : null);
     if (o.body.replyTo) setReplying(data?.messages.find((m) => m.id === o.body.replyTo) ?? null);
@@ -296,13 +308,20 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
     const r = await session.api.post(`/v1/chat/messages/${m.id}/remove`, { for: who });
     if (!r.ok) return setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
     if (who === 'me') setTaken((t) => new Set([...t, m.id]));
+    else steps.back(m.id);
     setNote(w.t('chat.removedDone'));
     void load();
   });
-  const saveEdit = () => once('edit', async () => {
+  const saveEdit = (anyway = false) => once('edit', async () => {
     if (!editing) return;
+    // Changing a message into hurtful words goes the same way as writing them.
+    const f = hurtful(editing.words);
+    const flag = f && kind.theirs && mayBeJoking(f) ? null : f;
+    if (flag && (!anyway || kind.warned)) return setEditing({ ...editing, kind: flag });
     const r = await session.api.post(`/v1/chat/messages/${editing.m.id}/edit`, { words: editing.words, editedAt: new Date().toISOString() });
     if (!r.ok) return setEditing({ ...editing, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
+    if (flag) steps.sent(flag, editing.m.id);
+    else steps.back(editing.m.id);
     setEditing(null);
     void load();
   });
@@ -337,6 +356,14 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
     if (d === dayOf(new Date(now.getTime() - 86_400_000).toISOString())) return w.t('chat.yesterday');
     return w.date(at, { dateStyle: 'medium' });
   };
+  const coverOf = (x: string) => coverFor(x, { cover: prefs.kindCover, mask: prefs.kindMask, fine: kind.fine });
+  const mineHurts = (x: string): KindFlag | null => {
+    const f = flagOf(x);
+    return hurts(f) && !(kind.theirs && mayBeJoking(f)) ? f : null;
+  };
+  // Several hurtful messages in a day: the reader is told, once, that they owe nobody an answer.
+  const dayAgo = Date.now() - KW.chat.withinHours * 3_600_000;
+  const hurtBy = all.filter((m) => !m.mine && !m.removed && m.words && Date.parse(m.at) > dayAgo && hurts(coverFor(m.words, { fine: kind.fine }))).length >= KW.chat.careFrom;
   const lastMine = [...(data?.messages ?? [])].reverse().find((m) => m.words && !m.removed && canEdit(m));
   const rated = rating ? seen[rating.id] : undefined;
   return (
@@ -385,6 +412,13 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
               {m.id === newFrom ? <NewLine label={w.t('chat.new')} testID="chat-new-line" /> : null}
               <MessageView
                 m={m}
+                cover={m.mine || opened.has(m.id) ? null : coverOf(m.words)}
+                quoteCovered={!!m.replyTo && !m.replyTo.mine && !opened.has(m.replyTo.id) && !!coverOf(m.replyTo.words)}
+                hurtful={m.mine && !m.removed && !!m.words ? mineHurts(m.words) : null}
+                onShow={() => setOpened((s) => new Set([...s, m.id]))}
+                onReport={() => setReporting(m)}
+                onHelp={() => nav.open('settings.safety.help')}
+                onTakeBackSent={m.canRemove ? () => void remove(m, 'everyone') : undefined}
                 hue={hue}
                 sign={m.id === newestMine?.id ? signOn : undefined}
                 onSign={() => setSigns(true)}
@@ -401,6 +435,16 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
             </View>
           ))}
           {doing ? <DoingNow words={doingWords(w, doing, first)} hue={hue} recording={doing === 'video'} testID={`chat-doing-${doing}`}><Avatar name={name} size={parts.signs.face as never} hue={hue} /></DoingNow> : null}
+          {struggle ? <Banner tone="info" icon="safety" message={w.t('kw.struggle')} action={{ label: w.t('help.title'), onPress: () => nav.open('settings.safety.help') }} testID="chat-struggle" /> : null}
+          {hurtBy ? (
+            <View style={{ gap: space.sm, padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.card }} testID="chat-care">
+              <Text variant="body.secondary">{w.t('kw.care', { name: first })}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                <Button size="sm" variant="secondary" icon="pause" label={kindly.row.title} onPress={kindly.row.onPress} testID="chat-care-pause" />
+                <Button size="sm" variant="secondary" icon="block" label={w.t('kw.block')} onPress={() => void block()} testID="chat-care-block" />
+              </View>
+            </View>
+          ) : null}
           <View ref={last} />
         </View>
         {room ? <View style={{ height: room }} testID="chat-room" /> : null}
@@ -420,6 +464,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
             <ChatBar
               to={userId}
               {...(data?.how === 'first' ? { wordsOnly: true, maxLength: MODES.firstMessage.maxChars, over: <Text variant="meta.footnote" tone="secondary" testID="chat-first-line">{w.t('person.firstLine', { name: first })}</Text> } : {})}
+              name={first}
               label={data?.how === 'first' ? w.t('chat.firstLabel', { name: first }) : w.t('chat.message', { name: first })}
               hint={w.t('chat.hint', { n: C.message.maxChars })}
               words={words}
@@ -444,14 +489,14 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
       <AppSheet open={menu !== null} title={w.t('chat.sheet')} onClose={() => setMenu(null)} testID="chat-sheet">
         {menu ? (
           <>
-            {menu.words ? <Text variant="body.primary" selectable style={{ paddingHorizontal: space.xs }} testID="chat-sheet-words">{menu.words}</Text> : null}
+            {menu.words && (menu.mine || opened.has(menu.id) || !coverOf(menu.words)) ? <Text variant="body.primary" selectable style={{ paddingHorizontal: space.xs }} testID="chat-sheet-words">{menu.words}</Text> : null}
             <RowGroup testID="chat-sheet-rows">
               {data?.canWrite ? <Row icon="reply" action title={w.t('chat.reply')} onPress={() => {
                 setReplying(menu);
                 setMenu(null);
                 setTimeout(() => bar.current?.focus(), 0);
               }} testID="chat-sheet-reply" /> : null}
-              {menu.words ? <Row icon="copy" action title={w.t('chat.copy')} onPress={() => void copy(menu)} testID="chat-sheet-copy" /> : null}
+              {menu.words && (menu.mine || opened.has(menu.id) || !coverOf(menu.words)) ? <Row icon="copy" action title={w.t('chat.copy')} onPress={() => void copy(menu)} testID="chat-sheet-copy" /> : null}
               {menu.words && canEdit(menu) ? <Row icon="edit" action title={w.t('chat.edit')} detail={w.t('chat.editLeft', { time: clockTime(left(menu)), n: menu.editsLeft ?? 0 })} onPress={() => {
                 setEditing({ m: menu, words: menu.words });
                 setMenu(null);
@@ -470,6 +515,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
         {editing ? (
           <View style={{ gap: space.md }}>
             <TextField label={w.t('chat.editField')} hint={w.t('edits.timeLeft', { time: clockTime(left(editing.m)) })} value={editing.words} onChangeText={(x) => setEditing({ m: editing.m, words: x })} multiline numberOfLines={3} maxLength={C.message.maxChars} {...(editing.problem ? { error: editing.problem } : {})} testID="chat-edit-words" />
+            {editing.kind ? <KindAsk flag={editing.kind} words={editing.words} place="chat" name={first} steps={steps.steps} warned={kind.warned} onChange={() => setEditing({ m: editing.m, words: editing.words })} onAnyway={() => void saveEdit(true)} testID="chat-edit-kind" /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button size="sm" label={w.t('edits.save')} needs={[needWords(w, editing.words), needChange(w, editing.words.trim() !== editing.m.words)]} onPress={() => void saveEdit()} testID="chat-edit-save" />
               <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setEditing(null)} testID="chat-edit-cancel" />
@@ -478,7 +524,10 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
         ) : null}
       </AppSheet>
       <SignsSheet open={signs} onClose={() => setSigns(false)} name={first} userId={userId} />
-      {reporting ? <ReportMessage messageId={reporting.id} userId={userId} name={first} onClose={(done) => {
+      {reporting ? <ReportMessage start={(() => {
+        const f = reporting.words ? flagOf(reporting.words) : null;
+        return hurts(f) ? reasonFor(f) : null;
+      })()} messageId={reporting.id} userId={userId} name={first} onClose={(done) => {
         setReporting(null);
         if (done) void load();
       }} /> : null}
@@ -488,6 +537,10 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
             setPersonSheet(null);
             setSigns(true);
           }} testID="chat-person-signs" />
+          <Row icon="friends" action title={w.t(kind.fine ? 'kw.fineOff' : 'kw.fine', { name: first })} {...(kind.fine ? {} : { detail: w.t('kw.fineHint', { name: first }) })} onPress={() => {
+            setPersonSheet(null);
+            void kind.setFine(!kind.fine).then((ok) => setNote(ok ? w.t('kw.fineDone', { name: first }) : w.t('need.online')));
+          }} testID="chat-person-fine" />
           <Row icon="play" action title={w.t('chat.watchYarns')} onPress={() => {
             setPersonSheet(null);
             openYarns({ from: userId });

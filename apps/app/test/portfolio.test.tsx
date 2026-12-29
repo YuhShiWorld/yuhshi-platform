@@ -33,7 +33,8 @@ describe('your portfolio', () => {
     fireEvent.click(await screen.findByTestId('pf-add'));
     typeIn(await screen.findByTestId('piece-title'), PIECE.title);
     typeIn(screen.getByTestId('piece-part-field'), PIECE.part);
-    typeIn(screen.getByTestId('piece-year'), '2025');
+    fireEvent.click(screen.getByTestId('piece-year-menu'));
+    fireEvent.click(screen.getByTestId('piece-year-y-2025'));
     fireEvent.click(screen.getByTestId('piece-save'));
     await waitFor(() => expect(asked.find((a) => a.key === 'POST /v1/portfolios/pieces')?.body).toEqual({ title: PIECE.title, part: PIECE.part, year: '2025', about: '' }));
   });
