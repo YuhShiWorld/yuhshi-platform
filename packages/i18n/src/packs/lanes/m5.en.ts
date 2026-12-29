@@ -3162,6 +3162,7 @@ export const m5En = {
   'pub.reactions': "Reactions",
   'room.reactionsHint': "Everyone here can send one. Turn this off and nobody can.",
   'pub.reactionsHint': "Everyone watching can send one. Turn this off and nobody can.",
+  'drops.share': "Share this YuhDrop",
   'pub.shareLabel': "Share this YuhPub",
   'pub.shareWords': "Live on YuhShi now",
   'pub.shareWordsTitle': "Live on YuhShi now: {title}",

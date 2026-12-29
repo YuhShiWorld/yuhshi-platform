@@ -730,7 +730,7 @@
    {
     "id": "set",
     "path": "/set/{code}",
-    "status": "planned"
+    "status": "live"
    },
    {
     "id": "yarn",
@@ -795,7 +795,7 @@
    "ios": "/.well-known/apple-app-site-association",
    "android": "/.well-known/assetlinks.json",
    "host": "app.yuhshi.com: the app's own screens open in the app when it is installed; yuhshi.com's pages stay pages, with Open in YuhShi",
-   "shared": ["glint", "drop", "yarn", "live", "@"],
+   "shared": ["glint", "drop", "set", "yarn", "live", "@"],
    "appleTeam": "",
    "androidCerts": [],
    "waitsFor": "appleTeam: the Team ID from the owner's Apple developer account. androidCerts: the app's SHA-256 from Google Play (Setup, App signing). Both are public. Until then links open in the browser.",

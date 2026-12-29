@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { newCode } from '@yuhshi/registers/links';
+import { itemPath, newCode, PUBLIC_ORIGIN } from '@yuhshi/registers/links';
 import { video as VIDEO } from '@yuhshi/registers/video';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -128,6 +128,29 @@ async function mayWatch(db: Db, d: Drop, viewer: string, list: Person[]): Promis
   if (d.status !== 'live') return false;
   if (await blockedEitherWay(db, viewer, d.starter_id)) return false;
   return d.audience === 'public' || (await mutualsOf(db, d.starter_id)).includes(viewer);
+}
+
+/** A dropped YuhGo is a YuhSet and a dropped G-YuhGo a G-YuhSet (registers/names.v1.json), at /set/; the others at /drop/. */
+export const dropPath = (d: Pick<Drop, 'kind' | 'code'>): string => itemPath(d.kind === 'yuhgo' || d.kind === 'g-yuhgo' ? 'set' : 'drop', { code: d.code });
+const byCode = async (db: Db, code: string): Promise<Drop | null> => (await db.query<Drop>(`SELECT ${COLS} FROM drops WHERE code = $1`, [code]))[0] ?? null;
+/** What a shared address opens inside YuhShi, for someone who may watch it. */
+export async function dropByCode(db: Db, code: string, viewer: string): Promise<{ id: string } | 'nothing' | null> {
+  const d = await byCode(db, code);
+  if (!d) return null;
+  return d.status === 'live' && (await mayWatch(db, d, viewer, await listPeople(db, d.id))) ? { id: d.id } : 'nothing';
+}
+/**
+ * What its page on yuhshi.com may say: the title, the starter and which call it was. Never who else was in it, their
+ * countries, or a picture. Withdrawn or removed is gone; not out yet, or only for Keep ups, says nothing about it.
+ */
+export async function publicDrop(ctx: AppContext, code: string): Promise<{ gone: true } | { gone: false; private: true; path: string } | { gone: false; private: false; path: string; from: DropKind; title: string | null; starter: { displayName: string | null; username: string | null } | null } | null> {
+  const d = await byCode(ctx.db, code);
+  if (!d) return null;
+  if (d.status === 'withdrawn' || d.status === 'removed') return { gone: true };
+  const path = dropPath(d);
+  if (d.status !== 'live' || d.audience !== 'public') return { gone: false, private: true, path };
+  const s = (await people(ctx.db, [d.starter_id], ctx.now())).get(d.starter_id);
+  return { gone: false, private: false, path, from: d.kind, title: d.title, starter: s ? { displayName: s.displayName, username: s.username } : null };
 }
 
 async function getDrop(db: Db, id: string): Promise<Drop | null> {
@@ -485,6 +508,8 @@ export function dropsModule(ctx: AppContext) {
         available: d.status === 'live' || !!mine,
         reason: null,
         live: d.status === 'live',
+        // Its address, for anyone to share once it is out for everyone.
+        link: d.status === 'live' && d.audience === 'public' ? `${PUBLIC_ORIGIN}${dropPath(d)}` : null,
         liveAt: iso(d.live_at),
         // Only for the people in it: which call it was (their phone keeps its recording under it) and what they sent.
         you: mine ? { answer: mine.answer, sent: !!mine.sent_at, starter: mine.answer === 'starter', call: d.call_ref, clear: !!mine.clear_key, cover: !!mine.cover_key } : null,

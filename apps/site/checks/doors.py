@@ -44,11 +44,12 @@ MINE = {
     f"blog/posts/{BRIEF['slug']}": {'post': {**BRIEF, 'words': '## What changed\n\nEvery video is shown whole.', 'inShort': ['Videos fill the screen.'], 'correction': None, 'discussion': None, 'series': None, 'binding': False}, 'related': [], 'series': None, 'topics': TOPICS},
     'letter': {'topics': TOPICS[:3], 'days': ['monday', 'saturday'], 'hours': [7, 18]},
     'items/live/p7rq2m9x': {'kind': 'live', 'code': 'p7rq2m9x', 'private': False, 'ended': False, 'title': 'Kente weaving live', 'creator': {'displayName': 'Kofi Boateng', 'username': 'kofi.boateng'}, 'index': False, 'canonical': '/live/p7rq2m9x'},
+    'items/set/h4tw8n2k': {'kind': 'set', 'code': 'h4tw8n2k', 'private': False, 'from': 'g-yuhgo', 'title': 'Four kitchens, one Sunday lunch', 'creator': {'displayName': 'Kofi Boateng', 'username': 'kofi.boateng'}, 'index': False, 'canonical': '/set/h4tw8n2k'},
     'items/live/w5nk9tdq': {'kind': 'live', 'code': 'w5nk9tdq', 'private': False, 'ended': True, 'title': None, 'creator': {'displayName': 'Kofi Boateng', 'username': 'kofi.boateng'}, 'index': False, 'canonical': '/live/w5nk9tdq'},
     'items/glint/m4x8wdzk': {'kind': 'glint', 'code': 'm4x8wdzk', 'private': False, 'title': 'Jollof at home', 'creator': {'displayName': 'Ama Mensah', 'username': 'ama.mensah'}, 'index': False, 'canonical': '/glint/m4x8wdzk'},
 }
 # Things the site shows from the server, beside the pages of the register.
-THINGS = ['/@ama.mensah', '/@ama.mensah/lists/k7m2p9qa', '/glint/m4x8wdzk', '/live/p7rq2m9x', '/live/w5nk9tdq', '/events/language-cafe-01jdx4q2m8n5p6r7s8t9v0w1y2', '/invite/k7m2p9qa', '/partner/k7fq2m9x', '/countries/nigeria']
+THINGS = ['/@ama.mensah', '/@ama.mensah/lists/k7m2p9qa', '/glint/m4x8wdzk', '/live/p7rq2m9x', '/live/w5nk9tdq', '/set/h4tw8n2k', '/events/language-cafe-01jdx4q2m8n5p6r7s8t9v0w1y2', '/invite/k7m2p9qa', '/partner/k7fq2m9x', '/countries/nigeria']
 
 
 def others():

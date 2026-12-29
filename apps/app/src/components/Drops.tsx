@@ -7,11 +7,11 @@
  * and its starter Withdraw everywhere. Nothing is encoded anywhere: each picture is the file its own phone sent.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { WordKey } from '@yuhshi/i18n';
-import { cinemaFor, parts, space } from '@yuhshi/tokens';
+import { cinemaFor, parts, promptMs, space } from '@yuhshi/tokens';
 
 /** Words over a picture stay on the night glass in both themes. */
 const ON_PICTURE = cinemaFor('dark');
@@ -24,9 +24,10 @@ import { tileLayout } from '../calls/GroupStage';
 import { canCut, cutLengths, makeCut } from '../calls/drop-cut';
 import { editVideo } from '../create/video/host';
 import { preparePost, requestCreate } from '../viewer-bus';
+import { shareInvite } from '../invite';
 import { needChoice } from '../needs';
 
-type Listed = DropSummary & { live?: boolean; you?: { answer: string; starter: boolean } | null };
+type Listed = DropSummary & { live?: boolean; /** Its address on yuhshi.com, once it is out for everyone. */ link?: string | null; you?: { answer: string; starter: boolean } | null };
 export type PlanPerson = { userId: string | null; displayName: string | null; username: string | null; country: string | null; clear: boolean; heard: boolean; offsetMs: number; seconds: number | null; file: string };
 export type Plan = { seconds: number; people: PlanPerson[] };
 
@@ -141,6 +142,14 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
   const stopCut = useRef<AbortController | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
+  const [copied, setCopied] = useState(false);
+  const shareIt = async () => {
+    if (!drop?.link) return;
+    if ((await shareInvite(drop.link, drop.title ?? w.t(`video.from.${drop.kind}` as WordKey))) !== 'copied') return;
+    setCopied(true);
+    AccessibilityInfo.announceForAccessibility(w.t('pub.linkCopied'));
+    setTimeout(() => setCopied(false), promptMs * 2);
+  };
   const load = useCallback(async () => {
     const [d, p] = await Promise.all([session.api.get<Listed>(`/v1/drops/${id}`), session.api.get<Plan>(`/v1/drops/${id}/plan`)]);
     if (!d.ok || !p.ok) {
@@ -232,13 +241,14 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <IconButton icon="close" color={cinema.ink} accessibilityLabel={w.t('drops.close')} onPress={onClose} testID="drop-close" />
             {drop ? (
-              <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
                 <Text variant="heading.card" color={cinema.ink} style={{ flexShrink: 1 }}>{w.t(`video.from.${drop.kind as DropKind}` as WordKey)}</Text>
                 {countries.map((c) => (
                   <Flag key={c} code={c} size={20} />
                 ))}
               </View>
             ) : null}
+            {drop?.link && !gone ? <View><IconButton icon={copied ? 'check' : 'share'} color={cinema.ink} accessibilityLabel={w.t(copied ? 'pub.linkCopied' : 'drops.share')} onPress={() => void shareIt()} testID="drop-share" /></View> : null}
           </View>
           {drop?.title ? <Text variant="body.primary" color={cinema.ink} numberOfLines={2}>{drop.title}</Text> : null}
 
@@ -275,7 +285,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
                   const x = e.nativeEvent.locationX;
                   if (area.w) setT(Math.max(0, Math.min(plan.seconds, (x / area.w) * plan.seconds)));
                 }}
-                style={{ height: 44, justifyContent: 'center' }}
+                style={{ height: 44, justifyContent: 'center', direction: 'ltr' }}
                 testID="drop-line"
               >
                 <View style={{ height: parts.scrub.line, borderRadius: parts.scrub.line, backgroundColor: cinema.glassBorder }}>

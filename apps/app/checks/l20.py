@@ -1504,6 +1504,8 @@ CHECK = r"""
       // The hyphen drawn at the end of the line above belongs to a soft hyphen, not to this part of the word.
       if (bits.length > 1 && node.textContent[m.index - 1] === '\u00AD' && bits[0].width < bits[0].height / 2) bits = bits.slice(1);
       const high = Math.min(...bits.map((q) => q.top)), low = Math.max(...bits.map((q) => q.top));
+      // On a 180 px wide view a pretend language's longest words can't fit any line, as a long German word can't: it may turn there.
+      if (innerWidth <= 200 && /^(en-X[AB]|ar-XB)$/.test(localStorage.getItem('yuh_lang') ?? '') && m[0].length >= 13) continue;
       if (bits.length > 1 && low - high > Math.min(...bits.map((q) => q.height)) / 2) problems.push('word broken: ' + m[0].slice(0, 30) + ' ' + bits.map((q) => `${Math.round(q.left)},${Math.round(q.top)} ${Math.round(q.width)}x${Math.round(q.height)}`).join(' | '));
     }
   }
@@ -1719,6 +1721,11 @@ def run():
         if os.environ.get('L20_CI'):
             # CI: the most fragile sizes of every state; the full matrix runs before each screen PR.
             combos = [(360, 'light', 'en', 1), (360, 'light', 'en', 2), (390, 'dark', 'ar', 1), (768, 'light', 'en', 1), (1280, 'dark', 'en', 1)]
+        # L20_LANG=long, tall, rtl or all: the pretend languages (packages/i18n/src/pseudo.ts) instead, so a screen is known to
+        # hold before a real long, tall or right-to-left language is written.
+        pretend = {'long': ['en-XA'], 'tall': ['en-XB'], 'rtl': ['ar-XB'], 'all': ['en-XA', 'en-XB', 'ar-XB']}.get(os.environ.get('L20_LANG', ''))
+        if pretend:
+            combos = [(width, scheme, code, zoom) for code in pretend for width, scheme, zoom in ((360, 'light', 1), (1280, 'dark', 1), (360, 'light', 2))]
         only = os.environ.get('L20_ONLY')
         if only:
             combos = [c for c in combos if any(f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(o) >= 0 for o in only.split(','))]
@@ -1730,6 +1737,9 @@ def run():
         if os.environ.get('L20_BROWSER') == 'firefox':
             inside_editor = ('m2-music', 'm2-music-added', 'm2-music-none', 'm2-day-video', 'draw-video', 'draw-video-blur', 'draw-template-video')
             states = [st for st in states if st[0] not in inside_editor]
+        if pretend:
+            # These look for words a person would type or read, which a pretend language has no meaning for.
+            states = [st for st in states if st[3] not in ('similar-none', 'video-save', 'jump-dark', 'jump-request', 'search-country')]
         # L20_SHARD=i/n: this run checks every n-th state from i, so CI can share the states across n machines.
         shard = os.environ.get('L20_SHARD')
         if shard:
@@ -2209,17 +2219,17 @@ def run():
                             # Three taps on the end side: Ana's second YuhYarn, then the next person (the round of
                             # everyone kept up with), then "You're up to date" with today's trail of flags.
                             for _ in range(3):
-                                page.mouse.click(card['x'] + card['width'] * (0.2 if lang == 'ar' else 0.8), card['y'] + card['height'] / 2)
+                                page.mouse.click(card['x'] + card['width'] * (0.2 if lang.startswith('ar') else 0.8), card['y'] + card['height'] / 2)
                                 page.wait_for_timeout(350)
                             page.get_by_test_id('yarn-end').wait_for()
                             page.get_by_test_id('yarn-trail').wait_for()
                         if setup == 'yarn-up-next':
                             # Ana's last YuhYarn, a second from its end: Up next names Amara, with Later only when
                             # someone else is left.
-                            page.mouse.click(card['x'] + card['width'] * (0.2 if lang == 'ar' else 0.8), card['y'] + card['height'] / 2)
+                            page.mouse.click(card['x'] + card['width'] * (0.2 if lang.startswith('ar') else 0.8), card['y'] + card['height'] / 2)
                             page.wait_for_timeout(400)
                             seg = page.get_by_test_id('yarn-progress-2').bounding_box()
-                            page.mouse.click(seg['x'] + seg['width'] * (0.08 if lang == 'ar' else 0.92), seg['y'] + seg['height'] / 2)
+                            page.mouse.click(seg['x'] + seg['width'] * (0.08 if lang.startswith('ar') else 0.92), seg['y'] + seg['height'] / 2)
                             page.get_by_test_id('yarn-up-next').wait_for(timeout=4000)
                         if setup == 'yarn-hop':
                             # N: the next person; Brazil to the Philippines hops from flag to flag.

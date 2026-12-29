@@ -5,6 +5,7 @@ import { isCode, itemPath, links as L, type ItemKind } from '@yuhshi/registers/l
 import { mentionsIn } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { publicDrop } from './drops';
 import { people } from './posts';
 
 /**
@@ -63,6 +64,10 @@ export function linksModule(ctx: AppContext) {
       const kind = req.params.kind as ItemKind;
       const format = KIND_OF[kind];
       const code = req.params.code.toLowerCase();
+      // A whole call kept as a drop: a YuhSet or G-YuhSet, or a dropped YuhHop or YuhPub.
+      const d = (kind === 'set' || kind === 'drop') && isCode(code) ? await publicDrop(ctx, code) : null;
+      if (d?.gone) return reply.status(410).send({ ok: false, code: 'gone', message: 'This was removed.' });
+      if (d) return reply.header('cache-control', 'no-store').send(d.private ? { ok: true, kind, code, private: true, canonical: d.path } : { ok: true, kind, code, private: false, from: d.from, title: d.title, creator: d.starter, index: false, canonical: d.path });
       if (!format || !isCode(code)) return fail(reply, 'notFound', 'There is nothing here.');
       const v = (await ctx.db.query<{ id: string; owner_id: string; status: string; visibility: string; title: string | null; format: string; posted_at: string | Date | null; searchable: boolean; except_ids: string[]; paid_by: string | null }>('SELECT id, owner_id, status, visibility, title, format, posted_at, searchable, except_ids, paid_by FROM video_posts WHERE code = $1', [code]))[0];
       if (!v || v.format !== format) return fail(reply, 'notFound', 'There is nothing here.');

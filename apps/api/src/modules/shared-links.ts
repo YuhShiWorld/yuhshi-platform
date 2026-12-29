@@ -4,6 +4,7 @@ import { isCode, links as L } from '@yuhshi/registers/links';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { maySee } from './posts';
+import { dropByCode } from './drops';
 import { pubByCode } from './pub';
 import { blockedEitherWay } from './safety';
 
@@ -32,6 +33,10 @@ export function sharedLinksModule(ctx: AppContext) {
       if (req.params.kind === 'live') {
         const id = await pubByCode(ctx.db, code, userId);
         return id ? reply.send({ ok: true, id }) : nothing();
+      }
+      if (req.params.kind === 'set' || req.params.kind === 'drop') {
+        const d = await dropByCode(ctx.db, code, userId);
+        if (d) return d === 'nothing' ? nothing() : reply.send({ ok: true, id: d.id, what: 'drop' });
       }
       const format = Object.hasOwn(FORMAT, req.params.kind) ? FORMAT[req.params.kind as keyof typeof FORMAT] : null;
       if (!format) return nothing();

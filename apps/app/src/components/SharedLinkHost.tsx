@@ -6,6 +6,7 @@ import { onShared, sharedDone, sharedWaiting, type SharedLink } from '../shared-
 import { requestWatch } from '../viewer-bus';
 import { openYarns } from '../yarns';
 import { watchPub } from '../calls/pub';
+import { openDrop } from '../drops';
 import { CouldntLoad } from './CouldntLoad';
 import { openPerson } from '../person';
 import { AppSheet } from './AppSheet';
@@ -23,11 +24,12 @@ export function SharedLinkHost() {
     if (!link || link.kind === 'person') return undefined;
     let live = true;
     setState('opening');
-    void session.api.get<{ id: string; yours?: boolean; ownerId?: string }>(`/v1/shared/${link.kind}/${link.code}`).then((r) => {
+    void session.api.get<{ id: string; yours?: boolean; what?: 'drop'; ownerId?: string }>(`/v1/shared/${link.kind}/${link.code}`).then((r) => {
       if (!live) return;
       if (!r.ok) return setState(r.status === 404 ? 'gone' : 'failed');
       close();
       if (link.kind === 'list') requestWatch({ kind: 'list', userId: r.data.ownerId!, list: r.data.id });
+      else if (r.data.what === 'drop') openDrop(r.data.id);
       else if (link.kind === 'live') watchPub(r.data.id);
       else if (link.kind === 'yarn') openYarns({ one: r.data.id });
       else requestWatch({ kind: r.data.yours ? 'mine' : 'video', id: r.data.id });
