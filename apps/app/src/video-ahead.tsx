@@ -9,6 +9,8 @@ import { Platform, View } from 'react-native';
 import { borderWidth, parts, radius, space } from '@yuhshi/tokens';
 import { Text, useCinema } from '@yuhshi/ui';
 import { useApp } from './context';
+import type { Plan } from './video-data';
+import { follower, warmStream, type Stream } from './video-follow';
 
 /** 3:12 */
 export const timeOf = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
@@ -23,7 +25,18 @@ export function useVideoSource(id: string, copy: 'main' | 'small') {
   return useMemo(() => ({ uri: `${platform.apiBase}/v1/videos/${id}/file?copy=${copy}`, useCaching: Platform.OS !== 'web', ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, id, copy, token]);
 }
 
-export function Warm({ id, copy }: { id: string; copy: 'main' | 'small' }) {
+/** The next video, loaded ahead: its first seconds where it follows the connection, else its file. */
+export function Warm({ id, stream, plan }: { id: string; stream?: Stream | null | undefined; plan: Plan }) {
+  const { platform } = useApp();
+  const follows = Boolean(stream) && follower() !== null;
+  useEffect(() => {
+    if (follows && Platform.OS === 'web') void warmStream(platform.apiBase, id, plan.limit).catch(() => undefined);
+  }, [follows, platform, id, plan.limit]);
+  // A phone's player doesn't take over what another one loaded from a list, so nothing is fetched twice for it.
+  return follows ? null : <WarmFile id={id} copy={plan.copy} />;
+}
+
+function WarmFile({ id, copy }: { id: string; copy: 'main' | 'small' }) {
   const source = useVideoSource(id, copy);
   const player = useVideoPlayer(source, (p) => {
     p.muted = true;

@@ -557,6 +557,8 @@
   "asIsUpTo": 1.2,
   "longestHours": 3,
   "tries": 3,
+  "aheadSeconds": 16,
+  "keptSeconds": 600,
   "everyMs": 60000,
   "order": "The newest video first, one at a time, with the lowest priority on the server, so calls come first",
   "setBy": "build (2026-12-29); to tune on the real server and real phones"

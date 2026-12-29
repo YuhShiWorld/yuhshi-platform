@@ -66,10 +66,10 @@ export async function copyKey(store: FileStore, from: string, to: string, path: 
  * Serves a stored video with byte ranges, reading only the asked-for part from storage. Players ask for ranges;
  * a request without one gets the whole file, streamed a step at a time.
  */
-export async function serveStored(req: FastifyRequest, reply: FastifyReply, store: FileStore, key: string, contentType: string): Promise<FastifyReply | null> {
+export async function serveStored(req: FastifyRequest, reply: FastifyReply, store: FileStore, key: string, contentType: string, keptSeconds = 0): Promise<FastifyReply | null> {
   const total = await sizeOf(store, key);
   if (total === null) return null;
-  reply.header('content-type', contentType).header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').header('accept-ranges', 'bytes');
+  reply.header('content-type', contentType).header('cache-control', keptSeconds ? `private, max-age=${keptSeconds}` : 'private, no-store').header('x-robots-tag', 'noindex').header('accept-ranges', 'bytes');
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
   if (range && (range[1] || range[2])) {
     const start = range[1] ? Number(range[1]) : Math.max(0, total - Number(range[2]));

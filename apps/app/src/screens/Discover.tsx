@@ -10,6 +10,7 @@ import { ActivityIndicator, Animated, Image, Linking, PanResponder, type Gesture
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { follower, setListening, useFeed, useFollowed, useListening, type Stream } from '../video-follow';
 import { useEvenVolume, type Level } from '../even-volume';
 import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sound-first';
 import { newId } from '@yuhshi/contracts';
@@ -123,6 +124,8 @@ export type Item = {
   country: string | null;
   creator: Creator | null;
   copies: Copies;
+  /** It can follow the connection, and be listened to alone (video-follow.ts). */
+  stream?: Stream | null;
   /** A text YuhYarn (MVP2 decision 5): its words and colour card, drawn here; there is no file to play. */
   card?: TextCardValue | null;
   comments: 'everyone' | 'connected' | 'off';
@@ -1022,6 +1025,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const railFirst = (prefs.playerHand === 'left' && !rtl) || (prefs.playerHand === 'right' && rtl);
   // The rail's side, the side of the holding hand; volume slides along this edge.
   const railOnRight = railFirst === (w.dir === 'rtl');
+  const listenOn = useListening(item.id);
   const captionMode = item.captions?.tracks.length ? 'one' : 'none';
 
   // Leaving the tab pauses; coming back plays again. A wide video that was playing carries on in the mini player above
@@ -1752,10 +1756,16 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                 )}
               </View>
             ) : null}
-            {tip && !cramped && !sideways && !page ? (
+            {tip && !listenOn && !cramped && !sideways && !page ? (
               // One line that leaves by itself, like every notice over a video (owner, 2026-12-23: "very minimal").
               <View style={{ alignItems: 'center', marginHorizontal: edge }} testID="viewer-saver-tip">
                 <PassThroughPill icon="storage" label={w.t('viewer.saverTurnOnLong')} accessibilityLabel={w.t('viewer.saverTip')} onPress={() => { setPrefs({ videoQuality: 'data-saver' }); setTip(false); say(w.t('viewer.saverOn')); }} testID="viewer-saver-on" />
+              </View>
+            ) : null}
+            {listenOn ? (
+              // On very small screens it keeps clear of the rail.
+              <View style={{ alignItems: !cramped ? 'center' : railFirst ? 'flex-end' : 'flex-start', marginHorizontal: edge }}>
+                <PassThroughPill icon="video" label={w.t('video.listenBack')} onPress={() => setListening(null)} testID="video-listening" />
               </View>
             ) : null}
             {/* A browser that starts a video muted (NEW UPDATE, owner 2026-12-18): no button on the screen. The sound-off
@@ -1891,7 +1901,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         </View>
       ) : null}
 
-      {chrome && tip && cramped && !covered && !page ? (
+      {chrome && tip && !listenOn && cramped && !covered && !page ? (
         // Very little room: the Data Saver tip floats over the video for its few seconds instead of pushing the details away.
         <View pointerEvents="box-none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]}>
           <View style={{ alignItems: 'center', marginHorizontal: edge }} testID="viewer-saver-tip">
@@ -2073,6 +2083,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           {captionMode !== 'none' && prefs.captions ? <CaptionLanguageChoice captions={item.captions} testID="video-caption-language" /> : null}
           <RowGroup testID="video-more-keep">
             {item.card ? null : <DownloadButton item={item} who={who} />}
+            {item.stream?.listenBytes && follower() ? <Row icon="sound" title={w.t(listenOn ? 'video.listenBack' : 'video.listen')} detail={listenOn ? undefined : w.t('video.listenHint', { size: w.size(item.stream.listenBytes) })} onPress={() => { setSheet(null); setListening(listenOn ? null : item.id); }} action testID="video-listen" /> : null}
             <DuetRows id={item.id} open={item.duets === true && !mineVideo} first={item.duet ?? null} onClose={() => setSheet(null)} />
             {item.link ? (
               // Its yuhshi.com address (never app.yuhshi.com): copied on every device; Share is on the rail.
@@ -2714,7 +2725,7 @@ function NextUp({ items }: { items: Item[] }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="next-up">
       {items.slice(0, metered ? 1 : 2).filter((i) => !i.card).map((i) => (
-        <Warm key={i.id} id={i.id} copy={playPlan(i.copies, { quality: prefs.videoQuality, metered, lite }).copy} />
+        <Warm key={i.id} id={i.id} stream={i.stream} plan={playPlan(i.copies, { quality: prefs.videoQuality, metered, lite })} />
       ))}
     </View>
   );
@@ -2932,12 +2943,14 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
  */
 export function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage, localUri }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void; stage: { width: number; height: number }; /** A copy kept on this phone (a YuhYarn ready offline): played instead of the one on YuhShi. */ localUri?: string }) {
   const fit = fillFor(item.aspect, stage);
+  // Listen only ends with this video.
+  useEffect(() => () => setListening(null), [item.id]);
   return (
     <>
       {/* Shown whole: a soft glow of its own picture fills the rest (YuhShi's own, instead of black bars). */}
       {item.still && fit === 'contain' ? <View pointerEvents="none" style={[fill, { opacity: parts.videoFill.glowOpacity }]} testID={`glow-${item.id}`}><StillImage id={item.id} cover blur={parts.videoFill.glowBlur} /></View> : null}
       {item.still ? <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} cover={fit === 'cover'} /></View> : null}
-      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} localUri={localUri} />
+      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} localUri={localUri} stream={item.stream} limit={plan.limit} />
     </>
   );
 }
@@ -3217,9 +3230,11 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-export function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle, localUri }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void; localUri?: string }) {
+export function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle, localUri, stream, limit = Infinity }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void; localUri?: string; stream?: Stream | null; limit?: number }) {
   const remote = useVideoSource(id, copy);
-  const source = useMemo(() => (localUri ? { uri: localUri } : remote), [localUri, remote]);
+  const file = useMemo(() => (localUri ? { uri: localUri } : remote), [localUri, remote]);
+  // Its sizes, once YuhShi's server has made them (rule "video-stream"); else the file, as before.
+  const { source, feed, failed } = useFollowed(id, file, stream, limit, Boolean(localUri));
   // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
   // The player itself never loops; replaying and moving on are decided by the rule "auto-next" (useAutoNext).
   const { prefs } = useApp();
@@ -3231,6 +3246,7 @@ export function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, 
     if (autoPlay) p.play();
   });
   useEvenVolume(player, loudness);
+  useFeed(id, player, { feed, failed, followed: source !== file, autoPlay });
   const view = useRef<VideoView>(null);
   // Start again once the view is on screen: on the web the player drops a play() that comes before its video
   // element exists (the setup above runs first), so videos never started there. Calling it twice is harmless.
@@ -3261,7 +3277,11 @@ export function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, 
     return () => onHandle?.(null);
   }, [player, onHandle]);
   // On the stage YuhShi's own controls take over (onHandle); elsewhere the platform's controls.
-  return <VideoView ref={view} player={player} nativeControls={!onHandle} allowsPictureInPicture contentFit={fit} accessibilityLabel={label} testID={`video-player-${id}`} style={style} />;
+  const picture = (box: object, name?: string) => <VideoView ref={view} player={player} nativeControls={!onHandle} allowsPictureInPicture contentFit={fit} accessibilityLabel={label} {...(name ? { testID: name } : {})} style={box} />;
+  if (Platform.OS !== 'web') return picture(style, `video-player-${id}`);
+  // In a browser expo-video gives its <video> no name of its own, so it is found inside this one: by hls.js, by floating when
+  // YuhShi is left, and by the shadow behind the words on a bright picture.
+  return <View style={style} testID={`video-player-${id}`}>{picture({ width: '100%', height: '100%' })}</View>;
 }
 
 

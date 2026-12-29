@@ -7,7 +7,7 @@ import { video } from '@yuhshi/registers/video';
  */
 export type Quality = 'data-saver' | 'balanced' | 'high';
 export type Copies = { main: { bytes: number; height: number }; small: { bytes: number; height: number } | null };
-export type Plan = { copy: 'main' | 'small'; bytes: number; tapFirst: boolean };
+export type Plan = { copy: 'main' | 'small'; bytes: number; tapFirst: boolean; /** The highest size their choice allows here. */ limit: number };
 
 export function playPlan(c: Copies, o: { quality: Quality; metered: boolean; lite: boolean; reduced?: boolean }): Plan {
   const s = video.quality.settings.find((x) => x.id === o.quality) ?? video.quality.settings.find((x) => x.default)!;
@@ -18,7 +18,7 @@ export function playPlan(c: Copies, o: { quality: Quality; metered: boolean; lit
   const pick = fits ?? copies[copies.length - 1]!;
   // Nothing waits for a tap (owner, 2026-12-03: videos play at once with sound; Data Saver only picks the smaller copy).
   // The device's own reduced data or no-autoplay setting is respected: the still with Play (rule "autoplay-sound").
-  return { copy: pick.copy, bytes: pick.bytes, tapFirst: s.stillFirstOnMobileData === true || o.reduced === true };
+  return { copy: pick.copy, bytes: pick.bytes, tapFirst: s.stillFirstOnMobileData === true || o.reduced === true, limit };
 }
 
 /** About how many megabytes a minute a setting uses at most on mobile data, from the register's sizes. */

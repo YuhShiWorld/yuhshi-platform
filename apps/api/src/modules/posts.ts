@@ -1070,7 +1070,7 @@ export function postsModule(ctx: AppContext) {
         return reply.header('content-type', 'application/vnd.apple.mpegurl').header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').send(masterList(v.stream, Number(req.query.most) || Infinity));
       }
       if (!isStreamFile(file)) return missing();
-      return (await serveStored(req, reply, ctx.files, streamKey(v.copies.main.key, file), file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp4')) ?? missing();
+      return (await serveStored(req, reply, ctx.files, streamKey(v.copies.main.key, file), file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp4', video.stream.keptSeconds)) ?? missing();
     });
 
     // The still before a Data Saver tap: the same people who may watch, nothing else.
