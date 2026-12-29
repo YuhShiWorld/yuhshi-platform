@@ -8,6 +8,7 @@ import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
 import { pressStyle, useReducedMotion } from '../motion';
 import { useKeyboardAction } from '../keyboard';
+import { NeedsNote, useNeeds, WarnNote, type Needs, type Warn } from '../needs';
 
 export interface ButtonProps {
   label: string;
@@ -19,7 +20,15 @@ export interface ButtonProps {
   leading?: (color: string) => ReactNode;
   /** For a button that shows progress (screen readers hear the percent). */
   accessibilityValue?: { min: number; max: number; now: number };
+  /** Only while there is nothing it could do (the end of a list, a call that is starting). Something missing goes in `needs`. */
   disabled?: boolean;
+  /**
+   * What still has to be there before it may go ahead (rule "ready-to-send"): the button looks and works as ever, and a
+   * tap too early says what is missing and what to do.
+   */
+  needs?: Needs;
+  /** Something to know before it goes ahead: the first tap says it, and the button then says `yes`. */
+  warn?: Warn | false | null;
   /** Shows a spinner, keeps the label for screen readers and blocks repeat taps. */
   loading?: boolean;
   fullWidth?: boolean;
@@ -36,7 +45,7 @@ export interface ButtonProps {
 
 export function Button({
   label, onPress, variant = 'primary', size = 'md', icon, leading, accessibilityValue, disabled = false, loading = false,
-  fullWidth = false, accessibilityHint, accessibilityLabel, selected, bold = false, testID,
+  fullWidth = false, accessibilityHint, accessibilityLabel, selected, bold = false, needs, warn, testID,
 }: ButtonProps) {
   const { colors } = useTheme();
   // A main button switched on (Keep up → Keeping up) goes quiet grey, like YouTube's Subscribed.
@@ -45,20 +54,21 @@ export function Button({
   const reduced = useReducedMotion();
   // The button right after a field comes up above the keyboard with it (rule "keyboard").
   const keep = useKeyboardAction<ComponentRef<typeof View>>();
-  return (
+  const need = useNeeds(needs, onPress, warn);
+  const button = (
     <Pressable
       ref={keep}
       {...floatClearFor(icon)}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
+      accessibilityLabel={need.warned?.yes ?? accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint ?? need.first}
       accessibilityState={{ disabled: inactive, busy: loading || accessibilityValue !== undefined, ...(selected === undefined ? {} : { selected }) }}
       {...(accessibilityValue ? { accessibilityValue } : {})}
       {...(selected === undefined ? {} : { 'aria-pressed': selected })}
       aria-busy={loading}
       aria-disabled={inactive}
       disabled={inactive}
-      onPress={onPress}
+      onPress={need.press}
       testID={testID}
       hitSlop={buttonReach[size]}
       style={({ pressed }) => ({
@@ -91,9 +101,19 @@ export function Button({
       ) : null}
       <View style={{ flexShrink: 1 }}>
         <Text variant={size === 'md' ? 'label.button' : 'label.buttonSmall'} color={c.text} align="center" style={bold ? { fontWeight: '700' } : undefined}>
-          {label}
+          {need.warned?.yes ?? label}
         </Text>
       </View>
     </Pressable>
+  );
+  if (!needs && !warn) return button;
+  // Over a full-width button at the foot of a form or sheet, so the button itself stays where the finger is.
+  return (
+    <View style={{ gap: space.xs, alignSelf: fullWidth ? 'stretch' : 'flex-start', maxWidth: '100%' }}>
+      {need.warned ? <WarnNote warn={need.warned} testID={testID} /> : null}
+      {fullWidth ? <NeedsNote lines={need.lines} testID={testID} /> : null}
+      {button}
+      {fullWidth ? null : <NeedsNote lines={need.lines} testID={testID} />}
+    </View>
   );
 }

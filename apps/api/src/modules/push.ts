@@ -1,3 +1,5 @@
+import { stateNow } from '@yuhshi/registers/profile-modes';
+import { modeOf, modesOf, waitsWhileAway } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
@@ -154,6 +156,7 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     storm.set(userId, made);
     return made;
   };
+  const modes = await modesOf(db, [...users.keys()], now);
   let sent = 0;
   for (const n of newest.values()) {
     // Whoever has just signed in there knows it: the other devices are told.
@@ -166,6 +169,8 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     const own = n.kind === 'pub-live' && n.actor_id ? (await db.query<{ setting: KeepUpSetting & { sound?: unknown } }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [n.user_id, n.actor_id]))[0]?.setting : undefined;
     // "Fewer like this": it stays in the list and doesn't alert.
     if (prefs.calm.includes(n.kind)) continue;
+    // Unavailable or hidden now: it waits in the list, except from the people chosen, safety, money and orders (profile-mode.ts).
+    if (waitsWhileAway(modes.get(n.user_id) ?? { now: 'here', reach: [] }, n.kind, n.actor_id)) continue;
     // "Let Live through quiet hours", for the at most 5 people chosen.
     const quiet = isQuiet(prefs, clockIn(u.push_zone, now));
     if (!mayAlert(n.kind, { mode: prefs.mode, quiet, chosen: own?.liveThroughQuiet === true, today: levelOf(n.kind) === 'urgent' ? 0 : await alertsToday(db, n.user_id, u.push_zone, now) })) continue;
@@ -342,10 +347,13 @@ export function pushModule(ctx: AppContext) {
          ORDER BY n.at DESC, n.id DESC LIMIT ${N.tryOut.most}`,
         [s.userId, new Date(now.getTime() - N.tryOut.days * 86_400_000).toISOString(), STILL],
       );
+      // The hours every week when they are unavailable hold alerts back too.
+      const { week, reach } = await modeOf(db, s.userId, now);
+      const held = (r: Waiting) => waitsWhileAway({ now: stateNow({ state: 'here', until: null, week }, new Date(r.at), clockIn(u?.push_zone, new Date(r.at))), reach }, r.kind, r.actor_id);
       const who = await people(db, [...new Set(rows.map((r) => r.actor_id).filter((x): x is string => !!x))], now);
       return reply.send({ ok: true, zone: u?.push_zone ?? null, items: rows.map((r) => {
         const p = r.actor_id ? who.get(r.actor_id) : null;
-        return { id: r.id, kind: r.kind, at: new Date(r.at).toISOString(), chosen: r.chosen === true, title: line(lang, r, p?.displayName ?? (p?.username ? `@${p.username}` : null), !hiddenOutside(r.kind)) };
+        return { id: r.id, kind: r.kind, at: new Date(r.at).toISOString(), chosen: r.chosen === true, ...(held(r) ? { held: true } : {}), title: line(lang, r, p?.displayName ?? (p?.username ? `@${p.username}` : null), !hiddenOutside(r.kind)) };
       }) });
     });
 

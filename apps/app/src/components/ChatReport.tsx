@@ -33,7 +33,7 @@ export function ReportMessage({ messageId, userId, name, onClose }: { messageId:
       open
       title={w.t('safety.why')}
       onClose={() => onClose(done !== null)}
-      footer={done ? undefined : <Button fullWidth label={w.t('safety.send')} disabled={!reason} onPress={() => void send()} testID="chat-report-send" />}
+      footer={done ? undefined : <Button fullWidth label={w.t('safety.send')} needs={[!reason && { say: w.t('need.reason'), field: 'chat-report-reason' }]} onPress={() => void send()} testID="chat-report-send" />}
       testID="chat-report"
     >
       {done ? (

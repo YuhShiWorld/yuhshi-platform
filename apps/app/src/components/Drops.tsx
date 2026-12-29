@@ -326,7 +326,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
                   ) : (
                     <Text variant="body.secondary" testID="drop-cut-short">{w.t('drops.cutTooShort')}</Text>
                   )}
-                  <Button label={w.t('drops.cutGo')} disabled={!lengths.length} onPress={() => void makeIt()} testID="drop-cut-go" />
+                  <Button label={w.t('drops.cutGo')} needs={[!lengths.length && w.t('need.tooShort')]} onPress={() => void makeIt()} testID="drop-cut-go" />
                 </>
               )}
             </View>

@@ -140,7 +140,7 @@ export function TeamAppSheet({ org, appId, nav, page = false, onClose }: { org: 
                 {!owner ? <Text variant="body.secondary">{w.t('store.team.ownerPays')}</Text> : a.price && one.plan ? (
                   <View style={{ gap: space.sm }}>
                     <TextField label={w.t('store.team.places')} hint={`${w.t(a.price.monthly ? 'store.team.eachMonth' : 'store.team.each', { price: cost(a.price.amount, a.price.currency) })}. ${w.t('store.team.placesHint')}`} value={text} onChangeText={(t) => setText(plainDigits(t).replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" inputMode="numeric" {...(wrong ? { error: wrong } : {})} testID="team-app-n" />
-                    <Button fullWidth icon="add" label={w.t('store.team.pay')} disabled={n < 1 || wrong !== null} onPress={() => void pay()} testID="team-app-pay" />
+                    <Button fullWidth icon="add" label={w.t('store.team.pay')} needs={[n < 1 && { say: w.t('need.places1'), field: 'team-app-n' }, wrong && { say: wrong, field: 'team-app-n' }]} onPress={() => void pay()} testID="team-app-pay" />
                   </View>
                 ) : null}
               </View>

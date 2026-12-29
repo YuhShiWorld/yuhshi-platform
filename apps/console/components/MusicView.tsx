@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { music } from '@yuhshi/registers/music';
+import { Act } from './Act';
 import { call } from '../lib/api';
 
 /**
@@ -112,7 +113,7 @@ function AddTrack({ onAdded }: { onAdded: (words: string) => void }) {
       </div>
       {problem ? <p className="message attention" role="alert">{problem}</p> : null}
       <div className="row">
-        <button type="submit" className="button primary" disabled={busy || !f.page || !f.file || !f.title || !f.artists || !f.mood}>{busy ? 'Checking the file' : 'Add'}</button>
+        <Act type="submit" className="button primary" needs={[!f.page && 'Paste the track’s page.', !f.file && 'Choose the file.', !f.title && 'Write the title.', !f.artists && 'Write who made it.', !f.mood && 'Choose a mood.']} disabled={busy}>{busy ? 'Checking the file' : 'Add'}</Act>
       </div>
     </form>
   );
@@ -137,7 +138,7 @@ function TrackCard({ t, onDecide }: { t: Track; onDecide: (key: string, decision
           </div>
           <div className="row">
             {t.state === 'waiting' && !t.yours ? <button type="button" className="button primary" onClick={() => onDecide(t.key, 'approve')}>Approve</button> : null}
-            <button type="button" className="button secondary" disabled={!why.trim()} onClick={() => onDecide(t.key, 'down', why)}>Take down</button>
+            <Act type="button" className="button secondary" needs={[!why.trim() && 'Write why it is taken down.']} onClick={() => onDecide(t.key, 'down', why)}>Take down</Act>
           </div>
         </>
       ) : null}

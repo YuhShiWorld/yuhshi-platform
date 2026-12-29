@@ -1,3 +1,4 @@
+import { online } from '../needs';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -104,7 +105,7 @@ export function RegisterMusic() {
           </View>
           <Check flush label={w.t('rights.confirm')} hint={w.t('rights.confirmHint')} checked={confirmed} onChange={setConfirmed} error={field === 'confirm' ? (problem ?? undefined) : undefined} testID="rights-confirm" />
           {problem && !field ? <Banner tone="warning" icon="failed" message={problem} testID="rights-problem" /> : null}
-          <Button fullWidth label={w.t('rights.send')} loading={busy} disabled={offline} onPress={() => void send()} testID="rights-send" />
+          <Button fullWidth label={w.t('rights.send')} loading={busy} needs={[online(w, offline)]} onPress={() => void send()} testID="rights-send" />
         </View>
       </Padded>
       <Section title={w.t('rights.mine')}>

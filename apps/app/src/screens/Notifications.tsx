@@ -3,6 +3,7 @@
  * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with YuhShi's spark
  * and read aloud as "new". A reply opens its comments right here, so you can answer at once.
  */
+import { openPerson } from '../person';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { PluralKey, WordKey } from '@yuhshi/i18n';
@@ -50,7 +51,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; /** What waits because of one cause. */ held?: Note[]; link: { part?: string; back?: string; needs?: boolean; chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { 'keep-ask': 'add', 'keep-yes': 'check', 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
@@ -130,6 +131,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'stamp') nav.open('world.passport');
     // Your Fusion Card: a word waits for your yes, or yours was agreed to.
     else if (n.kind === 'card-asked' || n.kind === 'card-agreed') openMoment(nav, n.subject ?? '');
+    else if (n.kind === 'keep-ask' || n.kind === 'keep-yes') openPerson({ userId: n.subject });
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
     else if (n.kind.startsWith('tutoring-')) openTutorLesson(nav, n.subject);

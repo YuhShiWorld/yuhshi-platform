@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { safety } from '@yuhshi/registers';
 import { marketCategory, SALE_WAYS, type SaleWay } from '@yuhshi/registers/market';
+import { Act } from './Act';
 import { call } from '../lib/api';
 import { FileCheckWords, type FileCheck } from './FileCheckWords';
 
@@ -153,8 +154,8 @@ function ItemCard({ l, announce, done }: { l: Waiting; announce: Announce; done:
           </div>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
           <div className="row">
-            <button type="button" className="button primary" disabled={Boolean(busy) || (advisor && !checked) || l.files.some((f) => f.check === 'harmful')} aria-busy={busy === 'yes'} onClick={() => void send('yes', base, { approve: true, cultureChecked: checked }, `Approved. “${l.title}” is on YuhMarket.`)}>Approve</button>
-            <button type="button" className="button secondary" disabled={Boolean(busy) || !reason.trim()} aria-busy={busy === 'no'} onClick={() => void send('no', base, { approve: false, reason }, 'Declined. The seller reads your reason and can send it again.')}>Decline</button>
+            <Act type="button" className="button primary" needs={[advisor && !checked && 'Tick that a cultural advisor checked it.', l.files.some((f) => f.check === 'harmful') && 'A file is harmful. It can’t be approved; send it back.']} disabled={Boolean(busy)} aria-busy={busy === 'yes'} onClick={() => void send('yes', base, { approve: true, cultureChecked: checked }, `Approved. “${l.title}” is on YuhMarket.`)}>Approve</Act>
+            <Act type="button" className="button secondary" needs={[!reason.trim() && 'Write the reason. The person reads it.']} disabled={Boolean(busy)} aria-busy={busy === 'no'} onClick={() => void send('no', base, { approve: false, reason }, 'Declined. The seller reads your reason and can send it again.')}>Decline</Act>
           </div>
         </>
       )}
@@ -235,11 +236,11 @@ function FoundCard({ l, announce, done }: { l: Found; announce: Announce; done: 
       </div>
       {problem ? <p className="error" role="alert">{problem}</p> : null}
       <div className="row">
-        {l.takenDown ? null : <button type="button" className="button danger" disabled={Boolean(busy) || !reason.trim()} aria-busy={busy === 'down'} onClick={() => void send('down', `/internal/v1/market/listings/${l.id}/take-down`, { reason }, 'Taken down. The seller reads your reason.')}>Take down</button>}
+        {l.takenDown ? null : <Act type="button" className="button danger" needs={[!reason.trim() && 'Write the reason. The person reads it.']} disabled={Boolean(busy)} aria-busy={busy === 'down'} onClick={() => void send('down', `/internal/v1/market/listings/${l.id}/take-down`, { reason }, 'Taken down. The seller reads your reason.')}>Take down</Act>}
         {l.sellerPaused ? (
           <button type="button" className="button secondary" disabled={Boolean(busy)} aria-busy={busy === 'on'} onClick={() => void send('on', pause, { on: false }, 'The seller can sell again.')}>Let the seller sell again</button>
         ) : (
-          <button type="button" className="button secondary" disabled={Boolean(busy) || !reason.trim()} aria-busy={busy === 'off'} onClick={() => void send('off', pause, { reason }, 'Paused. None of their items can be bought until you let them sell again.')}>Pause the seller</button>
+          <Act type="button" className="button secondary" needs={[!reason.trim() && 'Write the reason. The person reads it.']} disabled={Boolean(busy)} aria-busy={busy === 'off'} onClick={() => void send('off', pause, { reason }, 'Paused. None of their items can be bought until you let them sell again.')}>Pause the seller</Act>
         )}
       </div>
     </li>
@@ -280,8 +281,8 @@ function ProblemCard({ o, announce, done }: { o: Problem; announce: Announce; do
           </div>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
           <div className="row">
-            <button type="button" className="button secondary" disabled={Boolean(busy) || note.trim().length < 5} aria-busy={busy === 'buyer'} onClick={() => decide('buyer')}>Give the money back</button>
-            <button type="button" className="button secondary" disabled={Boolean(busy) || note.trim().length < 5} aria-busy={busy === 'seller'} onClick={() => decide('seller')}>Pay the seller</button>
+            <Act type="button" className="button secondary" needs={[note.trim().length < 5 && 'Write at least 5 letters on why. Both sides read it.']} disabled={Boolean(busy)} aria-busy={busy === 'buyer'} onClick={() => decide('buyer')}>Give the money back</Act>
+            <Act type="button" className="button secondary" needs={[note.trim().length < 5 && 'Write at least 5 letters on why. Both sides read it.']} disabled={Boolean(busy)} aria-busy={busy === 'seller'} onClick={() => decide('seller')}>Pay the seller</Act>
           </div>
         </>
       )}

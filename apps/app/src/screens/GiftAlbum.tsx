@@ -172,7 +172,7 @@ function Say({ gift, to, onClose, onSaid }: { gift: AlbumGift; to: string; onClo
     setProblem(circleProblem(w, r));
   };
   return (
-    <AppSheet closesWithKeyboard={false} open title={w.t('album.sayThanks')} onClose={onClose} footer={<Button fullWidth icon="send" label={w.t('album.send')} disabled={!words.trim()} loading={busy} onPress={() => void send()} testID="album-send" />} testID="album-say-sheet">
+    <AppSheet closesWithKeyboard={false} open title={w.t('album.sayThanks')} onClose={onClose} footer={<Button fullWidth icon="send" label={w.t('album.send')} needs={[!words.trim() && { say: w.t('need.words'), field: 'album-words' }]} loading={busy} onPress={() => void send()} testID="album-send" />} testID="album-say-sheet">
       <View style={{ gap: space.md }}>
         <Text variant="body.secondary" tone="secondary">{to}</Text>
         <TextField label={w.t('album.words')} hint={w.t(gift.from.length > 1 ? 'album.wordsAll' : 'album.wordsOne')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline counter maxLength={wordsMax} error={problem ?? undefined} testID="album-words" />

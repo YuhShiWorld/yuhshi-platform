@@ -1,3 +1,4 @@
+import { online } from '../needs';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -117,7 +118,7 @@ export function LegalNoticeForm() {
       {kind ? (
         <>
           <Fields names={needs} values={values} set={(k, v) => setValues((o) => ({ ...o, [k]: v }))} problem={problem} testID="legal" />
-          <Button fullWidth label={w.t('legal.send')} loading={busy} disabled={offline} onPress={() => void send()} testID="legal-send" />
+          <Button fullWidth label={w.t('legal.send')} loading={busy} needs={[online(w, offline)]} onPress={() => void send()} testID="legal-send" />
         </>
       ) : null}
     </View>
@@ -173,7 +174,7 @@ export function CounterNoticeBox({ decisionId }: { decisionId: string }) {
         {offline || error ? <Banner tone="warning" icon={offline ? 'offline' : 'failed'} message={error ?? w.t('legal.needsConnection')} /> : null}
         <Fields names={names} values={values} set={(k, v) => setValues((o) => ({ ...o, [k]: v }))} problem={problem} testID={`counter-${decisionId}`} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-          <Button label={w.t('legal.send')} loading={busy} disabled={offline} onPress={() => void send()} testID={`counter-send-${decisionId}`} />
+          <Button label={w.t('legal.send')} loading={busy} needs={[online(w, offline)]} onPress={() => void send()} testID={`counter-send-${decisionId}`} />
           <Button label={w.t('common.cancel')} variant="ghost" onPress={() => setOpen(false)} />
         </View>
       </View>

@@ -7,6 +7,7 @@ export * from './fonts';
 export * from './logic';
 export * from './spacing';
 export * from './motion';
+export * from './needs';
 export * from './components/Text';
 export * from './components/Icon';
 export * from './components/Flag';

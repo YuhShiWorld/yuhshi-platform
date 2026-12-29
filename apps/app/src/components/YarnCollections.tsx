@@ -73,7 +73,7 @@ export function YarnCollections({ userId, mine, onPlay, testID = 'yarn-collectio
         <View style={{ gap: space.sm }}>
           <TextField label={w.t('yarn.collectionName')} value={name} onChangeText={setName} maxLength={RULES.nameMaxChars} error={problem ?? undefined} testID={`${testID}-name`} />
           <View style={{ alignSelf: 'flex-start' }}>
-            <Button size="sm" label={w.t('yarn.collectionNew')} disabled={!name.trim()} onPress={() => void make()} testID={`${testID}-new`} />
+            <Button size="sm" label={w.t('yarn.collectionNew')} needs={[!name.trim() && { say: w.t('need.name'), field: `${testID}-name` }]} onPress={() => void make()} testID={`${testID}-new`} />
           </View>
         </View>
       ) : null}

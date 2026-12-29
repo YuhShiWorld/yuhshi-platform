@@ -92,7 +92,7 @@ function FilmCard({ f, busy, onWatch, onPut, onOut }: { f: Film; busy: string | 
             {f.ready.map((v) => (
               <View key={v.videoId} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
                 <Text variant="body.primary" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>{v.title || w.t('voices.yours')}</Text>
-                <Button size="sm" variant="primary" label={w.t('voices.put')} disabled={!chosen} loading={busy === v.videoId} onPress={() => onPut(v.videoId, chosen!)} testID={`voices-put-${v.videoId}`} />
+                <Button size="sm" variant="primary" label={w.t('voices.put')} needs={[!chosen && w.t('need.language')]} loading={busy === v.videoId} onPress={() => onPut(v.videoId, chosen!)} testID={`voices-put-${v.videoId}`} />
               </View>
             ))}
           </View>

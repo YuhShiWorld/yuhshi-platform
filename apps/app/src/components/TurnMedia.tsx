@@ -1,3 +1,4 @@
+import { online } from '../needs';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -116,7 +117,7 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, qu
   if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start || take ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
+      {start || take ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} needs={[online(w, offline)]} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );
@@ -168,7 +169,7 @@ export function SoundFileButton({ exchangeId, onAdded, start, base, quiet }: { e
   if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start ? null : <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.addSound')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`sound-${exchangeId}`} />}
+      {start ? null : <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.addSound')} loading={busy} needs={[online(w, offline)]} onPress={() => void pick()} testID={`sound-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );
@@ -364,7 +365,7 @@ export function VideoButton({ exchangeId, onAdded, start, take, base, quiet }: {
   if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start || take ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
+      {start || take ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} needs={[online(w, offline)]} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );

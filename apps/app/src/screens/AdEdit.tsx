@@ -249,14 +249,14 @@ export function AdEdit({ nav }: { nav: Navigate }) {
           {step !== 'checks' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {at > 0 ? <Button variant="secondary" label={w.t('ads.back1')} onPress={() => go(STEPS[at - 1]!)} testID="ad-back" /> : null}
-              <Button label={w.t(nextWord[step]!)} loading={busy === 'next'} disabled={step === 'where' ? !place : step === 'format' ? !format : false} onPress={() => void next()} testID="ad-next" />
+              <Button label={w.t(nextWord[step]!)} loading={busy === 'next'} needs={[(step === 'where' && !place) && w.t('need.place'), (step === 'format' && !format) && w.t('need.chooseOne')]} onPress={() => void next()} testID="ad-next" />
             </View>
           ) : ad ? (
             <View style={{ gap: space.sm }}>
               {ad.state === 'draft' || ad.state === 'fix' || ad.state === 'declined' || ad.state === 'ended' ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                   <Button variant="secondary" label={w.t('ads.backToContent')} onPress={() => go('content')} testID="ad-to-content" />
-                  <Button label={w.t(ad.state === 'draft' ? 'ads.checkAndRun' : 'ads.sendAgain')} loading={busy === 'send'} disabled={ad.missing.length > 0} onPress={() => void send()} testID="ad-send" />
+                  <Button label={w.t(ad.state === 'draft' ? 'ads.checkAndRun' : 'ads.sendAgain')} loading={busy === 'send'} needs={ad.missing.map((m) => w.t('need.add', { what: w.t(`ads.miss.${m}` as WordKey) }))} onPress={() => void send()} testID="ad-send" />
                 </View>
               ) : null}
               <View>
@@ -523,7 +523,7 @@ function Asks({ ad }: { ad: AdView }) {
             ) : (
               <>
                 <TextField label={w.t('ads.answer')} value={draft[k.id] ?? ''} onChangeText={(t) => setDraft((d) => ({ ...d, [k.id]: t }))} multiline maxLength={R.ask.answerMax} testID={`ad-answer-${k.id}`} />
-                <View><Button size="sm" label={w.t('ads.answerSend')} disabled={!(draft[k.id] ?? '').trim()} loading={busy === k.id} onPress={() => void answer(k)} testID={`ad-answer-send-${k.id}`} /></View>
+                <View><Button size="sm" label={w.t('ads.answerSend')} needs={[!(draft[k.id] ?? '').trim() && { say: w.t('need.words'), field: `ad-answer-${k.id}` }]} loading={busy === k.id} onPress={() => void answer(k)} testID={`ad-answer-send-${k.id}`} /></View>
               </>
             )}
           </View>

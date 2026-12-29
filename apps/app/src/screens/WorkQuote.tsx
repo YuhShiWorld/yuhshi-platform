@@ -1,4 +1,5 @@
 /** The seller's quote: one stage for small work, up to five for bigger work, each with a price, days and rounds of changes. */
+import { online } from '../needs';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { quoteProblem, work as W } from '@yuhshi/registers/work';
@@ -91,7 +92,7 @@ export function WorkQuote({ nav }: { nav: Navigate }) {
           {many && total ? <Text variant="body.primary" style={{ fontWeight: '700' }} testID="work-q-total">{w.t('work.total', { price: money(w, total, Q.currency) })}</Text> : null}
           {problem && !/^(stages\.\d|note)/.test(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="work-quote-problem" /> : null}
           <View style={{ gap: space.sm }}>
-            <Button fullWidth icon="send" label={w.t('work.q.send')} disabled={snap.connection === 'offline' || keeps?.ready === false} loading={busy} onPress={() => void send()} testID="work-q-send" />
+            <Button fullWidth icon="send" label={w.t('work.q.send')} needs={[online(w, snap.connection === 'offline'), keeps?.ready === false && w.t('need.payFirst')]} loading={busy} onPress={() => void send()} testID="work-q-send" />
             <Text variant="meta.footnote" tone="secondary">{w.t('work.q.valid')}</Text>
           </View>
         </View>

@@ -24,4 +24,6 @@ export const m3Parts = {
    * phones, 2 from `twoFrom` and 3 from `threeFrom`; an example picture's height; how wide a message may be.
    */
   work: { avatar: 48, avatarLarge: 64, gap: 12, twoFrom: 560, threeFrom: 660, picture: 200, thumb: 108, message: 0.86 },
+  /** A person's profile (rule "profiles"): how wide their newest videos start and how wide they may get; upright 3 across on a phone. */
+  personPage: { upright: 96, uprightMost: 180, wide: 150, wideMost: 320 },
 } as const;

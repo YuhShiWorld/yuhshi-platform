@@ -219,7 +219,7 @@ function AnswerSheet({ m, ask, host }: { m: LiveMoments; ask: AskView; host: str
             ) : null}
             <Text variant="meta.footnote" tone="secondary">{w.t(ask.outcome === null && ask.game && ask.game.game !== 'choice' ? 'liveGame.private' : choices(ask.kind) ? 'liveAsk.privatePoll' : 'liveAsk.private', { name })}</Text>
             {note ? <Banner tone="error" icon="failed" message={note} testID="ask-problem" /> : null}
-            <Button fullWidth label={w.t(ask.mine ? 'liveAsk.change' : 'liveAsk.send')} disabled={!ready} loading={busy} onPress={() => void send()} testID="ask-send" />
+            <Button fullWidth label={w.t(ask.mine ? 'liveAsk.change' : 'liveAsk.send')} needs={[!ready && w.t('need.answer')]} loading={busy} onPress={() => void send()} testID="ask-send" />
           </>
         )}
       </View>
@@ -250,7 +250,7 @@ function ReportSaid({ m, said }: { m: LiveMoments; said: Said }) {
         <>
           <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="ask-report-reason" flush />
           <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={block} onChange={setBlock} testID="ask-report-block" flush />
-          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy} onPress={() => void send()} testID="ask-report-send" />
+          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!reason && { say: w.t('need.reason'), field: 'ask-report-reason' }]} loading={busy} onPress={() => void send()} testID="ask-report-send" />
         </>
       ) : note?.ok ? null : (
         <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="report" label={w.t('now.report')} accessibilityLabel={w.t('liveAsk.report', { name: nameIn(w, said) })} onPress={() => setOpen(true)} testID={`ask-report-${said.id}`} /></View>
@@ -365,7 +365,7 @@ function NewAsk({ m, onAsked }: { m: LiveMoments; onAsked: () => void }) {
       {kind === 'poll' ? options.map((o, i) => <TextField key={i} label={w.t('liveAsk.option', { n: w.number(i + 1) })} value={o} onChangeText={(v) => setOptions((all) => all.map((x, k) => (k === i ? v : x)))} maxLength={L.options.maxChars} testID={`host-option-${i}`} />) : null}
       {kind === 'poll' && options.length < L.options.most ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="add" label={w.t('liveAsk.addOption')} onPress={() => setOptions((all) => [...all, ''])} testID="host-add-option" /></View> : null}
       {note ? <Banner tone="error" icon="failed" message={note} testID="host-ask-problem" /> : null}
-      <Button fullWidth label={w.t(kind === 'game' ? 'liveGame.start' : 'liveAsk.start')} disabled={!ready} loading={busy} onPress={() => void start()} testID="host-ask" />
+      <Button fullWidth label={w.t(kind === 'game' ? 'liveGame.start' : 'liveAsk.start')} needs={[(kind === 'poll' && !words.trim()) && { say: w.t('need.question'), field: 'host-words' }, (kind === 'poll' && given.length < L.options.least) && w.t('need.options', { n: w.number(L.options.least) })]} loading={busy} onPress={() => void start()} testID="host-ask" />
     </View>
   );
 }

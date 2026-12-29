@@ -103,7 +103,7 @@ export function TopicPicker({ value, onChange, testID = 'topic' }: { value: stri
         <View style={{ gap: space.sm }}>
           <TextField label={w.t('topics.yours')} hint={w.t('topics.yoursHint')} value={words} onChangeText={setWords} onSubmitEditing={add} maxLength={topics.topic.maxLength} autoFocus testID={`${testID}-words`} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" label={w.t('topics.addThis')} disabled={!topicName(words)} onPress={add} testID={`${testID}-add-this`} />
+            <Button size="sm" label={w.t('topics.addThis')} needs={[!topicName(words) && { say: w.t('need.topic'), field: `${testID}-words` }]} onPress={add} testID={`${testID}-add-this`} />
             <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setAdding(false)} />
           </View>
         </View>

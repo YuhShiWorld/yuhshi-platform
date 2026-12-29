@@ -3,6 +3,7 @@
  * what was agreed, and their messages in the one docked bar (rule 24). Choosing a creator is paying for them, in the one
  * checkout. Anything that sends money back or can't be taken back is asked about once more first.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { campaign as R } from '@yuhshi/registers/campaign';
@@ -88,7 +89,7 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
           return !c.open || !c.placesLeft ? line(c.placesLeft ? 'over' : 'full') : (
             <>
               {line('choose', { price: say(p.costCents ?? 0, 'USD') })}
-              <Button fullWidth icon="wallet" label={w.t('camp.choose', { price: say(p.costCents ?? 0, 'USD') })} disabled={offline} onPress={() => void choose()} testID="place-choose" />
+              <Button fullWidth icon="wallet" label={w.t('camp.choose', { price: say(p.costCents ?? 0, 'USD') })} needs={[online(w, offline)]} onPress={() => void choose()} testID="place-choose" />
               <Button fullWidth variant="secondary" label={w.t('camp.notThem')} onPress={() => setAsking('no')} testID="place-no" />
               <Text variant="meta.footnote" tone="secondary">{w.t('camp.chooseNote', { fee: say(p.feeCents ?? 0, 'USD') })}</Text>
             </>
@@ -98,8 +99,8 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
           return (
             <>
               {line('look', { day: p.answerBy ? day(p.answerBy) : '' })}
-              <Button fullWidth icon="check" label={w.t('camp.looksGood')} loading={busy === 'ok'} disabled={offline} onPress={() => tap('ok')} testID="place-ok" />
-              {p.changesLeft > 0 ? <Button fullWidth variant="secondary" icon="edit" label={w.t('camp.askChanges')} disabled={offline} onPress={() => setAsking('changes')} testID="place-changes" /> : <Text variant="body.secondary" tone="secondary">{w.t('camp.noChangesLeft')}</Text>}
+              <Button fullWidth icon="check" label={w.t('camp.looksGood')} loading={busy === 'ok'} needs={[online(w, offline)]} onPress={() => tap('ok')} testID="place-ok" />
+              {p.changesLeft > 0 ? <Button fullWidth variant="secondary" icon="edit" label={w.t('camp.askChanges')} needs={[online(w, offline)]} onPress={() => setAsking('changes')} testID="place-changes" /> : <Text variant="body.secondary" tone="secondary">{w.t('camp.noChangesLeft')}</Text>}
             </>
           );
         case 'ok': return line('brandOk');
@@ -108,7 +109,7 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
           return (
             <>
               {line('accept', { day: p.reviewUntil ? day(p.reviewUntil) : '' })}
-              <Button fullWidth icon="check" label={w.t('camp.accept')} disabled={offline} onPress={() => setAsking('accept')} testID="place-accept" />
+              <Button fullWidth icon="check" label={w.t('camp.accept')} needs={[online(w, offline)]} onPress={() => setAsking('accept')} testID="place-accept" />
             </>
           );
         default: return line(p.state === 'done' ? 'brandDone' : p.state === 'no' ? 'brandNo' : 'stopped');
@@ -124,10 +125,10 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
             {missing > 0 ? line('make', { what: postWords(w, c.post), day: p.dueAt ? day(p.dueAt) : '' }) : line('show')}
             {missing > 0 ? (
               <>
-                <Button fullWidth icon="add" label={w.t('camp.addMade')} disabled={offline} onPress={() => setAsking('add')} testID="place-add" />
+                <Button fullWidth icon="add" label={w.t('camp.addMade')} needs={[online(w, offline)]} onPress={() => setAsking('add')} testID="place-add" />
                 <Button fullWidth variant="secondary" icon="video" label={w.t('camp.makeOne')} onPress={() => requestCreate(c.post.kind === 'yarns' ? 'yarns' : 'glints')} testID="place-make" />
               </>
-            ) : <Button fullWidth icon="send" label={w.t('camp.show', { name })} loading={busy === 'show'} disabled={offline} onPress={() => tap('show')} testID="place-show" />}
+            ) : <Button fullWidth icon="send" label={w.t('camp.show', { name })} loading={busy === 'show'} needs={[online(w, offline)]} onPress={() => tap('show')} testID="place-show" />}
           </>
         );
       case 'shown': return p.mayPost ? <>{line('noAnswer')}{postButton}</> : line('shown', { day: p.answerBy ? day(p.answerBy) : '' });
@@ -142,7 +143,7 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
       ) : line('stopped');
     }
   };
-  const postButton = <Button fullWidth icon="world" label={w.t('camp.post')} disabled={offline} onPress={() => setAsking('post')} testID="place-post" />;
+  const postButton = <Button fullWidth icon="world" label={w.t('camp.post')} needs={[online(w, offline)]} onPress={() => setAsking('post')} testID="place-post" />;
 
   return (
     <Page testID="screen-campaign.place" footer={p.closedToWords ? undefined : <TalkBar place={p} name={name} onSent={setPlace} />}>
@@ -240,7 +241,7 @@ function AskSheet({ what, p, name, busy, onClose, onAct }: { what: Ask; p: Place
         ) : what === 'changes' ? (
           <>
             <TextField label={w.t('camp.changesWords')} hint={w.tn('camp.rounds', p.changesLeft, { count: w.number(p.changesLeft) })} value={words} onChangeText={setWords} multiline counter maxLength={1000} error={problem ?? undefined} testID="place-act-words" />
-            <Button fullWidth icon="send" label={w.t('work.askSend')} disabled={words.trim().length < 5} loading={busy} onPress={() => go('changes', { words })} testID="place-act-yes" />
+            <Button fullWidth icon="send" label={w.t('work.askSend')} needs={[words.trim().length < 5 && { say: w.t('need.more', { n: w.number(5) }), field: 'place-act-words' }]} loading={busy} onPress={() => go('changes', { words })} testID="place-act-yes" />
           </>
         ) : (
           <>

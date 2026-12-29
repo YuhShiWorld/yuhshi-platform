@@ -289,7 +289,7 @@ export function LeadSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; o
   const err = (k: string) => (problem?.field === k ? { error: problem.message } : {});
   return (
     <AppSheet open={open} title={w.t('ads.leadTitle', { business: isolate(ad.by) })} onClose={onClose} closesWithKeyboard={false} testID="ad-lead-sheet"
-      footer={sent ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="ad-lead-close" /> : <Button fullWidth label={w.t('ads.leadSend')} loading={busy} disabled={!Object.values(answers).some((x) => x.trim())} onPress={() => void send()} testID="ad-lead-send" />}>
+      footer={sent ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="ad-lead-close" /> : <Button fullWidth label={w.t('ads.leadSend')} loading={busy} needs={[!Object.values(answers).some((x) => x.trim()) && w.t('need.answer')]} onPress={() => void send()} testID="ad-lead-send" />}>
       {sent ? <Text variant="body.primary" testID="ad-lead-sent">{w.t('ads.leadSent', { business: isolate(ad.by) })}</Text> : (
         <View style={{ gap: space.md }}>
           {f.fields.some((x) => x === 'name' || x === 'email') ? <View style={{ alignItems: 'flex-start', gap: space.xxs }}>
@@ -349,7 +349,7 @@ export function AdTalk({ id, onOpen }: { id: string; onOpen?: (by: string) => vo
       {got.lines.map((l) => bubble(!l.business, l.words, l.id))}
       {!got.answer && !got.lines.some((l) => l.business) ? <Text variant="body.secondary" tone="secondary" testID="ad-talk-waiting">{w.t('ads.replyWaiting')}</Text> : null}
       <TextField label={w.t('ads.talkWrite', { business: isolate(got.by) })} hint={w.t('ads.askHint')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-talk-words" />
-      <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('ads.askSend')} disabled={!words.trim()} loading={busy} onPress={() => void send()} testID="ad-talk-send" /></View>
+      <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('ads.askSend')} needs={[!words.trim() && { say: w.t('need.words'), field: 'ad-talk-words' }]} loading={busy} onPress={() => void send()} testID="ad-talk-send" /></View>
     </View>
   );
 }

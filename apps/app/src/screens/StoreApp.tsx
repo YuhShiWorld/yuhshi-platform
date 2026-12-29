@@ -4,6 +4,7 @@
  * where a connected app asks to sign someone in. Buying is the one checkout (`pay.ts`); an app bought once can wait in
  * YuhCart, a monthly one is bought on its own, and a trial never charges.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -140,25 +141,25 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
           {i?.ended ? <Banner tone="info" icon="lock" message={w.t('store.accessEnded', { days: w.number(yuhstoreRules.unusedAccessDays) })} testID="store-app-ended" /> : null}
           {mayOpen ? (
             <View style={{ gap: space.xs }}>
-              <Button fullWidth icon={a.kind === 'mini-app' ? 'play' : 'link'} label={a.kind === 'mini-app' ? w.t('store.open') : w.t('store.openSite', { site: isolate(a.site ?? '') })} disabled={offline} onPress={() => void open()} testID="store-open" />
+              <Button fullWidth icon={a.kind === 'mini-app' ? 'play' : 'link'} label={a.kind === 'mini-app' ? w.t('store.open') : w.t('store.openSite', { site: isolate(a.site ?? '') })} needs={[online(w, offline)]} onPress={() => void open()} testID="store-open" />
               {a.kind === 'connected-app' ? <Text variant="meta.footnote" tone="secondary">{w.t('store.opensSite')}</Text> : null}
             </View>
           ) : a.running && a.price === null ? (
-            <Button fullWidth icon="add" label={w.t('store.getFree')} loading={busy === 'add'} disabled={offline} onPress={() => void add(false)} testID="store-get" />
+            <Button fullWidth icon="add" label={w.t('store.getFree')} loading={busy === 'add'} needs={[online(w, offline)]} onPress={() => void add(false)} testID="store-get" />
           ) : a.running && a.teamHas ? (
             <View style={{ gap: space.xs }}>
-              <Button fullWidth icon="add" label={w.t('store.team.get', { business: isolate(a.teamHas.name) })} loading={busy === 'add'} disabled={offline} onPress={() => void add(false, a.teamHas!.id)} testID="store-team-get" />
+              <Button fullWidth icon="add" label={w.t('store.team.get', { business: isolate(a.teamHas.name) })} loading={busy === 'add'} needs={[online(w, offline)]} onPress={() => void add(false, a.teamHas!.id)} testID="store-team-get" />
               <Text variant="meta.footnote" tone="secondary">{w.t('store.team.getHint')}</Text>
             </View>
           ) : a.running && a.familyHas ? (
             <View style={{ gap: space.xs }}>
-              <Button fullWidth icon="add" label={w.t('store.family.get')} loading={busy === 'add'} disabled={offline} onPress={() => void add(false)} testID="store-family-get" />
+              <Button fullWidth icon="add" label={w.t('store.family.get')} loading={busy === 'add'} needs={[online(w, offline)]} onPress={() => void add(false)} testID="store-family-get" />
               <Text variant="meta.footnote" tone="secondary">{w.t('store.family.getHint')}</Text>
             </View>
           ) : a.running ? (
             <View style={{ gap: space.sm }}>
-              {a.trialDays && !i?.trialUntil ? <Button fullWidth icon="add" label={w.tn('store.trialGo', a.trialDays)} loading={busy === 'add'} disabled={offline} onPress={() => void add(true)} testID="store-trial" /> : null}
-              <Button fullWidth variant={a.trialDays && !i?.trialUntil ? 'secondary' : 'primary'} icon="wallet" label={w.t(a.monthly ? 'store.buyMonth' : 'store.buy', { price: cost(a.price!, a.currency) })} disabled={offline} onPress={() => void pay()} testID="store-buy" />
+              {a.trialDays && !i?.trialUntil ? <Button fullWidth icon="add" label={w.tn('store.trialGo', a.trialDays)} loading={busy === 'add'} needs={[online(w, offline)]} onPress={() => void add(true)} testID="store-trial" /> : null}
+              <Button fullWidth variant={a.trialDays && !i?.trialUntil ? 'secondary' : 'primary'} icon="wallet" label={w.t(a.monthly ? 'store.buyMonth' : 'store.buy', { price: cost(a.price!, a.currency) })} needs={[online(w, offline)]} onPress={() => void pay()} testID="store-buy" />
               {a.monthly ? null : <AddToCart fullWidth kind="app" id={a.id} title={a.name} testID="store-cart" />}
             </View>
           ) : null}
@@ -298,7 +299,7 @@ function ReviewSheet({ app, reply, open, onClose, onDone }: { app: AppView; repl
       <View style={{ gap: space.md }}>
         {reply ? <Text variant="body.secondary" tone="secondary">{isolate(reply.words)}</Text> : <StarRating value={stars} onChange={setStars} label={w.t('store.reviewHow')} words={[1, 2, 3, 4, 5].map((n) => w.t(`store.star.${n}` as WordKey)) as [string, string, string, string, string]} testID="store-review-stars" />}
         <TextField label={w.t(reply ? 'store.replyLabel' : 'store.reviewWords')} hint={w.t(reply ? 'store.replyHint' : 'store.reviewHint')} value={words} onChangeText={setWords} multiline counter maxLength={reply ? S.reviews.replyMax : S.reviews.wordsMax} error={problem ?? undefined} testID="store-review-words" />
-        <Button fullWidth icon="send" label={w.t(reply ? 'store.replySend' : 'store.reviewSend')} disabled={reply ? words.trim().length < 2 : !stars} loading={busy} onPress={() => void send()} testID="store-review-send" />
+        <Button fullWidth icon="send" label={w.t(reply ? 'store.replySend' : 'store.reviewSend')} needs={[(!reply && !stars) && w.t('need.stars'), (reply && words.trim().length < 2) && { say: w.t('need.words'), field: 'store-review-words' }]} loading={busy} onPress={() => void send()} testID="store-review-send" />
       </View>
     </AppSheet>
   );
@@ -312,7 +313,7 @@ export function ReportSheet({ open, title, onClose, onSend }: { open: boolean; t
     <AppSheet open={open} title={title} onClose={onClose} testID="store-report-sheet">
       <View style={{ gap: space.md }}>
         <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="store-report-reason" flush />
-        <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} onPress={() => onSend(reason!)} testID="store-report-send" />
+        <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!reason && { say: w.t('need.reason'), field: 'store-report-reason' }]} onPress={() => onSend(reason!)} testID="store-report-send" />
       </View>
     </AppSheet>
   );

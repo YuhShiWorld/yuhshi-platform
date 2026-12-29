@@ -3,6 +3,7 @@
  * what this person can open in it, and what needs its owner. Only things that are built have a tile. Selling, orders and
  * payments are the owner's own, so nobody else in the team sees them.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { planNames } from '@yuhshi/contracts';
@@ -262,7 +263,7 @@ function NeedRow({ need, nav }: { need: OrgNeed; nav: Navigate }) {
   const label = w.t(need.kind === 'ask' ? 'biz.reply' : 'biz.open');
   return (
     <Row
-      leading={<Avatar name={name} hue={threadHue(need.buyer?.userId ?? '')} />}
+      leading={<PersonDoor person={need.buyer} inside><Avatar name={name} hue={threadHue(need.buyer?.userId ?? '')} /></PersonDoor>}
       title={isolate(need.title)}
       detail={`${w.t(`biz.need.${need.kind}` as WordKey)}\n${who}`}
       trailing={<Button size="sm" variant="secondary" label={label} accessibilityLabel={`${label}: ${need.title}`} onPress={go} testID={`biz-need-${need.id}`} />}
@@ -293,7 +294,7 @@ function OrgForm({ org, onClose, onSaved }: { org: Org | null; onClose: () => vo
       open
       title={w.t(org ? 'biz.edit' : 'biz.make')}
       onClose={onClose}
-      footer={<Button fullWidth label={w.t(org ? 'biz.save' : 'biz.make')} loading={busy} disabled={f.name.trim().length < L.nameMin || !f.kind} onPress={() => void save()} testID="biz-save" />}
+      footer={<Button fullWidth label={w.t(org ? 'biz.save' : 'biz.make')} loading={busy} needs={[f.name.trim().length < L.nameMin && { say: w.t('need.nameMin', { n: w.number(L.nameMin) }), field: 'biz-f-name' }, !f.kind && { say: w.t('need.kind'), field: 'biz-f-kind' }]} onPress={() => void save()} testID="biz-save" />}
       testID="biz-form"
     >
       <View style={{ gap: space.lg }}>

@@ -4,6 +4,7 @@
  * or closes the work is asked about once more first. The money itself is the one checkout's (session M5): the
  * buyer accepts and pays a stage there, in their own money; the seller's side stays in the dollars they quoted in.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { work as W, workFileTypes } from '@yuhshi/registers/work';
@@ -106,7 +107,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
       if (!PAYS) return <Banner tone="info" icon="wallet" message={w.t('work.paySoon')} testID="work-pay-soon" />;
       return (
         <>
-          <Button fullWidth icon="wallet" label={w.t(s.n === 1 ? 'work.acceptPay' : 'work.payStage', { price: shown(s.amount) })} disabled={offline} onPress={() => void pay(s)} testID="work-pay" />
+          <Button fullWidth icon="wallet" label={w.t(s.n === 1 ? 'work.acceptPay' : 'work.payStage', { price: shown(s.amount) })} needs={[online(w, offline)]} onPress={() => void pay(s)} testID="work-pay" />
           <Text variant="meta.footnote" tone="secondary">{w.t('work.paySafe')}</Text>
         </>
       );
@@ -141,7 +142,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
             s.cancelAsked && s.step === 'in-progress' && !s.late ? null : <Button fullWidth variant="secondary" icon="undo" label={w.t(s.late || s.step === 'accepted' ? 'work.cancelFull' : 'work.cancelAsk')} onPress={say(s.late || s.step === 'accepted' ? 'cancel' : 'cancel-ask')} testID="work-cancel" />
           ) : (
             <>
-              {s.step === 'accepted' ? <Button fullWidth icon="play" label={w.t('work.start')} disabled={offline} loading={busy === 'start'} onPress={() => tap('start', `${at}/start`)} testID="work-start" /> : <Button fullWidth icon="send" label={w.t('work.deliver')} disabled={offline} onPress={say('deliver')} testID="work-deliver" />}
+              {s.step === 'accepted' ? <Button fullWidth icon="play" label={w.t('work.start')} needs={[online(w, offline)]} loading={busy === 'start'} onPress={() => tap('start', `${at}/start`)} testID="work-start" /> : <Button fullWidth icon="send" label={w.t('work.deliver')} needs={[online(w, offline)]} onPress={say('deliver')} testID="work-deliver" />}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {s.newDueAt ? null : <Button size="sm" variant="secondary" icon="timer" label={w.t('work.newDate')} onPress={say('date')} testID="work-date" />}
                 {s.cancelAsked ? null : <Button size="sm" variant="secondary" icon="undo" label={w.t('work.cancelSeller')} onPress={say('cancel')} testID="work-cancel" />}
@@ -156,7 +157,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
           <Text variant="body.secondary" tone="secondary" testID="work-look-by">{w.t(buyer ? 'work.lookBy' : 'work.lookingBy', { day: day(s.reviewUntil!) })}</Text>
           {buyer ? (
             <>
-              <Button fullWidth icon="check" label={w.t('work.received')} accessibilityHint={w.t('work.receivedHint')} disabled={offline} loading={busy === 'received'} onPress={() => tap('received', `${at}/received`)} testID="work-received" />
+              <Button fullWidth icon="check" label={w.t('work.received')} accessibilityHint={w.t('work.receivedHint')} needs={[online(w, offline)]} loading={busy === 'received'} onPress={() => tap('received', `${at}/received`)} testID="work-received" />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {s.revisionsLeft > 0 ? <Button size="sm" variant="secondary" icon="edit" label={w.t('work.changes')} onPress={say('changes')} testID="work-changes" /> : null}
                 <Button size="sm" variant="secondary" icon="report" label={w.t('work.problem')} onPress={() => openOrder(nav, s.orderId!)} testID="work-problem" />
@@ -170,7 +171,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
       return (
         <>
           <Button fullWidth variant="secondary" icon="report" label={w.t('work.seeOrder')} onPress={() => openOrder(nav, s.orderId!)} testID="work-see-order" />
-          {buyer ? null : <Button fullWidth icon="send" label={w.t('work.deliverAgain')} disabled={offline} onPress={say('deliver')} testID="work-deliver" />}
+          {buyer ? null : <Button fullWidth icon="send" label={w.t('work.deliverAgain')} needs={[online(w, offline)]} onPress={say('deliver')} testID="work-deliver" />}
         </>
       );
     return null;
@@ -240,7 +241,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
         <Padded>
           <View style={{ gap: space.sm }} testID="work-brief-files">
             {j.briefFiles.map((f) => <FileLine key={f.id} jobId={j.id} file={f} onProblem={bad} />)}
-            {buyer && open && j.briefFiles.length < W.delivery.maxFiles ? <Button fullWidth variant="secondary" icon="add" label={share === null ? w.t('work.addFile') : w.t('work.sending', { percent: w.number(share, { style: 'percent' }) })} loading={share !== null} disabled={offline} onPress={() => void addFile()} testID="work-add-file" /> : null}
+            {buyer && open && j.briefFiles.length < W.delivery.maxFiles ? <Button fullWidth variant="secondary" icon="add" label={share === null ? w.t('work.addFile') : w.t('work.sending', { percent: w.number(share, { style: 'percent' }) })} loading={share !== null} needs={[online(w, offline)]} onPress={() => void addFile()} testID="work-add-file" /> : null}
           </View>
         </Padded>
       ) : null}
@@ -302,7 +303,7 @@ function ActSheet({ asking, job, busy, share, onClose, onAct, onFile, onTakeOut 
         ) : what === 'date' ? (
           <>
             <TextField label={w.t('work.newDateDays')} value={words} onChangeText={setWords} keyboardType="number-pad" maxLength={2} error={problem ?? undefined} autoFocus testID="work-act-words" />
-            <Button fullWidth label={w.t('work.newDateGo')} disabled={!days} loading={busy === what} onPress={() => go(`${at}/date`, { days })} testID="work-act-yes" />
+            <Button fullWidth label={w.t('work.newDateGo')} needs={[!days && w.t('need.chooseOne')]} loading={busy === what} onPress={() => go(`${at}/date`, { days })} testID="work-act-yes" />
           </>
         ) : what === 'deliver' ? (
           <>
@@ -310,12 +311,12 @@ function ActSheet({ asking, job, busy, share, onClose, onAct, onFile, onTakeOut 
             {job.drafts.map((f) => <FileLine key={f.id} jobId={job.id} file={f} onRemove={() => onTakeOut(f.id)} onProblem={setProblem} />)}
             {job.drafts.length < W.delivery.maxFiles ? <Button fullWidth variant="secondary" icon="add" label={share === null ? w.t('work.addFile') : w.t('work.sending', { percent: w.number(share, { style: 'percent' }) })} loading={share !== null} onPress={onFile} testID="work-deliver-file" /> : null}
             <TextField label={w.t('work.deliverWords')} hint={w.t('work.deliverHint')} value={words} onChangeText={setWords} multiline counter maxLength={W.delivery.wordsMax} error={problem ?? undefined} testID="work-act-words" />
-            <Button fullWidth icon="send" label={w.t('work.deliverGo')} disabled={share !== null || (!job.drafts.length && words.trim().length < 20)} loading={busy === what} onPress={() => go(`${at}/deliver`, { words })} testID="work-act-yes" />
+            <Button fullWidth icon="send" label={w.t('work.deliverGo')} needs={[(!job.drafts.length && words.trim().length < 20) && { say: w.t('need.deliver', { n: w.number(20) }), field: 'work-act-words' }]} disabled={share !== null} loading={busy === what} onPress={() => go(`${at}/deliver`, { words })} testID="work-act-yes" />
           </>
         ) : (
           <>
             <TextField label={w.t(what === 'changes' ? 'work.changesWords' : 'work.cancelWhy')} hint={what === 'changes' ? roundsLeftWords(w, asking?.stage?.revisionsLeft ?? 0) : w.t('work.cancelAskHint')} value={words} onChangeText={setWords} multiline counter maxLength={what === 'changes' ? W.delivery.changesMax : 500} error={problem ?? undefined} testID="work-act-words" />
-            <Button fullWidth icon="send" label={w.t('work.askSend')} disabled={words.trim().length < 5} loading={busy === what} onPress={() => go(what === 'changes' ? `${at}/changes` : `${at}/cancel`, { words })} testID="work-act-yes" />
+            <Button fullWidth icon="send" label={w.t('work.askSend')} needs={[words.trim().length < 5 && { say: w.t('need.more', { n: w.number(5) }), field: 'work-act-words' }]} loading={busy === what} onPress={() => go(what === 'changes' ? `${at}/changes` : `${at}/cancel`, { words })} testID="work-act-yes" />
           </>
         )}
       </View>

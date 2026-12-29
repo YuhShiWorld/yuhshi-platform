@@ -5,6 +5,7 @@
  * suggestions, and nothing flies into the cart. A full screen with Pay always in view on phones, the total beside the
  * list on wide screens, and a panel beside the page (`CartPanel`) when opened from a cart icon on a computer.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PixelRatio, useWindowDimensions, View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
@@ -114,7 +115,7 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
       fullWidth
       icon="lock"
       label={cart.totalMinor ? w.t('cart.pay', { price: shown(cart.totalMinor) }) : paying.length && cart.totalMinor === 0 ? w.t('pay.buttonFree') : w.t('pay.title')}
-      disabled={offline || !paying.length || cart.totalMinor === null || small}
+      needs={[online(w, offline), !paying.length && w.t('need.chooseOne')]} disabled={cart.totalMinor === null || small}
       onPress={() => void pay(null)}
       testID="cart-pay"
     />

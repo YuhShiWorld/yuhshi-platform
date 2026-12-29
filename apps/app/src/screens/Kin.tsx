@@ -163,7 +163,7 @@ export function KinPropose({ nav }: { nav: Navigate }) {
           <TextField label={w.t('kin.proposeName')} hint={w.t('kin.proposeNameHint')} value={name} onChangeText={setName} maxLength={K.proposals.nameMax} counter error={err('name')} testID="kin-propose-name" />
           <TextField label={w.t('kin.proposeAbout')} value={about} onChangeText={setAbout} maxLength={K.proposals.aboutMax} multiline counter error={err('about')} testID="kin-propose-about" />
           {problem && (!problem.field || problem.field === 'interest') ? <Banner tone="info" icon="friends" message={problem.message} testID="kin-propose-problem" /> : null}
-          <Button fullWidth icon="send" label={w.t('kin.proposeSend')} disabled={!interest || name.trim().length < K.proposals.nameMin} loading={busy} onPress={() => void send()} testID="kin-propose-send" />
+          <Button fullWidth icon="send" label={w.t('kin.proposeSend')} needs={[!interest && { say: w.t('need.chooseOne'), field: 'kin-propose-interest' }, name.trim().length < K.proposals.nameMin && { say: w.t('need.nameMin', { n: w.number(K.proposals.nameMin) }), field: 'kin-propose-name' }]} loading={busy} onPress={() => void send()} testID="kin-propose-send" />
         </View>
       </Padded>
     </Page>

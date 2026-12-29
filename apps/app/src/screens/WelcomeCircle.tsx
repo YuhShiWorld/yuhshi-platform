@@ -81,7 +81,7 @@ export function WelcomeCircle({ nav }: { nav: Navigate }) {
                       <Text variant="heading.card" style={{ flexShrink: 1 }}>{w.t('welcome.from', { country: x.country ? w.country(x.country) : w.t('welcome.somewhere') })}</Text>
                     </View>
                     {x.languages.length ? <Text variant="body.secondary" tone="secondary">{w.t('welcome.speaks', { languages: new Intl.ListFormat(w.lang, { type: 'conjunction' }).format(x.languages.map((l) => languageLabel(l, w.lang))) })}</Text> : null}
-                    <View style={{ flexDirection: 'row' }}><Button size="sm" variant="primary" label={w.t('welcome.hello')} disabled={data!.full} loading={busy === x.id} onPress={() => void welcome(x.id)} testID={`welcome-hello-${x.id}`} /></View>
+                    <View style={{ flexDirection: 'row' }}><Button size="sm" variant="primary" label={w.t('welcome.hello')} needs={[data!.full && w.t('need.soon')]} loading={busy === x.id} onPress={() => void welcome(x.id)} testID={`welcome-hello-${x.id}`} /></View>
                   </View>
                 </Card>
               )) : <Text variant="body.secondary" tone="secondary" testID="welcome-nobody">{w.t('welcome.nobody')}</Text>}
@@ -162,7 +162,7 @@ function Joining({ onDone }: { onDone: (d: State) => void }) {
       <TextField label={w.t('welcome.note')} hint={w.t('welcome.noteHint')} value={note} onChangeText={setNote} maxLength={R.volunteer.noteMax} multiline testID="welcome-note" />
       <Check flush label={w.t('welcome.agree')} checked={agreed} onChange={setAgreed} testID="welcome-agree" />
       {problem ? <Banner tone="warning" icon="failed" message={problem} /> : null}
-      <Button variant="primary" label={w.t('welcome.send')} disabled={!all || !agreed} loading={busy} onPress={() => void send()} testID="welcome-send" />
+      <Button variant="primary" label={w.t('welcome.send')} needs={[!all && w.t('need.answerAll'), !agreed && { say: w.t('need.tick'), field: 'welcome-agree' }]} loading={busy} onPress={() => void send()} testID="welcome-send" />
     </View>
   );
 }

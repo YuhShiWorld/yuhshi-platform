@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useId, useState } from 'react';
 import { meeting } from '@yuhshi/registers/meeting';
+import { Act } from './Act';
 import { call } from '../lib/api';
 
 /**
@@ -50,7 +51,7 @@ function Card({ x, reasons, act }: { x: Item; reasons: Board['reasons']; act: (i
       <div className="row">
         {telling ? (
           <>
-            <button type="button" className="button danger" disabled={busy || !about || !reason} onClick={() => void run({ about, reason, note }, 'Reported. Someone else decides it, in Safety.')}>Send the report</button>
+            <Act type="button" className="button danger" needs={[!about && 'Choose the person it is about.', !reason && 'Choose a reason.']} disabled={busy} onClick={() => void run({ about, reason, note }, 'Reported. Someone else decides it, in Safety.')}>Send the report</Act>
             <button type="button" className="button secondary" disabled={busy} onClick={() => setTelling(false)}>Cancel</button>
           </>
         ) : (

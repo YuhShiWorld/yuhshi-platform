@@ -4,12 +4,13 @@
  * or Do later), a passkey or a password, the recovery code and backup codes, then agree and create. Each step saves
  * as it goes, so closing the app never loses what was done.
  */
+import { online } from '../needs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { checkDisplayName, checkRealName, checkUsername } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
-import { HiddenDetails, Banner, Button, Check, HandleField, Logo, Text, TextField, type HandleStatus } from '@yuhshi/ui';
+import { HiddenDetails, Banner, Button, Check, HandleField, Logo, Text, TextField, type HandleStatus, type Needs } from '@yuhshi/ui';
 import { CopyCodes } from '../components/CopySecret';
 import { useApp } from '../context';
 import { Padded, Page, TopBar } from '../components/Chrome';
@@ -215,7 +216,7 @@ export function SignUp() {
       </Page>
     </View>
   );
-  const go = (label: WordKey, onPress: () => void, disabled = false, testID = 'signup-next') => <Button fullWidth label={w.t(label)} loading={busy} disabled={offline || disabled} onPress={onPress} testID={testID} />;
+  const go = (label: WordKey, onPress: () => void, needs: Needs = [], testID = 'signup-next') => <Button fullWidth label={w.t(label)} loading={busy} needs={[online(w, offline), ...needs]} onPress={onPress} testID={testID} />;
 
   switch (step) {
     case 'language':
@@ -268,7 +269,7 @@ export function SignUp() {
                 if (r.ok) return next();
                 failed(r);
               })(),
-            handle.state !== 'free',
+            [handle.state !== 'free' && { say: w.t('need.usernameFree'), field: 'signup-username' }],
           )}
         </>,
       );
@@ -294,12 +295,12 @@ export function SignUp() {
               ) : (
                 <TextField label={w.t('signIn.email')} hint={w.t('safe.emailHint')} value={contact} onChangeText={setContact} inputMode="email" keyboardType="email-address" autoComplete="email" autoCapitalize="none" testID="safe-contact" />
               )}
-              {go('safe.sendCode', () => void sendContactCode(), !contact.trim(), 'safe-send')}
+              {go('safe.sendCode', () => void sendContactCode(), [!contact.trim() && { say: w.t('need.contact'), field: 'safe-contact' }], 'safe-send')}
             </>
           ) : (
             <>
               <TextField label={w.t('code.label')} hint={w.t('code.hintGeneric')} value={contactCode.value} onChangeText={(v) => setContactCode({ ...contactCode, value: v })} inputMode="numeric" autoComplete="one-time-code" onSubmitEditing={() => void confirmContact()} testID="safe-code" />
-              {go('code.continue', () => void confirmContact(), false, 'safe-confirm')}
+              {go('code.continue', () => void confirmContact(), [], 'safe-confirm')}
             </>
           )}
           <Button fullWidth variant="ghost" label={w.t('safe.later')} onPress={() => void doLater()} testID="safe-later" />
@@ -313,7 +314,7 @@ export function SignUp() {
           {wayDone ? <Banner tone="success" icon="check" message={w.t('signUp.wayDone')} /> : null}
           {platform.kind === 'web' && passkeysSupported() ? <Button fullWidth variant="secondary" icon="lock" label={w.t('signUp.createPasskey')} loading={busy} onPress={() => void addPasskey()} testID="signup-passkey" /> : null}
           <TextField label={w.t('password.new')} hint={w.t('password.rules')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" onSubmitEditing={() => void savePassword()} testID="signup-password" />
-          {go('password.save', () => void savePassword(), password.length === 0, 'signup-password-save')}
+          {go('password.save', () => void savePassword(), [!password && { say: w.t('need.password'), field: 'signup-password' }], 'signup-password-save')}
           {wayDone ? go('common.continue', next) : null}
         </>,
       );
@@ -328,7 +329,7 @@ export function SignUp() {
             </View>
           ) : null}
           <Check label={w.t('codes.saved')} checked={saved} onChange={setSaved} testID="codes-saved" />
-          {go('common.continue', next, !codes || !saved)}
+          {go('common.continue', next, [!saved && { say: w.t('need.tick'), field: 'codes-saved' }])}
         </>,
       );
     case 'agree':
@@ -336,7 +337,7 @@ export function SignUp() {
         <>
           <Text variant="body.primary">{w.t('signUp.agreeIntro')}</Text>
           <Check label={w.t('signUp.agree')} checked={agreed} onChange={setAgreed} testID="signup-agree" />
-          {go('signUp.create', () => void create(), !agreed, 'signup-create')}
+          {go('signUp.create', () => void create(), [!agreed && { say: w.t('need.tick'), field: 'signup-agree' }], 'signup-create')}
         </>,
       );
   }

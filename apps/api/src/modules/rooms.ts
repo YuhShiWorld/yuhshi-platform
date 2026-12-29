@@ -1,3 +1,4 @@
+import { awayNow } from '../profile-mode';
 import { createHmac } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -7,7 +8,7 @@ import { now as NOW } from '@yuhshi/registers/now';
 import { aboutOf, calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
-import { inRoom, mutualsOf, stopRoomRinging } from './calls-shared';
+import { inRoom, talkTo, stopRoomRinging } from './calls-shared';
 import { awardCallMinutes } from './points';
 import { clearBetween } from './notifications';
 import { currentCall, goVideoToday } from './now';
@@ -182,7 +183,7 @@ export function roomsModule(ctx: AppContext) {
       const chosen = Array.isArray(req.body?.people) ? [...new Set(req.body.people.filter((x): x is string => typeof x === 'string' && x !== m.id))] : [];
       if (chosen.length === 0) return fail(reply, 'invalid', 'Choose at least one person.', { field: 'people' });
       if (chosen.length > G.maxPeople - 1) return fail(reply, 'invalid', `A group call has room for ${G.maxPeople} people, you included.`, { field: 'people' });
-      const mutual = new Set(await mutualsOf(ctx.db, m.id));
+      const mutual = new Set(await talkTo(ctx.db, m.id));
       if (chosen.some((id) => !mutual.has(id))) return fail(reply, 'forbidden', 'You can call people who keep up with you too.', { field: 'people' });
       const checked = await ctx.db.query<{ id: string }>('SELECT id FROM users WHERE id = ANY($1) AND age_checked_at IS NOT NULL', [chosen]);
       if (checked.length !== chosen.length) return fail(reply, 'forbidden', "Someone you chose can't take calls yet.", { field: 'people' });
@@ -190,8 +191,12 @@ export function roomsModule(ctx: AppContext) {
       const apart = await ctx.db.query('SELECT 1 FROM blocks WHERE blocker_id = ANY($1) AND blocked_id = ANY($1) LIMIT 1', [chosen]);
       if (apart.length) return fail(reply, 'forbidden', "Some of the people you chose can't be in a call together. Choose again.", { field: 'people' });
       if (await busy(m.id)) return fail(reply, 'conflict', 'You are already on a call.');
+      // Unavailable now (their profile says so): they are not rung, except by the people they chose.
+      const away: string[] = [];
       const free: string[] = [];
-      for (const id of chosen) if (!(await busy(id))) free.push(id);
+      for (const id of chosen) if (await awayNow(ctx.db, id, m.id, t)) away.push(id);
+      if (away.length === chosen.length) return fail(reply, 'conflict', chosen.length === 1 ? "They aren't available now. You can write in YuhChat." : "Nobody you chose is available now. You can write in YuhChat.", { field: 'people' });
+      for (const id of chosen) if (!away.includes(id) && !(await busy(id))) free.push(id);
       if (free.length === 0) return fail(reply, 'conflict', chosen.length === 1 ? 'They are on another call.' : 'Everyone you chose is on another call.', { field: 'people' });
       const id = newId('room');
       await ctx.db.transaction(async (tx) => {
@@ -199,7 +204,7 @@ export function roomsModule(ctx: AppContext) {
         await tx.query(`INSERT INTO go_room_people (room_id, user_id, state, invited_at, joined_at) VALUES ($1, $2, 'in', $3, $3)`, [id, m.id, t.toISOString()]);
         for (const p of free) await tx.query(`INSERT INTO go_room_people (room_id, user_id, state, invited_at) VALUES ($1, $2, 'ringing', $3)`, [id, p, t.toISOString()]);
       });
-      return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, id))!, m.id), busy: chosen.filter((c) => !free.includes(c)) });
+      return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, id))!, m.id), busy: chosen.filter((c) => !free.includes(c) && !away.includes(c)), away });
     });
 
     app.get<{ Params: { id: string } }>('/v1/go/rooms/:id', async (req, reply) => {

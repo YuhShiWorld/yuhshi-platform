@@ -53,7 +53,7 @@ function ExperienceForm({ nav, was }: { nav: Navigate; was: ExperienceView | nul
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   const missing = title.trim().length < 3 || !kind || (!was && (!when.day || !when.time));
   return (
-    <Page testID="screen-explore.edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="offer-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'explore.create')} disabled={missing} loading={busy} onPress={() => void send()} testID="offer-save" /></>}>
+    <Page testID="screen-explore.edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="offer-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'explore.create')} needs={[title.trim().length < 3 && { say: w.t('need.title', { n: w.number(3) }), field: 'offer-title' }, !kind && { say: w.t('need.kind'), field: 'offer-kind' }, (!was && !when.day) && w.t('need.day'), (!was && !when.time) && w.t('need.time')]} loading={busy} onPress={() => void send()} testID="offer-save" /></>}>
       <Padded>
         {was ? null : <Text variant="body.secondary" tone="secondary">{w.t('explore.hostHint', { count: w.number(X.group.max) })}</Text>}
         {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="offer-age" /> : null}

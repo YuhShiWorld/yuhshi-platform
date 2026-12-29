@@ -4,6 +4,7 @@
  * of their new YuhGlints), and how many keep up with you, shown only to you and only from 5. The list is private: only
  * you see it. Messages are your newest YuhChats and the way to all of them.
  */
+import { online } from '../needs';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { openYarns } from '../yarns';
 import { useEffect, useState } from 'react';
@@ -95,7 +96,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
                 fullWidth
                 icon="video"
                 label={w.t('keepups.watch')}
-                disabled={offline}
+                needs={[online(w, offline)]}
                 onPress={() => {
                   requestWatch({ kind: 'keep-up' });
                   nav.switchTo('discover');
@@ -111,7 +112,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
                       variant="secondary"
                       icon="video"
                       label={w.t('keepups.yarns', { name: nameOf(c) })}
-                      disabled={offline}
+                      needs={[online(w, offline)]}
                       onPress={() => {
                         openYarns({ from: c.userId });
                         nav.switchTo('discover');

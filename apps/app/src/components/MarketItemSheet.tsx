@@ -4,6 +4,7 @@
  * The server draws the marks and decides who gets which copy. Buying is the one checkout (`pay.ts`); what is sold once can
  * wait in YuhCart, a monthly pack is bought on its own. YuhSave keeps it in the same lists as videos (rule 34).
  */
+import { online } from '../needs';
 import { BringButton } from './BringHost';
 import { KeepUpThing } from './ThingAlerts';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -144,7 +145,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
       ) : panel === 'report' ? (
         <View style={{ gap: space.md }}>
           <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="market-report-reason" flush />
-          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} onPress={() => void report()} testID="market-report-send" />
+          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!reason && { say: w.t('need.reason'), field: 'market-report-reason' }]} onPress={() => void report()} testID="market-report-send" />
         </View>
       ) : (
         <View style={{ gap: space.md }}>
@@ -173,7 +174,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
           {item.has || item.mine ? !nav ? null : (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />
           ) : item.free ? (
-            <Button fullWidth icon="add" label={w.t('market.getFree')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void get()} testID="market-get" />
+            <Button fullWidth icon="add" label={w.t('market.getFree')} loading={busy} needs={[online(w, snap.connection === 'offline')]} onPress={() => void get()} testID="market-get" />
           ) : (
             <View style={{ gap: space.sm }} testID="market-ways">
               {item.ways.length > 1 ? (
@@ -194,7 +195,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
                 <Banner tone="info" icon="wallet" message={w.t(item.sellerFull ? 'market.sellerFull' : 'store.notNow')} testID="market-cant-buy" />
               ) : (
                 <>
-                  <Button fullWidth icon="wallet" label={w.t(chosen.way === 'monthly' ? 'market.buyMonth' : 'market.buy', { price: say(chosen.amount, item.currency) })} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="market-buy" />
+                  <Button fullWidth icon="wallet" label={w.t(chosen.way === 'monthly' ? 'market.buyMonth' : 'market.buy', { price: say(chosen.amount, item.currency) })} needs={[online(w, snap.connection === 'offline')]} onPress={() => void pay()} testID="market-buy" />
                   {chosen.way === 'monthly' ? null : <AddToCart key={chosen.saleId} fullWidth kind="listing" id={chosen.saleId} title={item.title} testID="market-cart" />}
                   <Text variant="meta.footnote" tone="secondary">{w.t('market.buySafe')}</Text>
                 </>

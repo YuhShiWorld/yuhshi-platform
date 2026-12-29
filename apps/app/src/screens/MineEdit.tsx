@@ -94,7 +94,7 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
       title={w.t('edits.editVideoWords')}
       onClose={onClose}
       testID={`mine-words-${v.id}`}
-      footer={tab === 'words' ? <Button fullWidth label={w.t('edits.save')} loading={busy} disabled={Boolean(titleMention || descriptionMention)} onPress={() => void save()} testID={`mine-words-save-${v.id}`} /> : tab === 'translations' ? <Button fullWidth label={w.t('edits.saveTranslation')} disabled={Boolean(tTitleMention || tDescriptionMention)} onPress={() => void saveTranslation()} testID={`mine-translation-save-${v.id}`} /> : undefined}
+      footer={tab === 'words' ? <Button fullWidth label={w.t('edits.save')} loading={busy} needs={[Boolean(titleMention) && { say: w.t('need.mention'), field: `mine-title-${v.id}` }, Boolean(descriptionMention) && { say: w.t('need.mention'), field: `mine-description-${v.id}` }]} onPress={() => void save()} testID={`mine-words-save-${v.id}`} /> : tab === 'translations' ? <Button fullWidth label={w.t('edits.saveTranslation')} needs={[Boolean(tTitleMention) && { say: w.t('need.mention'), field: `mine-translation-title-${v.id}` }, Boolean(tDescriptionMention) && { say: w.t('need.mention'), field: `mine-translation-description-${v.id}` }]} onPress={() => void saveTranslation()} testID={`mine-translation-save-${v.id}`} /> : undefined}
     >
       <View style={{ gap: space.lg }}>
         <OptionRow
@@ -169,7 +169,7 @@ export function BulkEdit({ ids, open, onClose, onDone }: { ids: string[]; open: 
     onDone();
   }
   return (
-    <AppSheet open={open} title={w.tn('edits.bulkTitle', ids.length)} onClose={onClose} testID="bulk-edit" footer={<Button fullWidth label={w.t('edits.bulkApply')} loading={busy} disabled={!topic && !add.length && !remove.length} onPress={() => void apply()} testID="bulk-apply" />}>
+    <AppSheet open={open} title={w.tn('edits.bulkTitle', ids.length)} onClose={onClose} testID="bulk-edit" footer={<Button fullWidth label={w.t('edits.bulkApply')} loading={busy} needs={[(!topic && !add.length && !remove.length) && w.t('need.change')]} onPress={() => void apply()} testID="bulk-apply" />}>
       <View style={{ gap: space.lg }}>
         <TopicPicker value={topic} onChange={setTopic} testID="bulk-topic" />
         <HashtagsField label={w.t('edits.bulkAdd')} value={add} onChange={setAdd} testID="bulk-add" />

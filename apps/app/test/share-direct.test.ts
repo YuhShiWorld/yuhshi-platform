@@ -78,7 +78,7 @@ describe('the Share out sheet', () => {
     expect(sheet).toContain("w.t('share.direct.screenHint'");
   });
   it('waits for who can see it on TikTok, never choosing for the person', () => {
-    expect(sheet).toContain("disabled={offline || (direct?.account === 'tiktok' && !privacy)}");
+    expect(sheet).toContain("needs={[online(w, offline), (direct?.account === 'tiktok' && !privacy) && { say: w.t('need.seen')");
     expect(sheet).toContain('useState<string | null>(null)');
     expect(sheet).toContain("w.t('share.direct.chooseWho')");
   });

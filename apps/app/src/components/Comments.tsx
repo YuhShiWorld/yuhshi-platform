@@ -12,6 +12,7 @@
  *   when they will reach someone (the same rule as sending). Undo send and Undo after deleting last 5 seconds; on a
  *   keyboard, ↑ in an empty box edits your last comment.
  */
+import { PersonDoor } from './PersonDoor';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -486,12 +487,12 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
         c.startReply(item, top);
       } : undefined}
       testID={`comment-${item.id}`}
-      avatar={<Avatar name={name} size={isReply ? parts.thread.replyAvatar : parts.thread.avatar} hue={threadHue(item.person?.userId)} />}
+      avatar={<PersonDoor person={item.person}><Avatar name={name} size={isReply ? parts.thread.replyAvatar : parts.thread.avatar} hue={threadHue(item.person?.userId)} /></PersonDoor>}
       meta={
         <View style={{ gap: space.xxs }}>
           {pinned ? <Text variant="meta.footnote" tone="secondary" testID={`comment-pinned-${item.id}`}>{w.t('comments.pinnedBy', { name: c.meta.creatorId && item.person?.username ? handleText(item.person.username) : w.t('comments.creator') })}</Text> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, rowGap: space.xxs }}>
-            <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1, fontWeight: '500' }} accessibilityLabel={name}>{isolate(shownName)}</Text>
+            <PersonDoor person={item.person} inside style={{ flexShrink: 1 }}><Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1, fontWeight: '500' }} accessibilityLabel={name}>{isolate(shownName)}</Text></PersonDoor>
             {creator ? <CreatorChip label={w.t('comments.creator')} /> : null}
             {/* How long ago on this device's own clock and time zone; tap for the exact date and time. */}
             <Pressable accessibilityRole="button" accessibilityLabel={w.t('comments.timeSpoken', { time: ago.spoken, exact: when })} onPress={() => setExact((x) => !x)} hitSlop={space.sm} testID={`comment-time-${item.id}`}>
@@ -548,7 +549,7 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
         <View style={{ gap: space.sm }}>
           <TextField label={w.t('edits.editComment')} hint={w.t('edits.timeLeft', { time: clockOf(left) })} value={c.editing.words} onChangeText={(x) => c.setEditing({ id: item.id, words: x })} multiline numberOfLines={2} testID={`comment-edit-words-${item.id}`} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" label={w.t('edits.save')} disabled={!c.editing.words.trim()} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
+            <Button size="sm" label={w.t('edits.save')} needs={[!c.editing.words.trim() && { say: w.t('need.words'), field: `comment-edit-words-${item.id}` }]} onPress={() => void c.saveEdit()} testID={`comment-edit-save-${item.id}`} />
             <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />
           </View>
         </View>

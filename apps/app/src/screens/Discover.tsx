@@ -1,3 +1,5 @@
+import { PersonDoor } from '../components/PersonDoor';
+import { online } from '../needs';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { DropsSide } from '../components/Drops';
 import { PaidLabel } from '../components/PaidLabel';
@@ -1792,7 +1794,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: parts.videoZones.sidewaysWordsMin, minWidth: 0, gap: space.xxs }} testID="video-sideways-who">
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xxs }} testID="video-who">
                   {item.country ? <Flag code={item.country} size={20} ring={cinema.ink} /> : null}
-                  <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
+                  <PersonDoor person={item.creator} name={item.country ? `${who}, ${w.country(item.country)}` : who} style={{ flexShrink: 1 }} testID="video-who-door"><Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text></PersonDoor>
                   {item.creator && !mineVideo ? <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} /> : null}
                 </View>
                 {item.duet ? <DuetWith first={item.duet} /> : null}
@@ -1825,7 +1827,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, rowGap: space.xxs }} testID="video-who">
                   {item.country ? <Flag code={item.country} size={20} ring={cinema.ink} /> : null}
-                  <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
+                  <PersonDoor person={item.creator} name={item.country ? `${who}, ${w.country(item.country)}` : who} style={{ flexShrink: 1 }} testID="video-who-door"><Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text></PersonDoor>
                   {item.creator && !mineVideo ? (
                     // A small glass Keep up pill beside the name (approved YuhGlint layout); the same part as in calls.
                     <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} />
@@ -2490,9 +2492,9 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
       {item.creator ? (
         <View style={{ paddingHorizontal: edge, flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="watch-page-who">
           <View accessible accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who}>
-            <Avatar name={who} size={36} hue={threadHue(item.creator.userId)} />
+            <PersonDoor person={item.creator} name={who}><Avatar name={who} size={36} hue={threadHue(item.creator.userId)} /></PersonDoor>
           </View>
-          <Text variant="body.secondary" style={{ fontWeight: '600', flex: 1, minWidth: 0 }} aria-hidden testID="watch-page-who-name">{who}</Text>
+          <PersonDoor person={item.creator} name={who} inside style={{ flex: 1, minWidth: 0 }}><Text variant="body.secondary" style={{ fontWeight: '600' }} aria-hidden testID="watch-page-who-name">{who}</Text></PersonDoor>
           {!mine ? <View style={{ flexShrink: 0 }}><KeepUpButton userId={item.creator.userId} name={who} value={keeping} onChange={onKeeping} /></View> : null}
         </View>
       ) : null}
@@ -2677,7 +2679,7 @@ function PageCard({ it, onPress, onLater, onMore }: { it: Item; onPress: () => v
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
         {/* Little room (small phones, zoom, very large text): the words keep the width; the name is in the line. */}
-        {compact ? null : <Avatar name={who} size={36} hue={threadHue(it.creator?.userId)} />}
+        {compact ? null : <PersonDoor person={it.creator} inside><Avatar name={who} size={36} hue={threadHue(it.creator?.userId)} /></PersonDoor>}
         <Pressable accessible={false} onPress={onPress} style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
           <Text variant="body.primary" style={{ fontWeight: '600' }}>{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
@@ -3176,8 +3178,8 @@ function SetEnd({ nav, set, busy, offline, others, place, onAgain, onCountry, on
       {/* People have stopped watching: one ad at the end of a set, never inside it (registers/ads.v1.json places.end). */}
       {offline ? null : <AdSlot nav={nav} place="end" />}
       <View style={{ gap: space.md }}>
-        <Button fullWidth label={w.t('video.again')} loading={busy} disabled={offline} onPress={onAgain} testID="video-again" />
-        <Button fullWidth variant="secondary" label={w.t('video.different')} disabled={offline || busy} onPress={onDifferent} testID="video-different" />
+        <Button fullWidth label={w.t('video.again')} loading={busy} needs={[online(w, offline)]} onPress={onAgain} testID="video-again" />
+        <Button fullWidth variant="secondary" label={w.t('video.different')} needs={[online(w, offline)]} disabled={busy} onPress={onDifferent} testID="video-different" />
         <Button fullWidth variant="secondary" label={w.t('video.startYuhshi')} onPress={onYuhshi} testID="video-start-yuhshi" />
       </View>
       <View style={{ borderRadius: parts.card.radius, backgroundColor: cinema.glassSolid, padding: space.lg, gap: space.sm }}>
@@ -3524,7 +3526,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
           {offline ? <Text variant="meta.footnote" tone="secondary" testID="post-offline">{w.t('video.postOffline')}</Text> : null}
           {makingLight ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-making-light">{w.t('video.makingLight')}</Text> : null}
           {sending ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="post-sending-pieces">{w.t('video.sendingPieces', { done: Math.min(sending.total, sending.done + 1), total: sending.total })}</Text> : null}
-          <Button fullWidth label={w.t('video.postButton')} loading={busy} disabled={Boolean(titleMention || descriptionMention) || soundMarks.length > 0 || (card ? false : offline || !chosen || !fits.length)} onPress={() => void post()} testID="post-send" />
+          <Button fullWidth label={w.t('video.postButton')} loading={busy} needs={[(!card && !chosen) && w.t('need.video'), (!card && !!chosen && !fits.length) && w.t('need.fit'), Boolean(titleMention) && { say: w.t('need.mention'), field: 'post-title' }, Boolean(descriptionMention) && { say: w.t('need.mention'), field: 'post-description' }, soundMarks.length > 0 && w.t('need.sound'), online(w, !card && offline)]} onPress={() => void post()} testID="post-send" />
         </>
       }
     >
@@ -3856,7 +3858,7 @@ export function MyVideos({ nav }: { nav: Navigate }) {
                 {choosing ? (
                   <>
                     <Text variant="body.secondary" style={{ flexGrow: 1 }} accessibilityLiveRegion="polite" testID="mine-chosen">{w.tn('edits.chosen', choosing.length)}</Text>
-                    <Button size="sm" label={w.t('edits.bulkEdit')} disabled={!choosing.length} onPress={() => setBulk(true)} testID="mine-bulk" />
+                    <Button size="sm" label={w.t('edits.bulkEdit')} needs={[!choosing.length && w.t('need.chooseOne')]} onPress={() => setBulk(true)} testID="mine-bulk" />
                     <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setChoosing(null)} testID="mine-choose-cancel" />
                   </>
                 ) : (
@@ -4053,7 +4055,7 @@ function MineThumbnail({ v, onClose, onSaved }: { v: Mine; onClose: () => void; 
       <ThumbnailPicker blob={null} seconds={v.seconds} shape={shapeOf(v)} value={value} onChange={setValue} testID={`mine-thumbnail-picker-${v.id}`} />
       <Button
         label={w.t('thumbnail.save')}
-        disabled={busy || snap.connection === 'offline'}
+        needs={[online(w, snap.connection === 'offline')]} disabled={busy}
         onPress={async () => {
           setBusy(true);
           setNote(null);
@@ -4152,7 +4154,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
       icon="send"
       label={direct?.account === 'tiktok' && !privacy ? w.t('share.direct.chooseWho') : w.t('share.direct.post', { platform: name(p) })}
       loading={busy !== null}
-      disabled={offline || (direct?.account === 'tiktok' && !privacy)}
+      needs={[online(w, offline), (direct?.account === 'tiktok' && !privacy) && { say: w.t('need.seen'), field: `share-tiktok-who-${v.id}` }]}
       onPress={() => void postNow()}
       testID={`share-post-${v.id}`}
     />
@@ -4237,7 +4239,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
             <View style={{ gap: space.xs }}>
               {link.state === 'again' ? <Banner tone="warning" icon="failed" message={w.t('share.direct.again', { account: acct })} testID={`share-direct-again-${v.id}`} /> : <Text variant="meta.footnote" tone="secondary">{w.t('share.direct.connectHint', { account: acct })}</Text>}
               <View style={{ alignItems: 'flex-start' }}>
-                <Button size="sm" variant="secondary" icon="link" label={w.t('share.direct.connect', { account: acct })} loading={connecting} disabled={offline} onPress={() => void connect()} testID={`share-connect-${v.id}`} />
+                <Button size="sm" variant="secondary" icon="link" label={w.t('share.direct.connect', { account: acct })} loading={connecting} needs={[online(w, offline)]} onPress={() => void connect()} testID={`share-connect-${v.id}`} />
               </View>
             </View>
           )}

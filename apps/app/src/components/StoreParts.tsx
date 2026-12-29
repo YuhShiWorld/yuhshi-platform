@@ -114,7 +114,7 @@ export function UsesSheet({ app, first = false, onClose, onDone }: { app: { id: 
   if (first)
     foot = (
       <View style={{ gap: space.sm }}>
-        <Button fullWidth label={w.t('store.allowChosen')} disabled={!on.length} loading={busy === 'allow'} onPress={() => void send('allow')} testID="store-uses-allow" />
+        <Button fullWidth label={w.t('store.allowChosen')} needs={[!on.length && w.t('need.chooseOne')]} loading={busy === 'allow'} onPress={() => void send('allow')} testID="store-uses-allow" />
         <Button fullWidth variant="secondary" label={w.t('store.later')} loading={busy === 'later'} onPress={() => void send('later')} testID="store-uses-later" />
       </View>
     );

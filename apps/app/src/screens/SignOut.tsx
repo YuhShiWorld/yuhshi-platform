@@ -77,7 +77,7 @@ export function SignOut({ nav }: { nav: Navigate }) {
             variant="destructive"
             label={busy && waiting === 'send-first' ? w.t('signOut.sending') : w.t('signOut.confirm')}
             loading={busy}
-            disabled={!ready}
+            needs={[!!check.waiting && !waiting && { say: w.t('need.chooseOne'), field: 'waiting-choice' }, !!check.drafts && !drafts && { say: w.t('need.chooseOne'), field: 'drafts-choice' }]}
             onPress={() => void go()}
             testID="confirm-sign-out"
           />

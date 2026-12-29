@@ -1,3 +1,4 @@
+import { awayNow } from '../profile-mode';
 import { createHmac } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -9,7 +10,7 @@ import { allowedPreference, callHeight, canMatch, dailyCallsLeft, now as NOW, ty
 import { aboutOf, calls as CALLS, callBackAt, isLater, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
-import { inRoom, mutualsOf, roomInvite, roomVideoToday } from './calls-shared';
+import { inRoom, talkTo, roomInvite, roomVideoToday } from './calls-shared';
 import { awardCallMinutes } from './points';
 import { clearBetween, notify } from './notifications';
 import { NOTIFICATION_KINDS, type NotificationKind } from '@yuhshi/registers/notifications';
@@ -566,7 +567,7 @@ export function nowModule(ctx: AppContext) {
     // ---- YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json): a private call between two people who keep up
     // with each other. Same record, relay, connection messages, Report and Block as YuhHop; no softened start.
 
-    const mutuals = (userId: string) => mutualsOf(ctx.db, userId);
+    const mutuals = (userId: string) => talkTo(ctx.db, userId);
 
     // Who you can call, most recent Keep up first.
     app.get('/v1/go/people', async (req, reply) => {
@@ -587,6 +588,8 @@ export function nowModule(ctx: AppContext) {
       if (!to || to === m.id || !(await mutuals(m.id)).includes(to)) return fail(reply, 'forbidden', 'You can call people who keep up with you too.', { field: 'to' });
       const them = await me(ctx.db, to);
       if (!them?.age_checked_at) return fail(reply, 'forbidden', "This person can't take calls yet.", { field: 'to' });
+      // Unavailable now (their profile says so): it doesn't ring, except from the people they chose.
+      if (await awayNow(ctx.db, to, m.id, t)) return fail(reply, 'conflict', "They aren't available now. You can write in YuhChat; they will see it when they are back.", { field: 'to' });
       // Both call each other at the same moment: one call, and it is on.
       const met = async () => {
         const theirs = (await ctx.db.query<Call>(`SELECT ${CALL} FROM now_calls WHERE a_id = $1 AND b_id = $2 AND kind = 'go' AND answered_at IS NULL AND declined_at IS NULL AND ended_at IS NULL ORDER BY started_at, id LIMIT 1`, [to, m.id]))[0];
@@ -701,7 +704,7 @@ export async function sendCallBacks(ctx: AppContext): Promise<{ told: number }> 
   const now = ctx.now();
   let told = 0;
   for (const b of await ctx.db.query<{ call_id: string; user_id: string; with_id: string }>('UPDATE call_backs SET told_at = $1 WHERE told_at IS NULL AND at <= $1 RETURNING call_id, user_id, with_id', [now.toISOString()])) {
-    if (!(await mutualsOf(ctx.db, b.user_id)).includes(b.with_id)) continue;
+    if (!(await talkTo(ctx.db, b.user_id)).includes(b.with_id)) continue;
     if (await notify(ctx.db, { userId: b.user_id, kind: 'call-back', subject: b.call_id, actorId: b.with_id, now })) told += 1;
   }
   await ctx.db.query('DELETE FROM call_backs WHERE told_at < $1', [new Date(now.getTime() - DAY).toISOString()]);

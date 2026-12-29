@@ -13,6 +13,7 @@ import { Icon } from './Icon';
 import { Segmented } from './Segmented';
 import { TextField } from './TextField';
 import { KeyboardGroup } from '../keyboard';
+import { useFieldNeed } from '../needs';
 import { JumpBar, LetterHeader, lettersOf, MENU_JUMP_FROM, PIN_MAX, type MenuOrder } from './Menu';
 
 export interface ChoiceOption<T extends string> {
@@ -94,7 +95,24 @@ export function choiceIsSegmented(options: ReadonlyArray<{ label: string; lang?:
 }
 
 /** One choice from a short list (radio group): words and a tick, never colour alone. */
-export function Choice<T extends string>({ label, options: given, value, onChange, testID, flush = false, layout = 'auto', search: asked, order = 'az', first, jumpLabel }: ChoiceProps<T>) {
+export function Choice<T extends string>(props: ChoiceProps<T>) {
+  const { colors } = useTheme();
+  const { rowInline } = useSpacing();
+  // A button tapped too early says so here too, until something is chosen (rule "ready-to-send").
+  const needed = useFieldNeed(props.testID);
+  if (!needed) return <Chooser {...props} />;
+  return (
+    <View style={{ gap: space.xs }}>
+      <Chooser {...props} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, paddingHorizontal: props.flush ? 0 : rowInline }}>
+        <View style={{ paddingTop: space.xxs }}><Icon name="failed" size={iconSize.xs} color={colors.state.error.text} /></View>
+        <Text variant={control.hint} color={colors.state.error.text} style={{ flexShrink: 1 }} testID={props.testID ? `${props.testID}-error` : undefined}>{needed}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Chooser<T extends string>({ label, options: given, value, onChange, testID, flush = false, layout = 'auto', search: asked, order = 'az', first, jumpLabel }: ChoiceProps<T>) {
   const { colors, rtl, lang, menuWords, menuPins } = useTheme();
   // The person's own pins (up to 3) in long A–Z menus: held down to pin or unpin, shown in their own group first.
   const pinnable = order === 'az' && !!menuPins && !!testID && given.length >= MENU_JUMP_FROM;

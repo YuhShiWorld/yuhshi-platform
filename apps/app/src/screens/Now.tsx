@@ -957,7 +957,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true }: { call:
             />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={sending} onPress={() => void report()} testID="now-report-send" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!reason && { say: w.t('need.reason'), field: 'now-report-reason' }]} loading={sending} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
 

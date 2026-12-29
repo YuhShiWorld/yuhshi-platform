@@ -103,7 +103,7 @@ function Begin({ gift: chosen, onClose, onMade }: { gift: string | null; onClose
       footer={
         step === 'who' ? undefined : (
           <View style={{ gap: space.sm }}>
-            {step === 'what' ? <Button fullWidth label={w.t('common.continue')} disabled={!ready} onPress={() => { setProblem(null); setStep('ask'); }} testID="circle-next" /> : <Button fullWidth label={w.t('circle.start')} disabled={!ask.length} loading={busy} onPress={() => void make()} testID="circle-start" />}
+            {step === 'what' ? <Button fullWidth label={w.t('common.continue')} needs={[!gift && { say: w.t('need.chooseOne'), field: 'circle-gift' }, !reason && { say: w.t('need.reason'), field: 'circle-reason' }, !parts && { say: w.t('need.chooseOne'), field: 'circle-parts' }]} onPress={() => { setProblem(null); setStep('ask'); }} testID="circle-next" /> : <Button fullWidth label={w.t('circle.start')} needs={[!ask.length && w.t('need.people')]} loading={busy} onPress={() => void make()} testID="circle-start" />}
             <Button fullWidth variant="ghost" label={w.t('common.back')} onPress={() => { setProblem(null); setStep(step === 'ask' ? 'what' : 'who'); }} testID="circle-back" />
           </View>
         )

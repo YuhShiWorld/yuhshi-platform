@@ -3,6 +3,7 @@
  * list, asked for this person, and is drawn with that service's own card, so prices, checks and rules are never copied
  * here. No counts, no ratings of the shop. A part with nothing in it is left out.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { SHOP_SECTIONS, shops as R, type ShopSection } from '@yuhshi/registers/shops';
@@ -140,7 +141,7 @@ export function Shop({ nav }: { nav: Navigate }) {
       <Padded>
         <View style={{ gap: space.md, paddingTop: space.sm }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }}>
-            <Avatar name={shop.by.displayName ?? shop.by.username ?? '?'} size={parts.work.avatarLarge as never} hue={threadHue(shop.userId)} />
+            <PersonDoor person={{ ...shop.by, userId: shop.userId }}><Avatar name={shop.by.displayName ?? shop.by.username ?? '?'} size={parts.work.avatarLarge as never} hue={threadHue(shop.userId)} /></PersonDoor>
             <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: space.xxs }}>
               <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)} testID="shop-name">{shop.name ? isolate(shop.name) : w.t('shop.of', { name: isolate(shop.by.displayName ?? who) })}</Text>
               {shop.line ? <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="shop-line">{isolate(words.say(shop.wordsId ?? '', 'line', shop.line))}</Text> : null}

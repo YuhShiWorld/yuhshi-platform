@@ -5,6 +5,7 @@
  * frame), A moment (one of the suggested frames) or Your photo (cropped to the video's shape in the photo editor and
  * checked like every picture). Used when posting and from Your videos.
  */
+import { online } from '../needs';
 import { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -126,7 +127,7 @@ export function ThumbnailPicker({ blob, seconds, shape, value, onChange, testID 
       {mode === 'photo' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
           {value.kind === 'photo' ? <Image source={{ uri: value.preview }} style={{ width: tileW, height: tileH, borderRadius: radius.sm }} resizeMode="cover" accessibilityLabel={w.t('thumbnail.yourPhoto')} testID={`${testID}-photo`} /> : null}
-          <Button size="sm" variant="secondary" icon="photo" label={value.kind === 'photo' ? w.t('thumbnail.photoAnother') : w.t('thumbnail.photoChoose')} disabled={busy || snap.connection === 'offline'} onPress={() => void choosePhoto()} testID={`${testID}-choose-photo`} />
+          <Button size="sm" variant="secondary" icon="photo" label={value.kind === 'photo' ? w.t('thumbnail.photoAnother') : w.t('thumbnail.photoChoose')} needs={[online(w, snap.connection === 'offline')]} disabled={busy} onPress={() => void choosePhoto()} testID={`${testID}-choose-photo`} />
         </View>
       ) : null}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID={`${testID}-note`}>{note}</Text> : null}

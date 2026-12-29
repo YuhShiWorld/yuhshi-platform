@@ -5,10 +5,12 @@
  * shows how far your newest message has come and what they are doing now (signs); there is no count, no last seen and
  * no gift button.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, View } from 'react-native';
 import type { ScrollView } from 'react-native';
 import { newId } from '@yuhshi/contracts';
+import { profileModes as MODES, type Writing } from '@yuhshi/registers/profile-modes';
 import { chat as C } from '@yuhshi/registers/chat';
 import { findMatches } from '@yuhshi/registers/find';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
@@ -84,7 +86,7 @@ export function Chat() {
   );
 }
 
-type Loaded = { person: ChatPerson | null; canWrite: boolean; translates: boolean; more: boolean; messages: ChatMessage[] };
+type Loaded = { person: ChatPerson | null; canWrite: boolean; how?: Writing; translates: boolean; more: boolean; messages: ChatMessage[] };
 
 /** One chat: the person, the messages and the bar. Which one is what `openChat` last asked for. */
 export function ChatWith({ nav }: { nav: Navigate }) {
@@ -205,7 +207,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
 
   const { seen, setSeen, toggle, neverTranslate } = useChatTranslations(data);
 
-  useWritingBar(data?.canWrite !== false);
+  useWritingBar(data?.canWrite !== false || data?.how === 'first');
   const person = data?.person ?? chatPerson(userId);
   const name = chatName(w, person);
   const first = shortName(w, person);
@@ -311,6 +313,11 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
       setNote(w.t('links.cantCopy'));
     }
   };
+  const noThanks = () => once('no', async () => {
+    const r = await session.api.post(`/v1/chat/with/${userId}/no`);
+    if (!r.ok) return setNote(r.kind === 'offline' ? w.t('need.online') : (r.message ?? w.t('common.somethingWrong')));
+    nav.open('keepups.chat');
+  });
   const block = () => once('block', async () => {
     setPersonSheet(null);
     await session.queue('block.added', newId('block'), { userId });
@@ -339,12 +346,12 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
     <View style={{ flex: 1, backgroundColor: colors.background.canvas }} testID="chat-with">
       <View style={{ backgroundColor: colors.background.card, borderBottomWidth: borderWidth.hairline, borderBottomColor: colors.border.subtle }}>
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center', minHeight: P.header, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingVertical: space.xs }} testID="chat-person">
-          <Face person={person} name={name} ring={rings[userId]} />
-          <View style={{ flex: 1 }}>
+          <PersonDoor person={person} name={name}><Face person={person} name={name} ring={rings[userId]} door={false} /></PersonDoor>
+          <PersonDoor person={person} name={name} inside style={{ flex: 1 }}>
             <Text variant="body.primary" style={{ fontWeight: '700' }} accessibilityRole="header">{name}</Text>
             {/* In very little room the name is enough, so the messages keep the screen. */}
-            {data && !compact ? <Text variant="meta.footnote" tone="secondary">{data.canWrite ? (person?.country ? w.t('chat.bothFrom', { country: w.country(person.country) }) : w.t('chat.both')) : (person?.country ? w.country(person.country) : '')}</Text> : null}
-          </View>
+            {data && !compact ? <Text variant="meta.footnote" tone="secondary">{data.canWrite && data.how !== 'answer' ? (person?.country ? w.t('chat.bothFrom', { country: w.country(person.country) }) : w.t('chat.both')) : (person?.country ? w.country(person.country) : '')}</Text> : null}
+          </PersonDoor>
           <IconButton icon="more" accessibilityLabel={w.t('chat.person', { name })} onPress={() => setPersonSheet('more')} testID="chat-person-more" />
         </View>
       </View>
@@ -371,7 +378,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           ) : null}
           {data?.more ? <Button size="sm" variant="ghost" label={w.t('chat.earlier')} onPress={() => void earlier()} testID="chat-earlier" /> : null}
           {data && !all.length ? <EmptyState kind="first-use" icon="text" title={w.t('chat.emptyTitle', { name: first })} body={w.t('chat.emptyBody')} testID="chat-empty" /> : null}
-          {data?.canWrite && !all.length && !words ? <ChatStarters userId={userId} onUse={(x) => {
+          {data?.canWrite && data.how !== 'answer' && !all.length && !words ? <ChatStarters userId={userId} onUse={(x) => {
             setWords(x);
             bar.current?.focus();
           }} onOff={() => setNote(w.t('assist.tipsAreOff'))} /> : null}
@@ -403,12 +410,20 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
       </KeyboardScroll>
       <View style={{ backgroundColor: colors.background.card, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, paddingHorizontal: space.md, paddingVertical: space.sm }} testID="chat-foot">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center' }}>
-          {data && !data.canWrite ? (
-            <Text variant="body.secondary" tone="secondary" style={{ paddingVertical: space.sm }} testID="chat-cant-write">{w.t(person?.displayName || person?.username ? 'chat.notBoth' : 'chat.wasDeleted')}</Text>
+          {data?.how === 'answer' ? (
+            <View style={{ gap: space.sm, paddingBottom: space.sm }} testID="chat-first-ask">
+              <Text variant="body.secondary" style={{ fontWeight: '700' }}>{w.t('person.firstFrom', { name: first })}</Text>
+              <Text variant="body.secondary" tone="secondary">{w.t('person.firstBody', { name: first })}</Text>
+              <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" label={w.t('person.noThanks')} onPress={() => void noThanks()} testID="chat-first-no" /></View>
+            </View>
+          ) : null}
+          {data && !data.canWrite && data.how !== 'first' ? (
+            <Text variant="body.secondary" tone="secondary" style={{ paddingVertical: space.sm }} testID="chat-cant-write">{data.how === 'waiting' ? w.t('person.howWaiting', { name: first }) : w.t(person?.displayName || person?.username ? 'chat.notBoth' : 'chat.wasDeleted')}</Text>
           ) : (
             <ChatBar
               to={userId}
-              label={w.t('chat.message', { name: first })}
+              {...(data?.how === 'first' ? { wordsOnly: true, maxLength: MODES.firstMessage.maxChars, over: <Text variant="meta.footnote" tone="secondary" testID="chat-first-line">{w.t('person.firstLine', { name: first })}</Text> } : {})}
+              label={data?.how === 'first' ? w.t('chat.firstLabel', { name: first }) : w.t('chat.message', { name: first })}
               hint={w.t('chat.hint', { n: C.message.maxChars })}
               words={words}
               onWords={setWords}
@@ -459,7 +474,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           <View style={{ gap: space.md }}>
             <TextField label={w.t('chat.editField')} hint={w.t('edits.timeLeft', { time: clockTime(left(editing.m)) })} value={editing.words} onChangeText={(x) => setEditing({ m: editing.m, words: x })} multiline numberOfLines={3} maxLength={C.message.maxChars} {...(editing.problem ? { error: editing.problem } : {})} testID="chat-edit-words" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" label={w.t('edits.save')} disabled={!editing.words.trim() || editing.words.trim() === editing.m.words} onPress={() => void saveEdit()} testID="chat-edit-save" />
+              <Button size="sm" label={w.t('edits.save')} needs={[!editing.words.trim() && { say: w.t('need.words'), field: 'chat-edit-words' }, (!!editing.words.trim() && editing.words.trim() === editing.m.words) && { say: w.t('need.change'), field: 'chat-edit-words' }]} onPress={() => void saveEdit()} testID="chat-edit-save" />
               <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setEditing(null)} testID="chat-edit-cancel" />
             </View>
           </View>

@@ -8,6 +8,7 @@ import { Text } from './Text';
 import { Icon } from './Icon';
 import { EyeButton, HIDDEN_DOTS, useShown } from './ShowHide';
 import { useFieldGroup, useFieldReveal } from '../keyboard';
+import { useFieldNeed, useFieldPlace } from '../needs';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
   /** Visible label, always shown (placeholders are not labels). */
@@ -25,8 +26,11 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
   secret?: 'typed' | 'kept';
 }
 
-export function TextField({ label, hint, error, counter = false, secret, onFocus, onBlur, secureTextEntry, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error: told, counter = false, secret, onFocus, onBlur, secureTextEntry, ...rest }: TextFieldProps) {
   const { colors, hideWords } = useTheme();
+  // What a button that was tapped too early says about this box (rule "ready-to-send").
+  const needed = useFieldNeed(rest.testID);
+  const error = told || needed;
   const [shown, setShown] = useShown();
   const eye = secureTextEntry || !!secret;
   // Someone who starts with an empty box is typing something new; there is nothing to hide yet.
@@ -38,6 +42,7 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   const name = useRef<ComponentRef<typeof View>>(null);
+  useFieldPlace(rest.testID, box);
   const t = typography['body.primary'];
   // Centres a 16-point icon on the first line of the hint or error.
   const hintIconTop = Math.max(0, (typography[control.hint].fontSize * typography[control.hint].lineHeight - 16) / 2);

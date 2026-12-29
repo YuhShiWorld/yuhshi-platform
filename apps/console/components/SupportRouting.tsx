@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { aboutOf, areasOf, mayBackUp, support as S, supportServices } from '@yuhshi/registers/support';
+import { Act } from './Act';
 import { call } from '../lib/api';
 import { TEAMS } from './SupportLive';
 
@@ -74,7 +75,7 @@ export function Resort({ names, now, inChat, step }: { names: Names; now: { serv
     <form className="stack-sm" onSubmit={async (e) => { e.preventDefault(); if (await step('/about', v, inChat ? 'Changed. The chat stays with you.' : 'Changed. It goes to the right team.')) setOpen(false); }}>
       <AboutSelects names={names} value={v} onChange={setV} />
       <p className="muted">{inChat ? 'The chat stays with you. Pass it on if another team should have it.' : 'It goes to the team for this at once.'} Staff see a note of it; the person doesn’t.</p>
-      <div className="row"><button type="submit" className="button primary" disabled={!v.area}>Save</button><button type="button" className="button secondary" onClick={() => setOpen(false)}>Cancel</button></div>
+      <div className="row"><Act type="submit" className="button primary" needs={[!v.area && 'Choose an area.']}>Save</Act><button type="button" className="button secondary" onClick={() => setOpen(false)}>Cancel</button></div>
     </form>
   );
 }

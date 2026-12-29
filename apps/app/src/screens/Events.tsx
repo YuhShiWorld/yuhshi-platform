@@ -324,7 +324,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md }}>
           <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="event-report-reason" flush />
           <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="event-report-block" flush />
-          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy === 'report'} onPress={() => void report()} testID="event-report-send" />
+          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!reason && { say: w.t('need.reason'), field: 'event-report-reason' }]} loading={busy === 'report'} onPress={() => void report()} testID="event-report-send" />
         </View>
       </AppSheet>
       <AppSheet open={sheet === 'cancel'} title={w.t('events.cancelTitle')} onClose={() => setSheet(null)} testID="event-cancel-sheet">
@@ -445,7 +445,7 @@ function EventForm({ nav, was }: { nav: Navigate; was: EventView | null }) {
           )}
           {priceLocked ? <Text variant="meta.footnote" tone="secondary" testID="host-price-locked">{w.t('tickets.priceLocked')}</Text> : <TextField label={w.t('tickets.price')} hint={priceHint} value={price} onChangeText={setPrice} keyboardType="decimal-pad" error={err('priceCents')} testID="host-price" />}
           {problem && (!problem.field || problem.field === 'startsAt' || problem.field === 'topic' || problem.field === 'minutes' || problem.field === 'audience' || problem.field === 'place' || problem.field === 'language') ? <Banner tone="info" icon="events" message={problem.message} testID="host-problem" /> : null}
-          <Button fullWidth icon="events" label={w.t(was ? 'events.save' : 'events.create')} disabled={title.trim().length < 3 || !topic || !day || !time} loading={busy} onPress={() => void send()} testID="host-send" />
+          <Button fullWidth icon="events" label={w.t(was ? 'events.save' : 'events.create')} needs={[title.trim().length < 3 && { say: w.t('need.title', { n: w.number(3) }), field: 'host-title' }, !topic && { say: w.t('need.topicChoose'), field: 'host-topic' }, !day && { say: w.t('need.day'), field: 'host-day' }, !time && { say: w.t('need.time'), field: 'host-time' }]} loading={busy} onPress={() => void send()} testID="host-send" />
         </View>
       </Padded>
     </Page>

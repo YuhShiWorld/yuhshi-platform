@@ -2,6 +2,7 @@
  * YuhSupport, the Help centre and live help (registers/support.v1.json; build session M1): answers first, also without
  * a connection; then a person from YuhShi, now if somebody is there and later if not, always said plainly.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { View, type ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -211,7 +212,7 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
         <Text variant="body.secondary" tone="secondary">{w.t('support.never')}</Text>
         {offline ? <Banner icon="offline" tone="warning" message={w.t('support.offline')} testID="support-write-offline" /> : null}
         {problem ? <Banner icon="text" tone="warning" message={problem} testID="support-problem" /> : null}
-        <Button label={w.t('support.send')} onPress={() => void send()} loading={busy} disabled={offline} testID="support-send" />
+        <Button label={w.t('support.send')} onPress={() => void send()} loading={busy} needs={[online(w, offline)]} testID="support-send" />
       </Padded>
     </Page>
   );
@@ -415,7 +416,7 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
               <Text variant="body.secondary" tone="secondary">{data.solvedBy === 'assist' ? w.t('support.solvedAssist') : w.t(data.reopen ? 'support.closed' : 'support.closedOld', { days: S.desk.reopenDays })}</Text>
               <View style={{ flexDirection: 'row' }}>
                 {data.reopen
-                  ? <Button size="sm" variant="secondary" icon="text" label={w.t('support.reopen')} onPress={() => void reopen()} disabled={offline} testID="support-reopen" />
+                  ? <Button size="sm" variant="secondary" icon="text" label={w.t('support.reopen')} onPress={() => void reopen()} needs={[online(w, offline)]} testID="support-reopen" />
                   : <Button size="sm" variant="secondary" icon="text" label={w.t('support.startNew')} onPress={() => writeToSupport(nav, { service: data.service ?? null, area: data.area ?? null, follows: data.id })} testID="support-start-new" />}
               </View>
               {problem ? <Banner icon="text" tone="warning" message={problem} testID="support-reopen-problem" /> : null}
@@ -443,7 +444,7 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
           <View style={{ gap: parts.page.stackGap }}>
             <Text variant="body.secondary" tone="secondary">{w.t('support.changeAboutHint')}</Text>
             <AboutFields value={sort} onChange={setSort} />
-            <Button label={w.t('support.changeAboutSave')} onPress={() => void sorted()} disabled={!sort.area} testID="support-about-save" />
+            <Button label={w.t('support.changeAboutSave')} onPress={() => void sorted()} needs={[!sort.area && w.t('need.chooseOne')]} testID="support-about-save" />
           </View>
         ) : null}
       </AppSheet>

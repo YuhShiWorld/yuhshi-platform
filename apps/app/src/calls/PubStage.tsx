@@ -528,7 +528,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                   icon="friends"
                   title={nameOf(p)}
                   detail={p.invited ? w.t('pub.asked') : p.country ? w.country(p.country) : undefined}
-                  trailing={p.invited ? undefined : <Button size="sm" label={w.t('pub.ask')} accessibilityLabel={w.t('pub.askLabel', { name: nameOf(p) })} disabled={(pub.onScreen.length - 1) >= P.guests.max} onPress={() => void post('invite', { userId: p.userId })} testID={`pub-ask-${p.userId}`} />}
+                  trailing={p.invited ? undefined : <Button size="sm" label={w.t('pub.ask')} accessibilityLabel={w.t('pub.askLabel', { name: nameOf(p) })} needs={[(pub.onScreen.length - 1) >= P.guests.max && w.t('need.full', { n: w.number(P.guests.max) })]} onPress={() => void post('invite', { userId: p.userId })} testID={`pub-ask-${p.userId}`} />}
                   testID={`pub-watcher-${p.userId}`}
                 />
               ))
@@ -557,7 +557,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || !target} loading={busy} onPress={() => void report()} testID="now-report-send" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!target && { say: w.t('need.who'), field: 'pub-report-who' }, !reason && { say: w.t('need.reason'), field: 'now-report-reason' }]} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
 
@@ -566,7 +566,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             {!target && others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="pub-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.t('pub.blockNote')}</Text>
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target} loading={busy} onPress={() => void block()} testID="group-block-send" />
+            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} needs={[!target && { say: w.t('need.who'), field: 'pub-block-who' }]} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
       </KeyboardRoom>

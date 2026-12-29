@@ -2,6 +2,7 @@
  * Group YuhShi (registers/group-yuhshi.v1.json; Master Blueprint L23): 3 to 6 people from different countries who asked
  * for it play one round. The host card says what happens now; clues show together, then everyone guesses. No score.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -66,7 +67,7 @@ export function GroupYuhshi({ nav }: { nav: Navigate }) {
   const unchecked = Boolean(snap.me && !snap.me.ageChecked);
   const now = data?.groups[0] ?? null;
   const playing = now?.status === 'clues' || now?.status === 'guesses';
-  const join = <Button fullWidth icon="friends" label={w.t(now ? 'round.new' : 'round.join')} disabled={unchecked || !data} loading={busy === 'join'} onPress={() => void act('join', () => session.api.post<Groups>('/v1/groups/join'))} testID="group-join" />;
+  const join = <Button fullWidth icon="friends" label={w.t(now ? 'round.new' : 'round.join')} needs={[unchecked && { say: w.t('need.age'), tone: 'attention', go: { label: w.t('now.checkAge'), onPress: () => nav.open('settings.age-check') } }]} disabled={!data} loading={busy === 'join'} onPress={() => void act('join', () => session.api.post<Groups>('/v1/groups/join'))} testID="group-join" />;
   return (
     <Page testID="screen-world.group">
       {playing && !unchecked && !said && !problem ? null : <Padded>
@@ -164,7 +165,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
                 {g.status === 'guesses' && c.guess === null ? (
                   <>
                     <Guess id={c.of} game={game} choices={c.choices} who={name} value={guesses[c.of] ?? ''} onChange={(v) => setGuesses((old) => ({ ...old, [c.of]: v }))} />
-                    <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('game.sendGuess')} disabled={!guess} loading={busy === c.of} onPress={() => void act(c.of, () => session.api.post(`${base}/guess`, { of: c.of, guess }))} testID={`group-guess-${c.of}`} /></View>
+                    <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('game.sendGuess')} needs={[!guess && w.t('need.guess')]} loading={busy === c.of} onPress={() => void act(c.of, () => session.api.post(`${base}/guess`, { of: c.of, guess }))} testID={`group-guess-${c.of}`} /></View>
                   </>
                 ) : (
                   <View style={{ gap: space.xxs }} testID={`group-answer-${c.of}`}>
@@ -197,7 +198,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
           return (
             <Row
               key={p.userId}
-              leading={<Avatar name={name} size={40} hue={threadHue(p.userId)} />}
+              leading={<PersonDoor person={p} inside><Avatar name={name} size={40} hue={threadHue(p.userId)} /></PersonDoor>}
               title={p.isYou ? w.t('round.you') : name}
               detail={[w.country(p.country), g.status === 'clues' || g.status === 'guesses' ? w.t(p.ready ? 'round.ready' : 'round.still') : null].filter(Boolean).join(' · ')}
               trailing={p.isYou ? undefined : (
@@ -222,7 +223,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
         <View style={{ gap: space.md }}>
           <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="group-report-reason" flush />
           <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="group-report-block" flush />
-          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy === 'report'} onPress={() => {
+          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!reason && { say: w.t('need.reason'), field: 'group-report-reason' }]} loading={busy === 'report'} onPress={() => {
             const target = reporting?.userId;
             void act('report', () => session.api.post(`${base}/report`, { target, reason, alsoBlock })).then((ok) => {
               if (!ok) return;

@@ -131,7 +131,7 @@ function Make({ of, name: first, price, onClose, onMade }: { of: Ready; name: st
     if ((await buy({ kind: 'certificate', id: r.data.id })) === 'paid') onMade();
   };
   return (
-    <AppSheet open title={w.t('cert.make')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('cert.buy', { price: asPrice(price) })} disabled={!name.trim()} loading={busy} onPress={() => void go()} testID="cert-go" />} testID="cert-make">
+    <AppSheet open title={w.t('cert.make')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('cert.buy', { price: asPrice(price) })} needs={[!name.trim() && { say: w.t('need.name'), field: 'cert-name' }]} loading={busy} onPress={() => void go()} testID="cert-go" />} testID="cert-make">
       <View style={{ gap: space.md }}>
         <TextField label={w.t('cert.nameLabel')} hint={w.t('cert.nameHint')} value={name} onChangeText={(t) => { setName(t); setProblem(null); }} maxLength={R.name.max} error={problem ?? undefined} testID="cert-name" />
         <Paper f={of} name={name.trim() || '…'} />
@@ -201,7 +201,7 @@ function One({ c, onClose, onChanged }: { c: Certificate; onClose: () => void; o
         ) : (
           <>
             <TextField label={w.t('cert.nameLabel')} hint={w.t('cert.fixHint', { days: w.number(R.name.fixDays) })} value={fixing} onChangeText={setFixing} maxLength={R.name.max} testID="cert-fix-name" />
-            <Button fullWidth label={w.t('cert.fixSave')} loading={busy} disabled={!fixing.trim() || fixing.trim() === c.name} onPress={() => void change({ name: fixing })} testID="cert-fix-save" />
+            <Button fullWidth label={w.t('cert.fixSave')} loading={busy} needs={[!fixing.trim() && { say: w.t('need.name'), field: 'cert-fix-name' }, (!!fixing.trim() && fixing.trim() === c.name) && { say: w.t('need.change'), field: 'cert-fix-name' }]} onPress={() => void change({ name: fixing })} testID="cert-fix-save" />
           </>
         )}
       </View>

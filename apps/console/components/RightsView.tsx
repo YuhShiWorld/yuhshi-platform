@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState } from 'react';
+import { Act } from './Act';
 import { call } from '../lib/api';
 
 /**
@@ -72,7 +73,7 @@ function SongCard({ s, onDecide }: { s: Song; onDecide: (id: string, approve: bo
       </div>
       <div className="row">
         <button type="button" className="button primary" onClick={() => onDecide(s.id, true, note)}>Approve</button>
-        <button type="button" className="button secondary" disabled={!note.trim()} onClick={() => onDecide(s.id, false, note)}>Refuse</button>
+        <Act type="button" className="button secondary" needs={[!note.trim() && 'Write the reason. The person reads it.']} onClick={() => onDecide(s.id, false, note)}>Refuse</Act>
       </div>
     </li>
   );

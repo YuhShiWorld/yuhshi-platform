@@ -1,3 +1,4 @@
+import { partOpen } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
 import { savedCounts, savedThings } from '../market/saved';
 import { isId, newId } from '@yuhshi/contracts';
@@ -192,7 +193,7 @@ export function listsModule(ctx: AppContext) {
       const owner = (await ctx.db.query<{ owner_id: string }>('SELECT owner_id FROM usernames WHERE lower(name) = $1', [name]))[0]?.owner_id;
       const current = owner ? (await ctx.db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [owner]))[0]?.name : undefined;
       const list = owner && isCode(code) ? (await ctx.db.query<ListRow>("SELECT * FROM saved_lists WHERE owner_id = $1 AND code = $2 AND visibility = 'public' AND deleted_at IS NULL", [owner, code]))[0] : undefined;
-      if (!owner || !current || !list) return fail(reply, 'notFound', 'There is nothing here.');
+      if (!owner || !current || !list || !(await partOpen(ctx.db, null, owner, 'lists', ctx.now()))) return fail(reply, 'notFound', 'There is nothing here.');
       if (current.toLowerCase() !== name) return reply.send({ ok: true, moved: listLink(current, code) });
       const rows = await ctx.db.query<Post>(`SELECT v.* FROM saved_list_items i JOIN video_posts v ON v.id = i.video_id WHERE i.list_id = $1 AND v.status = 'posted' AND v.visibility = 'everyone' AND cardinality(v.except_ids) = 0 ORDER BY i.at ${list.sort === 'oldest' ? 'ASC' : 'DESC'} LIMIT 60`, [list.id]);
       const who = await people(ctx.db, [owner, ...rows.map((v) => v.owner_id)], ctx.now());
@@ -222,6 +223,7 @@ export function listsModule(ctx: AppContext) {
       if (!userId) return reply;
       const owner = req.params.userId;
       if (!isId(owner, 'user') || (owner !== userId && (await blockedEitherWay(ctx.db, userId, owner)))) return fail(reply, 'notFound', 'There is nothing here.');
+      if (!(await partOpen(ctx.db, userId, owner, 'lists', ctx.now()))) return fail(reply, 'notFound', 'There is nothing here.');
       return reply.send({ ok: true, lists: await listsOf(ctx.db, owner, userId) });
     });
 
@@ -231,6 +233,7 @@ export function listsModule(ctx: AppContext) {
       if (!userId) return reply;
       const owner = req.params.userId;
       if (!isId(owner, 'user') || (owner !== userId && (await blockedEitherWay(ctx.db, userId, owner)))) return fail(reply, 'notFound', 'There is nothing here.');
+      if (!(await partOpen(ctx.db, userId, owner, 'lists', ctx.now()))) return fail(reply, 'notFound', 'There is nothing here.');
       const list = await listFor(ctx.db, owner, req.params.list, ctx.now(), false);
       const empty = BUILT_IN.includes(req.params.list) && owner === userId && !list;
       if (!empty && (!list || (owner !== userId && list.visibility !== 'public'))) return fail(reply, 'notFound', 'There is nothing here.');

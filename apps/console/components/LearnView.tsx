@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Act } from './Act';
 import { call } from '../lib/api';
 
 /**
@@ -80,7 +81,7 @@ export function LearnView({ announce }: { announce: (words: string) => void }) {
               {problems[c.id] ? <p className="error" role="alert">{problems[c.id]}</p> : null}
               {c.youApproved ? <p className="muted">You approved this. A different person gives the second approval.</p> : null}
               <div className="row">
-                <button type="button" className="button primary" disabled={busy === c.id || c.youApproved} onClick={() => void decide(c, true)}>Approve</button>
+                <Act type="button" className="button primary" needs={[c.youApproved && 'You already approved it. A second person has to approve it too.']} disabled={busy === c.id} onClick={() => void decide(c, true)}>Approve</Act>
                 <button type="button" className="button secondary" disabled={busy === c.id} onClick={() => void decide(c, false)}>Send back</button>
               </div>
             </li>

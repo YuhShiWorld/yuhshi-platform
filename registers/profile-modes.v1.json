@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "what": "A person's profile and how they can be reached (owner, 2026-12-29): a tap on a person opens their profile everywhere; who may write and call; and the profile's modes.",
+  "decided": "owner, 2026-12-29, 05:57 to 06:04: \"At any point you click a profile, it should take you to that users profile. Only selected actions can be taken on the user profile except you both are keeping up with each other or the user is keeping up with you\", \"profiles should have the option to be put on private or public mode or temporary unavailable or unavailable for a certain duration\", \"Add all possible improvements ... and build\" (with the first message as a request)",
+  "who": {
+    "options": ["public", "private"],
+    "private": "People ask to keep up; the owner says yes or no, and a no is never told. Who keeps up already stays. Videos for everyone are for Keep ups only while it is private, and come back as they were. The page on yuhshi.com is closed. Shops, services and courses stay open."
+  },
+  "states": ["here", "away", "hidden"],
+  "away": "The profile stays and says so. Calls don't ring and alerts wait in the list; the people chosen (at most reach.max) still come through, and so do safety, sign-ins, money and orders.",
+  "hidden": "Nobody can open the profile, find it or mention the person, and it reads the same as a profile that isn't there. Videos are hidden and come back as they were. Orders, work and lessons go on, and those people can still write about them there.",
+  "lengths": [
+    { "id": "1h", "hours": 1 },
+    { "id": "8h", "hours": 8 },
+    { "id": "1d", "hours": 24 },
+    { "id": "1w", "hours": 168 },
+    { "id": "back", "hours": null },
+    { "id": "day", "hours": null }
+  ],
+  "farthestDays": 366,
+  "reasons": ["resting", "studying", "travelling", "family", "working", "celebrating"],
+  "reach": { "max": 5 },
+  "parts": ["country", "languages", "lists", "collections"],
+  "partOptions": ["everyone", "keep-ups", "me"],
+  "asks": { "perDay": 50, "forgetDays": 30, "rule": "One ask at a time. A no is kept quietly for forgetDays, so nobody is asked again and again, and the asker still sees Asked." },
+  "firstMessage": {
+    "maxChars": 500,
+    "perDay": 20,
+    "rule": "Someone who keeps up with you can get one message from you: words only, no links or files. Once they answer, both can write and call. If they don't, or say no thank you, you are not told and can't send another."
+  },
+  "never": ["who looked at a profile", "a number of people who keep up", "that someone was removed or said no", "when someone was last here", "the real name"]
+}

@@ -424,7 +424,7 @@ export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; on
         <View style={{ gap: space.md }}>
           {/* The hint goes with the field, so nothing above it is scrolled under the title when the keyboard takes the room. */}
           <TextField label={w.t('ads.askLabel')} hint={w.t('ads.askHint')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
-          <Button fullWidth label={w.t('ads.askSend')} disabled={[...words.trim()].length < 2} loading={busy} onPress={() => void send()} testID="ad-ask-send" />
+          <Button fullWidth label={w.t('ads.askSend')} needs={[[...words.trim()].length < 2 && { say: w.t('need.words'), field: 'ad-ask-words' }]} loading={busy} onPress={() => void send()} testID="ad-ask-send" />
         </View>
       )}
     </AppSheet>

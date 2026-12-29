@@ -3,6 +3,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { borderWidth, control, radius, space, touchTarget, typography } from '@yuhshi/tokens';
 import { USERNAME_MAX, normaliseUsername } from '@yuhshi/contracts';
 import { useTheme } from '../theme';
+import { useFieldPlace } from '../needs';
 import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
@@ -39,6 +40,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
   const reveal = useFieldReveal();
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
+  useFieldPlace(testID, box);
   const name = useRef<ComponentRef<typeof View>>(null);
   const t = typography['body.primary'];
   const problem = status.state === 'problem';

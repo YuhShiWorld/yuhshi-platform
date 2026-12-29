@@ -707,7 +707,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
             />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || !target} loading={sending} onPress={() => void sendReport()} testID="now-report-send" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!target && { say: w.t('need.who'), field: 'group-report-who' }, !reason && { say: w.t('need.reason'), field: 'now-report-reason' }]} loading={sending} onPress={() => void sendReport()} testID="now-report-send" />
           </View>
         </AppSheet>
 
@@ -716,7 +716,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
             {others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.t('group.blockNote')}</Text>
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target} loading={sending} onPress={() => void block()} testID="group-block-send" />
+            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} needs={[!target && { say: w.t('need.who'), field: 'group-block-who' }]} loading={sending} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
 
@@ -748,7 +748,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
         <AppSheet open={sheet === 'host'} title={w.t('group.passTitle')} onClose={() => setSheet(null)} testID="group-host-sheet">
           <View style={{ gap: space.md }}>
             <Choice layout="list" label={w.t('group.passWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-host-who" flush />
-            <Button fullWidth icon="friends" label={w.t('group.passSend')} disabled={!target} loading={sending} onPress={() => void passHost(true)} testID="group-host-send" />
+            <Button fullWidth icon="friends" label={w.t('group.passSend')} needs={[!target && { say: w.t('need.person'), field: 'group-host-who' }]} loading={sending} onPress={() => void passHost(true)} testID="group-host-send" />
           </View>
         </AppSheet>
         <OverCall />

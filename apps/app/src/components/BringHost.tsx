@@ -130,7 +130,7 @@ function BringSheet({ ask, nav, onClose }: { ask: BringAsk; nav: Navigate; onClo
       <Button fullWidth variant={noMoney ? 'secondary' : 'primary'} label={w.t('bring.openAds')} onPress={toAds} testID="bring-open" />
     </View>
   ) : plan?.going ? <Button fullWidth label={w.t('bring.openAds')} onPress={toAds} testID="bring-open" />
-    : plan ? <Button fullWidth label={w.t('bring.send')} loading={busy === 'send'} disabled={busy !== null || !cents || !!wrong || (!!photo && (!headline.trim() || !words.trim()))} onPress={() => void send()} testID="bring-send" />
+    : plan ? <Button fullWidth label={w.t('bring.send')} loading={busy === 'send'} needs={[(!cents && !wrong) && { say: w.t('need.amount'), field: amount === 'other' ? 'bring-amount-own' : 'bring-amount' }, wrong && { say: wrong, field: 'bring-amount-own' }, (!!photo && !headline.trim()) && { say: w.t('need.headline'), field: 'bring-headline' }, (!!photo && !words.trim()) && { say: w.t('need.words'), field: 'bring-words' }]} disabled={busy !== null} onPress={() => void send()} testID="bring-send" />
       : orgs && !orgs.length ? <Button fullWidth label={w.t('biz.make')} onPress={() => { onClose(); nav.open('business.home'); }} testID="bring-business-make" /> : undefined;
 
   return (

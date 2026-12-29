@@ -1,4 +1,5 @@
 /** What someone teaches one-to-one, and when they are free each week, in their own time zone (registers/tutoring.v1.json). */
+import { online } from '../needs';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -68,7 +69,7 @@ function OfferForm({ nav, was }: { nav: Navigate; was: OfferView | null }) {
   };
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   return (
-    <Page testID="screen-learn.tutor-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="teach-problem" /> : null}<Button fullWidth label={w.t('learn.save')} disabled={title.trim().length < T.words.titleMin || !subject || !speaks.length} loading={busy} onPress={() => void save()} testID="teach-save" /></>}>
+    <Page testID="screen-learn.tutor-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="teach-problem" /> : null}<Button fullWidth label={w.t('learn.save')} needs={[title.trim().length < T.words.titleMin && { say: w.t('need.title', { n: w.number(T.words.titleMin) }), field: 'teach-title' }, !subject && w.t('need.subject'), !speaks.length && w.t('need.language')]} loading={busy} onPress={() => void save()} testID="teach-save" /></>}>
       <Padded>
         <View style={{ gap: space.md }}>
           {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="teach-age" /> : null}
@@ -160,7 +161,7 @@ export function TutorWeek({ nav }: { nav: Navigate }) {
       </Page>
     );
   return (
-    <Page testID="screen-learn.tutor-week" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem} testID="week-problem" /> : null}<Button fullWidth label={w.t('learn.save')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void save()} testID="week-save" /></>}>
+    <Page testID="screen-learn.tutor-week" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem} testID="week-problem" /> : null}<Button fullWidth label={w.t('learn.save')} loading={busy} needs={[online(w, snap.connection === 'offline')]} onPress={() => void save()} testID="week-save" /></>}>
       <Padded>
         <View style={{ gap: space.md }}>
           <Text variant="body.primary">{w.t('tutor.weekLead')}</Text>
@@ -188,8 +189,8 @@ export function TutorWeek({ nav }: { nav: Navigate }) {
           {draft.length ? null : <Text variant="body.primary">{w.t('tutor.notFreeDay')}</Text>}
           {more() ? <Button fullWidth variant="secondary" icon="add" label={w.t('tutor.addTime')} onPress={() => setDraft([...draft, more()!])} testID="week-add" /> : null}
           {wrong ? <Banner tone="warning" icon="failed" message={w.t(wrong === 'overlap' ? 'tutor.overlap' : 'tutor.tooShort', { minutes: w.number(Math.min(...T.minutes)) })} testID="week-wrong" /> : null}
-          <Button fullWidth label={w.t('tutor.done')} disabled={Boolean(wrong)} onPress={() => keep([day!])} testID="week-done" />
-          {day !== null && WEEKDAYS.includes(day) ? <Button fullWidth variant="secondary" label={w.t('tutor.everyWeekday')} disabled={Boolean(wrong)} onPress={() => keep(WEEKDAYS)} testID="week-weekdays" /> : null}
+          <Button fullWidth label={w.t('tutor.done')} needs={[Boolean(wrong) && w.t('need.hours')]} onPress={() => keep([day!])} testID="week-done" />
+          {day !== null && WEEKDAYS.includes(day) ? <Button fullWidth variant="secondary" label={w.t('tutor.everyWeekday')} needs={[Boolean(wrong) && w.t('need.hours')]} onPress={() => keep(WEEKDAYS)} testID="week-weekdays" /> : null}
         </View>
       </AppSheet>
     </Page>

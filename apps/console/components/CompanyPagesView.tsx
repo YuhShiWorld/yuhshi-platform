@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { Check } from '@yuhshi/registers/blog';
 import { companyChecks, companyPages as R, HOURS_WORDS, type CompanyDraft, type CompanyKind, type Hours } from '@yuhshi/registers/company-pages';
+import { Act } from './Act';
 import { call } from '../lib/api';
 import { timesAround } from '../lib/blog';
 import { countryName } from '../lib/model';
@@ -271,15 +272,15 @@ function Editor({ item: i, announce, onChange, onClose }: { item: Item; announce
           ) : (
             <>
               {i.state === 'draft' ? (
-                <button type="button" className="button primary" disabled={busy || stop} onClick={() => void act('send', 'Sent. A second person approves it.')}>
+                <Act type="button" className="button primary" needs={[stop && 'Put the marked lines right first. They are listed on this page.']} disabled={busy} onClick={() => void act('send', 'Sent. A second person approves it.')}>
                   Send for approval
-                </button>
+                </Act>
               ) : null}
               {reviewer ? (
                 <>
-                  <button type="button" className="button primary" disabled={busy || stop} onClick={() => void act('approve', 'Approved.')}>
+                  <Act type="button" className="button primary" needs={[stop && 'Put the marked lines right first. They are listed on this page.']} disabled={busy} onClick={() => void act('approve', 'Approved.')}>
                     Approve
-                  </button>
+                  </Act>
                   <button type="button" className="button secondary" disabled={busy} onClick={() => void act('return', 'Sent back.')}>
                     Send back
                   </button>

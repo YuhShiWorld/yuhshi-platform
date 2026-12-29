@@ -317,7 +317,7 @@ function Where({ open, name, has, busy, onRemove, onClose, onSaved }: { open: bo
       onClose={onClose}
       footer={
         <View style={{ gap: space.sm }}>
-          <Button fullWidth label={w.t('payouts.save')} disabled={!chosen || (chosen.branches && !branch) || !account.trim()} loading={saving} onPress={() => void save()} testID="payouts-save" />
+          <Button fullWidth label={w.t('payouts.save')} needs={[!chosen && { say: w.t('need.bank'), field: 'payouts-place' }, Boolean(chosen?.branches && !branch) && { say: w.t('need.branch'), field: 'payouts-branch' }, !account.trim() && { say: w.t('need.account'), field: 'payouts-account' }]} loading={saving} onPress={() => void save()} testID="payouts-save" />
           {has ? <Button fullWidth variant="destructive" label={w.t('payouts.remove')} loading={busy} onPress={onRemove} testID="payouts-remove" /> : null}
         </View>
       }

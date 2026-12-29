@@ -491,7 +491,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || (!target && (others.length > 1 || Boolean(room?.youAreHost)))} loading={busy} onPress={() => void report()} testID="now-report-send" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[(!target && (others.length > 1 || Boolean(room?.youAreHost))) && { say: w.t('need.who'), field: 'event-report-who' }, !reason && { say: w.t('need.reason'), field: 'now-report-reason' }]} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
 
@@ -499,7 +499,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           <View style={{ gap: space.md }}>
             {others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="event-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{say('blockNote')}</Text>
-            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target && (others.length > 1 || Boolean(room?.youAreHost))} loading={busy} onPress={() => void block()} testID="group-block-send" />
+            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} needs={[(!target && (others.length > 1 || Boolean(room?.youAreHost))) && { say: w.t('need.who'), field: 'event-block-who' }]} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
         <OverCall />

@@ -78,6 +78,7 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
   // The search every long menu opens with (rule "menu-order"); "Hard to find something?" goes to YuhFeedback from there.
   const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin'), hardToFind: app.w.t('menu.hardToFind'), onHardToFind: askHardToFind }), [app.w]);
   const hideWords = useMemo(() => ({ show: app.w.t('showHide.show'), hide: app.w.t('showHide.hide'), hidden: app.w.t('showHide.hidden') }), [app.w]);
+  const needWords = useMemo(() => ({ title: (n: number) => app.w.tn('need.title', n) }), [app.w]);
   // Pins are the person's own, at most 3 a menu, kept with their settings.
   const menuPins = useMemo(() => ({ of: (menu: string) => app.prefs.menuPins?.[menu] ?? [], set: (menu: string, values: string[]) => app.setPrefs({ menuPins: { ...(app.prefs.menuPins ?? {}), [menu]: values.slice(-3) } }) }), [app]);
   prefsRef.current = app.prefs;
@@ -88,7 +89,7 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
     if (RNPlatform.OS === 'web') loadOwnFonts(reads.split(' '), light);
   }, [reads, light]);
   return (
-    <ThemeProvider preference={app.prefs.theme} contrast={app.prefs.contrast} roomy={app.prefs.roomy} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} hideWords={hideWords} menuPins={menuPins}>
+    <ThemeProvider preference={app.prefs.theme} contrast={app.prefs.contrast} roomy={app.prefs.roomy} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} hideWords={hideWords} needWords={needWords} menuPins={menuPins}>
       <Root ready={ready} />
     </ThemeProvider>
   );

@@ -5,6 +5,7 @@
  * A photo is cropped square, shrunk (512 px, 256 on Lite) and re-encoded on the phone, which removes location
  * and device data, then checked by YuhShi before anyone else sees it (needs a connection, with an honest status).
  */
+import { online } from '../needs';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -104,8 +105,8 @@ export function PictureScreen({ nav }: { nav: Navigate }) {
             {photoNote ? (
               <Banner tone={pic.photo === 'shown' ? 'success' : typeof pic.photo === 'object' ? 'warning' : 'info'} icon={pic.photo === 'shown' ? 'check' : typeof pic.photo === 'object' ? 'failed' : 'pending'} message={photoNote} testID="picture-photo-status" />
             ) : null}
-            <Button fullWidth label={pic.photo ? w.t('picture.changePhoto') : w.t('picture.choosePhoto')} loading={busy} disabled={offline} onPress={() => void pickPhoto()} testID="picture-choose-photo" />
-            {pic.photo && pic.photo !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('picture.removePhoto')} disabled={offline || busy} onPress={() => void removePhoto()} testID="picture-remove-photo" /> : null}
+            <Button fullWidth label={pic.photo ? w.t('picture.changePhoto') : w.t('picture.choosePhoto')} loading={busy} needs={[online(w, offline)]} onPress={() => void pickPhoto()} testID="picture-choose-photo" />
+            {pic.photo && pic.photo !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('picture.removePhoto')} needs={[online(w, offline)]} disabled={busy} onPress={() => void removePhoto()} testID="picture-remove-photo" /> : null}
             <Choice order={{ fixed: 'scale' }}
               label={w.t('picture.whoSees')}
               value={pic.who}
@@ -349,8 +350,8 @@ export function CoverScreen() {
           <Block>
             {offline ? <Banner tone="info" icon="offline" message={w.t('picture.offline')} testID="cover-offline" /> : null}
             {statusWords ? <Banner tone={status === 'shown' ? 'success' : typeof status === 'object' ? 'warning' : 'info'} icon={status === 'shown' ? 'check' : typeof status === 'object' ? 'failed' : 'pending'} message={statusWords} testID="cover-photo-status" /> : null}
-            <Button fullWidth label={pic.coverPhoto ? w.t('cover.changePhoto') : w.t('cover.choosePhoto')} loading={busy} disabled={offline} onPress={() => void pickPhoto()} testID="cover-choose-photo" />
-            {pic.coverPhoto && pic.coverPhoto !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('cover.removePhoto')} disabled={offline || busy} onPress={() => void removePhoto()} testID="cover-remove-photo" /> : null}
+            <Button fullWidth label={pic.coverPhoto ? w.t('cover.changePhoto') : w.t('cover.choosePhoto')} loading={busy} needs={[online(w, offline)]} onPress={() => void pickPhoto()} testID="cover-choose-photo" />
+            {pic.coverPhoto && pic.coverPhoto !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('cover.removePhoto')} needs={[online(w, offline)]} disabled={busy} onPress={() => void removePhoto()} testID="cover-remove-photo" /> : null}
             <Choice order={{ fixed: 'scale' }}
               label={w.t('cover.whoSees')}
               value={pic.coverWho}

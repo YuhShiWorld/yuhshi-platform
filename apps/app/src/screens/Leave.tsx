@@ -119,7 +119,7 @@ export function Leave({ nav }: { nav: Navigate }) {
           </Section>
           <Padded>
             {problem ? <Banner icon="text" tone="warning" message={problem} testID="leave-problem" /> : null}
-            <Button variant="destructive" label={w.t('leave.go')} onPress={() => void go()} disabled={!sure} loading={busy} testID="leave-go" />
+            <Button variant="destructive" label={w.t('leave.go')} onPress={() => void go()} needs={[!sure && { say: w.t('need.tick'), field: 'leave-sure' }]} loading={busy} testID="leave-go" />
           </Padded>
         </>
       )}

@@ -4,6 +4,7 @@
  * identity partner (72 hours). A waiting request is kept on this device (yuh_recovery_wait) so the person can come
  * back and finish it. After any of them, other devices are signed out and some changes wait 24 hours.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -124,7 +125,7 @@ export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean
           <Text variant="body.primary">{w.t('recover.codesIntro')}</Text>
           <TextField label={w.t('recover.emailCode')} value={emailCode} onChangeText={setEmailCode} inputMode="numeric" autoComplete="one-time-code" testID="recover-email-code" />
           <TextField label={w.t('recover.phoneCode')} value={phoneCode} onChangeText={setPhoneCode} inputMode="numeric" autoComplete="one-time-code" onSubmitEditing={() => void sendCodes()} testID="recover-phone-code" />
-          <Button fullWidth label={w.t('code.continue')} loading={busy === 'codes'} disabled={offline} onPress={() => void sendCodes()} testID="recover-codes-go" />
+          <Button fullWidth label={w.t('code.continue')} loading={busy === 'codes'} needs={[online(w, offline)]} onPress={() => void sendCodes()} testID="recover-codes-go" />
           <Button fullWidth variant="ghost" label={w.t('recover.startAgain')} onPress={() => keep(null)} />
         </>,
       );
@@ -144,7 +145,7 @@ export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean
         <Text variant="body.secondary" tone="secondary">{w.t('recover.whyWait')}</Text>
         {!ended ? (
           ready ? (
-            <Button fullWidth label={w.t('recover.finish')} loading={busy === 'finish'} disabled={offline} onPress={() => void finish()} testID="recover-finish" />
+            <Button fullWidth label={w.t('recover.finish')} loading={busy === 'finish'} needs={[online(w, offline)]} onPress={() => void finish()} testID="recover-finish" />
           ) : (
             <Button fullWidth variant="secondary" label={w.t('recover.checkAgain')} onPress={() => { void check(); setNotice(w.t('recover.checked')); }} testID="recover-check" />
           )
@@ -180,10 +181,10 @@ export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean
       {way === 'code' ? (
         <>
           <TextField label={w.t('recover.codeLabel')} hint={w.t('recover.codeHint')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} onSubmitEditing={() => void withCode()} testID="recover-code" />
-          <Button fullWidth label={w.t('code.continue')} loading={busy === 'code'} disabled={offline} onPress={() => void withCode()} testID="recover-code-go" />
+          <Button fullWidth label={w.t('code.continue')} loading={busy === 'code'} needs={[online(w, offline)]} onPress={() => void withCode()} testID="recover-code-go" />
         </>
       ) : way !== 'other-device' ? (
-        <Button fullWidth label={w.t('recover.start')} loading={busy === 'start'} disabled={offline} onPress={() => void start()} testID="recover-start" />
+        <Button fullWidth label={w.t('recover.start')} loading={busy === 'start'} needs={[online(w, offline)]} onPress={() => void start()} testID="recover-start" />
       ) : null}
       <Text variant="body.secondary" tone="secondary">{w.t('recover.after')}</Text>
     </>,

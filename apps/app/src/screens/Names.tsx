@@ -2,6 +2,7 @@
  * Your names (L19): the real name, private to its owner and used only where law or payments require it, and the
  * name people see. Checked on the device first with the same rules as the server, then saved by YuhShi.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { View } from 'react-native';
@@ -100,7 +101,7 @@ export function Names({ nav }: { nav: Navigate }) {
             {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'failed'} message={notice.text} testID="names-notice" /> : null}
             {offline ? <Banner tone="info" icon="offline" message={w.t('signIn.needsConnection')} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-              <Button label={w.t('names.save')} onPress={() => void save()} loading={busy} disabled={offline} testID="save-names" />
+              <Button label={w.t('names.save')} onPress={() => void save()} loading={busy} needs={[online(w, offline)]} testID="save-names" />
               <Button label={w.t('common.back')} variant="ghost" onPress={nav.back} />
             </View>
           </View>

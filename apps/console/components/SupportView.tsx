@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { support as S } from '@yuhshi/registers/support';
+import { Act } from './Act';
 import { call } from '../lib/api';
 import { AboutSelects, aboutName, keyName, Resort, RoutesCard, useRoutes, type Names } from './SupportRouting';
 import { AssistSays, LivePanel, lineWords, PassOn, useLiveDesk, type About, type Helper, type Line } from './SupportLive';
@@ -255,7 +256,7 @@ function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: 
         </div>
         {error ? <p className="message attention" role="alert">{error}</p> : null}
         <div className="row">
-          <button type="button" className="button primary" disabled={busy || !words.trim() || other || Boolean(c.mergedInto)} onClick={async () => { if (await step('/messages', { words }, 'Sent.')) { setWords(''); setSaved(''); } }}>Send</button>
+          <Act type="button" className="button primary" needs={[!words.trim() && 'Write your answer first.', other && 'Someone else has this case. Take it over first.', Boolean(c.mergedInto) && 'This case was joined into another. Answer there.']} disabled={busy} onClick={async () => { if (await step('/messages', { words }, 'Sent.')) { setWords(''); setSaved(''); } }}>Send</Act>
           {c.state === 'answered' && !other ? <button type="button" className="button secondary" disabled={busy} onClick={() => void step('/close', {}, 'Closed. They can reopen it for 30 days.')}>Close</button> : null}
         </div>
       </div>
@@ -267,7 +268,7 @@ function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: 
           <label htmlFor={`${field}-note`}>New note</label>
           <textarea id={`${field}-note`} rows={2} maxLength={S.desk.notes.maxChars} value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
-        <div><button type="button" className="button secondary" disabled={busy || !note.trim()} onClick={async () => { if (await step('/notes', { words: note }, 'Note added.')) setNote(''); }}>Add note</button></div>
+        <div><Act type="button" className="button secondary" needs={[!note.trim() && 'Write the note first.']} disabled={busy} onClick={async () => { if (await step('/notes', { words: note }, 'Note added.')) setNote(''); }}>Add note</Act></div>
       </section>
       {c.joinable.length && !c.mergedInto ? (
         <section className="card review stack-sm" data-part="card" aria-labelledby={`${field}-join`}>
@@ -280,7 +281,7 @@ function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: 
               {c.joinable.map((j) => <option key={j.id} value={j.id}>{`${j.number} · ${aboutName(names, TOPICS, j)}`}</option>)}
             </select>
           </div>
-          <div><button type="button" className="button secondary" disabled={busy || !join} onClick={async () => { if (await step('/merge', { from: join }, 'Joined into this case.')) setJoin(''); }}>Join into this case</button></div>
+          <div><Act type="button" className="button secondary" needs={[!join && 'Choose the case to join.']} disabled={busy} onClick={async () => { if (await step('/merge', { from: join }, 'Joined into this case.')) setJoin(''); }}>Join into this case</Act></div>
         </section>
       ) : null}
     </section>

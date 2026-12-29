@@ -112,7 +112,7 @@ function Word({ word, save }: { word: string | null; save: (word: string) => Pro
           <Text variant="body.secondary" tone="secondary">{w.t(word ? 'emails.wordHint' : 'emails.wordNone')}</Text>
           <TextField label={w.t('emails.wordLabel')} hint={w.t('emails.wordTooPlain')} value={value} onChangeText={(v) => { setValue(v); setSaid(null); }} maxLength={E.word.most} autoCorrect={false} testID="emails-word" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" label={w.t('emails.wordSave')} disabled={!changed || !value.trim()} loading={busy} onPress={() => void keep()} testID="emails-word-save" />
+            <Button size="sm" label={w.t('emails.wordSave')} needs={[!value.trim() && { say: w.t('need.words'), field: 'emails-word' }, (!!value.trim() && !changed) && { say: w.t('need.change'), field: 'emails-word' }]} loading={busy} onPress={() => void keep()} testID="emails-word-save" />
             <Button size="sm" variant="ghost" label={w.t('emails.wordOther')} onPress={() => { setValue(suggestWord()); setSaid(null); }} testID="emails-word-other" />
           </View>
           {said ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="emails-word-said">{said}</Text> : null}

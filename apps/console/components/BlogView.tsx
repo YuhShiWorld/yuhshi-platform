@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { blog, L, postChecks, type Check } from '@yuhshi/registers/blog';
 import { switches } from '@yuhshi/registers/switches';
+import { Act } from './Act';
 import { call } from '../lib/api';
 import { timesAround } from '../lib/blog';
 
@@ -301,9 +302,9 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
             Make a preview link
           </button>
           {post.status === 'draft' || (post.live && post.status === 'published') ? (
-            <button type="button" className="button primary" disabled={blocking.length > 0} onClick={() => void act('submit')}>
+            <Act type="button" className="button primary" needs={[blocking.length > 0 && 'Put the marked lines right first. They are listed on this page.']} onClick={() => void act('submit')}>
               Send for review
-            </button>
+            </Act>
           ) : null}
         </div>
         {preview ? (
@@ -334,9 +335,9 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
               </>
             ) : null}
             <div className="row">
-              <button type="button" className="button primary" disabled={blocking.length > 0} onClick={() => void act('approve', { publishAt: at?.toISOString(), embargoUntil: embargo ? new Date(embargo).toISOString() : undefined })}>
+              <Act type="button" className="button primary" needs={[blocking.length > 0 && 'Put the marked lines right first. They are listed on this page.']} onClick={() => void act('approve', { publishAt: at?.toISOString(), embargoUntil: embargo ? new Date(embargo).toISOString() : undefined })}>
                 Approve
-              </button>
+              </Act>
               <button type="button" className="button secondary" onClick={() => void act('return', { note })}>
                 Send back
               </button>

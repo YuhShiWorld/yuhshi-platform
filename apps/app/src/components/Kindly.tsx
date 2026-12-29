@@ -119,7 +119,7 @@ export function KindlyPeople({ onClose }: { onClose: () => void }) {
         {people ? (
           <View style={{ gap: space.md }}>
             <HandleField label={w.t('kindly.add')} status={problem ? { state: 'problem', message: problem } : { state: 'idle' }} value={name} onChangeText={(x) => { setName(x); clear(); }} onSubmitEditing={() => name.trim() && add()} testID="kindly-name" />
-            <Button fullWidth label={w.t('kindly.stopDo')} disabled={!name.trim()} onPress={add} testID="kindly-add" />
+            <Button fullWidth label={w.t('kindly.stopDo')} needs={[!name.trim() && w.t('need.username')]} onPress={add} testID="kindly-add" />
           </View>
         ) : problem ? (
           <View style={{ gap: space.sm, alignItems: 'flex-start' }}>

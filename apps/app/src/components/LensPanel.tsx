@@ -122,7 +122,7 @@ function About({ id, lines }: { id: string; lines: string[] }) {
       {open ? (
         <View style={{ gap: space.sm, paddingTop: space.xs }}>
           <TextField label={w.t('lens.what')} value={words} onChangeText={setWords} multiline maxLength={lenses.culture.limits.note} testID="lens-tell-words" />
-          <Button size="sm" label={w.t('lens.send')} disabled={words.trim().length < 5} loading={busy} onPress={() => void send()} testID="lens-tell-send" />
+          <Button size="sm" label={w.t('lens.send')} needs={[words.trim().length < 5 && { say: w.t('need.more', { n: w.number(5) }), field: 'lens-tell-words' }]} loading={busy} onPress={() => void send()} testID="lens-tell-send" />
         </View>
       ) : !said ? (
         <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="report" label={w.t('lens.wrong')} onPress={() => setOpen(true)} testID="lens-tell" /></View>

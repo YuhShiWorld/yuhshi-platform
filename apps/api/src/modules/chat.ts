@@ -15,7 +15,9 @@ import { requireStaffRole } from '../staff';
 import { intake, videoType } from '../video';
 import { storeAudioFile } from './audio-files';
 import { signChoices, stopDoing } from './chat-signs';
-import { mutualsOf } from './calls-shared';
+import { profileModes as MODES } from '@yuhshi/registers/profile-modes';
+import { writing } from '../profile-mode';
+import { talkTo } from './calls-shared';
 import { attach, attachable, attachmentsFor, dropCommentMedia } from './comment-media';
 import { pausedForReview, sendVideo } from './exchanges';
 import { notify } from './notifications';
@@ -44,11 +46,9 @@ interface Message {
   at: string | Date; received_at: string | Date | null; seen_at: string | Date | null; read_shared: boolean; edited_at: string | Date | null; edits: number; removed_at: string | Date | null; hidden_for: string[];
 }
 
-/** Whether two people can write to each other now: they keep up with each other and nobody blocked anybody. */
+/** Whether two people can write to each other now: they keep up with each other, or a first message was answered; never across a block (profile-mode.ts). */
 export async function canChat(db: Db, a: string, b: string): Promise<boolean> {
-  if (a === b) return false;
-  const mutual = await db.query('SELECT 1 FROM keep_up x JOIN keep_up y ON y.user_id = x.creator_id AND y.creator_id = x.user_id WHERE x.user_id = $1 AND x.creator_id = $2', [a, b]);
-  return mutual.length > 0 && !(await blockedEitherWay(db, a, b));
+  return (await writing(db, a, b)) === 'yes';
 }
 
 const pair = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
@@ -80,7 +80,8 @@ async function tell(db: Db, o: { to: string; from: string; kind: 'chat' | 'yarn-
 }
 
 const GONE = 'This YuhChat isn’t available.';
-const NOT_BOTH = 'YuhChat is for people who keep up with each other. You can write once you both do.';
+const NOT_BOTH = 'You can write to people who keep up with you.';
+const LINK = /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|app|me|link|co|info)\b/i;
 
 export function chatModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
@@ -112,8 +113,10 @@ export function chatModule(ctx: AppContext) {
       if (!u.age_checked_at) return stop('forbidden', 'Finish the age check to meet and message people. It takes a minute.');
       const limit = await activeLimit(ctx.db, p.me, ctx.now());
       if (limit) return stop('forbidden', `You can't do this ${limit.until ? `until ${limit.until.slice(0, 10)}` : 'now'}. Safety in Settings shows why and how to appeal.`);
-      if (!(await canChat(ctx.db, p.me, p.other))) return stop('forbidden', NOT_BOTH);
-      return p;
+      const how = await writing(ctx.db, p.me, p.other);
+      if (how === 'waiting') return stop('forbidden', 'Your message is with them. You can write more once they answer.');
+      if (how === 'no') return stop('forbidden', NOT_BOTH);
+      return { ...p, how };
     };
     const messageFor = async (me: string, id: string) => {
       const m = isId(id, 'message') ? (await ctx.db.query<Message & { a_id: string; b_id: string }>('SELECT m.*, c.a_id, c.b_id FROM chat_messages m JOIN chats c ON c.id = m.chat_id WHERE m.id = $1 AND (c.a_id = $2 OR c.b_id = $2)', [id, me]))[0] : undefined;
@@ -127,7 +130,7 @@ export function chatModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const away = await awayFor(ctx.db, userId);
-      const ids = (await mutualsOf(ctx.db, userId)).filter((id) => !away.has(id));
+      const ids = (await talkTo(ctx.db, userId)).filter((id) => !away.has(id));
       const who = await people(ctx.db, ids, ctx.now());
       return reply.send({ ok: true, people: ids.map((id) => who.get(id)).filter(Boolean) });
     });
@@ -148,6 +151,7 @@ export function chatModule(ctx: AppContext) {
       );
       const who = await people(ctx.db, rows.map((r) => r.other), ctx.now());
       const choices = await signChoices(ctx.db, [me, ...rows.map((r) => r.other)]);
+      const asks = new Set((await ctx.db.query<{ from_id: string }>('SELECT from_id FROM first_messages WHERE to_id = $1 AND answered_at IS NULL AND no_at IS NULL', [me])).map((r) => r.from_id));
       const away = await awayFor(ctx.db, me);
       const chats = rows
         // Someone they don't want to be reminded of stands last, without a mark.
@@ -155,6 +159,7 @@ export function chatModule(ctx: AppContext) {
         .slice(0, 300)
         .map((r) => ({
           person: who.get(r.other) ?? null,
+          ...(asks.has(r.other) ? { first: true } : {}),
           unread: r.fresh && !away.has(r.other),
           last: {
             id: r.id, mine: r.sender_id === me, at: iso(r.at), removed: !!r.removed_at, words: r.removed_at ? '' : r.words.slice(0, 200),
@@ -172,10 +177,11 @@ export function chatModule(ctx: AppContext) {
       const { me, other } = p;
       const now = ctx.now();
       const person = (await people(ctx.db, [other], now)).get(other) ?? null;
-      const can = await canChat(ctx.db, me, other);
+      const how = await writing(ctx.db, me, other);
+      const can = how === 'yes';
       const id = await chatOf(ctx.db, me, other);
       // Someone you neither chat with nor keep up with both ways is not opened here.
-      if (!id && !can) return fail(reply, 'forbidden', NOT_BOTH);
+      if (!id && !can && how !== 'first') return fail(reply, 'forbidden', NOT_BOTH);
       const lang = typeof req.query.lang === 'string' && /^[a-z]{2,3}/.test(req.query.lang) ? req.query.lang.split('-')[0]! : null;
       const before = isId(req.query.before ?? '', 'message') ? (await ctx.db.query<{ at: string | Date; id: string }>('SELECT at, id FROM chat_messages WHERE id = $1 AND chat_id = $2', [req.query.before, id]))[0] : undefined;
       const rows = id
@@ -196,7 +202,8 @@ export function chatModule(ctx: AppContext) {
         }
       }
       const theirs = (await mineChoices(ctx.db, [other])).get(other);
-      const shares = [...(await signChoices(ctx.db, [me, other])).values()].every((s) => s.read);
+      // While a first message waits, its writer is never told that it was read.
+      const shares = how !== 'waiting' && how !== 'answer' && [...(await signChoices(ctx.db, [me, other])).values()].every((s) => s.read);
       const attached = await attachmentsFor(ctx.db, me, page.filter((m) => !m.removed_at));
       const quotedIds = page.map((m) => m.reply_to).filter((x): x is string => !!x);
       const quoted = new Map((quotedIds.length ? await ctx.db.query<Message>('SELECT * FROM chat_messages WHERE id = ANY($1) AND chat_id = $2', [quotedIds, id]) : []).map((m) => [m.id, m]));
@@ -205,7 +212,8 @@ export function chatModule(ctx: AppContext) {
       return reply.send({
         ok: true,
         person,
-        canWrite: can,
+        canWrite: can || how === 'answer',
+        how,
         translates: Boolean(T) && lang !== null,
         more,
         messages: page.map((m) => {
@@ -244,6 +252,18 @@ export function chatModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
 
+    // No thank you to a first message: it goes from the list, and the one who wrote is never told.
+    app.post<{ Params: { userId: string } }>('/v1/chat/with/:userId/no', async (req, reply) => {
+      const p = await both(req, reply);
+      if (!p) return reply;
+      const id = await chatOf(ctx.db, p.me, p.other);
+      if ((await ctx.db.query('UPDATE first_messages SET no_at = $3 WHERE from_id = $2 AND to_id = $1 AND answered_at IS NULL RETURNING to_id', [p.me, p.other, ctx.now().toISOString()])).length && id) {
+        await ctx.db.query('UPDATE chat_messages SET hidden_for = array_append(hidden_for, $2) WHERE chat_id = $1 AND NOT ($2 = ANY(hidden_for))', [id, p.me]);
+        await ctx.db.query("DELETE FROM notifications WHERE user_id = $1 AND subject = $2 AND kind = 'chat'", [p.me, id]);
+      }
+      return reply.send({ ok: true });
+    });
+
     /**
      * Send: words, one attachment, or a quick reaction to a YuhYarn; about a YuhYarn (with its moment), a video or
      * another thing; answering a message; or answering an Ask sticker. The same ID sent again is the same message.
@@ -263,6 +283,14 @@ export function chatModule(ctx: AppContext) {
       const words = typeof b.words === 'string' ? b.words.trim() : '';
       if ([...words].length > C.message.maxChars) return fail(reply, 'invalid', `Keep it under ${C.message.maxChars} characters.`, { field: 'words' });
       if (offPlatformWords(words)) return fail(reply, 'invalid', 'YuhChat can’t share phone numbers, addresses, other apps or payment details. To see each other, use YuhGo.', { field: 'words' });
+
+      // A first message to someone who keeps up with you: words only, one, and a few people a day.
+      if (p.how === 'first') {
+        if (b.attachment || b.reaction || b.replyTo || !words || LINK.test(words)) return fail(reply, 'invalid', 'A first message is words only, without links or files.', { field: 'words' });
+        if ([...words].length > MODES.firstMessage.maxChars) return fail(reply, 'invalid', `Keep it under ${MODES.firstMessage.maxChars} characters.`, { field: 'words' });
+        const day = (await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM first_messages WHERE from_id = $1 AND at > $2', [p.me, new Date(now.getTime() - DAY).toISOString()]))[0]!.n;
+        if (day >= MODES.firstMessage.perDay) return fail(reply, 'rateLimited', 'That is a lot of first messages for one day. Write to more people tomorrow.', { retryAfter: 3600 });
+      }
 
       // What it is about. A YuhYarn's replies, reactions and answers follow what its creator chose.
       const about = (b.about && typeof b.about === 'object' ? b.about : null) as { kind?: unknown; id?: unknown; at?: unknown; answer?: unknown } | null;
@@ -313,6 +341,8 @@ export function chatModule(ctx: AppContext) {
           [id, chatId, p.me, r ? '' : words, attachment?.kind ?? null, attachment?.id ?? null, r?.kind ?? null, r?.id ?? null, replyTo, aboutKind, aboutId, aboutAt, asked, now.toISOString()],
         );
         if (attachment) await attach(tx, attachment, id);
+        if (p.how === 'first') await tx.query('INSERT INTO first_messages (from_id, to_id, at) VALUES ($1, $2, $3) ON CONFLICT (from_id, to_id) DO UPDATE SET at = $3, answered_at = NULL, no_at = NULL', [p.me, p.other, now.toISOString()]);
+        if (p.how === 'answer') await tx.query('UPDATE first_messages SET answered_at = $3 WHERE from_id = $2 AND to_id = $1 AND answered_at IS NULL', [p.me, p.other, now.toISOString()]);
         await tx.query('UPDATE chats SET last_at = $2 WHERE id = $1', [chatId, now.toISOString()]);
         await tell(tx, { to: p.other, from: p.me, kind: r ? 'yarn-reaction' : 'chat', chatId, now });
         return { chatId };

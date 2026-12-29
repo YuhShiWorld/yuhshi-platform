@@ -3,6 +3,7 @@
  * coming up, what you booked and what you host; one page per experience with its times. Every time is in the reader's
  * own time zone. No public numbers: a full time says so in words; only the host sees who booked.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -311,7 +312,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         <Text variant="heading.section" accessibilityRole="header" {...AUTO} testID="experience-title">{x.title}</Text>
         <Text variant="body.secondary" tone="secondary" testID="experience-facts">{facts([w.t(`explore.kind.${x.kind}` as WordKey), x.language ? languageName(x.language, w.lang) : null, w.t('learn.minutes', { n: w.number(x.minutes) }), w.t('explore.group', { count: w.number(x.groupSize) }), x.priceCents ? w.t('explore.perPlace', { price: price(x.priceCents, own) }) : w.t('learn.free')])}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Avatar name={name} size={parts.thread.avatar} hue={threadHue(x.host?.userId)} />
+          <PersonDoor person={x.host}><Avatar name={name} size={parts.thread.avatar} hue={threadHue(x.host?.userId)} /></PersonDoor>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="body.primary" style={{ fontWeight: '600' }} testID="experience-host">{name}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
@@ -401,7 +402,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
               <Text variant="heading.card" accessibilityRole="header">{w.t('explore.whoBooked')}</Text>
               <Text variant="meta.footnote" tone="secondary">{w.t(s.guests?.length ? 'explore.onlyYou' : 'explore.nobody')}</Text>
             </View>
-            {s.guests?.map((g) => <Row key={g.userId} leading={<Avatar name={teacherName(w, g)} size={parts.thread.avatar} hue={threadHue(g.userId)} />} title={teacherName(w, g)} detail={g.username ? isolate(`@${g.username}`) : undefined} trailing={g.country ? <Flag code={g.country} size={20} /> : undefined} testID={`guest-${g.userId}`} />)}
+            {s.guests?.map((g) => <Row key={g.userId} leading={<PersonDoor person={g} inside><Avatar name={teacherName(w, g)} size={parts.thread.avatar} hue={threadHue(g.userId)} /></PersonDoor>} title={teacherName(w, g)} detail={g.username ? isolate(`@${g.username}`) : undefined} trailing={g.country ? <Flag code={g.country} size={20} /> : undefined} testID={`guest-${g.userId}`} />)}
             {s.live ? null : (
               <>
                 <Button fullWidth variant="secondary" icon="events" label={w.t('explore.changeTime')} onPress={() => askTime(s)} testID="hosted-change" />
@@ -415,7 +416,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md }}>
           {about ? <Text variant="body.secondary" tone="secondary">{w.t('explore.changeTimeNote')}</Text> : null}
           <WhenFields value={when} onChange={setWhen} aheadDays={X.times.aheadDays} error={whenError} />
-          <Button fullWidth label={w.t('learn.save')} loading={busy === 'time'} disabled={!when.day || !when.time} onPress={() => void saveTime()} testID="time-save" />
+          <Button fullWidth label={w.t('learn.save')} loading={busy === 'time'} needs={[!when.day && w.t('need.day'), !when.time && w.t('need.time')]} onPress={() => void saveTime()} testID="time-save" />
         </View>
       </AppSheet>
       <AppSheet open={sheet === 'cancel' && Boolean(s)} title={w.t('explore.cancelTime')} onClose={() => setSheet(null)} testID="cancel-sheet">
@@ -435,7 +436,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md }}>
           <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="explore-report-reason" flush />
           <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="explore-report-block" flush />
-          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy === 'report'} onPress={() => void act('report', () => session.api.post(`/v1/explore/experiences/${x.id}/report`, { reason, alsoBlock }), w.t('events.reported')).then((ok) => ok && alsoBlock && nav.back())} testID="explore-report-send" />
+          <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[!reason && { say: w.t('need.reason'), field: 'explore-report-reason' }]} loading={busy === 'report'} onPress={() => void act('report', () => session.api.post(`/v1/explore/experiences/${x.id}/report`, { reason, alsoBlock }), w.t('events.reported')).then((ok) => ok && alsoBlock && nav.back())} testID="explore-report-send" />
         </View>
       </AppSheet>
       {inRoom ? (

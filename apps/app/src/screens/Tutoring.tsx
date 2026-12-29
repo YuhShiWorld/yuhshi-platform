@@ -3,6 +3,7 @@
  * teach; one page for each tutor with the times they are free, and one for each lesson. Every time is on this device's own
  * clock. No stars, counts or rankings: whoever is free soonest comes first.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -290,7 +291,7 @@ export function TutorPage({ nav }: { nav: Navigate }) {
                 <TextField label={w.t('tutor.wish')} hint={w.t('tutor.wishHint', { name })} value={wish} onChangeText={setWish} maxLength={T.words.wishMax} multiline counter error={wishError} testID="tutor-wish" />
                 <Text variant="body.secondary" tone="secondary" testID="tutor-cost">{cost}</Text>
                 {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="tutor-age" /> : null}
-                <Button fullWidth label={o.freeNow ? w.t('explore.book') : w.t('tutor.bookFor', { price: price(o.priceCents!) })} disabled={!at || snap.connection === 'offline'} loading={busy} onPress={() => void book()} testID="tutor-take" />
+                <Button fullWidth label={o.freeNow ? w.t('explore.book') : w.t('tutor.bookFor', { price: price(o.priceCents!) })} needs={[online(w, snap.connection === 'offline')]} disabled={!at} loading={busy} onPress={() => void book()} testID="tutor-take" />
               </>
             ) : <Banner tone="info" icon="timer" message={w.t('tutor.noTimes', { name })} testID="tutor-no-times" />}
             <Text variant="body.secondary" tone="secondary" testID="tutor-how">{w.t('tutor.how')}</Text>
@@ -411,7 +412,7 @@ export function TutorLesson({ nav }: { nav: Navigate }) {
           {l.youTeach && (l.happened || l.live) ? (
             <View style={{ gap: space.md }}>
               <TextField label={w.t('tutor.after')} hint={w.t('tutor.afterHint', { name })} value={after ?? l.after ?? ''} onChangeText={setAfter} maxLength={T.words.afterMax} multiline counter testID="lesson-after" />
-              <Button fullWidth variant="secondary" label={w.t('learn.save')} disabled={after === null || after === (l.after ?? '')} loading={busy === 'after'} onPress={() => void act('after', () => session.api.put<{ lesson: LessonView }>(`/v1/tutoring/lessons/${l.id}/after`, { after: after ?? '' }), w.t('tutor.afterSaved', { name }))} testID="lesson-after-save" />
+              <Button fullWidth variant="secondary" label={w.t('learn.save')} needs={[(after === null || after === (l.after ?? '')) && { say: w.t('need.change'), field: 'lesson-after' }]} loading={busy === 'after'} onPress={() => void act('after', () => session.api.put<{ lesson: LessonView }>(`/v1/tutoring/lessons/${l.id}/after`, { after: after ?? '' }), w.t('tutor.afterSaved', { name }))} testID="lesson-after-save" />
             </View>
           ) : !l.youTeach && l.after ? (
             <View style={{ gap: space.xs }} testID="lesson-practise">
@@ -435,7 +436,7 @@ export function TutorLesson({ nav }: { nav: Navigate }) {
             <>
               <PickTime times={times} value={at} onChange={setAt} />
               {l.orderId ? <Text variant="meta.footnote" tone="secondary">{w.t('tutor.moveMoney')}</Text> : null}
-              <Button fullWidth label={w.t('tutor.move')} disabled={!at} loading={busy === 'move'} onPress={() => void act('move', () => session.api.post<{ lesson: LessonView }>(`/v1/tutoring/lessons/${l.id}/move`, { startsAt: at }), w.t('explore.moved', { when: lessonWhen(w, at!) }))} testID="lesson-move-yes" />
+              <Button fullWidth label={w.t('tutor.move')} needs={[!at && w.t('need.timeNew')]} loading={busy === 'move'} onPress={() => void act('move', () => session.api.post<{ lesson: LessonView }>(`/v1/tutoring/lessons/${l.id}/move`, { startsAt: at }), w.t('explore.moved', { when: lessonWhen(w, at!) }))} testID="lesson-move-yes" />
             </>
           ) : <Text variant="body.primary" testID="lesson-move-none">{w.t('tutor.noTimes', { name })}</Text>}
         </View>

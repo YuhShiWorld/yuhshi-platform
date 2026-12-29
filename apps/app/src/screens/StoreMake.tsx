@@ -67,13 +67,13 @@ export function StoreMaking({ nav }: { nav: Navigate }) {
                 {(['ask', 'data', 'honest', 'pay', 'everyone', 'check'] as const).map((k) => <Text key={k} variant="body.primary">{w.t(`store.rule.${k}` as WordKey)}</Text>)}
                 <TextField label={w.t('store.devName')} value={name} onChangeText={setName} maxLength={60} error={nameProblem ?? undefined} testID="store-dev-name" />
                 <Check flush label={w.t('store.rulesRead')} checked={read} onChange={setRead} testID="store-rules-read" />
-                <Button fullWidth label={w.t('store.start')} disabled={!read || name.trim().length < 2} loading={busy} onPress={() => void start()} testID="store-rules-go" />
+                <Button fullWidth label={w.t('store.start')} needs={[name.trim().length < 2 && { say: w.t('need.nameMin', { n: w.number(2) }), field: 'store-dev-name' }, !read && { say: w.t('need.rules'), field: 'store-rules-read' }]} loading={busy} onPress={() => void start()} testID="store-rules-go" />
               </View>
             </Card>
           ) : d ? (
             <>
               {d.paused !== null ? <Banner tone="warning" icon="pause" message={w.t('market.sellerPaused', { why: d.paused })} testID="store-dev-paused" /> : null}
-              <Button fullWidth icon="add" label={w.t('store.newApp')} disabled={d.paused !== null || data!.apps.length >= L.maxApps} onPress={() => openMade(nav, null)} testID="store-new" />
+              <Button fullWidth icon="add" label={w.t('store.newApp')} needs={[d.paused !== null && w.t('need.paused'), data!.apps.length >= L.maxApps && w.t('need.full', { n: w.number(L.maxApps) })]} onPress={() => openMade(nav, null)} testID="store-new" />
             </>
           ) : null}
         </View>
@@ -264,7 +264,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                     ))}
                   </View>
                 ) : null}
-                <Button variant="secondary" fullWidth icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || (a?.pictures.length ?? 0) >= L.maxPictures} onPress={() => void picture('picture')} testID="store-edit-add-picture" />
+                <Button variant="secondary" fullWidth icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} needs={[(a?.pictures.length ?? 0) >= L.maxPictures && w.t('need.full', { n: w.number(L.maxPictures) })]} disabled={busy !== null} onPress={() => void picture('picture')} testID="store-edit-add-picture" />
                 {wrong('pictures')}
               </View>
               {f.kind === 'mini-app' ? (
@@ -353,7 +353,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="success" icon="check" message={note} testID="store-edit-note" /> : null}
           {f.kind ? (
             <View style={{ gap: space.sm }}>
-              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} disabled={busy !== null || a?.state === 'waiting'} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
+              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} needs={[f.name.trim().length < L.nameMin && { say: w.t('need.add', { what: w.t('store.missing.name') }), field: 'store-edit-name' }, f.line.trim().length < L.lineMin && { say: w.t('need.add', { what: w.t('store.missing.line') }), field: 'store-edit-line' }, f.about.trim().length < L.aboutMin && { say: w.t('need.add', { what: w.t('store.missing.about') }), field: 'store-edit-about' }, ...(a?.missing ?? []).filter((m) => m === 'icon' || m === 'code').map((m) => ({ say: w.t('need.add', { what: w.t(`store.missing.${m}` as WordKey) }), field: m === 'icon' ? 'store-edit-icon' : 'store-edit-file' })), a?.state === 'waiting' && w.t('need.waiting')]} disabled={busy !== null} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
               <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="store-edit-save" />
               <Text variant="meta.footnote" tone="secondary">{w.t('store.checkedBy')}</Text>
               {a?.hasLive ? <Button fullWidth variant="secondary" label={w.t('store.seePage')} onPress={() => openApp(nav, a.id)} testID="store-edit-page" /> : null}

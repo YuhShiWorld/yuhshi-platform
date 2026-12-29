@@ -61,13 +61,13 @@ export function WorkOffers({ nav }: { nav: Navigate }) {
                 <Text variant="heading.card" accessibilityRole="header">{w.t('work.rulesTitle')}</Text>
                 {(['own', 'never', 'inside', 'date', 'check'] as const).map((k) => <Text key={k} variant="body.primary">{w.t(`work.rule.${k}` as WordKey)}</Text>)}
                 <Check flush label={w.t('work.rulesRead')} checked={read} onChange={setRead} testID="work-rules-read" />
-                <Button fullWidth label={w.t('work.startOffering')} disabled={!read} loading={busy} onPress={() => void post('/v1/work/offers/rules')} testID="work-rules-go" />
+                <Button fullWidth label={w.t('work.startOffering')} needs={[!read && { say: w.t('need.rules'), field: 'work-rules-read' }]} loading={busy} onPress={() => void post('/v1/work/offers/rules')} testID="work-rules-go" />
               </View>
             </Card>
           ) : s ? (
             <>
               {s.paused !== null ? <Banner tone="warning" icon="pause" message={w.t('market.sellerPaused', { why: s.paused })} testID="work-offers-paused" /> : null}
-              <Button fullWidth icon="add" label={w.t('work.newService')} disabled={s.paused !== null || data!.services.length >= L.maxServices} onPress={() => openOffer(nav, null)} testID="work-new" />
+              <Button fullWidth icon="add" label={w.t('work.newService')} needs={[s.paused !== null && w.t('need.paused'), data!.services.length >= L.maxServices && w.t('need.full', { n: w.number(L.maxServices) })]} onPress={() => openOffer(nav, null)} testID="work-new" />
               {data!.services.length ? null : <Text variant="body.secondary" tone="secondary" testID="work-no-services">{w.t('work.noServices')}</Text>}
             </>
           ) : null}
@@ -211,7 +211,7 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
                 ))}
               </View>
             ) : null}
-            <Button fullWidth variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || (s?.pictures.length ?? 0) >= L.maxPictures} onPress={() => void addPicture()} testID="work-edit-picture" />
+            <Button fullWidth variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} needs={[(s?.pictures.length ?? 0) >= L.maxPictures && w.t('need.full', { n: w.number(L.maxPictures) })]} disabled={busy !== null} onPress={() => void addPicture()} testID="work-edit-picture" />
             {err('pictures') ? <Text variant="meta.footnote" color={colors.state.error.text}>{err('pictures')}</Text> : null}
           </View>
           {s ? <OnSite kind="work" id={s.id} /> : null}
@@ -219,8 +219,8 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
           {problem && !fields.includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="work-edit-problem" /> : null}
           {note ? <Banner tone="success" icon="check" message={note} testID="work-edit-note" /> : null}
           <View style={{ gap: space.sm }}>
-            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} disabled={!f.category || busy !== null || s?.state === 'waiting'} onPress={() => void send()} testID="work-edit-send" />
-            <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={!f.category || busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.saved')); })} testID="work-edit-save" />
+            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} needs={[!f.category && w.t('need.category'), !!f.category && f.title.trim().length < L.titleMin && { say: w.t('need.add', { what: w.t('work.missing.title') }), field: 'work-edit-title' }, !!f.category && f.about.trim().length < L.aboutMin && { say: w.t('need.add', { what: w.t('work.missing.about') }), field: 'work-edit-about' }, !!f.category && !f.languages.length && { say: w.t('need.add', { what: w.t('work.missing.languages') }), field: 'work-edit-language' }, s?.state === 'waiting' && w.t('need.waiting')]} disabled={busy !== null} onPress={() => void send()} testID="work-edit-send" />
+            <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} needs={[!f.category && w.t('need.category')]} disabled={busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.saved')); })} testID="work-edit-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t('market.checkedBy')}</Text>
             {s?.hasLive && !s.takenDown ? <Button fullWidth variant="secondary" icon={s.paused ? 'show' : 'hide'} label={w.t(s.paused ? 'work.show' : 'work.hide')} loading={busy === 'pause'} disabled={busy !== null} onPress={() => void change('pause', () => session.api.post(`/v1/work/offers/${s.id}/pause`, { on: !s.paused }))} testID="work-edit-pause" /> : null}
             {s ? (

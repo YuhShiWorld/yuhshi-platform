@@ -3,6 +3,7 @@
  * you keep up with and what you hear from each, your own start for new Keep ups, and one change for many at once, with
  * Undo. Works offline through the outbox; the people in it are never told anything.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -191,7 +192,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
             {shown.map((p) => (
               <Row
                 key={p.key}
-                leading={p.target === 'person' ? <Avatar name={p.name} hue={threadHue(p.id)} size={parts.chat.face} /> : <View style={{ width: parts.chat.face, alignItems: 'center' }}><Icon name={THING_ICONS[p.target]} size={iconSize.md} color={colors.text.secondary} /></View>}
+                leading={p.target === 'person' ? <PersonDoor person={{ userId: p.id }} name={p.name} inside><Avatar name={p.name} hue={threadHue(p.id)} size={parts.chat.face} /></PersonDoor> : <View style={{ width: parts.chat.face, alignItems: 'center' }}><Icon name={THING_ICONS[p.target]} size={iconSize.md} color={colors.text.secondary} /></View>}
                 title={p.name}
                 detail={said(p)}
                 {...(picked ? { checked: picked.has(p.key) } : { accessibilityHint: w.t('keepAll.open') })}
@@ -201,7 +202,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
             ))}
             {/* A long list: Undo is also here, where the change was just made. */}
             {!picked && shown.length > SEARCH_FROM ? <Padded><View style={{ paddingVertical: undo.pending ? space.sm : 0 }}><UndoBar state={undo} testID="keep-all-undo-end" /></View></Padded> : null}
-            {picked ? <Padded><View style={{ paddingVertical: space.md }}><Button fullWidth label={w.t('keepAll.change')} disabled={!picked.size} onPress={() => setChanging(true)} testID="keep-all-change" /></View></Padded> : null}
+            {picked ? <Padded><View style={{ paddingVertical: space.md }}><Button fullWidth label={w.t('keepAll.change')} needs={[!picked.size && w.t('need.chooseOne')]} onPress={() => setChanging(true)} testID="keep-all-change" /></View></Padded> : null}
           </Section>
         </KeyboardGroup>
       )}

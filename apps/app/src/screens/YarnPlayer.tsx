@@ -25,6 +25,7 @@
  * Replies, quick reactions and answers go to the creator alone, in YuhChat (owner approved, 2026-12-23): there are no
  * public YuhComments on a YuhYarn, and nobody but the creator sees who sent anything.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { buzz } from '../haptics';
 import { holdZone, startHoldSeek } from '../hold-seek';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -816,7 +817,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
 
   const nameLine = (
     <View style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs }}>
-      <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, parts.rail.textShadowStrong]} testID="yarn-name">{who}</Text>
+      <PersonDoor person={item.creator} name={who} before={onClose} inside style={{ flexShrink: 1 }}><Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, parts.rail.textShadowStrong]} testID="yarn-name">{who}</Text></PersonDoor>
       {item.country ? <Flag code={item.country} size={iconSize.sm} ring={neutral.white} /> : null}
       {ago ? (
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('yarn.postedSaid', { ago })} accessibilityHint={w.t('yarn.exactHint')} onPress={exact} hitSlop={space.sm} testID="yarn-time">
@@ -882,7 +883,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
               <Timed handle={handle}>{(t) => <YarnProgress count={person.items.length} at={place.at} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} paused={waiting || !playing.playing} label={label} onSeek={seek} onNudge={nudge} onScrub={setScrubbing} />}</Timed>
             )}
             <View pointerEvents={chrome ? 'box-none' : 'none'} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <YarnRing state={ring} testID="yarn-ring"><Avatar name={who} size={Y.face} hue={threadHue(person.userId)} /></YarnRing>
+              <YarnRing state={ring} testID="yarn-ring"><PersonDoor person={item.creator} name={who} before={onClose}><Avatar name={who} size={Y.face} hue={threadHue(person.userId)} /></PersonDoor></YarnRing>
               {compact ? null : nameLine}
               <View style={{ flex: 1 }} />
               {item.card ? null : <RailButton icon={muted ? 'sound-off' : 'sound'} size={iconSize.md} accessibilityLabel={w.t(muted ? 'yarn.soundOn' : 'yarn.soundOff')} onPress={toggleSound} testID="yarn-sound" />}

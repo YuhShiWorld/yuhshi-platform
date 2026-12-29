@@ -94,6 +94,7 @@
     "./talent": "./src/talent.ts",
     "./opportunity": "./src/opportunity.ts",
     "./portfolios": "./src/portfolios.ts",
+    "./profile-modes": "./src/profile-modes.ts",
     "./tutoring": "./src/tutoring.ts",
     "./yuhdev": "./src/yuhdev.ts",
     "./yuhpartners": "./src/yuhpartners.ts",

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { letter as L } from '@yuhshi/registers/letter';
+import { Act } from './Act';
 import { call } from '../lib/api';
 
 /**
@@ -114,7 +115,7 @@ function IssueCard({ i, act }: { i: Issue; act: (path: string, body: object, sai
           </div>
           <div className="row">
             {i.mayApprove ? <button type="button" className="button primary" disabled={busy} onClick={() => void step({ step: 'approve' }, 'Approved. It now goes out by itself.')}>Approve</button> : null}
-            <button type="button" className="button secondary" disabled={busy || !why.trim()} onClick={() => void step({ step: 'return', note: why }, 'Sent back.')}>Send back</button>
+            <Act type="button" className="button secondary" needs={[!why.trim() && 'Write why it goes back.']} disabled={busy} onClick={() => void step({ step: 'return', note: why }, 'Sent back.')}>Send back</Act>
           </div>
         </>
       ) : null}

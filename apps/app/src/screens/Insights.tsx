@@ -186,7 +186,7 @@ function KeepSheet({ open, data, period, onClose, onKept }: { open: boolean; dat
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <AppSheet open={open} title={w.t('ins.keepReport')} onClose={onClose} testID="ins-keep-sheet" footer={<Button fullWidth label={w.t('ins.keep')} loading={busy} disabled={!name.trim()} onPress={() => {
+    <AppSheet open={open} title={w.t('ins.keepReport')} onClose={onClose} testID="ins-keep-sheet" footer={<Button fullWidth label={w.t('ins.keep')} loading={busy} needs={[!name.trim() && { say: w.t('need.name'), field: 'ins-keep-name' }]} onPress={() => {
       setBusy(true);
       void session.api.post<{ report: Report }>('/v1/insights/reports', { org: data.orgId, name, ...period }).then((r) => {
         setBusy(false);

@@ -2,6 +2,7 @@
  * YuhDuets (registers/duets.v1.json; Master Blueprint L23): what waits for your yes, the ones up with your yes, and
  * your own. Only the two people in a YuhDuet ever see it here. Nothing is counted, and a no never says why.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { duets as D } from '@yuhshi/registers/duets';
@@ -125,7 +126,7 @@ function DuetCard({ d, name, playing, busy, onPlay, onYes, onNo, onReport }: { d
     <Card testID={`duet-${d.id}`}>
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          {other ? <Avatar name={other.displayName ?? other.username ?? name} hue={threadHue(other.userId)} size={40} /> : null}
+          {other ? <PersonDoor person={other} inside><Avatar name={other.displayName ?? other.username ?? name} hue={threadHue(other.userId)} size={40} /></PersonDoor> : null}
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs }}>
               <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>{w.t(d.yours ? 'duet.withName' : 'duet.byName', { name })}</Text>

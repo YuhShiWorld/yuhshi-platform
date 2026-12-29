@@ -2,6 +2,7 @@
  * The rows of YuhChat, shared by your chats and Keep Ups: the picture with its YuhYarn ring, the name, the last words,
  * how long ago, the sign of your last message, and YuhShi's spark when something is new (never a number).
  */
+import { PersonDoor } from './PersonDoor';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { chat as C } from '@yuhshi/registers/chat';
@@ -21,7 +22,7 @@ type W = ReturnType<typeof useApp>['w'];
 export const chatName = (w: W, p: ChatPerson | null | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('chat.deleted'));
 export const shortName = (w: W, p: ChatPerson | null | undefined) => (p?.displayName || p?.username ? chatName(w, p).split(' ')[0]! : chatName(w, p));
 
-type ChatRow = { person: ChatPerson | null; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string; sign?: SignState } };
+type ChatRow = { person: ChatPerson | null; /** Their first message waits for an answer. */ first?: boolean; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string; sign?: SignState } };
 
 /** Your chats, newest first: from YuhShi, or from what this phone kept while offline. */
 export function useChats() {
@@ -68,8 +69,9 @@ export function useRings(): Record<string, 'new' | 'watched'> {
   return rings;
 }
 
-export function Face({ person, name, ring, size = P.face }: { person: ChatPerson | null; name: string; ring?: 'new' | 'watched' | undefined; size?: number }) {
-  const face = <Avatar name={name} size={size as never} hue={threadHue(person?.userId)} />;
+export function Face({ person, name, ring, size = P.face, door = true }: { /** False where the place round it opens the profile. */ door?: boolean; person: ChatPerson | null; name: string; ring?: 'new' | 'watched' | undefined; size?: number }) {
+  const picture = <Avatar name={name} size={size as never} hue={threadHue(person?.userId)} />;
+  const face = door ? <PersonDoor person={person} inside>{picture}</PersonDoor> : picture;
   return ring ? <YarnRing state={ring}>{face}</YarnRing> : face;
 }
 
@@ -79,7 +81,7 @@ export function ChatRowView({ c, ring, doing }: { c: ChatRow; ring?: 'new' | 'wa
   const words = c.last.words || whatWords(w, c.last.what);
   const ago = w.ago(c.last.at);
   const said = c.last.mine ? w.t('chat.you', { words }) : words;
-  const last = doing ? doingWords(w, doing, shortName(w, c.person)) : said;
+  const last = c.first ? `${w.t('person.firstRow')}: ${said}` : doing ? doingWords(w, doing, shortName(w, c.person)) : said;
   // One still on this phone comes first: the last thing you said is Waiting or Not sent.
   const out = useOutgoing().filter((o) => o.to === c.person?.userId).at(-1);
   const sign = out && out.state !== 'sent' ? (out.state === 'refused' ? 'failed' : 'waiting') : c.last.sign;

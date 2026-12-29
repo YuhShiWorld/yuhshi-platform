@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { Act } from './Act';
 import { call } from '../lib/api';
 import { envSummary, type Connector, type Env } from '../lib/model';
 import { namesOf } from '../lib/places';
@@ -161,9 +162,9 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
               </div>
             );
           })}
-          <button type="submit" className="button primary" disabled={busy !== null || !keysPasted} aria-busy={busy === 'keys'}>
+          <Act type="submit" className="button primary" needs={[!keysPasted && 'Paste every key first.']} disabled={busy !== null} aria-busy={busy === 'keys'}>
             {busy === 'keys' ? 'Working' : 'Save to the vault'}
-          </button>
+          </Act>
         </form>
       ) : null}
 
@@ -184,15 +185,15 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
             <span>I checked these keys in the {c.name} dashboard and they work.</span>
           </label>
         ) : null}
-        <button
+        <Act
           type="button"
           className="button secondary"
           onClick={() => void runTest()}
-          disabled={busy !== null || !allKeys || (!c.automaticTest && !confirmed)}
+          needs={[!allKeys && 'Save the keys first.', !c.automaticTest && !confirmed && 'Tick that you tried it yourself.']} disabled={busy !== null}
           aria-busy={busy === 'test'}
         >
           {busy === 'test' ? 'Working' : c.automaticTest ? 'Run the test' : 'Mark as working'}
-        </button>
+        </Act>
       </div>
 
       <div className="stack-sm">
@@ -204,9 +205,9 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
         {editing ? (
           <CountryPicker connector={c} env={env} initial={state.countriesOn} busy={busy === 'countries'} onSave={(w) => void saveCountries(w)} onCancel={() => setEditing(false)} />
         ) : (
-          <button type="button" className="button secondary" onClick={() => setEditing(true)} disabled={busy !== null || (!state.lastTest?.ok && !state.countriesOn.length)}>
+          <Act type="button" className="button secondary" onClick={() => setEditing(true)} needs={[!state.lastTest?.ok && !state.countriesOn.length && 'Run the test first. It has to pass.']} disabled={busy !== null}>
             Choose countries
-          </button>
+          </Act>
         )}
       </div>
 
@@ -278,9 +279,9 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
                   </p>
                 ) : null}
               </div>
-              <button type="submit" className="button secondary" disabled={busy !== null || !contract.reference.trim() || !contract.signedOn} aria-busy={busy === 'contract'}>
+              <Act type="submit" className="button secondary" needs={[!contract.reference.trim() && 'Write the contract’s reference.', !contract.signedOn && 'Choose the day it was signed.']} disabled={busy !== null} aria-busy={busy === 'contract'}>
                 {busy === 'contract' ? 'Working' : 'File the contract'}
-              </button>
+              </Act>
             </form>
           )}
         </div>

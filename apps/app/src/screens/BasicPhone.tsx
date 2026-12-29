@@ -112,13 +112,13 @@ export function BasicPhone() {
                 {!codeId ? (
                   <>
                     <TextField label={w.t('basicPhone.number')} hint={w.t('basicPhone.numberHint')} value={number} onChangeText={setNumber} inputMode="tel" keyboardType="phone-pad" autoComplete="tel" {...err('to')} testID="basic-number" />
-                    <Button fullWidth label={w.t('basicPhone.sendCode')} loading={busy === 'start'} disabled={busy !== null || !number.trim()} onPress={() => void start()} testID="basic-send" />
+                    <Button fullWidth label={w.t('basicPhone.sendCode')} loading={busy === 'start'} needs={[!number.trim() && { say: w.t('need.phone'), field: 'basic-number' }]} disabled={busy !== null} onPress={() => void start()} testID="basic-send" />
                   </>
                 ) : (
                   <>
                     <TextField label={w.t('basicPhone.codeLabel')} value={code} onChangeText={setCode} inputMode="numeric" autoComplete="one-time-code" {...err('code')} testID="basic-code" />
                     {own}
-                    <Button fullWidth label={w.t('basicPhone.finish')} loading={busy === 'finish'} disabled={busy !== null || code.trim().length < 6 || phoneCode.length < R.code.digits} onPress={() => void finish()} testID="basic-finish" />
+                    <Button fullWidth label={w.t('basicPhone.finish')} loading={busy === 'finish'} needs={[code.trim().length < 6 && { say: w.t('need.code'), field: 'basic-code' }, phoneCode.length < R.code.digits && { say: w.t('need.digits', { n: w.number(R.code.digits) }), field: 'basic-phone-code' }]} disabled={busy !== null} onPress={() => void finish()} testID="basic-finish" />
                     <Button fullWidth variant="secondary" label={w.t('common.back')} onPress={() => { setProblem(null); setCodeId(null); setCode(''); }} testID="basic-again" />
                   </>
                 )}
@@ -137,7 +137,7 @@ export function BasicPhone() {
                   {open === 'code' ? (
                     <>
                       {own}
-                      <Button fullWidth label={w.t('basicPhone.saveCode')} loading={busy === 'new-code'} disabled={busy !== null || phoneCode.length < R.code.digits} onPress={() => void run<Data>('new-code', () => withConfirm(() => session.api.put('/v1/me/basic-phone', { phoneCode })) as never, (d) => { setData(d); setOpen(null); setPhoneCode(''); setNote(w.t('basicPhone.saved')); })} testID="basic-save-code" />
+                      <Button fullWidth label={w.t('basicPhone.saveCode')} loading={busy === 'new-code'} needs={[phoneCode.length < R.code.digits && { say: w.t('need.digits', { n: w.number(R.code.digits) }), field: 'basic-phone-code' }]} disabled={busy !== null} onPress={() => void run<Data>('new-code', () => withConfirm(() => session.api.put('/v1/me/basic-phone', { phoneCode })) as never, (d) => { setData(d); setOpen(null); setPhoneCode(''); setNote(w.t('basicPhone.saved')); })} testID="basic-save-code" />
                       <Button fullWidth variant="secondary" label={w.t('common.cancel')} onPress={() => { setOpen(null); setPhoneCode(''); setProblem(null); }} testID="basic-cancel" />
                     </>
                   ) : open === 'unlink' ? (

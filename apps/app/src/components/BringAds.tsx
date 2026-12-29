@@ -124,7 +124,7 @@ export function SecondPart({ orgId, at, nav }: { orgId: string; at: unknown; nav
       </Section>
       <AppSheet open={open} title={w.t('second.title')} onClose={() => setOpen(false)} testID="ads-second-sheet"
         footer={!s.others && on === 'on' ? <Button fullWidth label={w.t('second.team')} onPress={() => { setOpen(false); openTeam(nav, orgId); }} testID="ads-second-team-open" />
-          : <Button fullWidth label={w.t('second.save')} loading={busy === 'save'} disabled={on === 'on' && (!cents || wrong)} onPress={() => void say('save', () => session.api.put<{ second: SecondPerson }>('/v1/ads/second', { org: orgId, fromCents: on === 'on' ? cents : null })).then((ok) => ok && setOpen(false))} testID="ads-second-save" />}>
+          : <Button fullWidth label={w.t('second.save')} loading={busy === 'save'} needs={[(on === 'on' && (!cents || wrong)) && { say: w.t('need.amount'), field: 'ads-second-amount' }]} onPress={() => void say('save', () => session.api.put<{ second: SecondPerson }>('/v1/ads/second', { org: orgId, fromCents: on === 'on' ? cents : null })).then((ok) => ok && setOpen(false))} testID="ads-second-save" />}>
         <View style={{ gap: space.md }}>
           <Text variant="body.primary">{w.t('second.how')}</Text>
           <Choice<'off' | 'on'> flush label={w.t('second.title')} layout="list" order={{ fixed: 'pairs' }} value={on} onChange={setOn} options={[{ value: 'off', label: w.t('second.offChoice') }, { value: 'on', label: w.t('second.onChoice') }]} testID="ads-second-choice" />

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { safety } from '@yuhshi/registers';
+import { Act } from './Act';
 import { call } from '../lib/api';
 
 export interface VideoItem {
@@ -170,12 +171,12 @@ function VideoCard({ item, onDone }: { item: VideoItem; onDone: (words: string) 
         </p>
       ) : null}
       <div className="row">
-        <button type="button" className="button primary" disabled={!!busy || !watching} onClick={() => void decide('post')}>
+        <Act type="button" className="button primary" needs={[!watching && 'Take the video and watch it first.']} disabled={!!busy} onClick={() => void decide('post')}>
           {busy === 'post' ? 'Working' : 'Post it'}
-        </button>
-        <button type="button" className="button secondary" disabled={!!busy || !watching} onClick={() => void decide('remove')}>
+        </Act>
+        <Act type="button" className="button secondary" needs={[!watching && 'Take the video and watch it first.']} disabled={!!busy} onClick={() => void decide('remove')}>
           {busy === 'remove' ? 'Working' : 'Remove it'}
-        </button>
+        </Act>
       </div>
       {!watching ? <p className="muted small">Watch the video before deciding.</p> : null}
     </li>

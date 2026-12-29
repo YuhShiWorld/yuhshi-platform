@@ -82,7 +82,7 @@ function ReportSheet({ app, open, onClose }: { app: { id: string; name: string }
     if (r.ok) setWhy('');
   };
   return (
-    <AppSheet open={open} title={w.t('continue.reportTitle', { name: isolate(app.name) })} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continue.reportSend')} loading={busy} disabled={!why.trim()} onPress={() => void send()} testID="continue-report-send" />} testID="continue-report-sheet">
+    <AppSheet open={open} title={w.t('continue.reportTitle', { name: isolate(app.name) })} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continue.reportSend')} loading={busy} needs={[!why.trim() && { say: w.t('need.words'), field: 'continue-report-why' }]} onPress={() => void send()} testID="continue-report-send" />} testID="continue-report-sheet">
       <View style={{ gap: space.md }}>
         <TextField label={w.t('continue.reportWhy')} hint={w.t('continue.reportHint')} value={why} onChangeText={setWhy} multiline maxLength={1000} testID="continue-report-why" />
         {note ? <Banner tone={note.good ? 'success' : 'warning'} icon={note.good ? 'check' : 'failed'} message={note.words} testID="continue-report-note" /> : null}
@@ -200,7 +200,7 @@ export function ContinueDevice({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.md }}>
               <Text variant="body.primary">{w.t('continue.deviceIntro')}</Text>
               <TextField label={w.t('continue.deviceCode')} hint={w.t('continue.deviceCodeHint')} value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={9} testID="continue-device-code" />
-              <Button fullWidth label={w.t('continue.deviceFind')} loading={busy} disabled={code.replace(/[^A-Za-z]/g, '').length !== 8} onPress={() => void find(code)} testID="continue-device-find" />
+              <Button fullWidth label={w.t('continue.deviceFind')} loading={busy} needs={[code.replace(/[^A-Za-z]/g, '').length !== 8 && { say: w.t('need.letters', { n: w.number(8) }), field: 'continue-device-code' }]} onPress={() => void find(code)} testID="continue-device-find" />
             </View>
           ) : null}
           {v && !done ? <Consent v={v} onAnswer={answer} /> : null}
@@ -407,7 +407,7 @@ function MakeSheet({ onClose, onMade }: { onClose: () => void; onMade: (name: st
     await onMade(r.data.app.name, r.data.secret);
   };
   return (
-    <AppSheet open title={w.t('continueDev.new')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.make')} loading={busy} disabled={!name.trim() || !lines(returns).length} onPress={() => void make()} testID="dev-make" />} testID="dev-make-sheet">
+    <AppSheet open title={w.t('continueDev.new')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.make')} loading={busy} needs={[!name.trim() && { say: w.t('need.name'), field: 'dev-name' }, !lines(returns).length && { say: w.t('need.address'), field: 'dev-returns' }]} onPress={() => void make()} testID="dev-make" />} testID="dev-make-sheet">
       <View style={{ gap: space.md }}>
         <TextField label={w.t('continueDev.name')} hint={w.t('continueDev.nameHint')} value={name} onChangeText={setName} maxLength={60} testID="dev-name" />
         <TextField label={w.t('continueDev.site')} hint={w.t('continueDev.siteHint')} value={site} onChangeText={setSite} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-site" />
@@ -576,7 +576,7 @@ function DomainsSheet({ a, onClose, onChanged }: { a: DevApp; onClose: () => voi
     }
   };
   return (
-    <AppSheet open title={w.t('continueDev.domains')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.domainCheck')} loading={busy} disabled={!domain.trim()} onPress={() => void check()} testID="dev-domain-check" />} testID="dev-domains-sheet">
+    <AppSheet open title={w.t('continueDev.domains')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.domainCheck')} loading={busy} needs={[!domain.trim() && { say: w.t('need.address'), field: 'dev-domain' }]} onPress={() => void check()} testID="dev-domain-check" />} testID="dev-domains-sheet">
       <View style={{ gap: space.md }}>
         <Text variant="body.secondary" tone="secondary">{w.t('continueDev.domainsHint')}</Text>
         {a.domains.length ? <Text variant="body.secondary" {...({ dir: 'ltr' } as object)}>{a.domains.map(address).join(', ')}</Text> : null}
@@ -585,7 +585,7 @@ function DomainsSheet({ a, onClose, onChanged }: { a: DevApp; onClose: () => voi
           setRecord(null);
         }} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-domain" />
         <View style={{ alignItems: 'flex-start' }}>
-          <Button size="sm" variant="secondary" label={w.t('continueDev.domainShow')} disabled={!domain.trim()} onPress={() => void show()} testID="dev-domain-show" />
+          <Button size="sm" variant="secondary" label={w.t('continueDev.domainShow')} needs={[!domain.trim() && { say: w.t('need.address'), field: 'dev-domain' }]} onPress={() => void show()} testID="dev-domain-show" />
         </View>
         {record ? (
           <View style={{ gap: space.sm }} testID="dev-domain-record">

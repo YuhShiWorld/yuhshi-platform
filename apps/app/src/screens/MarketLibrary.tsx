@@ -175,7 +175,7 @@ export function MarketOrder({ nav }: { nav: Navigate }) {
   const field = (label: WordKey, send: () => void, sendLabel: WordKey, testID: string) => (
     <>
       <TextField label={w.t(label)} value={words} onChangeText={setWords} multiline maxLength={O.problems.noteMax} counter testID={`${testID}-words`} />
-      <Button fullWidth label={w.t(sendLabel)} disabled={words.trim().length < 5} loading={busy !== null} onPress={send} testID={`${testID}-send`} />
+      <Button fullWidth label={w.t(sendLabel)} needs={[words.trim().length < 5 && { say: w.t('need.more', { n: w.number(5) }), field: `${testID}-words` }]} loading={busy !== null} onPress={send} testID={`${testID}-send`} />
     </>
   );
   return (

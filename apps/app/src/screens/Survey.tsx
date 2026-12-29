@@ -2,6 +2,7 @@
  * YuhSurvey for the people who answer (registers/insights.v1.json taking): the surveys they can choose, everything about
  * one before they start, the questions, and what happened with their answers and their pay.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -250,7 +251,7 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
               <Text variant="body.secondary" tone="secondary" aria-live="polite">{w.t('sur.progress', { n: w.number(done), of: w.number(s.ask!.length) })}</Text>
               {problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="survey-one-problem" /> : null}
               <View style={{ gap: space.sm }}>
-                <Button fullWidth icon="send" label={w.t('sur.send')} loading={busy === 'send'} disabled={offline} onPress={() => void send()} testID="survey-one-send" />
+                <Button fullWidth icon="send" label={w.t('sur.send')} loading={busy === 'send'} needs={[online(w, offline)]} onPress={() => void send()} testID="survey-one-send" />
                 <Button fullWidth variant="ghost" label={w.t('sur.stop')} onPress={() => setSheet('stop')} testID="survey-one-stop" />
               </View>
             </>
@@ -283,7 +284,7 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
                 <View style={{ gap: space.sm }}>
                   <Check flush label={w.t('sur.agree')} checked={agree} onChange={(v) => { setAgree(v); setProblem(null); }} {...(problem?.field === 'agree' ? { error: problem.message } : {})} testID="survey-agree" />
                   {problem && problem.field !== 'agree' ? <Banner tone="warning" icon="failed" message={problem.message} testID="survey-one-problem" /> : null}
-                  <Button fullWidth label={w.t('sur.start')} loading={busy === 'start'} disabled={offline} onPress={() => void start()} testID="survey-start" />
+                  <Button fullWidth label={w.t('sur.start')} loading={busy === 'start'} needs={[online(w, offline)]} onPress={() => void start()} testID="survey-start" />
                 </View>
               )}
             </>
@@ -303,7 +304,7 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
           <Button fullWidth variant="secondary" label={w.t(sheet === 'delete' ? 'common.cancel' : 'sur.goOn')} onPress={() => setSheet(null)} testID="survey-gone-no" />
         </View>
       </AppSheet>
-      <AppSheet open={sheet === 'appeal'} title={w.t('sur.appeal')} onClose={() => setSheet(null)} testID="survey-appeal-sheet" footer={<Button fullWidth label={w.t('sur.appealSend')} loading={busy === 'appeal'} disabled={why.trim().length < T.appealMin} onPress={() => void appeal()} testID="survey-appeal-send" />}>
+      <AppSheet open={sheet === 'appeal'} title={w.t('sur.appeal')} onClose={() => setSheet(null)} testID="survey-appeal-sheet" footer={<Button fullWidth label={w.t('sur.appealSend')} loading={busy === 'appeal'} needs={[why.trim().length < T.appealMin && { say: w.t('need.more', { n: w.number(T.appealMin) }), field: 'survey-appeal-words' }]} onPress={() => void appeal()} testID="survey-appeal-send" />}>
         <TextField label={w.t('sur.appealWhy')} hint={w.t('sur.appealHint')} value={why} onChangeText={setWhy} multiline counter maxLength={T.appealMax} {...(problem?.field === 'words' ? { error: problem.message } : {})} testID="survey-appeal-words" />
       </AppSheet>
       <ReportSheet open={sheet === 'report'} title={w.t(s.kind === 'test' ? 'tst.report' : 'sur.report')} onClose={() => setSheet(null)} onSend={(reason) => {

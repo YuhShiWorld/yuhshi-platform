@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
+import { billing } from '@yuhshi/registers/billing';
 import { fileTypesFor, keptOf, market as M, marketCategory, plainDigits, priceIn, waysFor, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, IconButton, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
@@ -22,6 +23,10 @@ import { orderLine } from './MarketLibrary';
 import type { Navigate } from './Shell';
 
 const L = M.listing;
+/** The least a payment partner takes for one payment, in cents (`smallestChargeCents`). */
+const SMALLEST = billing.plans.smallestChargeCents;
+/** Where on the form each missing thing is put right. */
+const FIELD: Record<string, string> = { title: 'market-edit-title', about: 'market-edit-about', files: 'market-edit-add-file', clip: 'market-edit-add-clip', preview: 'market-edit-add-picture', price: 'market-edit-free', culture: 'market-edit-culture' };
 type Selling = { seller: SellerState; listings: MyListing[] };
 const stateWords = (w: Words, l: MyListing) => w.t(`market.state.${l.takenDown ? 'takenDown' : l.paused ? 'paused' : l.state === 'draft' && l.hasLive ? 'changing' : l.state === 'waiting' && l.hasLive ? 'updateWaiting' : l.state}` as WordKey);
 
@@ -68,13 +73,13 @@ export function MarketSelling({ nav }: { nav: Navigate }) {
                   <Text key={k} variant="body.primary">{w.t(`market.rule.${k}` as WordKey)}</Text>
                 ))}
                 <Check flush label={w.t('market.rulesRead')} checked={read} onChange={setRead} testID="market-rules-read" />
-                <Button fullWidth label={w.t('market.startSelling')} disabled={!read} loading={busy} onPress={() => void post('/v1/market/selling/rules')} testID="market-rules-go" />
+                <Button fullWidth label={w.t('market.startSelling')} needs={[!read && { say: w.t('need.rules'), field: 'market-rules-read' }]} loading={busy} onPress={() => void post('/v1/market/selling/rules')} testID="market-rules-go" />
               </View>
             </Card>
           ) : s ? (
             <>
               {s.paused !== null ? <Banner tone="warning" icon="pause" message={w.t('market.sellerPaused', { why: s.paused })} testID="market-seller-paused" /> : null}
-              <Button fullWidth icon="add" label={w.t('market.newItem')} disabled={s.paused !== null} onPress={() => openEditor(nav, null)} testID="market-new" />
+              <Button fullWidth icon="add" label={w.t('market.newItem')} needs={[s.paused !== null && w.t('need.paused')]} onPress={() => openEditor(nav, null)} testID="market-new" />
             </>
           ) : null}
         </View>
@@ -265,6 +270,15 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
   const clip = l?.clip?.clip ?? l?.files[0]?.clip ?? null;
   const most = kind === 'pages' ? M.previews.byKind.pages.maxPages : L.maxPictures;
   const missing = l?.missing ?? [];
+  // What the form itself still needs, as it stands now and not as it was last saved (rule "ready-to-send").
+  const short: string[] = [
+    ...(title.trim().length < L.titleMin ? ['title'] : []),
+    ...(about.trim().length < 10 ? ['about'] : []),
+    ...(l ? missing.filter((m) => m === 'files' || m === 'clip' || (m === 'preview' && !sample.trim())) : ['files']),
+    ...(free !== 'free' && !Number.isFinite(lowest) ? ['price'] : []),
+    ...(cultural && !culture ? ['culture'] : []),
+  ];
+  const cheapest = free === 'price' && Number.isFinite(lowest) ? priceIn(lowest, 'D') : null;
   return (
     <Page testID="screen-discover.market-edit">
       <Padded>
@@ -292,7 +306,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
                     <IconButton icon="delete" accessibilityLabel={w.t('market.removeName', { name: f.name })} onPress={() => void drop(`/v1/market/listings/${l.id}/files/${f.id}`)} testID={`market-edit-file-${f.id}-remove`} />
                   </View>
                 ))}
-                <Button variant="secondary" fullWidth icon="add" label={busy === 'item' && share > 0 ? w.t('market.sending', { percent: w.number(share, { style: 'percent' }) }) : w.t('market.addFile')} loading={busy === 'item' && share === 0} disabled={busy !== null || (l?.files.length ?? 0) >= M.files.maxFiles} onPress={() => void addFile('item')} testID="market-edit-add-file" />
+                <Button variant="secondary" fullWidth icon="add" label={busy === 'item' && share > 0 ? w.t('market.sending', { percent: w.number(share, { style: 'percent' }) }) : w.t('market.addFile')} loading={busy === 'item' && share === 0} needs={[(l?.files.length ?? 0) >= M.files.maxFiles && w.t('need.full', { n: w.number(M.files.maxFiles) })]} disabled={busy !== null} onPress={() => void addFile('item')} testID="market-edit-add-file" />
                 {err('files') || err('data') ? <Text variant="meta.footnote" color={colors.state.error.text} testID="market-edit-file-problem">{err('files') ?? err('data')}</Text> : null}
               </View>
               <View style={{ gap: space.sm }}>
@@ -319,7 +333,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
                         ))}
                       </View>
                     ) : null}
-                    <Button variant="secondary" fullWidth icon="photo" label={w.t(kind === 'pages' ? 'market.addPage' : 'market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || (l?.pictures.length ?? 0) >= most} onPress={() => void addPicture()} testID="market-edit-add-picture" />
+                    <Button variant="secondary" fullWidth icon="photo" label={w.t(kind === 'pages' ? 'market.addPage' : 'market.addPicture')} loading={busy === 'picture'} needs={[(l?.pictures.length ?? 0) >= most && w.t('need.full', { n: w.number(most) })]} disabled={busy !== null} onPress={() => void addPicture()} testID="market-edit-add-picture" />
                   </>
                 )}
                 {err('pictures') ? <Text variant="meta.footnote" color={colors.state.error.text}>{err('pictures')}</Text> : null}
@@ -360,8 +374,8 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
           {problem && !['category', 'title', 'about', 'files', 'data', 'sample', 'pictures', 'prices', 'price', 'culture', 'whatsNew'].includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="market-edit-problem" /> : null}
           {note ? <Banner tone="success" icon="check" message={note} testID="market-edit-note" /> : null}
           <View style={{ gap: space.sm }}>
-            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} disabled={!category || busy !== null || l?.state === 'waiting'} onPress={() => void send()} testID="market-edit-send" />
-            <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={!category || busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="market-edit-save" />
+            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} needs={[!category && { say: w.t('need.category'), field: 'market-edit-category' }, ...(category ? short.map((m) => ({ say: w.t('need.add', { what: w.t(`market.missing.${m}` as WordKey) }), field: FIELD[m]! })) : []), l?.state === 'waiting' && w.t('need.waiting')]} disabled={busy !== null} warn={cheapest !== null && cheapest < SMALLEST && { title: w.t('need.smallTitle'), say: w.t('need.small', { amount: money(w, cheapest, L.price.currency) }), yes: w.t('need.sendAnyway') }} onPress={() => void send()} testID="market-edit-send" />
+            <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} needs={[!category && { say: w.t('need.category'), field: 'market-edit-category' }]} disabled={busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="market-edit-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t('market.checkedBy')}</Text>
             {l?.hasLive && !l.takenDown ? <Button fullWidth variant="secondary" icon={l.paused ? 'play' : 'pause'} label={w.t(l.paused ? 'market.resume' : 'market.pause')} loading={busy === 'pause'} disabled={busy !== null} onPress={() => void pause(!l.paused)} testID="market-edit-pause" /> : null}
             {l ? (

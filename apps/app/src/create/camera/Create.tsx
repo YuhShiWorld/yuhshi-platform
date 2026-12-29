@@ -6,6 +6,7 @@
  * device as it is recorded; YuhShi and Live open a small glass panel whose main button stays pinned when it scrolls.
  * Never: beauty or face-changing filters, fake counts, numbers on rising topics, or anything that leaves YuhShi.
  */
+import { online } from '../../needs';
 import { CouldntLoad } from '../../components/CouldntLoad';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
@@ -664,7 +665,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           <Button
             fullWidth
             label={w.t('create.next')}
-            disabled={!textWords.trim() || Boolean(textMention)}
+            needs={[!textWords.trim() && w.t('need.words'), Boolean(textMention) && w.t('need.mention')]}
             onPress={() => {
               preparePost({ format: 'yarns', parts: [], type: '', seconds: 0, caption: '', topic, hashtags: tags, clipIds: [], draftId: null, card: { words: textWords.trim(), card: textCard }, ...(start.replyTo ? { replyTo: start.replyTo } : {}) });
               onClose();
@@ -690,7 +691,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         title={w.t(`create.ready.${record ?? 'glints'}` as WordKey)}
         onClose={() => setSheet(null)}
         testID="create-ready"
-        footer={<Button fullWidth label={w.t('create.next')} loading={busy} disabled={Boolean(captionMention)} onPress={() => void readyNext()} testID="create-ready-next" />}
+        footer={<Button fullWidth label={w.t('create.next')} loading={busy} needs={[Boolean(captionMention) && { say: w.t('need.mention'), field: 'create-caption' }]} onPress={() => void readyNext()} testID="create-ready-next" />}
       >
         <View style={{ gap: space.lg }}>
           <Text variant="body.secondary" tone="secondary" testID="create-ready-clips">{w.tn('create.clips', clips.length, { time: clock(used) })}</Text>
@@ -728,7 +729,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             fullWidth
             label={w.t('create.next')}
             loading={busy}
-            disabled={!postAs || postAs === 'lessons'}
+            needs={[(!postAs || postAs === 'lessons') && { say: w.t('need.category'), field: 'create-upload-post-as' }]}
             onPress={() => {
               if (!postAs || postAs === 'lessons') return;
               void toPost(postAs, picked.map((p) => p.blob), picked[0]?.type ?? 'video/mp4', picked.reduce((n, p) => n + p.seconds, 0), []);
@@ -826,6 +827,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       <PeopleSheet
         open={sheet === 'people'}
         way={peopleWay}
+        first={start.call}
         onClose={() => setSheet(null)}
         onCall={(call) => {
           setSheet(null);
@@ -1332,7 +1334,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
       pubMe && !pubMe.ageChecked && pubMe.plan === 'ok' ? (
         <Button fullWidth icon="safety" label={w.t('now.checkAge')} onPress={onAge} testID="create-live-age" />
       ) : (
-        <Button fullWidth icon="live" label={w.t('create.live.go')} disabled={offline || !pubMe || (pubMe.plan === 'ok' && !pubMe.live && (pubMe.minutesLeft <= 0 || !pubMe.roomsOpen))} loading={starting} onPress={() => void goLive()} testID="create-live-go" />
+        <Button fullWidth icon="live" label={w.t('create.live.go')} needs={[online(w, offline), pubMe && pubMe.plan === 'ok' && !pubMe.live && pubMe.minutesLeft <= 0 && w.t('need.minutes'), pubMe && pubMe.plan === 'ok' && !pubMe.live && !pubMe.roomsOpen && w.t('need.soon')]} disabled={!offline && !pubMe} loading={starting} onPress={() => void goLive()} testID="create-live-go" />
       )
     ) : way === 'now' ? (
       // YuhHop (owner, 2026-12-09): the same flow as YuhGo, with someone new in another country.
@@ -1348,7 +1350,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
             fullWidth
             icon="video"
             label={w.t('now.open')}
-            disabled={offline || !hopStatus}
+            needs={[online(w, offline)]} disabled={!offline && !hopStatus}
             onPress={() => {
               setHopNote(null);
               if (hopStatus?.ads && matches > 0) setAd(true);
@@ -1359,7 +1361,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
         )
       )
     ) : (
-      <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} disabled={offline} onPress={() => onPeople(way === 'go' ? 'go' : 'group')} testID="create-live-people" />
+      <Button fullWidth icon="friends" label={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} needs={[online(w, offline)]} onPress={() => onPeople(way === 'go' ? 'go' : 'group')} testID="create-live-people" />
     );
   return (
     <Panel
@@ -1437,7 +1439,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
             <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
               {/* A YuhPass Fam's minutes are the family's together; bought minutes carry on past the month (pub.v1.json hours). */}
               <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.tn(pubMe.team ? 'pub.minutesTeam' : pubMe.shared ? 'pub.minutesShared' : 'pub.minutesLeftNow', pubMe.minutesLeft)}</Text>
-              {pubMe.minutesLeft <= PUB.warnMinutesLeft ? <Button size="sm" variant="secondary" icon="live" label={w.t('pub.addHours')} disabled={offline} onPress={() => void buy({ kind: 'hours', id: 'liveHours' }).then(() => void refreshPubMe())} testID="create-live-add-hours" /> : null}
+              {pubMe.minutesLeft <= PUB.warnMinutesLeft ? <Button size="sm" variant="secondary" icon="live" label={w.t('pub.addHours')} needs={[online(w, offline)]} onPress={() => void buy({ kind: 'hours', id: 'liveHours' }).then(() => void refreshPubMe())} testID="create-live-add-hours" /> : null}
             </View>
           ) : null}
           {pubMe?.plan === 'ok' && !pubMe.roomsOpen ? <Banner tone="info" icon="time-capsule" message={w.t('pub.serverOff')} testID="create-live-server-off" /> : null}
@@ -1447,7 +1449,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
             <Icon name={offline ? 'offline' : weak ? 'weak-connection' : 'synced'} size={iconSize.sm} color={cinema.ink} />
             <Text variant="meta.footnote" color={cinema.ink} style={{ flex: 1 }}>{w.t(offline ? 'create.live.connOffline' : weak ? 'create.live.connWeak' : 'create.live.connGood')}</Text>
           </View>
-          <Button size="sm" variant="secondary" icon="time-capsule" label={w.t('create.live.schedule')} disabled={offline} onPress={() => (pubMe?.plan === 'ok' ? onSchedule() : setLocked(w.t('create.live.plus')))} testID="create-live-schedule" />
+          <Button size="sm" variant="secondary" icon="time-capsule" label={w.t('create.live.schedule')} needs={[online(w, offline)]} onPress={() => (pubMe?.plan === 'ok' ? onSchedule() : setLocked(w.t('create.live.plus')))} testID="create-live-schedule" />
         </>
       ) : (
         <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t(way === 'now' ? 'create.live.nowSafety' : 'create.live.callsSafety')}</Text>
@@ -1608,7 +1610,7 @@ function CountrySheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function PeopleSheet({ open, way, onClose, onCall, onRoom, onWrite }: { /** YuhChat instead of a call. */ onWrite: (userId: string) => void; open: boolean; way: 'go' | 'group'; onClose: () => void; onCall: (call: HopCallView) => void; onRoom: (room: RoomView) => void }) {
+function PeopleSheet({ first, open, way, onClose, onCall, onRoom, onWrite }: { /** Opened from someone's profile: the question before ringing is about them. */ first?: string | undefined; /** YuhChat instead of a call. */ onWrite: (userId: string) => void; open: boolean; way: 'go' | 'group'; onClose: () => void; onCall: (call: HopCallView) => void; onRoom: (room: RoomView) => void }) {
   const { w, session } = useApp();
   const [people, setPeople] = useState<KeptPerson[] | null>(null);
   const [calling, setCalling] = useState<string | null>(null);
@@ -1627,8 +1629,12 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom, onWrite }: { /** YuhC
     setAbout(null);
     setNoPeople(false);
     // YuhGo and G-YuhGo ring only people who keep up with you too (registers/calls.v1.json).
-    void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => (r.ok ? setPeople(r.data.people) : setNoPeople(true)));
-  }, [open, way, session]);
+    void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => {
+      if (!r.ok) return setNoPeople(true);
+      setPeople(r.data.people);
+      if (first && way === 'go') setAsking(r.data.people.find((p) => p.userId === first) ?? null);
+    });
+  }, [open, way, session, first]);
   useEffect(read, [read]);
   const failed = (r: { kind: string; status: number; message: string | null }, name: string) =>
     setNote(r.kind === 'offline' ? w.t('create.live.offline') : r.status === 409 ? w.t('go.busy', { name }) : r.status === 403 ? (r.message ?? w.t('go.notMutual')) : (r.message ?? w.t('now.failed')));
@@ -1730,7 +1736,7 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom, onWrite }: { /** YuhC
             fullWidth
             icon="video"
             label={chosen.length ? w.tn('group.callPeople', chosen.length) : w.t('group.chooseFirst')}
-            disabled={chosen.length === 0 || calling !== null}
+            needs={[chosen.length === 0 && w.t('need.people')]} disabled={calling !== null}
             loading={calling === 'group'}
             onPress={() => void ringGroup()}
             testID="group-call-start"

@@ -73,7 +73,7 @@ export function TalentAnswers({ nav }: { nav: Navigate }) {
                   {a.service ? <Text variant="body.secondary" tone="secondary">{[w.t('talent.with', { service: isolate(a.service) }), a.from ? w.t('talent.from', { price: usd(w, a.from) }) : null].filter(Boolean).join(' · ')}</Text> : null}
                   {a.state === 'sent' ? null : <Text variant="body.primary" style={{ fontWeight: '700' }}>{w.t(`talent.you.${a.state as 'asked' | 'no' | 'closed'}`)}</Text>}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                    {a.state === 'sent' ? <Button size="sm" label={w.t('work.askQuote')} accessibilityLabel={w.t('work.askQuoteFrom', { name })} loading={busy === a.id} disabled={!a.serviceId} onPress={() => void ask(a)} testID={`answer-ask-${a.id}`} /> : null}
+                    {a.state === 'sent' ? <Button size="sm" label={w.t('work.askQuote')} accessibilityLabel={w.t('work.askQuoteFrom', { name })} loading={busy === a.id} needs={[!a.serviceId && w.t('need.serviceGone')]} onPress={() => void ask(a)} testID={`answer-ask-${a.id}`} /> : null}
                     {a.jobId ? <Button size="sm" label={w.t('talent.openWork')} accessibilityLabel={`${w.t('talent.openWork')}: ${name}`} onPress={() => openWork(nav, a.jobId!)} testID={`answer-work-${a.id}`} /> : null}
                     {a.serviceId ? <Button size="sm" variant="secondary" label={w.t('talent.seeService')} accessibilityLabel={`${w.t('talent.seeService')}: ${name}`} onPress={() => openService(nav, a.serviceId!)} testID={`answer-service-${a.id}`} /> : null}
                     {a.person ? <PortfolioButton userId={a.person.userId} nav={nav} /> : null}

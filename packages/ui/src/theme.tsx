@@ -21,6 +21,8 @@ export interface YuhshiTheme {
   menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string; hardToFind?: string; onHardToFind?: (where: string, query: string) => void };
   /** The words of the eye that shows and hides private details (rule "show-hide"), in the reader's language. */
   hideWords?: { show: string; hide: string; hidden: string };
+  /** What a button says when it is tapped before everything it needs is there (rule "ready-to-send"). */
+  needWords?: { title: (n: number) => string };
   /** The person's own pins in long menus (up to 3 a menu), kept by the app. */
   menuPins?: { of: (menu: string) => readonly string[]; set: (menu: string, values: string[]) => void };
 }
@@ -43,6 +45,7 @@ export interface ThemeProviderProps {
   lang?: string;
   menuWords?: { search: string; empty: (query: string) => string; pinned?: string; pin?: string; unpin?: string; hardToFind?: string; onHardToFind?: (where: string, query: string) => void };
   hideWords?: YuhshiTheme['hideWords'];
+  needWords?: YuhshiTheme['needWords'];
   menuPins?: YuhshiTheme['menuPins'];
   children: ReactNode;
 }
@@ -65,15 +68,15 @@ function useDeviceContrast(): boolean {
   return on;
 }
 
-export function ThemeProvider({ preference = 'system', contrast = 'auto', roomy = false, direction, lang = 'en', menuWords, hideWords, menuPins, children }: ThemeProviderProps) {
+export function ThemeProvider({ preference = 'system', contrast = 'auto', roomy = false, direction, lang = 'en', menuWords, hideWords, needWords, menuPins, children }: ThemeProviderProps) {
   const system = useColorScheme();
   const scheme = resolveScheme(preference, system);
   const rtl = direction ? direction === 'rtl' : I18nManager.isRTL;
   const device = useDeviceContrast();
   const high = contrast === 'on' || (contrast === 'auto' && device);
   const value = useMemo<YuhshiTheme>(
-    () => ({ scheme, rtl, lang, menuWords, hideWords, menuPins, contrast: high, roomy, colors: high ? highContrastThemes[scheme] : scheme === 'dark' ? darkTheme : lightTheme }),
-    [scheme, high, roomy, rtl, lang, menuWords, hideWords, menuPins],
+    () => ({ scheme, rtl, lang, menuWords, hideWords, needWords, menuPins, contrast: high, roomy, colors: high ? highContrastThemes[scheme] : scheme === 'dark' ? darkTheme : lightTheme }),
+    [scheme, high, roomy, rtl, lang, menuWords, hideWords, needWords, menuPins],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -94,7 +97,7 @@ export function useCinema(): CinemaColors {
  */
 export function OnVideo({ children }: { children: ReactNode }) {
   const outer = useContext(ThemeContext);
-  const value = useMemo<YuhshiTheme>(() => ({ scheme: 'dark', rtl: outer.rtl, lang: outer.lang, menuWords: outer.menuWords, hideWords: outer.hideWords, menuPins: outer.menuPins, colors: darkTheme }), [outer]);
+  const value = useMemo<YuhshiTheme>(() => ({ scheme: 'dark', rtl: outer.rtl, lang: outer.lang, menuWords: outer.menuWords, hideWords: outer.hideWords, needWords: outer.needWords, menuPins: outer.menuPins, colors: darkTheme }), [outer]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

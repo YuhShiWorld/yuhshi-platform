@@ -171,7 +171,7 @@ export function LiveClasses({ course }: { course: CourseView }) {
           )}
           {about ? null : <Text variant="body.secondary" tone="secondary" testID="class-plan-note">{w.t('learn.class.planNote', { count: w.number(C.roomMax) })}</Text>}
           {problem && !['title', 'about', 'startsAt'].includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="class-problem" /> : null}
-          <Button fullWidth label={w.t(about ? 'learn.save' : 'learn.class.planYes')} loading={busy === 'save'} disabled={title.trim().length < 3 || !when.day || !when.time} onPress={() => void save()} testID="class-save" />
+          <Button fullWidth label={w.t(about ? 'learn.save' : 'learn.class.planYes')} loading={busy === 'save'} needs={[title.trim().length < 3 && { say: w.t('need.title', { n: w.number(3) }), field: 'class-field-title' }, !when.day && w.t('need.day'), !when.time && w.t('need.time')]} onPress={() => void save()} testID="class-save" />
         </View>
       </AppSheet>
       <AppSheet open={sheet === 'cancel' && Boolean(k)} title={w.t('learn.class.cancel')} onClose={() => setSheet(null)} testID="class-cancel-sheet">

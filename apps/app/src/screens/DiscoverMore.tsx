@@ -3,6 +3,7 @@
  * (registers/meet.v1.json). Nobody is shown in YuhMeet until they choose to be; nothing is counted or ranked for others;
  * missions have no streaks and no country rankings; YuhSpotlight plays only what creators said yes to.
  */
+import { online } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -159,7 +160,7 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
                       <Banner tone="error" icon="storage" message={w.t('yuhshi.full')} />
                     ) : p.country && mine && p.country !== mine ? (
                       <View style={{ alignSelf: 'flex-start' }}>
-                        <Button icon="exchange" label={w.t('meet.ask')} disabled={snap.connection === 'offline'} onPress={() => void ask(p)} testID={`meet-ask-${p.userId}`} />
+                        <Button icon="exchange" label={w.t('meet.ask')} needs={[online(w, snap.connection === 'offline')]} onPress={() => void ask(p)} testID={`meet-ask-${p.userId}`} />
                       </View>
                     ) : null}
                     {/* Report (and Block, on by default in the form) for anyone shown here (MVP2 safety). */}
@@ -256,7 +257,7 @@ export function MeetProfile({ nav }: { nav: Navigate }) {
             testID="meet-intro"
           />
           <View style={{ alignSelf: 'flex-start' }}>
-            <Button label={w.t('meet.save')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void save()} testID="meet-save" />
+            <Button label={w.t('meet.save')} loading={busy} needs={[online(w, snap.connection === 'offline')]} onPress={() => void save()} testID="meet-save" />
           </View>
         </View>
       </Padded>

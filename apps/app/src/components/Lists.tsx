@@ -155,7 +155,7 @@ function NewList({ onMade, onCancel, testID }: { onMade: (l: ListView) => void; 
         testID={`${testID}-name`}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button label={w.t('lists.make')} disabled={!clean || tooLong} onPress={() => void make()} testID={`${testID}-make`} />
+        <Button label={w.t('lists.make')} needs={[!clean && { say: w.t('need.name'), field: `${testID}-name` }, (clean && tooLong) && { say: w.t('need.shorter'), field: `${testID}-name` }]} onPress={() => void make()} testID={`${testID}-make`} />
         <Button variant="ghost" label={w.t('common.cancel')} onPress={onCancel} testID={`${testID}-cancel`} />
       </View>
     </View>
@@ -334,7 +334,7 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
               size="sm"
               variant="secondary"
               label={w.t('lists.rename')}
-              disabled={!clean || tooLong || clean === list.name}
+              needs={[!clean && { say: w.t('need.name'), field: 'list-settings-name' }, (clean && tooLong) && { say: w.t('need.shorter'), field: 'list-settings-name' }, (clean && !tooLong && clean === list.name) && { say: w.t('need.change'), field: 'list-settings-name' }]}
               onPress={() => {
                 void change('list.changed', { list: list.id, name: clean });
                 onChanged({ ...list, name: clean });

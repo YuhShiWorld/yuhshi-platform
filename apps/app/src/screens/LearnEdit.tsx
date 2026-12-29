@@ -199,7 +199,7 @@ function CourseForm({ nav, was }: { nav: Navigate; was: CourseView | null }) {
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   const others = (mine ?? []).filter((x) => !chosen.includes(x.id));
   return (
-    <Page testID="screen-learn.course-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="course-edit-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'learn.saveDraft')} disabled={title.trim().length < 3 || !subject} loading={busy} onPress={() => void send()} testID="course-save" /></>}>
+    <Page testID="screen-learn.course-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="course-edit-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'learn.saveDraft')} needs={[title.trim().length < 3 && { say: w.t('need.title', { n: w.number(3) }), field: 'course-title-field' }, !subject && { say: w.t('need.subject'), field: 'course-subject' }]} loading={busy} onPress={() => void send()} testID="course-save" /></>}>
       <Padded>
         <Text variant="body.secondary" tone="secondary">{w.t('learn.courseIntro', { count: lessonRules.courseMin, minutes: lessonRules.courseLessonMin / 60 })}</Text>
         <TextField label={w.t('events.field.title')} value={title} onChangeText={setTitle} maxLength={L.course.titleMaxChars} counter error={err('title')} testID="course-title-field" />

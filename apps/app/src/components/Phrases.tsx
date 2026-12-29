@@ -173,7 +173,7 @@ export function YourWords() {
       <View style={{ gap: space.xs }}>
         <TextField label={w.t('mine.keep')} hint={w.t('mine.keepHint')} value={adding} onChangeText={setAdding} maxLength={60} returnKeyType="done" onSubmitEditing={add} testID="your-words-keep" />
         <View style={{ alignItems: 'flex-start' }}>
-          <Button size="sm" variant="secondary" icon="add" label={w.t('mine.add')} disabled={!adding.trim()} onPress={add} testID="your-words-add" />
+          <Button size="sm" variant="secondary" icon="add" label={w.t('mine.add')} needs={[!adding.trim() && { say: w.t('need.words'), field: 'your-words-keep' }]} onPress={add} testID="your-words-add" />
         </View>
         {mine.keep.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="your-words-kept">

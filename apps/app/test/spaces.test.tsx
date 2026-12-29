@@ -40,7 +40,9 @@ describe('YuhSpace', () => {
     fireEvent.click(row);
     expect((await screen.findByTestId('space-members-only')).textContent).toContain('Join to see');
     fireEvent.click(screen.getByTestId('space-join'));
-    expect((await screen.findByTestId('space-join-yes')).getAttribute('aria-disabled')).toBe('true');
+    // Too early, a tap says what is missing (rule "ready-to-send").
+    fireEvent.click(await screen.findByTestId('space-join-yes'));
+    expect(await screen.findByTestId('space-join-yes-needs')).toBeTruthy();
     fireEvent.click(screen.getByTestId('space-agree'));
     fireEvent.click(screen.getByTestId('space-join-yes'));
     expect((await screen.findByTestId('space-note')).textContent).toBe('Welcome to Accra Weavers.');

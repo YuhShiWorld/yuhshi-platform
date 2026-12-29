@@ -1,4 +1,5 @@
 /** Writing a brief: what it is, what to post, who for, by when and what it pays, on one page, with the cost worked out as you type. */
+import { online } from '../needs';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { campaign as R, campaignCost, campaignFee, type CampaignPost } from '@yuhshi/registers/campaign';
@@ -142,8 +143,8 @@ export function CampaignEdit({ nav }: { nav: Navigate }) {
           ) : null}
           {problem && !known.includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="edit-problem" /> : saved ? <Banner tone="success" icon="check" message={w.t('camp.saved')} testID="edit-saved" /> : null}
           <View style={{ gap: space.sm }}>
-            {waiting ? null : <Button fullWidth icon="send" label={w.t('camp.sendBrief')} loading={busy === 'send'} disabled={offline} onPress={send} testID="edit-send" />}
-            <Button fullWidth variant="secondary" label={w.t(waiting ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} disabled={offline} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="edit-save" />
+            {waiting ? null : <Button fullWidth icon="send" label={w.t('camp.sendBrief')} loading={busy === 'send'} needs={[online(w, offline)]} onPress={send} testID="edit-send" />}
+            <Button fullWidth variant="secondary" label={w.t(waiting ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} needs={[online(w, offline)]} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="edit-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t('camp.e.never')}</Text>
           </View>
           {b && b.state !== 'open' ? <Row icon="delete" danger action title={w.t('camp.deleteBrief')} onPress={() => setSure(true)} testID="edit-delete" /> : null}

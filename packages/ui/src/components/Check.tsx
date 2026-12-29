@@ -4,6 +4,7 @@ import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { useFieldNeed } from '../needs';
 
 export interface CheckProps {
   label: string;
@@ -18,7 +19,9 @@ export interface CheckProps {
 }
 
 /** A statement the person ticks (checkbox): a row like a choice, a square box with a tick, words never colour alone. */
-export function Check({ label, hint, checked, onChange, testID, flush = false, error }: CheckProps) {
+export function Check({ label, hint, checked, onChange, testID, flush = false, error: told }: CheckProps) {
+  const needed = useFieldNeed(testID);
+  const error = told || (checked ? undefined : needed);
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
   return (

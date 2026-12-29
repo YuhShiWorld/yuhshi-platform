@@ -2,6 +2,7 @@
  * Choose or change your username (Username and Handle Framework): the one handle box, checked on the device as you
  * type with the shared rules, then with YuhShi for names already taken, with one reason and three suggestions.
  */
+import { online } from '../needs';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { checkUsername } from '@yuhshi/contracts';
@@ -104,7 +105,7 @@ export function Username({ nav }: { nav: Navigate }) {
           {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'failed'} message={notice.text} testID="username-notice" /> : null}
           {offline ? <Banner tone="info" icon="offline" message={w.t('signIn.needsConnection')} /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-            <Button label={w.t('username.save')} onPress={() => void save()} loading={busy} disabled={offline || status.state !== 'free' || value === current || Boolean(changes?.usernameNext && !changes.usernameFree)} testID="save-username" />
+            <Button label={w.t('username.save')} onPress={() => void save()} loading={busy} needs={[online(w, offline), (value === current) && w.t('need.change'), (value !== current && status.state !== 'free') && w.t('need.usernameFree'), Boolean(changes?.usernameNext && !changes.usernameFree) && w.t('need.later')]} testID="save-username" />
             <Button label={w.t('common.back')} variant="ghost" onPress={nav.back} />
           </View>
         </View>

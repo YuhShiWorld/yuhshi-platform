@@ -532,7 +532,9 @@ describe('the app (W3)', () => {
     fireEvent.click(await screen.findByRole('link', { name: /Sign out/ }));
     const confirm = await screen.findByTestId('confirm-sign-out');
     await screen.findByText('1 change waiting');
-    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    // Too early, a tap says what is missing (rule "ready-to-send").
+    fireEvent.click(confirm);
+    expect(await screen.findByTestId('confirm-sign-out-needs')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /Keep it locked/ }));
     // On the web, signing out needs YuhShi to remove the cookie: offline, nothing is touched.
     await act(async () => fireEvent.click(screen.getByTestId('confirm-sign-out')));
