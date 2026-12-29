@@ -17,6 +17,7 @@ import { amountsStartAgain, bringsWords, LearnAgain, StillLearning, Waiting, way
 import { CutVideo, MoreOptions, PairResults, Sentence, useDrafts } from '../components/AdMore';
 import { AdWhere } from '../components/AdWhere';
 import type { ApiResult } from '../api';
+import { AnswerResults } from '../components/AdExtra';
 import { AdHead } from '../components/AdHead';
 import { AdMark, AdWords } from '../components/AdSlot';
 import { GlintPreview, PickCards, PlacePreview, Steps } from '../components/AdParts';
@@ -319,7 +320,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onSave, onChoose, onP
   const drafts = useDrafts(ad, business);
   const { data: things, failed: noThings, again: readThings } = useLoaded(useCallback(() => session.api.get<{ things: Thing[] }>(`/v1/ads/things?org=${orgId}`), [orgId, session]), (d) => d.things);
   const [linking, setLinking] = useState(ad.thing?.kind === 'link');
-  const { data: videos, failed: noVideos, again: readVideos } = useLoaded(useMemo(() => (spec.video ? () => session.api.get<{ videos: Array<{ id: string; title: string; seconds: number }> }>(`/v1/ads/videos?org=${orgId}&format=${ad.format}`) : null), [orgId, session, spec.video, ad.format]), (d) => d.videos);
+  const { data: videos, failed: noVideos, again: readVideos } = useLoaded(useMemo(() => (spec.video ? () => session.api.get<{ videos: Array<{ id: string; title: string; seconds: number; /** The creator who lent it. */ by?: string | null }> }>(`/v1/ads/videos?org=${orgId}&format=${ad.format}`) : null), [orgId, session, spec.video, ad.format]), (d) => d.videos);
   const mine = things?.filter((t) => spec.things.includes(t.kind)) ?? null;
   const LINK = 'link|';
   const chosen = linking ? LINK : ad.thing?.id ? `${ad.thing.kind}|${ad.thing.id}` : null;
@@ -370,7 +371,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onSave, onChoose, onP
         <View style={{ gap: space.sm }}>
           <Text variant="label.control" aria-hidden>{w.t('ads.f.video')}</Text>
           {noVideos ? <CouldntLoad onRetry={readVideos} testID="ad-videos-problem" /> : videos === null ? <Skeleton shape="list" rows={1} /> : !videos.length && !ad.video ? <Text variant="body.primary" testID="ad-no-video">{w.t(ad.format === 'glint' ? 'ads.noVideoUpright' : 'ads.noVideoWide', { min: w.number(R.video.minSeconds), max: w.number(R.cut.longest) })}</Text> : (
-            <Choice flush label={w.t('ads.f.video')} layout="menu" value={ad.video?.id ?? (spec.video === 'optional' ? EVERY : null)} first={[EVERY]} onChange={(v) => onChoose({ video: v === EVERY ? null : v })} options={[...(spec.video === 'optional' ? [{ value: EVERY, label: w.t('ads.photoInstead') }] : []), ...videos.map((v) => ({ value: v.id, label: isolate(v.title || w.t('search.video')), hint: w.tn('ads.seconds', v.seconds, { count: w.number(v.seconds) }) }))]} testID="ad-video-choose" />
+            <Choice flush label={w.t('ads.f.video')} layout="menu" value={ad.video?.id ?? (spec.video === 'optional' ? EVERY : null)} first={[EVERY]} onChange={(v) => onChoose({ video: v === EVERY ? null : v })} options={[...(spec.video === 'optional' ? [{ value: EVERY, label: w.t('ads.photoInstead') }] : []), ...videos.map((v) => ({ value: v.id, label: isolate(v.title || w.t('search.video')), hint: [v.by ? isolate(`@${v.by}`) : null, w.tn('ads.seconds', v.seconds, { count: w.number(v.seconds) })].filter(Boolean).join(' · ') }))]} testID="ad-video-choose" />
           )}
           <Text variant="meta.footnote" tone="secondary">{w.t('ads.videoHint', { min: w.number(R.video.minSeconds), max: w.number(R.video.maxSeconds) })}</Text>
           {ad.video ? <CutVideo ad={ad} onCut={(cut) => onChoose({ cut })} /> : null}
@@ -465,7 +466,7 @@ function Checks({ ad, busy, err, onChange, onFix, onOpen }: { ad: AdView; busy: 
       <Card testID="ad-state">
         <View style={{ gap: space.xs }}>
           <Text variant="heading.card" accessibilityRole="header">{ad.state === 'fix' ? w.tn('ads.needs', fixes, { count: w.number(fixes) }) : w.t(stateKey(ad, today))}</Text>
-          <Text variant="body.primary">{ad.missing.length ? w.t('ads.stillMissing', { what: ad.missing.map((m) => w.t(`ads.miss.${m}` as WordKey)).join(', ') }) : ad.state === 'declined' ? w.t(`ads.reason.${ad.reason ?? 'misleading'}` as WordKey) : ad.state === 'ended' && (ad.reason === 'gone' || ad.reason === 'rights') ? w.t(ad.reason === 'gone' ? 'ads.endedGone' : 'ads.endedRights') : ad.soldOut ? w.t('ads.soldOut') : w.t(`ads.stateSays.${ad.state === 'running' && ad.paused ? 'paused' : ad.state}` as WordKey)}</Text>
+          <Text variant="body.primary">{ad.missing.length ? w.t('ads.stillMissing', { what: ad.missing.map((m) => w.t(`ads.miss.${m}` as WordKey)).join(', ') }) : ad.state === 'declined' ? w.t(`ads.reason.${ad.reason ?? 'misleading'}` as WordKey) : ad.state === 'ended' && (ad.reason === 'gone' || ad.reason === 'rights' || ad.reason === 'yes') ? w.t(ad.reason === 'gone' ? 'ads.endedGone' : ad.reason === 'yes' ? 'ads.endedYes' : 'ads.endedRights') : ad.soldOut ? w.t('ads.soldOut') : w.t(`ads.stateSays.${ad.state === 'running' && ad.paused ? 'paused' : ad.state}` as WordKey)}</Text>
           <StillLearning ad={ad} />
           {ad.note ? <Banner tone={tone} icon="text" message={isolate(ad.note)} testID="ad-note" /> : null}
         </View>
@@ -508,6 +509,7 @@ function Checks({ ad, busy, err, onChange, onFix, onOpen }: { ad: AdView; busy: 
       ) : null}
       {ad.results.views ? <Text variant="meta.footnote" tone="secondary">{w.t('ads.r.salesHint')}</Text> : null}
       <WhatIsLeft key={ad.id} ad={ad} busy={busy} onChange={onChange} err={err} />
+      <AnswerResults ad={ad} />
       <PairResults ad={ad} />
       <PlaceResults ad={ad} />
       {adFormat(ad.format).form && (ad.state === 'running' || ad.state === 'ended') ? <LeadsCard ad={ad} /> : null}

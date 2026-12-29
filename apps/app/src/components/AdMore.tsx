@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { menuSort } from '@yuhshi/registers/menu-order';
-import { ads as R, adFormat, rightsDay, type AdRight, type AdVersion } from '@yuhshi/registers/ads';
+import { ads as R, adFormat, rightsDay, takesExtra, type AdCountdown, type AdExtra, type AdRight, type AdVersion } from '@yuhshi/registers/ads';
 import { space } from '@yuhshi/tokens';
 import { Button, Card, Check, Choice, FoldField, Row, Slider, Text, TextField, useSpacing } from '@yuhshi/ui';
 import { dayWords, usd, type AdView } from '../ads';
@@ -19,7 +19,7 @@ import { DayField } from './DayField';
 
 type Save = (body: object) => Promise<boolean>;
 type Err = (k: string) => { error?: string };
-type Which = 'name' | 'button' | 'words' | 'langs' | 'rights';
+type Which = 'name' | 'button' | 'words' | 'langs' | 'rights' | 'extra';
 
 export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** The language of the words, as chosen now. */ lang: string; onLang: (lang: string) => void; save: Save; err: Err }) {
   const { w } = useApp();
@@ -36,6 +36,7 @@ export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** T
       { id: 'langs' as const, title: w.t('ads.more.langs'), detail: [lang, ...(ad.versions ?? []).map((v) => v.lang)].map((l) => languageLabel(l, w.lang)).join(', ') },
       { id: 'words' as const, title: w.t('ads.more.words'), detail: extra ? w.number(extra) : w.t('ads.nothingYet') },
       { id: 'rights' as const, title: w.t('ads.more.rights'), detail: [ad.aiPicture ? w.t('ads.ai') : null, until ? w.t('ads.more.until', { day: dayWords(w, until) }) : null].filter(Boolean).join(' · ') || w.t('ads.nothingYet') },
+      ...(takesExtra(ad.format) ? [{ id: 'extra' as const, title: w.t('ads.x.title'), detail: ad.extra ? w.t(`ads.x.${ad.extra.kind}` as WordKey) : w.t('ads.nothingYet') }] : []),
     ] : []),
   ];
   const close = () => setSheet(null);
@@ -51,6 +52,7 @@ export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** T
       ) : null}
       {sheet === 'words' ? <WordsSheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'langs' ? <LanguagesSheet ad={ad} lang={lang} onLang={onLang} save={save} err={err} onClose={close} /> : null}
+      {sheet === 'extra' ? <ExtraSheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'rights' ? <RightsSheet ad={ad} save={save} err={err} onClose={close} /> : null}
     </View>
   );
@@ -131,6 +133,38 @@ function LanguagesSheet({ ad, lang, onLang, save, err, onClose }: { ad: AdView; 
         </View>
       ))}
       {all.length < R.versions.max ? <Choice<string> flush label={w.t('ads.more.addLang')} layout="menu" value={null} onChange={(l) => setAll([...all, { lang: l, headline: '', words: '' }])} options={languageOptions(w.lang).filter((o) => (languageCodes as readonly string[]).includes(o.value) && o.value !== first && !all.some((v) => v.lang === o.value))} search={search} testID="ad-lang-add" /> : null}
+    </SaveSheet>
+  );
+}
+
+/** One of three, or none: only the boxes of the chosen one show. */
+function ExtraSheet({ ad, save, err, onClose }: { ad: AdView; save: Save; err: Err; onClose: () => void }) {
+  const { w } = useApp();
+  const x = ad.extra ?? null;
+  const X = R.extra;
+  const [kind, setKind] = useState<AdExtra['kind'] | 'none'>(x?.kind ?? 'none');
+  const [question, setQuestion] = useState(x && x.kind !== 'countdown' ? x.question : '');
+  const [options, setOptions] = useState<string[]>(x?.kind === 'poll' ? x.options : []);
+  const event = ad.thing?.kind === 'event';
+  const [label, setLabel] = useState<AdCountdown>(x?.kind === 'countdown' ? x.label : event ? 'starts' : 'opens');
+  const today = new Date().toISOString().slice(0, 10);
+  const [day, setDay] = useState<string | null>(x?.kind === 'countdown' ? x.day : null);
+  const follows = event && label === 'starts';
+  const boxes = [...options, ...(options.length < X.options.max && options.every((o) => o.trim()) ? [''] : [])];
+  while (boxes.length < X.options.min) boxes.push('');
+  const body = () => ({ extra: kind === 'none' ? null : kind === 'countdown' ? { kind, label, day: follows ? null : day } : kind === 'question' ? { kind, question } : { kind, question, options: options.map((o) => o.trim()).filter(Boolean) } });
+  return (
+    <SaveSheet title={w.t('ads.x.title')} body={body} save={save} onClose={onClose} error={err('extra').error}>
+      <Choice<AdExtra['kind'] | 'none'> flush label={w.t('ads.x.title')} layout="menu" value={kind} onChange={setKind} first={['none']} options={[{ value: 'none', label: w.t('ads.x.none') }, ...(X.kinds as AdExtra['kind'][]).map((k) => ({ value: k, label: w.t(`ads.x.${k}` as WordKey), hint: w.t(`ads.x.${k}Hint` as WordKey) }))]} testID="ad-extra-kind" />
+      {kind === 'poll' || kind === 'question' ? <TextField label={w.t('ads.x.question')} value={question} onChangeText={setQuestion} maxLength={X.questionMax} counter testID="ad-extra-question" /> : null}
+      {kind === 'poll' ? boxes.map((v, i) => <TextField key={i} label={w.t('ads.x.answerN', { n: w.number(i + 1) })} value={v} onChangeText={(t) => setOptions(Object.assign([...boxes], { [i]: t }).filter((o, k, all) => o.trim() || k < all.length - 1))} maxLength={X.options.textMax} testID={`ad-extra-answer-${i}`} />) : null}
+      {kind === 'countdown' ? (
+        <>
+          <Choice<AdCountdown> flush label={w.t('ads.x.what')} value={label} onChange={setLabel} options={(X.countdowns as AdCountdown[]).map((l) => ({ value: l, label: w.t(`ads.x.${l}` as WordKey) }))} testID="ad-extra-label" />
+          {follows ? <Text variant="body.secondary" tone="secondary" testID="ad-extra-follows">{w.t('ads.x.follows')}</Text> : <DayField today={today} fields={[{ label: w.t('ads.x.day'), value: day, onChange: setDay, min: today, max: new Date(Date.parse(today) + R.limits.aheadDays * 86_400_000).toISOString().slice(0, 10), testID: 'ad-extra-day' }]} />}
+          {label === 'ends' ? <Text variant="body.secondary" tone="secondary">{w.t('ads.x.endsHint')}</Text> : null}
+        </>
+      ) : null}
     </SaveSheet>
   );
 }

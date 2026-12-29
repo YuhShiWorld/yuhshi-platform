@@ -1804,5 +1804,43 @@
   "rule": "The preview shades what words and buttons cover on a full-screen ad and says what always shows (YA-26): Ad, who pays, and Skip.",
   "top": 0.13,
   "foot": 0.32
+ },
+ "extra": {
+  "rule": "One thing people can do or see in an ad (YA-20): a poll with the business's own answers, a question with ready answers, or a countdown to a real day. Answering is free for the business and never a must. Each person answers once. Only totals are kept, apart from the mark that someone answered, so nobody, YuhShi included, can tell who chose what; the business sees them from few answers on, and people who answered see no numbers. A poll never asks about anything private (where.searchPrivate).",
+  "formats": [
+   "photo",
+   "video",
+   "carousel",
+   "slideshow",
+   "vista",
+   "post"
+  ],
+  "kinds": [
+   "poll",
+   "question",
+   "countdown"
+  ],
+  "questionMax": 80,
+  "options": {
+   "min": 2,
+   "max": 4,
+   "textMax": 30
+  },
+  "ready": [
+   "yes",
+   "no",
+   "notSure"
+  ],
+  "countdowns": [
+   "starts",
+   "opens",
+   "ends"
+  ],
+  "countdownRule": "A countdown shows whole days, never seconds, and is gone when its day is over. With an event it follows the event's own day. An ad that says Ends stops with that day, and once it has run that day can't be moved to a later one, so it is never made up."
+ },
+ "creators": {
+  "rule": "A creator's video as an ad (YA-21): only a video made in a YuhCampaign, posted for everyone, and only while its creator's yes lasts. The business asks on the page both share, with a last day; the creator says yes, with that day or an earlier one, or no, which is never explained. The creator can take the yes back at any time: every ad with the video stops at once. The ad says Paid partnership and whose video it is, and never shows to someone the creator is in a block with.",
+  "maxDays": 365,
+  "defaultDays": 30
  }
 }

@@ -5,7 +5,9 @@ import { isCountryCode } from '@yuhshi/geo';
 import { languageCodes, reportReason } from '@yuhshi/registers';
 import { briefFlags, campaign as R, campaignCost, campaignFee, campaignKept, daySponsorFrom, isCampaignCategory, isCampaignPost } from '@yuhshi/registers/campaign';
 import { requireSession } from '../auth';
-import { addVideo, applyEnds, CAMPAIGN, campaignById, closeCampaign, looksAfter, movedPlace, onBrandSide, placeById, settlePosting, taken, takeVideos, TAKES, videosOf, WORKING, type Campaign, type Place } from '../campaigns';
+import { ads as ADS, rightsDay } from '@yuhshi/registers/ads';
+import { endLentAds } from '../ads';
+import { addVideo, applyEnds, CAMPAIGN, campaignById, closeCampaign, lentOf, looksAfter, movedPlace, onBrandSide, placeById, settlePosting, taken, takeVideos, TAKES, videosOf, WORKING, type Campaign, type Place } from '../campaigns';
 import { serveStored } from '../large-files';
 import { cancelOrder, orderById, receive, recordStep, type Order } from '../market/orders';
 import { orgById } from '../orgs';
@@ -332,13 +334,15 @@ export function campaignsModule(ctx: AppContext) {
       return {
         id: p.id, campaign: { ...(await card(x.c, x.m)), brief: x.c.brief, open: isOpen(x.c), placesLeft: x.brand ? Math.max(0, x.c.places - (await taken(db, x.c.id))) : null }, role: x.brand ? 'brand' : 'creator', person: (await people(db, [p.user_id], ctx.now())).get(p.user_id) ?? null,
         words: p.words, samples, state: p.state, dueAt: iso(p.due_at), late: Boolean(p.late_at), changesLeft: x.c.changes - p.changes_used, mayPost: p.state === 'ok' || answered(p), answerBy: p.shown_at ? new Date(new Date(p.shown_at).getTime() + R.answerDays * DAY).toISOString() : null,
-        videos: made, step: o?.step ?? null, money: o?.money ?? null, reviewUntil: iso(o?.review_until ?? null), orderId: x.brand && o?.buyer_id !== x.m.id ? null : (o?.id ?? null), number: o?.number ?? null,
+        videos: await Promise.all(made.map(async (v) => { const y = await lentOf(db, v.id); return { ...v, /** Whether it may be asked for as an ad, and how that stands. */ mayAd: mayLend(x.c, p, v), ...(y ? { ad: { state: y.state, until: y.until } } : {}) }; })), step: o?.step ?? null, money: o?.money ?? null, reviewUntil: iso(o?.review_until ?? null), orderId: x.brand && o?.buyer_id !== x.m.id ? null : (o?.id ?? null), number: o?.number ?? null,
         ...(x.brand ? { costCents: campaignCost(x.c.pay_cents), feeCents: campaignFee(x.c.pay_cents) } : { youGetCents: o?.seller_gets ?? campaignKept(x.c.pay_cents, x.m.plan) }),
         maySelfStop: x.brand ? p.state === 'chosen' && (!made.length || Boolean(p.late_at)) : ['chosen', 'shown', 'ok', 'posting'].includes(p.state),
         closedToWords: blocked || (over && ctx.now().getTime() - new Date(p.moved_at).getTime() > 30 * DAY),
         notes: notes.reverse().map((n) => ({ id: n.id, mine: n.user_id === x.m.id, by: n.event && n.user_id === null ? null : n.by_brand ? 'brand' : 'creator', event: n.event, words: n.words, at: iso(n.at) })),
       };
     }
+    /** Posted for everyone, of a kind and length an ad can play, for a business that still exists. */
+    const mayLend = (c: Campaign, p: Pick<Place, 'state'>, v: { up: boolean; format: string; seconds: number }) => !!c.org_id && (p.state === 'posted' || p.state === 'done') && v.up && v.format === 'glints' && v.seconds < ADS.cut.longest + 1;
     const sendPlace = async (reply: FastifyReply, x: Side) => reply.send({ ok: true, place: await placeView(x) });
     /** Moves a place on only when it still is where the person saw it. */
     async function move(x: Side, from: readonly string[], sql: string, event: string, words = '', more: unknown[] = []): Promise<boolean> {
@@ -461,6 +465,61 @@ export function campaignsModule(ctx: AppContext) {
       });
       return refused ? fail(reply, 'conflict', refused) : sendPlace(reply, x);
     });
+    // ---- A creator's video as an ad (registers/ads.v1.json creators): asked for by the business, never without the creator's yes ----
+
+    const daysOk = (v: unknown, latest: string): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v >= rightsDay(ctx.now()) && v <= latest;
+    const madeOf = async (x: Side, vid: string) => (await videosOf(db, x.p.id)).find((v) => v.id === vid) ?? null;
+    app.post<{ Params: { id: string; vid: string }; Body: { until?: unknown } }>('/v1/campaigns/places/:id/videos/:vid/ad', async (req, reply) => {
+      const x = await side(req, reply, 'brand');
+      if (!x) return reply;
+      const v = await madeOf(x, req.params.vid);
+      if (!v) return none(reply) ?? reply;
+      if (!mayLend(x.c, x.p, v)) return fail(reply, 'conflict', 'Only a video everyone can watch, of up to 3 minutes, can be an ad.');
+      if ((await blockedWith(db, x.m.id)).has(x.p.user_id)) return none(reply) ?? reply;
+      const now = ctx.now();
+      if (!daysOk(req.body?.until, new Date(now.getTime() + ADS.creators.maxDays * DAY).toISOString().slice(0, 10))) return fail(reply, 'invalid', 'Choose a last day within a year.', { field: 'until' });
+      const done = await db.transaction(async (tx) => {
+        // Asked again only after a yes has ended: a no is a no.
+        const r = await tx.query("INSERT INTO campaign_video_ads (video_id, place_id, org_id, creator_id, state, until, asked_at) VALUES ($1, $2, $3, $4, 'asked', $5, $6) ON CONFLICT (video_id) DO UPDATE SET state = 'asked', until = $5, asked_at = $6, answered_at = NULL WHERE campaign_video_ads.state = 'ended' RETURNING video_id", [v.id, x.p.id, x.c.org_id, x.p.user_id, req.body.until, now.toISOString()]);
+        if (r.length) await movedPlace(tx, now, x.p, by(x), { event: 'ad-asked' });
+        return r.length > 0;
+      });
+      return done ? sendPlace(reply, x) : late(reply);
+    });
+    app.post<{ Params: { id: string; vid: string }; Body: { yes?: unknown; until?: unknown } }>('/v1/campaigns/places/:id/videos/:vid/ad-answer', async (req, reply) => {
+      const x = await side(req, reply, 'creator');
+      if (!x) return reply;
+      const y = await lentOf(db, req.params.vid);
+      if (!y || y.place_id !== x.p.id) return none(reply) ?? reply;
+      const now = ctx.now();
+      const yes = req.body?.yes === true;
+      const until = yes ? (req.body?.until ?? y.until) : y.until;
+      // An earlier last day than was asked for is theirs to choose; a later one isn't needed.
+      if (yes && !daysOk(until, y.until)) return fail(reply, 'invalid', 'Choose the day they asked for, or an earlier one.', { field: 'until' });
+      const done = await db.transaction(async (tx) => {
+        const r = await tx.query("UPDATE campaign_video_ads SET state = $2, until = $3, answered_at = $4 WHERE video_id = $1 AND state = 'asked' RETURNING video_id", [y.video_id, yes ? 'yes' : 'no', until, now.toISOString()]);
+        if (r.length) await movedPlace(tx, now, x.p, by(x), { event: yes ? 'ad-yes' : 'ad-no' });
+        return r.length > 0;
+      });
+      return done ? sendPlace(reply, x) : late(reply);
+    });
+    /** Taken back: every ad with the video stops at once. Before an answer, the business can take its question back too. */
+    app.post<{ Params: { id: string; vid: string } }>('/v1/campaigns/places/:id/videos/:vid/ad-stop', async (req, reply) => {
+      const x = await side(req, reply);
+      if (!x) return reply;
+      const y = await lentOf(db, req.params.vid);
+      if (!y || y.place_id !== x.p.id) return none(reply) ?? reply;
+      const now = ctx.now();
+      const done = await db.transaction(async (tx) => {
+        const r = await tx.query("UPDATE campaign_video_ads SET state = 'ended' WHERE video_id = $1 AND state = $2 RETURNING video_id", [y.video_id, x.brand ? 'asked' : 'yes']);
+        if (!r.length) return false;
+        if (!x.brand) await endLentAds(tx, now, [y.video_id]);
+        await movedPlace(tx, now, x.p, by(x), { event: x.brand ? 'ad-unasked' : 'ad-stopped' });
+        return true;
+      });
+      return done ? sendPlace(reply, x) : late(reply);
+    });
+
     app.post<PlaceReq>('/v1/campaigns/places/:id/accept', async (req, reply) => {
       const x = await side(req, reply, 'brand');
       if (!x) return reply;

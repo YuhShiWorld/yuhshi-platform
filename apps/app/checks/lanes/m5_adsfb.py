@@ -4,12 +4,14 @@ Campaigns with their goal, the editor's new parts (cards, a form, where and when
 forms received, A/B), every new kind of ad where it shows (carousel, collection, slideshow, form, conversation, shop),
 and Ads and you.
 """
+import datetime
+
 C = 'm5-fb'
 ADS = '/profile/business/ads'
 EVENTS = '/world/events'
 MINE = '/profile/ads'
-OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-make', '-make-more', '-make-words', '-make-langs', '-make-rights', '-make-cut', '-make-say', '-make-start', '-money', '-money-most', '-money-target', '-money-again', '-money-days', '-money-learn', '-money-left', '-results', '-results-foot']
-SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo', '-show-remind']
+OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-make', '-make-more', '-make-words', '-make-langs', '-make-rights', '-make-cut', '-make-poll', '-make-countdown', '-make-say', '-make-start', '-money', '-money-most', '-money-target', '-money-again', '-money-days', '-money-learn', '-money-left', '-results', '-results-foot', '-results-answers']
+SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo', '-show-remind', '-show-poll', '-show-answered', '-show-countdown', '-show-creator']
 MINE_S = ['-mine', '-mine-forms', '-mine-talks']
 STATES = [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
 
@@ -37,6 +39,9 @@ SAVED = {'id': 'awc_1', 'name': 'West and Central Africa, evenings', 'changed': 
 AREA = {'all': 640000, 'country': {'GH': 96000, 'NG': 180000, 'DE': 22000, 'CM': 41000, 'GA': 6000, 'SN': 18000}, 'language': {'en': 410000, 'fr': 120000}, 'topic': {'music': 60000, 'food': 45000}, 'device': {'phone': 520000, 'tablet': 30000, 'computer': 90000}, 'hour': {str(h): 27000 for h in range(24)}}
 
 
+POLL = {'kind': 'poll', 'question': 'Which workshop would you join first?', 'options': ['Indigo dye', 'Weaving for two, with tea', 'Adire scarves']}
+
+
 def the_ad(st):
     if st.startswith(C + '-lead-edit'):
         return ad('1', 'Workshop sign-ups, form', format='lead', cards=[], picture='pho_l1', thing={'kind': 'form', 'id': None, 'title': None, 'live': True}, payBy='leads', bidCents=150, fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy', button='signUp', shapes={'1:1': 'pho_l1', '9:16': 'pho_l2'})
@@ -49,6 +54,9 @@ def the_ad(st):
         base = dict(format='photo', cards=[], picture='pho_l1', shapes={'1:1': 'pho_l1', '9:16': 'pho_l2'}, button='shopNow', link='https://okafordaughters.example/indigo', thing={'kind': 'link', 'id': None, 'title': None, 'live': True},
                     headlines=['Cloth and dye sent to you', 'Three evenings, one scarf'], texts=['Learn from weavers who have done this for forty years.'], versions=[{'lang': 'fr', 'headline': 'Apprenez l’adire avec nos tisserandes', 'words': 'Trois ateliers en ligne. Le tissu et la teinture arrivent chez vous avant.'}],
                     aiPicture=True, rights=[{'what': 'photo', 'who': 'Chukwuemeka Oluwaseun Adebayo', 'until': '2027-03-31'}], results=NOTHING)
+        if st in (C + '-make-poll', C + '-make-countdown'):
+            # A poll, a question or a countdown (registers/ads.v1.json extra).
+            base['extra'] = POLL if st == C + '-make-poll' else {'kind': 'countdown', 'label': 'ends', 'day': '2027-01-08'}
         if st == C + '-make-cut':
             return ad('1', 'Drum night, live from Kigali', **{**base, 'format': 'glint', 'picture': None, 'shapes': {}, 'video': {'id': 'vid_1', 'title': 'Drum night, live from Kigali', 'seconds': 15, 'whole': 95, 'live': True}, 'cut': {'from': 40, 'seconds': 15}})
         return ad('1', 'Workshop sign-ups, photo', **base, **({'hours': [18, 24], 'endsOn': '2027-01-08'} if st == C + '-make-say' else {}))
@@ -63,7 +71,7 @@ def the_ad(st):
                   fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy',
                   results={'done': 0, 'views': 21840, 'clicks': 640, 'reached': 9120, 'spentCents': 4920, 'todayCents': 610, 'leads': 37, 'messages': 0, 'installs': 0, 'saves': 12,
                            'byPlace': [{'place': 'home', 'views': 11200, 'clicks': 380}, {'place': 'events', 'views': 6400, 'clicks': 190}, {'place': 'yarns', 'views': 4240, 'clicks': 70}]},
-                  test={'other': 'adv_2', 'isB': False, 'keep': False, 'won': None})
+                  test={'other': 'adv_2', 'isB': False, 'keep': False, 'won': None}, **({'extra': POLL, 'answers': [61, 24, 38]} if st == C + '-results-answers' else {}))
     return ad('1', 'Workshop sign-ups, carousel')
 
 
@@ -96,6 +104,12 @@ def shown(st):
     if st.endswith('-show-remind'):
         # An ad for a free event, with a picture made with AI (registers/ads.v1.json remind, drafts).
         return {**SHOW, **words, 'format': 'photo', 'button': 'book', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'thing': {'kind': 'event', 'id': 'yev_1'}, 'remind': True, 'ai': True}
+    if st.endswith('-show-creator'):
+        # A creator's video, lent with their yes (registers/ads.v1.json creators).
+        return {**SHOW, **words, 'format': 'video', 'button': 'shopNow', 'thing': {'kind': 'link', 'id': None}, 'host': 'okafordaughters.example', 'creator': 'amara.ngozi.ada.okafor.eze', 'paidLabel': BUSINESS,
+                'video': {'id': 'vid_V1', 'seconds': 18, 'aspect': 1.778, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}}}
+    more = {'extra': {**POLL, 'done': st.endswith('-show-answered')}} if st.endswith(('-show-poll', '-show-answered')) else {'extra': {'kind': 'countdown', 'label': 'ends', 'day': None, 'at': (datetime.datetime.now() + datetime.timedelta(days=3)).isoformat()}} if st.endswith('-show-countdown') else {}
+    words.update(more)
     return {**SHOW, **words, 'format': 'photo', 'button': 'learnMore', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'host': 'okafordaughters.example', 'thing': {'kind': 'link', 'id': None}}
 
 
@@ -178,12 +192,12 @@ def prepare(page, setup):
             tid('ad-choice-touches').wait_for()
         if s == '-carousel-foot':
             tid('ad-places-preview').scroll_into_view_if_needed()
-        if s in ('-make-more', '-make-words', '-make-langs', '-make-rights'):
+        if s in ('-make-more', '-make-words', '-make-langs', '-make-rights', '-make-poll', '-make-countdown'):
             tid('ad-more-options-menu').click()
             if s == '-make-more':
                 tid('ad-more-words').scroll_into_view_if_needed()
             else:
-                tid('ad-more-' + s[len('-make-'):]).click()
+                tid('ad-more-' + ('extra' if s in ('-make-poll', '-make-countdown') else s[len('-make-'):])).click()
                 tid('ad-more-sheet').wait_for()
         if s == '-make-cut':
             tid('ad-cut').scroll_into_view_if_needed()
@@ -202,6 +216,8 @@ def prepare(page, setup):
         if s == '-money-left':
             tid('ad-left-open').click()
             tid('ad-left-cost').wait_for()
+        if s == '-results-answers':
+            tid('ad-answers').scroll_into_view_if_needed()
         if s == '-results-foot':
             tid('ad-leads').scroll_into_view_if_needed()
     elif s in SHOWN:
@@ -209,6 +225,8 @@ def prepare(page, setup):
         page.wait_for_timeout(500)
         tid('ad-events').first.wait_for(timeout=8000)
         tid('ad-events').first.scroll_into_view_if_needed()
+        if s in ('-show-poll', '-show-answered'):
+            tid('ad-extra').first.scroll_into_view_if_needed()
         if s.startswith('-show-lead'):
             tid('ad-button').click()
             tid('ad-lead-sheet').wait_for()

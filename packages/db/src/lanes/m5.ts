@@ -1703,4 +1703,37 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhAds: a poll, question or countdown, and a creator's video as an ad (registers/ads.v1.json extra, creators).
+    id: 'm5_036_ads_polls_and_creators',
+    sql: `
+      ALTER TABLE ads ADD COLUMN extra jsonb;
+      -- That someone answered, by a code of the ad's own, and what was answered as totals: two tables, so the two can't be put together.
+      CREATE TABLE ad_answered (
+        ad_id text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        who   text NOT NULL,
+        PRIMARY KEY (ad_id, who)
+      );
+      CREATE TABLE ad_answers (
+        ad_id  text     NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        answer smallint NOT NULL,
+        n      integer  NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, answer)
+      );
+      -- A creator's yes to one business using one campaign video in ads, with its last day.
+      CREATE TABLE campaign_video_ads (
+        video_id    text        PRIMARY KEY REFERENCES video_posts (id) ON DELETE CASCADE,
+        place_id    text        NOT NULL REFERENCES campaign_places (id),
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        creator_id  text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        state       text        NOT NULL CHECK (state IN ('asked', 'yes', 'no', 'ended')),
+        until       date        NOT NULL,
+        asked_at    timestamptz NOT NULL,
+        answered_at timestamptz
+      );
+      CREATE INDEX campaign_video_ads_org ON campaign_video_ads (org_id, state);
+      CREATE INDEX campaign_video_ads_creator ON campaign_video_ads (creator_id);
+      CREATE INDEX ads_video ON ads (video_id) WHERE video_id IS NOT NULL;
+    `,
+  },
 ];

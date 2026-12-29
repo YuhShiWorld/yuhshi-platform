@@ -384,3 +384,34 @@ export function cutOf(seconds: number, from: number | null, long: number | null)
 /** The first right to end, and whether an ad may still run: never after that day has ended anywhere on Earth. */
 export const firstEnd = (rights: readonly AdRight[]): string | null => rights.map((r) => r.until).filter((x): x is string => !!x).sort()[0] ?? null;
 export const rightsDay = (now: Date): string => new Date(now.getTime() + register.rights.firstZoneHours * 3_600_000).toISOString().slice(0, 10);
+
+// ---- A poll, a question or a countdown in an ad (registers/ads.v1.json extra) ----
+
+export type AdCountdown = 'starts' | 'opens' | 'ends';
+export type AdExtra =
+  | { kind: 'poll'; question: string; options: string[] }
+  | { kind: 'question'; question: string }
+  | { kind: 'countdown'; label: AdCountdown; /** Null where it follows the event the ad opens. */ day: string | null };
+export const takesExtra = (f: AdFormat): boolean => (register.extra.formats as string[]).includes(f);
+/** How many answers it has. */
+export const answersOf = (x: AdExtra): number => (x.kind === 'poll' ? x.options.length : x.kind === 'question' ? register.extra.ready.length : 0);
+/** What was sent, as it is kept; or the part that is wrong. */
+export function readExtra(x: unknown, o: { event: boolean; today: string }): { extra: AdExtra } | { wrong: 'kind' | 'question' | 'options' | 'day' } {
+  const e = register.extra;
+  const b = (x ?? {}) as Record<string, unknown>;
+  const line = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+  if (b.kind === 'countdown') {
+    if (!e.countdowns.includes(b.label as string)) return { wrong: 'kind' };
+    if (o.event && b.label === 'starts') return { extra: { kind: 'countdown', label: 'starts', day: null } };
+    const day = b.day;
+    if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day || day < o.today) return { wrong: 'day' };
+    return { extra: { kind: 'countdown', label: b.label as AdCountdown, day } };
+  }
+  if (b.kind !== 'poll' && b.kind !== 'question') return { wrong: 'kind' };
+  const question = line(b.question);
+  if (!question || [...question].length > e.questionMax) return { wrong: 'question' };
+  if (b.kind === 'question') return { extra: { kind: 'question', question } };
+  const options = Array.isArray(b.options) ? b.options.map(line).filter(Boolean) : [];
+  if (options.length < e.options.min || options.length > e.options.max || options.some((t) => [...t].length > e.options.textMax) || new Set(options.map((t) => t.toLowerCase())).size < options.length) return { wrong: 'options' };
+  return { extra: { kind: 'poll', question, options } };
+}
