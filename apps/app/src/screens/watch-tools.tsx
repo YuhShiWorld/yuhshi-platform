@@ -362,7 +362,7 @@ function CircleLabel({ text }: { text: string }) {
   return (
     <View style={{ width: parts.controlsCircle.labelWidth + pad * 2, alignItems: 'center' }}>
     <View style={[{ maxWidth: '100%', borderRadius: parts.chip.radius, paddingHorizontal: pad, paddingVertical: 1, backgroundColor: cinema.glassStrong }, Platform.OS === 'web' ? ({ backdropFilter: `blur(${parts.glass.blur}px)` } as object) : null]}>
-      <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }} numberOfLines={1}>{text}</Text>
+      <Text variant="meta.footnote" color={cinema.ink} style={{ fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] }} numberOfLines={2}>{text}</Text>
     </View>
     </View>
   );

@@ -202,7 +202,7 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
             {s?.pictures.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {s.pictures.map((p, i) => (
-                  <View key={p.id} style={{ width: parts.work.thumb, gap: space.xs }} testID={`work-edit-picture-${p.id}`}>
+                  <View key={p.id} style={{ minWidth: parts.work.thumb, maxWidth: parts.work.thumb * 1.5, gap: space.xs }} testID={`work-edit-picture-${p.id}`}>
                     <View accessible accessibilityRole="image" accessibilityLabel={w.t('work.example', { n: w.number(i + 1), total: w.number(s.pictures.length) })} style={{ height: parts.work.thumb, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
                       <PictureImage path={`/v1/work/services/${s.id}/pictures/${p.id}`} />
                     </View>
