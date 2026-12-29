@@ -1,5 +1,6 @@
 /** YuhAds (registers/ads.v1.json): money, checks, who sees an ad, what it costs, staff, and what the clock does. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { auction, lowestCents, unitMilli } from '@yuhshi/registers/ads';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
@@ -252,16 +253,40 @@ describe('what it costs', () => {
     expect(left).toBeLessThan(970_000);
     expect(left).toBeGreaterThan(940_000);
   });
-  it('the higher one shows and pays only what it takes to win', async () => {
+  it('the higher one shows and pays only what it takes to win from another business', async () => {
+    const { s, org: oid } = await running('break', { bidCents: 2000 });
+    const r = await member('rival@example.com');
+    const rid = await org(r, 'Boateng Film Company');
+    await addMoney(r, rid, 1000);
+    const theirs = await make(r, rid, 'break', { bidCents: 700 });
+    await sendIt(r, theirs);
+    await approve(s, theirs);
+    const v = await member('v@example.com');
+    const a = await one(v);
+    expect(a.id).not.toBe(theirs);
+    await did(v, a.show, 'seen');
+    expect((await moneyOf(db, oid, clock)).leftMilli).toBe(1_000_000 - 700);
+  });
+  it('two ads of one business never raise each other’s price (owner, 2026-12-29)', async () => {
     const { o, org: oid, id } = await running('break', { bidCents: 700 });
     const best = await make(o, oid, 'break', { bidCents: 2000 });
     await sendIt(o, best);
     const v = await member('v@example.com');
     const a = await one(v);
-    expect(a.id).toBe(best);
+    expect([a.id, a.id === id]).toEqual([best, false]);
     await did(v, a.show, 'seen');
-    expect((await moneyOf(db, oid, clock)).leftMilli).toBe(1_000_000 - 700);
-    expect(id).not.toBe(best);
+    // Nobody else wants the place: the lowest price for a view, not the 700 of its own other ad.
+    const low = unitMilli('views', lowestCents('views'), 1);
+    expect(low).toBeLessThan(700);
+    expect((await moneyOf(db, oid, clock)).leftMilli).toBe(1_000_000 - low);
+  });
+  it('by hand: the price comes from other businesses alone', () => {
+    const b = (id: string, org: string, cents: number) => ({ id, org, pay: 'views' as const, cents, views: 0, clicks: 0 });
+    const low = lowestCents('views');
+    expect(auction([b('a', 'o1', 2000), b('b', 'o1', 1500), b('c', 'o2', 900)], 1, 0)).toMatchObject({ ad: { id: 'a' }, milli: 900 });
+    expect(auction([b('a', 'o1', 2000), b('b', 'o1', 1500)], 1, 0)!.milli).toBe(low);
+    // The next best is another business's: it is what counts, as before.
+    expect(auction([b('a', 'o1', 2000), b('c', 'o2', 1800), b('b', 'o1', 1500)], 1, 0)!.milli).toBe(1800);
   });
   it('stops by itself when the day or the money is used, and says so once before', async () => {
     const { o, org: oid, id } = await running('break', { payBy: 'clicks', dailyCents: 500 });

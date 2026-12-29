@@ -67,7 +67,7 @@ export const unitMilli = (pay: AdPay, cents: number, bandShare: number): number 
 
 /** How often an ad is tapped, from what it has had so far; a new ad starts at one tap in 100 views. */
 export const tapShare = (views: number, clicks: number): number => (clicks + 1) / (Math.max(views, clicks) + 100);
-export interface Bidder { id: string; pay: AdPay; cents: number; views: number; clicks: number; /** 0.25 to 1: how little it is hidden and reported (`qualityOf`). */ quality?: number }
+export interface Bidder { id: string; pay: AdPay; cents: number; views: number; clicks: number; /** 0.25 to 1: how little it is hidden and reported (`qualityOf`). */ quality?: number; /** Its business: a business's own ads never raise each other's price (registers/ads.v1.json ways.own). */ org?: string | null }
 /** Which ad shows and what one view or tap of it costs, in thousandths of a cent. `spin` (0 to 1) settles a draw. */
 export function auction<T extends Bidder>(all: readonly T[], bandShare: number, spin: number): { ad: T; milli: number } | null {
   if (!all.length) return null;
@@ -76,7 +76,7 @@ export function auction<T extends Bidder>(all: readonly T[], bandShare: number, 
   const best = Math.max(...all.map(worth));
   const top = all.filter((a) => worth(a) === best);
   const ad = top[Math.min(top.length - 1, Math.floor(spin * top.length))]!;
-  const next = Math.max(0, ...all.filter((a) => a !== ad).map(worth));
+  const next = Math.max(0, ...all.filter((a) => a !== ad && (!ad.org || a.org !== ad.org)).map(worth));
   const low = unitMilli(ad.pay, lowestCents(ad.pay), bandShare);
   // A better ad (fewer hides and reports) pays less to win the same place.
   const toWin = (ad.pay === 'views' ? next : next / tapShare(ad.views, ad.clicks)) / (ad.quality ?? 1);

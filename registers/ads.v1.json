@@ -1771,7 +1771,8 @@
   "mostShare": 0.1,
   "targetRoom": 2,
   "targetMaxCents": 100000,
-  "startUnits": 50
+  "startUnits": 50,
+  "own": "Two ads of the same business never raise each other's price (owner, 2026-12-29). When both want the same place the better one shows, and it pays only what it takes to win from other businesses, never under the lowest price."
  },
  "learning": {
   "rule": "Still learning: from the day an ad starts, or something big about it changes, until it has had this many views or this many days have gone. What people see, who sees it, what is paid for, or an amount or price changed by more than bigChange starts it again; that is said before.",

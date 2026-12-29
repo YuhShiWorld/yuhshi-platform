@@ -490,7 +490,7 @@ async function choose(ctx: AppContext, userId: string, ask: Asked, { country, ho
     if (held) rows = rows.filter((r) => r.id === held);
   }
   // Better ads cost less: the fewer people hide and report one, the more it is worth (registers/ads.v1.json quality).
-  let left = rows.filter((r) => r.format === 'mission' || !often.has(r.id)).map((r) => ({ row: r, id: r.id, pay: r.pay_by, cents: r.bid_cents, views: Number(r.views), clicks: Number(r.clicks), quality: qualityOf(Number(r.views), Number(r.hides), Number(r.reports)) }));
+  let left = rows.filter((r) => r.format === 'mission' || !often.has(r.id)).map((r) => ({ row: r, id: r.id, org: r.org_id, pay: r.pay_by, cents: r.bid_cents, views: Number(r.views), clicks: Number(r.clicks), quality: qualityOf(Number(r.views), Number(r.hides), Number(r.reports)) }));
   while (left.length) {
     const won = auction(left, share, Math.random())!;
     const a = won.ad.row;
@@ -557,7 +557,7 @@ export async function letterSponsor(ctx: AppContext, o: { country: string | null
         AND NOT EXISTS (SELECT 1 FROM ad_helps e WHERE e.org_id = a.org_id AND e.ended_at IS NULL AND e.to_at > $5::timestamptz AND e.thing_kind = a.thing_kind AND e.thing_id = a.thing_id AND ($1::text IS NULL OR $1 = ANY(e.out))) LIMIT 100`,
     [o.country, o.lang, today, rightsDay(now), now.toISOString()],
   ))).filter((r) => Number(r.left) >= unitMilli('views', r.bid_cents, share) && Number(r.today) + unitMilli('views', r.bid_cents, share) <= r.daily_cents * MILLI);
-  const won = auction(rows.map((r) => ({ row: r, id: r.id, pay: 'views' as const, cents: r.bid_cents, views: Number(r.views), clicks: Number(r.clicks) })), share, Math.random());
+  const won = auction(rows.map((r) => ({ row: r, id: r.id, org: r.org_id, pay: 'views' as const, cents: r.bid_cents, views: Number(r.views), clicks: Number(r.clicks) })), share, Math.random());
   if (!won) return null;
   const a = won.ad.row;
   return { id: a.id, org: a.org, headline: a.headline, words: a.words, lang: a.lang, link: a.thing_kind === 'link' ? a.link : null, eventId: a.thing_kind === 'event' ? a.thing_id : null };
