@@ -4,6 +4,7 @@ STATES: (name, path, signed in, setup), like l20.py's; names start with 'm3-'.
 answer(api, method, path, req): what the pretend server says, as (status, data), or None to leave it to l20.py.
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
+import json
 import re
 from urllib.parse import parse_qs, urlparse
 
@@ -585,6 +586,8 @@ def prepare_person(page, setup):
         page.get_by_test_id('person-more').click()
         see('person-more-sheet')
     if setup.endswith(('write', 'answer')):
+        # The chat's own answers belong to m1.py; here one with a first message.
+        page.route(re.compile(r'/v1/chat/with/usr_amara1(\?|$)'), lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(answer_person(setup, 'GET', '/v1/chat/with/usr_amara1')[1])))
         page.get_by_test_id('person-write').click()
         see('chat-first-line' if setup.endswith('write') else 'chat-first-ask')
     page.wait_for_timeout(400)
@@ -600,7 +603,7 @@ def prepare_modes(page, setup):
     if setup.endswith(('-away', '-day')):
         tap('pmode-state-away')
         if setup.endswith('-day'):
-            page.get_by_test_id('pmode-length').first.click()
+            page.get_by_test_id('pmode-length-menu').click()
             tap('pmode-length-day')
         tap('pmode-apply')
         page.get_by_test_id('pmode-apply-needs').wait_for()

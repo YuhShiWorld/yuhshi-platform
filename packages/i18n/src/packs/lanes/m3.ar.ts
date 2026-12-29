@@ -1245,7 +1245,7 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'person.sayHello': "قل مرحبًا",
   'person.answer': "الرد",
   'person.sent': "تم إرسال الرسالة",
-  'person.share': "مشاركة الملف الشخصي لـ {name}",
+  'person.shareRow': "مشاركة الملف الشخصي",
   'person.more': "المزيد عن {name}",
   'person.copy': "نسخ الرابط",
   'person.copied': "تم نسخ الرابط.",
@@ -1359,4 +1359,8 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'help.of.discover.person': "الملف الشخصي لشخص ما: من هو، وما يمكنكما فعله معًا، والفيديوهات والقوائم التي يعرضها لك.",
   'help.of.settings.profile-mode': "اختر من يرى ملفك الشخصي، وكن غير متاح أو مخفيًا للمدة التي تريدها.",
   'chat.firstLabel': "رسالة أولى إلى {name}",
+  'person.alerts': "تنبيهات {name}",
+  'person.blockBody': "لن يرى أي منكما الآخر في YuhShi، ولن يتمكن أي منكما من الكتابة أو الاتصال. لن يُبلَّغ {name}.",
+  'pmode.postPrivate': "ملفك الشخصي خاص، لذلك لا يشاهده الآن إلا من يتابعونك. عندما يصبح ملفك عامًا من جديد، يمكن للجميع مشاهدته.",
+  'pmode.postHidden': "أنت مخفي، لذلك لا يمكن لأحد مشاهدته حتى تعود.",
 };

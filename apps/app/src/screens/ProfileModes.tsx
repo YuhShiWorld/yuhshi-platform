@@ -100,7 +100,7 @@ export function ProfileModes({ nav }: { nav: Navigate }) {
   };
   const lines: [string, string][] = [
     ['pmode-now-who', w.t(m.private ? 'pmode.now.private' : 'pmode.now.public')],
-    ['pmode-now-state', data.state === 'here' ? w.t('pmode.now.here') : [m.until && m.state === data.state ? w.t(`pmode.now.${data.state}Until` as WordKey, { when: untilWords(w, m.until) }) : w.t(`pmode.now.${data.state}` as WordKey), m.reason && data.state === 'away' ? w.t(`pmode.reason.${m.reason}` as WordKey) : null].filter(Boolean).join(' · ')],
+    ['pmode-now-state', data.state === 'here' ? w.t('pmode.now.here') : [m.until && m.state === data.state ? w.t(`pmode.now.${data.state}Until` as WordKey, { when: untilWords(w, m.until) }) : w.t(`pmode.now.${data.state}` as WordKey), m.reason && data.state === 'away' ? `${w.t(`pmode.reason.${m.reason}` as WordKey)}.` : null].filter(Boolean).join(' ')],
   ];
   const answer = async (p: ChatPerson, yes: boolean) => {
     setAnswering(p.userId);

@@ -1,4 +1,4 @@
-import { partOpen, askToKeepUp, keptForKeepUps, meantForEveryone, modeOf, settleVideos } from '../profile-mode';
+import { notHidden, partOpen, askToKeepUp, keptForKeepUps, meantForEveryone, modeOf, settleVideos } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
 import { dropSourceFor, keepCut } from './drops';
 import { DUET_SHOWN, canHaveDuets, duetAudience, duetFor, duetShownTo, duetWaits, firstsOf, keepDuet, type DuetWith } from './duets';
@@ -1939,7 +1939,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const mine = await ctx.db.query<{ creator_id: string }>(
-        'SELECT k.creator_id FROM keep_up k WHERE k.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1)) ORDER BY k.at DESC',
+        `SELECT k.creator_id FROM keep_up k WHERE k.user_id = $1 AND ${notHidden('k.creator_id')} AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1)) ORDER BY k.at DESC`,
         [userId],
       );
       const away = req.query.all ? new Set<string>() : await awayFor(ctx.db, userId);

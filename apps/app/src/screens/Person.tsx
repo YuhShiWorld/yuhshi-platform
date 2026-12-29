@@ -42,7 +42,7 @@ function Nobody({ nav }: { nav: Navigate }) {
   return (
     <>
       <EmptyState kind="first-use" icon="profile" title={w.t('person.goneTitle')} body={w.t('person.goneBody')} testID="person-missing" />
-      <Padded><View style={{ alignItems: 'center' }}><Button size="sm" variant="secondary" icon="search" label={w.t('person.search')} onPress={() => nav.search()} testID="person-search" /></View></Padded>
+      <Padded><View style={{ flexDirection: 'row', justifyContent: 'center' }}><Button size="sm" variant="secondary" icon="search" label={w.t('person.search')} onPress={() => nav.search()} testID="person-search" /></View></Padded>
     </>
   );
 }
@@ -57,7 +57,6 @@ function PersonPage({ who, nav }: { who: string; nav: Navigate }) {
   const [note, setNote] = useState<string | null>(null);
   const [answering, setAnswering] = useState<'yes' | 'no' | null>(null);
   const keeper = useKeepUpToggle();
-  const me = snap.me?.userId ?? '';
   const offline = snap.connection === 'offline';
   const load = useCallback(async () => {
     const key = `person:${who}`;
@@ -93,8 +92,7 @@ function PersonPage({ who, nav }: { who: string; nav: Navigate }) {
     // A private profile is asked. Asked again: it is taken back.
     if (p.private && !p.keepsUp) {
       const on = !p.asked;
-      void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator: userId }, 'essential');
-      markAsked(userId, on);
+      keeper.ask(userId, on);
       setP({ ...p, asked: on });
       const said = w.t(on ? 'person.askedNote' : 'person.takenBack', { name: first });
       AccessibilityInfo.announceForAccessibility(said);
@@ -149,12 +147,17 @@ function PersonPage({ who, nav }: { who: string; nav: Navigate }) {
         {offline ? <Banner tone="info" icon="offline" message={w.t('person.offline')} testID="person-offline" /> : null}
         <View>
           <Cover picture={{ kind: 'none' } as never} hue={threadHue(userId)} lite={lite} />
+          {p.self ? null : (
+            <View style={{ position: 'absolute', top: space.sm, end: space.sm, borderRadius: radius.full, backgroundColor: colors.background.card }}>
+              <IconButton icon="more" accessibilityLabel={w.t('person.more', { name })} onPress={() => setSheet('more')} testID="person-more" />
+            </View>
+          )}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.lg, marginTop: -parts.profileHeader.overlap, paddingStart: edge }}>
             <View style={{ borderRadius: parts.tile.radius, borderWidth: parts.profileHeader.ring, borderColor: colors.background.main }}>
               <Avatar name={name} size={parts.profileHeader.avatarSize as 72} hue={threadHue(userId)} />
             </View>
             <View style={{ paddingTop: parts.profileHeader.overlap + space.xs, flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, minWidth: 0, gap: space.xxs }}>
-              <View accessibilityRole="header" {...({ dir: 'auto' } as object)}><PersonName displayName={p.person.nameScript ? `${name} · ${isolate(p.person.nameScript)}` : name} username={p.person.username} fallback="" size="section" /></View>
+              <View accessibilityRole="header"><PersonName displayName={p.person.nameScript ? `${name} · ${isolate(p.person.nameScript)}` : name} username={p.person.username} fallback="" size="section" /></View>
               {p.person.previousUsername ? <Text variant="meta.footnote" tone="secondary">{w.t('edits.wasUsername', { name: handleText(p.person.previousUsername) })}</Text> : null}
               {p.person.changedName ? <Text variant="meta.footnote" tone="secondary">{w.t('edits.changedName')}</Text> : null}
               {p.person.country ? (
@@ -171,7 +174,7 @@ function PersonPage({ who, nav }: { who: string; nav: Navigate }) {
         {p.asksYou ? (
           <View style={{ gap: space.sm, padding: parts.card.padding, borderRadius: parts.card.radius, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }} testID="person-asks-you">
             <Text variant="body.primary" style={{ fontWeight: '600' }}>{w.t('person.asksYou', { name: first })}</Text>
-            <Text variant="body.secondary" tone="secondary">{w.t('person.asksYouHint')}</Text>
+            <Text variant="body.secondary" tone="secondary">{w.t('person.asksYouHint', { name: first })}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button size="sm" label={w.t('person.yes')} loading={answering === 'yes'} needs={[online(w, offline)]} onPress={() => void answer(true)} testID="person-ask-yes" />
               <Button size="sm" variant="secondary" label={w.t('person.no')} loading={answering === 'no'} needs={[online(w, offline)]} onPress={() => void answer(false)} testID="person-ask-no" />
@@ -192,11 +195,9 @@ function PersonPage({ who, nav }: { who: string; nav: Navigate }) {
             />
             {p.write === 'no' ? null : <Button size="sm" variant="secondary" icon="yuh-chat" label={w.t(writeWords)} onPress={() => openChat({ with: userId })} testID="person-write" />}
             {p.call ? <Button size="sm" variant="secondary" icon="call" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name })} needs={[online(w, offline)]} onPress={() => requestCreate('live', null, 'go', { call: userId })} testID="person-call" /> : null}
-            {link ? <IconButton icon="share" accessibilityLabel={w.t('person.share', { name })} onPress={() => void share(false)} testID="person-share" /> : null}
-            <IconButton icon="more" accessibilityLabel={w.t('person.more', { name })} onPress={() => setSheet('more')} testID="person-more" />
           </View>
         )}
-        <View accessibilityLiveRegion="polite">{note ? <Banner tone="info" icon="check" message={note} testID="person-note" /> : null}</View>
+        <View accessibilityLiveRegion="polite" style={note ? undefined : { marginBottom: -parts.page.stackGap }}>{note ? <Banner tone="info" icon="check" message={note} testID="person-note" /> : null}</View>
         {how ? <Text variant="body.secondary" tone="secondary" testID="person-how">{how}</Text> : null}
         {p.closed ? (
           <View style={{ gap: space.xs, padding: parts.card.padding, borderRadius: parts.card.radius, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }} testID="person-closed">
@@ -211,25 +212,26 @@ function PersonPage({ who, nav }: { who: string; nav: Navigate }) {
         </View>
       </Padded>
       {p.videos && !p.self ? <Videos userId={userId} name={first} nav={nav} /> : null}
-      {p.collections ? <Padded><YarnCollections userId={userId} mine={false} testID="person-yarn-collections" /></Padded> : null}
-      {p.lists ? <ListsSection userId={userId} mine={false} onPlay={() => nav.switchTo('discover')} testID="person-lists" /> : null}
+      {p.collections && !p.self ? <Padded><YarnCollections userId={userId} mine={false} testID="person-yarn-collections" /></Padded> : null}
+      {p.lists && !p.self ? <ListsSection userId={userId} mine={false} onPlay={() => nav.switchTo('discover')} testID="person-lists" /> : null}
 
       <AppSheet open={sheet === 'more'} title={name} onClose={() => setSheet(null)} testID="person-more-sheet">
         <SheetRows testID="person-more-rows">
+          {link ? <Row icon="share" action title={w.t('person.shareRow')} onPress={() => void share(false)} testID="person-share" /> : null}
           {link ? <Row icon="link" action title={w.t('person.copy')} onPress={() => void share(true)} testID="person-copy" /> : null}
-          {p.keepsUp ? <Row icon="settings" action title={w.t('keepUpSettings.settings')} onPress={() => {
+          {p.keepsUp ? <Row icon="settings" action title={w.t('person.alerts', { name: first })} onPress={() => {
             setSheet(null);
             openKeepUpSettings({ target: 'person', targetId: userId, name, hide: () => void load(), restore: () => void load() });
           }} testID="person-keep-settings" /> : null}
           {p.withYou ? <Row icon="friends" action title={w.t('person.stopThem', { name: first })} detail={w.t('person.stopThemHint')} onPress={() => setSheet('stop-them')} testID="person-stop-them" /> : null}
           <Row {...kindly.row} />
-          <Row icon="block" danger action title={w.t('chat.block', { name: first })} detail={w.t('chat.blockHint')} onPress={() => setSheet('block')} testID="person-block" />
+          <Row icon="block" danger action title={w.t('chat.block', { name: first })} detail={w.t('person.stopThemHint')} onPress={() => setSheet('block')} testID="person-block" />
           <Row icon="report" danger action title={w.t('chat.reportPerson', { name: first })} onPress={() => setSheet('report')} testID="person-report" />
         </SheetRows>
       </AppSheet>
       <AppSheet open={sheet === 'block' || sheet === 'stop-them'} title={w.t(sheet === 'block' ? 'chat.block' : 'person.stopThem', { name: first })} onClose={() => setSheet(null)} testID="person-sure">
         <View style={{ gap: space.md }}>
-          <Text variant="body.primary">{sheet === 'block' ? w.t('chat.blockHint') : w.t('person.stopThemBody', { name: first })}</Text>
+          <Text variant="body.primary">{sheet === 'block' ? w.t('person.blockBody', { name: first }) : w.t('person.stopThemBody', { name: first })}</Text>
           <Button fullWidth variant="destructive" label={w.t(sheet === 'block' ? 'chat.block' : 'person.stopThem', { name: first })} needs={[sheet === 'stop-them' && online(w, offline)]} onPress={() => void (sheet === 'block' ? block() : stopThem())} testID="person-sure-yes" />
           <Button fullWidth variant="ghost" label={w.t('common.cancel')} onPress={() => setSheet(null)} testID="person-sure-no" />
         </View>
@@ -286,7 +288,7 @@ function Tile({ v, shape, onPress }: { v: Still; shape: 'vertical' | 'wide'; onP
       <View style={{ aspectRatio: shape === 'vertical' ? 9 / 14 : 16 / 9, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary, borderWidth: 1, borderColor: colors.border.subtle }}>
         {v.still || v.thumb ? <StillImage id={v.id} cover thumb={!!v.thumb} /> : null}
       </View>
-      {v.title ? <Text variant="body.secondary" numberOfLines={2} {...({ dir: 'auto' } as object)}>{isolate(v.title)}</Text> : null}
+      {v.title ? <Text variant="body.secondary" numberOfLines={2} {...({ dir: 'auto', dataSet: { part: 'read-more' } } as object)}>{isolate(v.title)}</Text> : null}
     </Pressable>
   );
 }

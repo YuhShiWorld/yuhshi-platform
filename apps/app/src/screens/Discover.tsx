@@ -1,3 +1,4 @@
+import { PrivateNote } from '../components/PrivateNote';
 import { PersonDoor } from '../components/PersonDoor';
 import { online } from '../needs';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
@@ -3676,6 +3677,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   testID="post-visibility"
                   options={(['everyone', 'connected', 'only-me'] as const).map((v) => ({ value: v, label: w.t(`video.visibility.${v}` as WordKey), hint: w.t(`video.visibility.${v}Hint` as WordKey) }))}
                 />
+                <PrivateNote everyone={visibility === 'everyone'} />
                 {visibility && visibility !== 'only-me' ? <ExceptButton chosen={except} onChange={setExcept} testID="post-except" /> : null}
             </View>
           </AppSheet>
@@ -3994,6 +3996,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
       >
         {v.status !== 'requires-attention' ? <Text variant={control.label}>{w.t('video.whoSees')}</Text> : null}
         {v.status !== 'requires-attention' ? (
+          <>
           <Choice<'everyone' | 'connected' | 'only-me'> order={{ fixed: 'scale' }}
             label={w.t('video.whoSees')}
             flush
@@ -4005,6 +4008,8 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             testID={`mine-visibility-${v.id}`}
             options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
           />
+          <PrivateNote everyone={visibility === 'everyone'} />
+          </>
         ) : null}
         {live && !v.card ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}

@@ -293,6 +293,11 @@ export function useKeepUpToggle() {
       // In a list the person leaves the list, so the row's own place keeps Undo (a page, never over a video).
       undo.offer(w.t('video.stoppedKeepingUp', { name }), () => void session.queue('keep_up.stopped', me, { creator }, 'essential'), () => set(true));
     },
+    /** A private profile: asks to keep up, or takes the question back. Nothing starts before their yes. */
+    ask: (creator: string, on: boolean) => {
+      void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator }, 'essential');
+      markAsked(creator, on);
+    },
     undo,
     line,
     change: () => {

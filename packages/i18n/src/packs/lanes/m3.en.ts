@@ -1188,7 +1188,7 @@ export const m3En = {
   'person.sayHello': "Say hello",
   'person.answer': "Answer",
   'person.sent': "Message sent",
-  'person.share': "Share {name}’s profile",
+  'person.shareRow': "Share profile",
   'person.more': "More about {name}",
   'person.copy': "Copy link",
   'person.copied': "Link copied.",
@@ -1302,4 +1302,8 @@ export const m3En = {
   'help.of.discover.person': "Someone’s profile: who they are, what you two can do together, and the videos and lists they show you.",
   'help.of.settings.profile-mode': "Choose who sees your profile, and be unavailable or hidden for as long as you like.",
   'chat.firstLabel': "First message to {name}",
+  'person.alerts': "Alerts from {name}",
+  'person.blockBody': "You no longer see each other anywhere in YuhShi, and neither can write or call. {name} isn’t told.",
+  'pmode.postPrivate': "Your profile is private, so for now only people who keep up with you can watch it. When your profile is public again, everyone can.",
+  'pmode.postHidden': "You are hidden, so nobody can watch it until you are back.",
 } as const;
