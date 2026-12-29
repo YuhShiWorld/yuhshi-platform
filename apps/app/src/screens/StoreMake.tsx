@@ -10,14 +10,14 @@ import type { WordKey, Words } from '@yuhshi/i18n';
 import { appKept, openKinds, store as S, usesFor, type AppKind, type AppPrice, type AppUse, type AppWay } from '@yuhshi/registers/store';
 import { priceIn } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, EmptyState, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { CopyLine, Banner, Button, Card, Check, Choice, EmptyState, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { FileCheckLine } from '../components/MarketFileCheck';
 import { OnSite } from '../components/OnSite';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
 import { AppIcon } from '../components/StoreParts';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
-import { copyText } from '../copy-text';
 import { languageLabel, languageOptions } from '../lists';
 import { isolate, money } from '../market';
 import { pickItemFile, pickPreviewPicture } from '../market-upload';
@@ -110,10 +110,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
   const [problem, setProblem] = useState<{ field?: string | undefined; message: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
-  const copySecret = async () => {
-    setCopied(w.t((await copyText(secret!)) ? 'store.secretCopied' : 'store.secretCantCopy'));
-  };
+  const copyOf = useCopyOf();
   const [busy, setBusy] = useState<string | null>(null);
   const set = (more: Partial<Form>) => setF((x) => ({ ...x, ...more }));
   const fill = useCallback((x: MadeApp) => {
@@ -182,7 +179,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
       if (!r.ok) return setProblem({ field: r.field && SHOWN.includes(r.field) && r.field !== 'data' ? r.field : r.field === 'data' ? field : r.field, message: storeProblem(w, r)! });
       setProblem(null);
       setMade(r.data.app);
-      if (r.data.secret) { setSecret(r.data.secret); setCopied(null); }
+      if (r.data.secret) { setSecret(r.data.secret); }
       if (said) setNote(said);
     });
   const picture = (as: 'icon' | 'picture') =>
@@ -284,17 +281,15 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                     <View style={{ gap: space.sm }}>
                       {head('store.secret', w.t('store.secretHint'))}
                       {/* The ID alone on its line: chosen by hand, nothing invisible comes with it. */}
-                      <View>
+                      <CopyLine copy={copyOf(w.t('store.appId'), a.id, 'store-edit-app-id-copy')}>
                         <Text variant="body.secondary" tone="secondary">{w.t('store.appId')}</Text>
                         <Text variant="body.primary" selectable style={{ writingDirection: 'ltr', alignSelf: 'flex-start' }} testID="store-edit-app-id">{a.id}</Text>
-                      </View>
+                      </CopyLine>
                       {secret ? (
                         <Card testID="store-edit-secret">
                           <View style={{ gap: space.sm }}>
                             {/* A field, so the whole secret can be chosen and copied as it is on every device. */}
-                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" testID="store-edit-secret-shown" />
-                            <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('store.secretCopy')} onPress={() => void copySecret()} testID="store-edit-secret-copy" /></View>
-                            <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="store-edit-secret-copied">{copied}</Text> : null}</View>
+                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" copy={copyOf(w.t('store.secretYours'), secret, 'store-edit-secret-copy', { copied: w.t('store.secretCopied'), cant: w.t('store.secretCantCopy') })} testID="store-edit-secret-shown" />
                           </View>
                         </Card>
                       ) : null}

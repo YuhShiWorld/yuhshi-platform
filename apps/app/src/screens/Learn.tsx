@@ -13,9 +13,10 @@ import { orderKind } from '@yuhshi/registers';
 import { learn as L, lessonRules, stepAt, type Watched } from '@yuhshi/registers/learn';
 import { video as VIDEO } from '@yuhshi/registers/video';
 import { iconSize, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, Choice, Composer, EmptyState, Flag, Icon, Row, Skeleton, StarRating, Text, TextField, ThreadItem, threadHue, useSpacing, useTheme } from '@yuhshi/ui';
+import { CopyIcon, Avatar, Banner, Button, Choice, Composer, EmptyState, Flag, Icon, Row, Skeleton, StarRating, Text, TextField, ThreadItem, threadHue, useSpacing, useTheme } from '@yuhshi/ui';
 import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { AppSheet } from '../components/AppSheet';
 import { AddToCart } from '../components/CartButton';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -212,16 +213,6 @@ function Outcomes({ list }: { list: string[] }) {
   );
 }
 
-async function copyAddress(link: string): Promise<boolean> {
-  try {
-    if (Platform.OS === 'web') await navigator.clipboard.writeText(link);
-    else await Share.share({ message: link });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function LessonPage({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
   const { colors } = useTheme();
@@ -305,7 +296,7 @@ export function LessonPage({ nav }: { nav: Navigate }) {
             {own ? <BringButton kind="lesson" id={l.id} title={l.title ?? ''} /> : null}
             {/* A lesson of a paid course is kept by having the course, so lists hold only lessons with their own link. */}
             {own || l.access !== 'free' ? null : <Button size="sm" variant="secondary" icon="rail-save" label={w.t('video.rail.save')} onPress={() => setSheet('save')} testID="lesson-save" />}
-            <Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(l.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="lesson-link" />
+            <CopyIcon copy={{ label: w.t('links.copy'), run: async () => { const ok = await copyText(l.link); setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')); return ok; }, copied: '', cant: '', testID: 'lesson-link' }} />
           </View>
           {own && l.finishedBy ? <Text variant="meta.footnote" tone="secondary" testID="lesson-finished-by">{w.t('learn.finishedBy', { count: w.number(l.finishedBy) })}</Text> : null}
         </Padded>
@@ -664,7 +655,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
             {c.learners ? <Text variant="meta.footnote" tone="secondary" testID="course-learners">{w.t('learn.learners', { count: w.number(c.learners) })}</Text> : null}
           </View>
         )}
-        {c.status === 'open' || c.joined ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{c.joined ? <ThingAlertsButton target="course" id={c.id} name={c.title} /> : null}<Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(c.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="course-link" /></View> : null}
+        {c.status === 'open' || c.joined ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{c.joined ? <ThingAlertsButton target="course" id={c.id} name={c.title} /> : null}<CopyIcon copy={{ label: w.t('links.copy'), run: async () => { const ok = await copyText(c.link); setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')); return ok; }, copied: '', cant: '', testID: 'course-link' }} /></View> : null}
         {c.youTeach && c.priceCents && c.status === 'open' ? <Text variant="meta.footnote" tone="secondary" testID="course-own-link">{w.t('learn.ownLink', { share: w.number(creatorShares.market.learnOwnLink, { style: 'percent' }), usual: w.number(creatorShares.market.learnThroughYuhshi, { style: 'percent' }), days: w.number(L.course.paid.ownLink.days) })}</Text> : null}
       </Padded>
       {/* In the course, its live classes come first; to everyone else they are one more thing it has. */}

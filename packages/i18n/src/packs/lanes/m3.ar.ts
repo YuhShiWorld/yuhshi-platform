@@ -614,7 +614,6 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'store.secretMake': "أنشئ مفتاحًا سريًا",
   'store.secretNew': "أنشئ مفتاحًا سريًا جديدًا",
   'store.secretYours': "مفتاحك السري",
-  'store.secretCopy': "نسخ المفتاح",
   'store.secretCopied': "تم النسخ",
   'store.secretCantCopy': "تعذّر النسخ. حدّده في المربع وانسخه من هناك.",
   'store.secretOnce': "انسخه الآن. لن يظهر مرة أخرى.",

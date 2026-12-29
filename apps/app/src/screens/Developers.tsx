@@ -13,8 +13,8 @@ import { usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { BarLine } from '../components/InsightsParts';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
-import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { buy } from '../pay';
 import { useOwnMoney } from '../show-hide';
@@ -186,7 +186,7 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'test' | 'live'>('test');
   const [key, setKey] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  const copyOf = useCopyOf();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const make = async () => {
@@ -197,9 +197,6 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
     setKey(r.data.key);
     onMade(r.data.account);
   };
-  const copy = async () => {
-    setCopied(w.t((await copyText(key!)) ? 'dev.copied' : 'dev.cantCopy'));
-  };
   const footer = key ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="dev-key-done" /> : <Button fullWidth label={w.t('dev.makeKey')} loading={busy} disabled={name.trim().length < R.keys.nameMin || snap.connection === 'offline'} onPress={() => void make()} testID="dev-key-make" />;
   return (
     <AppSheet open title={w.t(key ? 'dev.yourKey' : 'dev.makeKey')} onClose={onClose} footer={footer} testID="dev-key-sheet">
@@ -207,9 +204,7 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
         <View style={{ gap: space.md }}>
           <Banner tone="info" icon="lock" message={w.t('dev.once')} />
           {/* A field, so the whole key can be chosen and copied as it is on every device. */}
-          <TextField label={isolate(name.trim())} value={key} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" testID="dev-key-shown" />
-          <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('dev.copy')} onPress={() => void copy()} testID="dev-key-copy" /></View>
-          <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="dev-key-copied">{copied}</Text> : null}</View>
+          <TextField label={isolate(name.trim())} value={key} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" copy={copyOf(w.t('dev.yourKey'), key, 'dev-key-copy')} testID="dev-key-shown" />
         </View>
       ) : (
         <View style={{ gap: space.md }}>

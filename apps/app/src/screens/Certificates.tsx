@@ -11,8 +11,8 @@ import { Banner, Button, Card, Check, Logo, Row, Skeleton, Text, TextField, useT
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
-import { LinkWords } from '../components/MarketLink';
 import { factWords, hourWords, lengthWords, saysWords, wantedItem, wantedTaken, whatLine, whatWords, type Certificate, type Certificates as Data, type Finished, type Ready } from '../certificates';
+import { CopyLink } from '../components/CopySecret';
 import { useApp } from '../context';
 import { shareInvite } from '../invite';
 import { openOutside } from '../outside';
@@ -195,7 +195,7 @@ function One({ c, onClose, onChanged }: { c: Certificate; onClose: () => void; o
           {c.shown ? <Button size="sm" variant="secondary" icon="link" label={w.t('cert.open')} onPress={() => openOutside(c.link, 'page')} testID="cert-open" /> : null}
         </View>
         <Check flush label={w.t('cert.shown')} hint={w.t('cert.shownHint')} checked={c.shown} onChange={(shown) => void change({ shown })} testID="cert-shown" />
-        {c.shown ? <Text variant="meta.footnote" tone="secondary" selectable testID="cert-link"><LinkWords link={c.link} /></Text> : null}
+        {c.shown ? <CopyLink link={c.link} linkID="cert-link" testID="cert-link-copy" /> : null}
         {!c.canFix ? null : fixing === null ? (
           <View style={{ alignItems: 'flex-start', marginStart: -space.lg }}><Button size="sm" variant="ghost" icon="edit" label={w.t('cert.fix')} onPress={() => setFixing(c.name)} testID="cert-fix" /></View>
         ) : (

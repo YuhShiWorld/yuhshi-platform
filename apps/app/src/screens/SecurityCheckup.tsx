@@ -11,7 +11,7 @@ import { space } from '@yuhshi/tokens';
 import { EyeButton, useShown, HiddenDetails, Banner, Button, Check, Row, Text, TextField } from '@yuhshi/ui';
 import { breakableEmail, isolate } from '../text-breaks';
 import type { ApiResult } from '../api';
-import { CopyCodes } from '../components/CopySecret';
+import { useCopyCodes } from '../components/CopySecret';
 import { useApp } from '../context';
 import { Padded, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
@@ -37,6 +37,7 @@ interface Friend { userId: string; displayName: string | null; username: string 
 
 export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
   const { w, session, platform } = useApp();
+  const copyCodes = useCopyCodes();
   const [s, setS] = useState<SecurityState | null>(null);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [recoveries, setRecoveries] = useState<RecoveryInProgress[]>([]);
@@ -299,8 +300,8 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
           <Padded>
             <View style={{ gap: space.md, paddingBlock: space.md }} testID="security-codes">
               <Text variant="body.secondary">{w.t('codes.intro')}</Text>
-              <HiddenDetails what={w.t('codes.title')} groups={[{ label: w.t('codes.recovery'), values: [codes.recoveryCode], testID: 'codes-recovery' }, { label: w.t('codes.backup'), values: codes.backupCodes, testID: 'codes-backup' }]} testID="codes-hidden" />
-              <CopyCodes recoveryCode={codes.recoveryCode} backupCodes={codes.backupCodes} />
+              <HiddenDetails what={w.t('codes.title')} groups={[{ label: w.t('codes.recovery'), values: [codes.recoveryCode], testID: 'codes-recovery' }, { label: w.t('codes.backup'), values: codes.backupCodes, testID: 'codes-backup' }]} copy={copyCodes(codes)} testID="codes-hidden" />
+              
               <Button variant="secondary" label={w.t('codes.done')} onPress={() => setCodes(null)} />
             </View>
           </Padded>

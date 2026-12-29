@@ -612,7 +612,6 @@ export const m3En = {
   'store.secretMake': "Make a secret",
   'store.secretNew': "Make a new secret",
   'store.secretYours': "Your secret",
-  'store.secretCopy': "Copy secret",
   'store.secretCopied': "Copied",
   'store.secretCantCopy': "Couldn’t copy it. Choose it in the box and copy it from there.",
   'store.secretOnce': "Copy it now. It isn’t shown again.",

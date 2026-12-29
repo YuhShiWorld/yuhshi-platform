@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { HiddenDetails, Banner, Button, Row, Text, TextField } from '@yuhshi/ui';
-import { CopySecret } from '../components/CopySecret';
+import { useCopyOf } from '../components/CopySecret';
 import type { ApiResult } from '../api';
 import { useApp } from '../context';
 import { Padded, Section } from '../components/Chrome';
@@ -24,6 +24,7 @@ export const groupKey = (secret: string) => secret.replace(/(.{4})/g, '$1 ').tri
 
 export function TwoStep({ onChanged }: { onChanged?: () => void }) {
   const { w, session, platform } = useApp();
+  const copyOf = useCopyOf();
   const [state, setState] = useState<TwoStepState | null>(null);
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [code, setCode] = useState('');
@@ -122,8 +123,7 @@ export function TwoStep({ onChanged }: { onChanged?: () => void }) {
                 <QrCode value={setup.uri} label={w.t('twoStep.qrLabel')} />
               </View>
               <Text variant="body.secondary" tone="secondary">{w.t('twoStep.typeKey')}</Text>
-              <HiddenDetails what={w.t('twoStep.section')} variant="body.primary" groups={[{ values: [groupKey(setup.secret)], testID: 'two-step-secret' }]} testID="two-step-hidden" />
-              <CopySecret label={w.t('continueDev.copy')} value={setup.secret} testID="two-step-copy" />
+              <HiddenDetails what={w.t('twoStep.section')} variant="body.primary" groups={[{ values: [groupKey(setup.secret)], testID: 'two-step-secret' }]} copy={copyOf(w.t('twoStep.section'), setup.secret, 'two-step-copy')} testID="two-step-hidden" />
               <TextField
                 label={w.t('twoStep.codeLabel')}
                 hint={w.t('twoStep.setupHint')}

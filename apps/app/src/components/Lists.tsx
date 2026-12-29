@@ -14,6 +14,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { video } from '@yuhshi/registers/video';
 import { space } from '@yuhshi/tokens';
 import { Button, IconButton, Row, Segmented, Skeleton, Text, TextField, useTheme, type IconName } from '@yuhshi/ui';
+import { CopyLink } from './CopySecret';
 import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
 import { nudgeLaterOffline } from '../later-offline';
@@ -21,7 +22,6 @@ import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from '../screens/Shell';
-import { LinkWords } from './MarketLink';
 
 // YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
 const MarketItemSheet = lazy(() => import('./MarketItemSheet').then((m) => ({ default: m.MarketItemSheet })));
@@ -380,7 +380,9 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
         ) : null}
         {list.visibility === 'public' && inside?.link ? (
           <View style={{ gap: space.xs }}>
-            <Text variant="meta.footnote" tone="secondary" selectable testID="list-settings-link"><LinkWords link={inside.link} /></Text>
+            <CopyLink link={inside.link} linkID="list-settings-link" testID="list-settings-copy" />
+            {/* On the web the copy icon does it; phones have their own share sheet. */}
+            {Platform.OS === 'web' ? null : (
             <Button
               size="sm"
               variant="secondary"
@@ -388,16 +390,14 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
               label={copied ?? w.t('lists.shareLink')}
               onPress={async () => {
                 try {
-                  if (Platform.OS === 'web') {
-                    await navigator.clipboard.writeText(inside.link!);
-                    setCopied(w.t('video.more.copied'));
-                  } else await Share.share({ message: inside.link! });
+                  await Share.share({ message: inside.link! });
                 } catch {
                   setCopied(w.t('links.cantCopy'));
                 }
               }}
               testID="list-settings-share"
             />
+            )}
           </View>
         ) : null}
         {inside && inside.items.length > 1 ? (

@@ -8,11 +8,11 @@ import { createElement, Fragment, useCallback, useEffect, useState } from 'react
 import { Platform, View } from 'react-native';
 import { continueRules as R } from '@yuhshi/registers/continue';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, HiddenDetails, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, CopyLine, HiddenDetails, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
-import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { continueAsk, deviceCode, forgetContinueAsk, type AskView, type Company, type DevApp } from '../continue-ask';
 import { breakable, isolate } from '../text-breaks';
@@ -361,18 +361,16 @@ export function Developers({ nav }: { nav: Navigate }) {
 
 function SecretCard({ value, onDone }: { value: string; onDone: () => void }) {
   const { w } = useApp();
-  const c = useCopy(value);
+  const copyOf = useCopyOf();
   return (
     <Card testID="dev-secret">
       <View style={{ gap: space.sm }}>
         <Text variant="heading.card" accessibilityRole="header">{w.t('continueDev.secret')}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('continueDev.secretOnce')}</Text>
-        <HiddenDetails what={w.t('continueDev.secret')} groups={[{ values: [value], testID: 'dev-secret-value' }]} testID="dev-secret-shown" />
+        <HiddenDetails what={w.t('continueDev.secret')} groups={[{ values: [value], testID: 'dev-secret-value' }]} copy={copyOf(w.t('continueDev.secret'), value, 'dev-secret-copy')} testID="dev-secret-shown" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Button size="sm" label={c.label} onPress={c.copyNow} testID="dev-secret-copy" />
           <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onDone} testID="dev-secret-done" />
         </View>
-        {c.byHand}
       </View>
     </Card>
   );
@@ -481,17 +479,6 @@ function DevAppCard({ a, onChanged, onSecret, onNote }: { a: DevApp; onChanged: 
   );
 }
 
-/** What copying said: the word on the button, and below it how to copy by hand where the browser refuses. */
-function useCopy(value: string) {
-  const { w } = useApp();
-  const [said, setSaid] = useState<boolean | null>(null);
-  return {
-    label: w.t(said ? 'continueDev.copied' : 'continueDev.copy'),
-    copyNow: () => void copyText(value).then(setSaid),
-    byHand: <View accessibilityLiveRegion="polite" style={{ width: '100%' }}>{said === false ? <Text variant="meta.footnote" tone="secondary">{w.t('dev.cantCopy')}</Text> : null}</View>,
-  };
-}
-
 /**
  * A value as it is, with the places it may break. The break is the browser's own mark, never an invisible letter: a
  * record or a client ID copied by hand must be exact.
@@ -505,17 +492,12 @@ function Exact({ value }: { value: string }) {
 
 /** A value a developer copies (client ID, discovery address, a domain's record). */
 function Fact({ label, value, testID }: { label: string; value: string; testID?: string }) {
-  const { w } = useApp();
-  const c = useCopy(value);
+  const copyOf = useCopyOf();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xxs }}>
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 }}>
-        <Text variant="meta.footnote" tone="secondary">{label}</Text>
-        <Text variant="body.secondary" {...({ dir: 'ltr' } as object)} selectable style={{ flexShrink: 1 }} testID={testID}><Exact value={value} /></Text>
-      </View>
-      <Button size="sm" variant="ghost" label={c.label} accessibilityLabel={`${w.t('continueDev.copy')}: ${label}`} onPress={c.copyNow} testID={testID ? `${testID}-copy` : undefined} />
-      {c.byHand}
-    </View>
+    <CopyLine copy={copyOf(label, value, testID ? `${testID}-copy` : 'dev-copy')}>
+      <Text variant="meta.footnote" tone="secondary">{label}</Text>
+      <Text variant="body.secondary" {...({ dir: 'ltr' } as object)} selectable style={{ flexShrink: 1 }} testID={testID}><Exact value={value} /></Text>
+    </CopyLine>
   );
 }
 
