@@ -5,6 +5,8 @@ name: yuhshi
 x-small-logs: &logs
   restart: always
   logging: { driver: local, options: { max-size: 20m, max-file: "3" } }
+# Made again when a file in /etc/yuhshi changed (update.sh gives the mark), because Docker looks only at this file.
+x-settings: &settings { yuhshi.settings: "${SETTINGS:-}" }
 services:
   database:
     <<: *logs
@@ -15,6 +17,7 @@ services:
   # Pictures, sounds and videos on this server's own disk (SeaweedFS, Apache-2.0), through the same S3 door as a company's.
   storage:
     <<: *logs
+    labels: *settings
     image: chrislusf/seaweedfs:latest
     command: server -dir=/data -ip=storage -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=0 -s3 -s3.config=/etc/yuhshi-s3.json
     ports: ["127.0.0.1:8333:8333"]
@@ -49,6 +52,7 @@ services:
   # The certificates come and renew by themselves once the names point here.
   caddy:
     <<: *logs
+    labels: *settings
     image: caddy:2
     network_mode: host
     environment: { DOMAIN: "${DOMAIN}" }
@@ -56,6 +60,7 @@ services:
   # Valkey, the open continuation of Redis (BSD-3-Clause): newer Redis has a licence G10 does not allow.
   redis:
     <<: *logs
+    labels: *settings
     image: valkey/valkey:latest
     network_mode: host
     command: ["valkey-server", "/etc/redis.conf"]
@@ -63,6 +68,7 @@ services:
     volumes: ["/etc/yuhshi/redis.conf:/etc/redis.conf:ro"]
   rooms:
     <<: *logs
+    labels: *settings
     image: livekit/livekit-server:latest
     network_mode: host
     command: ["--config", "/etc/livekit.yaml"]
@@ -70,6 +76,7 @@ services:
     volumes: ["/etc/yuhshi/livekit.yaml:/etc/livekit.yaml:ro"]
   recorder:
     <<: *logs
+    labels: *settings
     image: livekit/egress:latest
     network_mode: host
     cap_add: [SYS_ADMIN]
@@ -78,6 +85,7 @@ services:
     volumes: ["/etc/yuhshi/egress.yaml:/etc/egress.yaml:ro"]
   relay:
     <<: *logs
+    labels: *settings
     image: coturn/coturn:latest
     network_mode: host
     user: root

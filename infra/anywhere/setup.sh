@@ -100,9 +100,9 @@ s3:
   bucket: $S3_BUCKET
   force_path_style: true
 CONF
-# The recorder and the storage read theirs as users of their own inside their containers; the folder stays closed to
+# The recorder, the storage and Valkey read theirs as users of their own inside their containers; the folder stays closed to
 # everyone but root.
-chmod 644 "$keys/egress.yaml" "$keys/s3.json"
+chmod 644 "$keys/egress.yaml" "$keys/s3.json" "$keys/redis.conf"
 # The relay: the same refusals as infra/servers/relay-startup.sh, so it never leads into private networks. TLS is on 5349,
 # because 443 belongs to the pages on a shared server; its numbers never meet the room server's.
 {

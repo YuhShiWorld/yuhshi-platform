@@ -16,6 +16,7 @@ if [ "${1:-}" != now ]; then
 fi
 sha=$(git rev-parse HEAD)
 set -a; . "$keys/yuhshi.env"; set +a
+SETTINGS=$(find "$keys" -type f ! -name running ! -name failed -print0 | sort -z | xargs -0 cat | sha256sum | cut -c1-16); export SETTINGS
 compose() { YUHSHI_SHA="$1" docker compose -f "$here/infra/anywhere/compose.yaml" "${@:2}"; }
 docker image inspect "yuhshi-api:$sha" >/dev/null 2>&1 || { scripts/fetch-ffmpeg.sh "$here/.ffmpeg" >/dev/null; docker build -q -f apps/api/Dockerfile -t "yuhshi-api:$sha" . >/dev/null; }
 docker image inspect "yuhshi-web:$sha" >/dev/null 2>&1 || docker build -q -f apps/edge/Dockerfile -t "yuhshi-web:$sha" . >/dev/null

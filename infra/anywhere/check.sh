@@ -35,8 +35,10 @@ const db = postgresDb(process.env.DATABASE_URL), v = sealedVault(db, process.env
 const ask = async (body) => (await (await fetch((await v.get('scan/test/url')) + '/scan', { method: 'POST', headers: { authorization: 'Bearer ' + (await v.get('scan/test/secret')) }, body })).json()).answer;
 const harmful = await ask(['X5O!P%@AP[4', String.fromCharCode(92), 'PZX54(P^)7CC)7}', String.fromCharCode(36), 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!', String.fromCharCode(36), 'H+H*'].join('')), clean = await ask('YuhShi');
 await db.close(); if (harmful !== 'harmful' || clean !== 'clean') throw new Error(harmful + ' ' + clean);"
-running() { [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$(compose ps -q "$1")")" = "true 0" ]; }
+# Running, and for a while already: a part that keeps stopping is never up for long.
+running() { [ $(( $(date +%s) - $(date -d "$(docker inspect -f '{{if .State.Running}}{{.State.StartedAt}}{{end}}' "$(compose ps -q "$1")")" +%s) )) -ge 40 ] && docker inspect -f '{{.State.Running}}' "$(compose ps -q "$1")" | grep -q true; }
 try "The recorder" running recorder
+try "The virus signatures renew themselves" compose exec -T scan pgrep freshclam
 until=$(( $(date +%s) + 600 )); pass=$(printf '%s' "$until:check" | openssl dgst -sha1 -hmac "$RELAY_SECRET" -binary | base64)
 inner=$(sed -n 's/^listening-ip=//p' /etc/yuhshi/turnserver.conf)
 turn() { r=$(compose exec -T relay turnutils_uclient "$@" -y -n 5 -m 1 -u "$until:check" -w "$pass" "$inner"); echo "$r"; echo "$r" | grep -q 'tot_recv_msgs=[1-9]'; }
