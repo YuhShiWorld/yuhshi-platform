@@ -39,9 +39,10 @@ await db.close(); if (harmful !== 'harmful' || clean !== 'clean') throw new Erro
 running() { [ $(( $(date +%s) - $(date -d "$(docker inspect -f '{{if .State.Running}}{{.State.StartedAt}}{{end}}' "$(compose ps -q "$1")")" +%s) )) -ge 40 ] && docker inspect -f '{{.State.Running}}' "$(compose ps -q "$1")" | grep -q true; }
 try "The recorder" running recorder
 try "The virus signatures renew themselves" compose exec -T scan pgrep freshclam
-until=$(( $(date +%s) + 600 )); pass=$(printf '%s' "$until:check" | openssl dgst -sha1 -hmac "$RELAY_SECRET" -binary | base64)
 inner=$(sed -n 's/^listening-ip=//p' /etc/yuhshi/turnserver.conf)
-turn() { r=$(compose exec -T relay turnutils_uclient "$@" -y -n 5 -m 1 -u "$until:check" -w "$pass" "$inner"); echo "$r"; echo "$r" | grep -q 'tot_recv_msgs=[1-9]'; }
+# Another name each time: the relay gives one person 12 places at most, and a try takes a few minutes to let go of its own.
+turn() { user="$(( $(date +%s) + 600 )):check$RANDOM"; pass=$(printf '%s' "$user" | openssl dgst -sha1 -hmac "$RELAY_SECRET" -binary | base64)
+  r=$(compose exec -T relay turnutils_uclient "$@" -y -n 5 -m 1 -u "$user" -w "$pass" "$inner"); echo "$r"; echo "$r" | grep -q 'tot_recv_msgs=[1-9]'; }
 try "The relay" turn -p 3478
 try "The relay over TLS" turn -t -S -p 5349
 exit $bad
