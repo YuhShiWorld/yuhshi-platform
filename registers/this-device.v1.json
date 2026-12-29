@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "id": "this-device",
+ "source": "NOTICE, points 124 and 125 (approved by the owner, 2026-12-29).",
+ "rule": "Settings › This device: everything about this one device in one place, each with its state and one button. Each kind of thing kept here can be removed by itself, and what will be lost is said first. What is needed to stay signed in, and what waits to be sent, is marked and can never be removed here. What is kept here is read and removed on the device itself, and YuhShi is never told what was there. Every item of registers/storage.v1.json has exactly one place below; a new one is added in the same pull request.",
+ "kinds": [
+  { "id": "videos", "icon": "video", "items": ["yuh_video_downloads"], "back": "wifi" },
+  { "id": "yarns", "icon": "play", "items": ["yuh_video_downloads"], "back": "wifi" },
+  { "id": "media", "icon": "photo", "items": ["yuh_media"], "back": "open" },
+  { "id": "copies", "icon": "saved-locally", "items": ["yuhshi.db:data"], "back": "open" },
+  { "id": "drafts", "icon": "edit", "items": ["yuhshi.db:drafts", "yuh_prefs"], "back": "never" },
+  { "id": "sounds", "icon": "music", "items": ["yuh_sounds"], "back": "never" },
+  { "id": "resume", "icon": "timer", "items": ["yuh_resume"], "back": "new" },
+  { "id": "trail", "icon": "map", "items": ["yuh_yarn_trail"], "back": "new" },
+  { "id": "coming", "icon": "events", "items": ["yuh_coming"], "back": "open" },
+  { "id": "recent", "icon": "emoji", "items": ["yuh_prefs"], "back": "new" },
+  { "id": "call-back", "icon": "camera", "items": ["yuh_call_back"], "back": "new" },
+  { "id": "opportunity", "icon": "search", "items": ["yuh_opportunity"], "back": "new" },
+  { "id": "last-sign-in", "icon": "profile", "items": ["yuh_last_signin"], "back": "new" },
+  { "id": "trusted", "icon": "lock", "items": ["yuh_trusted_device"], "back": "new" },
+  { "id": "links", "icon": "link", "items": ["yuh_invite", "yuh_partner"], "back": "never" },
+  { "id": "settings", "icon": "settings", "items": ["yuh_prefs"], "back": "new" }
+ ],
+ "stays": [
+  { "id": "sign-in", "icon": "lock", "items": ["__Host-yuh_session", "yuh_session", "yuh_device_key", "yuh_recovery_wait"] },
+  { "id": "waiting", "icon": "send", "items": ["yuhshi.db:outbox"] },
+  { "id": "language", "icon": "translate", "items": ["yuh_lang", "yuh_country"] },
+  { "id": "app", "icon": "offline", "items": ["yuh_app_cache", "yuh_fonts"] },
+  { "id": "cart", "icon": "cart", "items": ["yuh_cart"] }
+ ],
+ "alerts": ["yuh_alerts"],
+ "byItself": { "yuh_last_place": "gone after 30 minutes", "yuh_save_tmp": "gone once it is in the gallery", "yuh_market": "gone with the next file" },
+ "notYet": { "yuh_lang_packs": "no packs exist yet; when they do, they are a kind of their own", "yuhassist_pack": "no pack exists yet; when it does, it is a kind of its own" },
+ "neverInCopies": { "cart": "the cart and its changes, emptied in YuhCart", "learn-progress": "how far someone got in a YuhLesson, waiting to be sent", "safety:waiting": "a report waiting to be sent" },
+ "neverInDrafts": { "chat-out": "messages waiting to be sent" },
+ "keptPrefs": { "discreet": "discreet mode stays on: whoever chose it may need it", "alerts": "whether alerts are on here is turned off above", "commentDrafts": "unsent words go only with unfinished drafts", "emojiRecent": "a kind of its own", "stickerRecent": "a kind of its own" }
+}

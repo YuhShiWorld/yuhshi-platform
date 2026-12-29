@@ -27,6 +27,7 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="notifications" title={w.t('notifications.settingsTitle')} detail={w.t('notifications.settingsDetail')} onPress={() => nav.open('settings.notifications')} testID="open-notification-settings" />
         <Row icon="send" title={w.t('emails.title')} detail={w.t('emails.row')} onPress={() => nav.open('settings.emails')} testID="open-emails" />
         <Row icon="settings" title={w.t('perm.title')} detail={w.t('perm.row')} onPress={() => nav.open('settings.permissions')} testID="open-permissions" />
+        <Row icon="saved-locally" title={w.t('here.title')} detail={w.t('here.row')} onPress={() => nav.open('settings.this-device')} testID="open-this-device" />
         {platform.kind === 'web' ? <Row icon="download" title={w.t(way === 'here' ? 'install.rowOn' : way === 'inside' ? 'inside.title' : 'install.row')} onPress={openInstall} testID="open-install" /> : null}
         <Row icon="safety" title={w.t('safety.title')} detail={w.t('safety.report')} onPress={() => nav.open('settings.safety')} testID="open-safety" />
         <Row icon="lock" title={w.t('settings.security')} onPress={() => nav.open('settings.security')} testID="open-security" />

@@ -8,6 +8,8 @@ import { aesGcmSealer, httpSender, MemoryMediaFiles, MemoryStore, sizeOf, SyncEn
 import { createApi, type Api } from './api';
 import type { Platform } from './platform';
 import { bytesUsed, clearDownloads } from './downloads';
+import { forgetClips } from './create/camera/clips';
+import { copyMayGo, draftMayGo } from '@yuhshi/registers/this-device';
 
 export interface Me {
   userId: string;
@@ -55,6 +57,8 @@ export interface Snapshot {
 /** The device's pointer to who is signed in, kept in yuhshi.db:data so the app opens offline. */
 const CURRENT = 'device:current';
 const SYNC_EVERY_MS = 30_000;
+
+export type Held = { media: number; copies: number; drafts: number; cart: boolean; waiting: number };
 
 export class AppSession {
   readonly api: Api;
@@ -182,6 +186,42 @@ export class AppSession {
   }
   async removeDraft(id: string): Promise<void> {
     await this.engine?.drafts.remove(id);
+  }
+
+  /** What this person's work and copies on this device hold, for Settings › This device. `waiting` is never removed there. */
+  async held(): Promise<Held | null> {
+    if (!this.store || !this.engine || !this.snapshot.me) return null;
+    const mine = `${this.snapshot.me.userId}:`;
+    const drafts = await this.engine.drafts.list();
+    const data = (await this.store.all('data')).filter((r) => r.key.startsWith(mine)).map((r) => ({ name: r.key.slice(mine.length), bytes: sizeOf(r.value), value: r.value }));
+    const media = (await this.store.all<{ ownerId: string; bytes: number; pendingUpload?: boolean }>('media')).map((r) => r.value).filter((m) => m.ownerId === this.snapshot.me?.userId);
+    const sum = (l: ReadonlyArray<{ bytes: number }>) => l.reduce((n, x) => n + x.bytes, 0);
+    const reports = data.find((d) => d.name === 'safety:waiting')?.value;
+    const steps = data.find((d) => d.name === 'learn-progress')?.value;
+    return {
+      media: sum(media.filter((m) => !m.pendingUpload)),
+      copies: sum(data.filter((d) => copyMayGo(d.name))),
+      drafts: sum(drafts.filter((d) => draftMayGo(d.kind))),
+      cart: data.some((d) => d.name === 'cart'),
+      waiting: (await this.engine.outbox.list()).length + drafts.filter((d) => !draftMayGo(d.kind)).length + (Array.isArray(reports) ? reports.length : 0) + (steps && typeof steps === 'object' ? Object.keys(steps).length : 0),
+    };
+  }
+  /** Removes one kind of it. What waits to be sent stays, whatever is asked. */
+  async letGo(kind: 'media' | 'copies' | 'drafts'): Promise<void> {
+    if (!this.store || !this.engine || !this.snapshot.me) return;
+    if (kind === 'media') await this.engine.media.clearSpace(Number.MAX_SAFE_INTEGER);
+    if (kind === 'copies') {
+      const mine = `${this.snapshot.me.userId}:`;
+      for (const { key } of await this.store.all('data')) if (key.startsWith(mine) && copyMayGo(key.slice(mine.length))) await this.store.delete('data', key);
+    }
+    if (kind === 'drafts') {
+      for (const d of (await this.engine.drafts.list()).filter((x) => draftMayGo(x.kind))) {
+        // A camera draft's recordings are files of their own.
+        const clips = (d.body as { clips?: { id?: string }[] }).clips;
+        if (Array.isArray(clips)) await forgetClips(clips.flatMap((c) => (c?.id ? [c.id] : [])));
+        await this.engine.drafts.remove(d.id);
+      }
+    }
   }
 
   async clearSpace(): Promise<number> {

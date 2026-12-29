@@ -2,8 +2,9 @@ import { createContext, useContext, useMemo, useState, useSyncExternalStore, typ
 import { directionOf, words, type Words } from '@yuhshi/i18n';
 import { currencyFor } from '@yuhshi/registers';
 import { calendarShown } from '@yuhshi/registers/calendars';
+import { KEPT_PREFS } from '@yuhshi/registers/this-device';
 import type { Platform } from './platform';
-import { liteOn, readSettings, writeSetting, type DeviceSettings, type Prefs } from './settings';
+import { DEFAULT_PREFS, liteOn, readSettings, writeSetting, type DeviceSettings, type Prefs } from './settings';
 import type { PrefName } from './platform';
 import type { AppSession, Snapshot } from './session';
 
@@ -29,6 +30,9 @@ export interface AppContextValue {
   setHidden(on: boolean): void;
   /** Clear my settings: language, country, display and "Last used" on this device. Never waiting work or drafts. */
   clearSettings(): void;
+  /** Look, sound and the like as YuhShi starts; discreet mode, alerts and unsent words stay. */
+  startAgain(): void;
+  forgetLastSignIn(): void;
 }
 
 const Ctx = createContext<AppContextValue | null>(null);
@@ -57,6 +61,13 @@ export function AppProvider({ platform, session, initial, children }: { platform
   const calendar = calendarShown(prefs.calendar, country);
   const w = useMemo(() => words(lang, calendar), [lang, calendar]);
   const value = useMemo<AppContextValue>(() => {
+    // Unsent YuhComment words, discreet mode and what is known about alerts are never lost with the settings.
+    const startAgain = () =>
+      setPrefsState((old) => {
+        const next: Prefs = { ...DEFAULT_PREFS, ...(Object.fromEntries(Object.entries(old).filter(([k]) => KEPT_PREFS.includes(k))) as Partial<Prefs>) };
+        writeSetting(platform, 'yuh_prefs', JSON.stringify(next));
+        return next;
+      });
     return {
       platform,
       session,
@@ -93,13 +104,18 @@ export function AppProvider({ platform, session, initial, children }: { platform
       hidden,
       setHidden,
       clearSettings() {
-        for (const name of ['yuh_lang', 'yuh_country', 'yuh_prefs', 'yuh_last_signin', 'yuh_last_place', 'yuh_recovery_wait', 'yuh_trusted_device', 'yuh_resume', 'yuh_yarn_trail', 'yuh_invite', 'yuh_call_back', 'yuh_coming', 'yuh_opportunity'] as PrefName[]) platform.prefs.remove(name);
+        for (const name of ['yuh_lang', 'yuh_country', 'yuh_last_signin', 'yuh_last_place', 'yuh_recovery_wait', 'yuh_trusted_device', 'yuh_resume', 'yuh_yarn_trail', 'yuh_invite', 'yuh_call_back', 'yuh_coming', 'yuh_opportunity'] as PrefName[]) platform.prefs.remove(name);
+        startAgain();
         const fresh = readSettings(platform);
         setLangState(fresh.lang);
         setCountryState(fresh.country);
-        setPrefsState(fresh.prefs);
         setLast(null);
         if (platform.applyLanguage(fresh.lang, directionOf(fresh.lang))) setRestart(true);
+      },
+      startAgain,
+      forgetLastSignIn() {
+        platform.prefs.remove('yuh_last_signin');
+        setLast(null);
       },
     };
   }, [platform, session, snap, w, lang, country, prefs, lowMemory, lastSignIn, restartNeeded, hidden]);

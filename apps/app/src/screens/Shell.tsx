@@ -328,7 +328,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.security':
       return <Security />;
     case 'settings.storage':
-      return <Storage />;
+      return <Storage nav={nav} />;
     case 'settings.safety':
       return <SafetyHub nav={nav} />;
     case 'settings.yuhcheck':

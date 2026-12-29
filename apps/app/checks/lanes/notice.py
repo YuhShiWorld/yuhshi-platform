@@ -30,6 +30,7 @@ STATES += [(P + 'no-service' + n, '/settings/notifications', True, P + 'no-servi
 STATES += [(P + 'push-which', '/settings/notifications', True, P + 'push-which')]
 STATES += [(P + 'start-' + n, '/signin', False, P + 'start-' + n) for n in ('mini', 'cant', 'slow')]
 STATES += [(P + n, '/notifications', True, P + n) for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]
+STATES += [(P + 'device' + n, '/settings/this-device', True, P + 'device' + n) for n in ('', '-lite', '-kept', '-one', '-removed', '-offline', '-end')]
 STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) for n in ('', '-none')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
@@ -121,12 +122,56 @@ def answer(api, method, path, req):
     return None
 
 
+# Something of every kind, as a phone in use has it.
+KEEP = '''async () => {
+  const me = (await (await fetch('/v1/me')).json()).userId; const at = new Date().toISOString();
+  const open = (name, make) => new Promise((ok, no) => { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => make(r.result); r.onsuccess = () => ok(r.result); r.onerror = no; });
+  const put = async (db, store, rows) => { const t = db.transaction([store], 'readwrite'); rows.forEach(([v, k]) => t.objectStore(store).put(v, k)); await new Promise((ok) => (t.oncomplete = ok)); };
+  const v = await open('yuh_video_downloads', (d) => { d.createObjectStore('meta'); d.createObjectStore('files'); });
+  const one = (id, from, bytes) => [{ id, ownerId: me, format: 'glints', title: 'Weaving kente with my uncle', creator: 'Kwame Mensah', seconds: 24, aspect: 0.5625, bytes, savedAt: at, openedAt: at, from }, id];
+  await put(v, 'meta', [one('vid_a', 'later', 31400000), one('vid_b', undefined, 22100000), one('vid_c', 'yarns', 4200000)]); v.close();
+  const db = await open('yuhshi.db', (d) => ['outbox', 'drafts', 'data', 'media'].forEach((t) => d.createObjectStore(t)));
+  await put(db, 'drafts', [[{ id: 'd1', ownerId: me, kind: 'portfolio', body: { text: 'My weaving' }, updatedAt: at, bytes: 48200 }, 'd1']]);
+  await put(db, 'media', [[{ id: 'm1', ownerId: me, ref: 'x', bytes: 2600000, addedAt: at, lastOpenedAt: at, compressed: true, pendingUpload: false }, 'm1']]);
+  await put(db, 'data', [[{ les_1: { at: 4, watched: [] } }, `${me}:learn-progress`], [{ stamps: ['GH', 'PT'] }, `${me}:passport`], [{ changedAt: Date.now(), view: { items: [], open: [], missing: [], small: null, together: null }, changes: [] }, `${me}:cart`]]); db.close();
+  const s = await open('yuh_sounds', (d) => { d.createObjectStore('sounds', { keyPath: 'id' }); d.createObjectStore('kept'); });
+  await put(s, 'kept', [[{ calls: { tone: 'bell' } }, `choices:${me}`]]); s.close();
+  localStorage.setItem('yuh_resume', JSON.stringify({ vid_a: { at: 80, seen: Date.now() } }));
+  localStorage.setItem('yuh_trusted_device', 'x'.repeat(40)); localStorage.setItem('yuh_last_signin', 'passkey');
+  localStorage.setItem('yuh_call_back', 'blur');
+}'''
+
+
 def prepare(page, setup):
     if not setup or not setup.startswith(P):
         return
     n = setup[len(P):]
     tid = page.get_by_test_id
-    if n.startswith('week') or n == 'calm':
+    if n.startswith('device'):
+        page.add_init_script("window.__yuhPermissions = { camera: 'blocked', microphone: 'granted', keep: 'ask' }; window.__yuhPush = 'off';")
+        if n == 'device-lite':
+            page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true, lite: 'on' })); window.__yuhPush = 'blocked';")
+        page.evaluate(KEEP)
+        page.reload()
+        tid('held-videos').wait_for()
+        if n == 'device-kept':
+            tid('held-videos').scroll_into_view_if_needed()
+        if n in ('device-one', 'device-removed'):
+            tid('held-drafts').click()
+            tid('held-lose').wait_for()
+        if n == 'device-removed':
+            page.wait_for_timeout(400)
+            tid('held-remove').click()
+            tid('here-said').wait_for()
+            tid('here-said').scroll_into_view_if_needed()
+        if n == 'device-offline':
+            page.context.set_offline(True)
+            page.evaluate("window.dispatchEvent(new Event('offline'))")
+            tid('held-copies').click()
+            tid('held-offline').wait_for()
+        if n == 'device-end':
+            tid('stays-cart').scroll_into_view_if_needed()
+    elif n.startswith('week') or n == 'calm':
         tid('push-quiet-days').wait_for()
         if n in ('week', 'week-day'):
             tid('push-quiet-days').click()
@@ -413,6 +458,12 @@ def prepare(page, setup):
 
 def check(page, name):
     out = []
+    if name.startswith(P + 'device'):
+        # Whatever is removed, what waits to be sent stays and says so.
+        if not page.get_by_test_id('stays-waiting').count():
+            out.append('This device does not say that something waits to be sent')
+        if name == P + 'device-removed' and page.get_by_test_id('held-drafts').count():
+            out.append('a kind that was removed still shows')
     if name == P + 'kind-end':
         said = page.get_by_test_id('tones-messages').inner_text()
         if not any(x in said for x in ('Bell, and others', 'جرس، وغيره')):
