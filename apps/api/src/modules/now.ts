@@ -1,4 +1,4 @@
-import { awayNow } from '../profile-mode';
+import { awayNow, modesOf } from '../profile-mode';
 import { createHmac } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -575,7 +575,11 @@ export function nowModule(ctx: AppContext) {
       if (!m) return reply;
       const ids = await mutuals(m.id);
       const found = await people(ctx.db, ids, ctx.now());
-      return reply.send({ ok: true, people: ids.map((id) => found.get(id)).filter(Boolean).map((p) => ({ userId: p!.userId, username: p!.username, displayName: p!.displayName, country: p!.country })) });
+      // Someone hidden isn't in the list at all: it must read as if they weren't there. Unavailable now, and not letting this
+      // person through: said in the list, so nobody waits for a call that can't ring.
+      const modes = await modesOf(ctx.db, ids, ctx.now());
+      const away = (id: string) => { const x = modes.get(id); return x?.now === 'away' && !x.reach.includes(m.id); };
+      return reply.send({ ok: true, people: ids.filter((id) => modes.get(id)?.now !== 'hidden').map((id) => found.get(id)).filter(Boolean).map((p) => ({ userId: p!.userId, username: p!.username, displayName: p!.displayName, country: p!.country, ...(away(p!.userId) ? { away: true } : {}) })) });
     });
 
     // Ring someone. Only between people who keep up with each other, both age-checked, neither on another call.

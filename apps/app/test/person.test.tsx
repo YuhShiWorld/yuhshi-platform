@@ -92,6 +92,18 @@ describe('profile and availability', () => {
     expect(await screen.findByTestId('pmode-saved')).toBeTruthy();
     expect(screen.getByTestId('pmode-now-who').textContent).toContain('private');
   });
+  it('names what goes on before someone hides', async () => {
+    const going = { items: [{ kind: 'work', id: 'wjb_1', title: 'A logo for a bakery', with: 'Ben Okoro', at: null }, { kind: 'lesson', id: 'tls_1', title: null, with: 'Chi Eze', at: '2027-01-08T17:00:00.000Z' }], more: true };
+    start('/settings/profile-and-availability', { 'GET /v1/me/profile-mode': MODE, 'GET /v1/me/profile-mode/goes-on': going });
+    fireEvent.click(await screen.findByTestId('pmode-state-hidden', {}, slow));
+    const list = await screen.findByTestId('pmode-goes-on');
+    expect(list.textContent).toContain('A logo for a bakery');
+    expect(list.textContent).toContain('Work with Ben Okoro');
+    expect(list.textContent).toContain('Lesson with Chi Eze');
+    expect(list.textContent).toContain('And more like these.');
+    fireEvent.click(screen.getByTestId('pmode-state-away'));
+    expect(screen.queryByTestId('pmode-goes-on')).toBeNull();
+  });
 });
 
 /** A person's picture that opens nothing needs its reason here (rule "profiles"). */

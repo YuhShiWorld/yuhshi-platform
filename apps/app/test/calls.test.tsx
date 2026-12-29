@@ -8,6 +8,7 @@ import { CheckInPill } from '@yuhshi/ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@yuhshi/ui';
 import { App } from '../src/App';
+import { endHeldGroup } from '../src/calls/held';
 import { AppProvider } from '../src/context';
 import { AppSession } from '../src/session';
 import { readSettings } from '../src/settings';
@@ -289,6 +290,24 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     if (!screen.queryByTestId('group-layout')) fireEvent.click(screen.getByTestId('group-more'));
     fireEvent.click(await screen.findByTestId('group-layout'));
     expect(await screen.findByTestId('group-strip')).toBeTruthy();
+  });
+
+  it('offers writing to someone unavailable, and says who a call left out', async () => {
+    // The test before left its call held by the app (rule 63), and this one has the same made-up address.
+    endHeldGroup('ended');
+    const api = await openGroup((a) => {
+      a.goPeople = [kofi, ana, { userId: 'usr_x3', username: 'priya', displayName: 'Priya Nair', country: 'IN', away: true }];
+      a.goneAway = ['usr_x2'];
+    });
+    expect((await screen.findByTestId('group-away-usr_x3')).textContent).toContain('Unavailable now');
+    expect(screen.queryByTestId('group-choose-usr_x3')).toBeNull();
+    expect(screen.getByTestId('go-write-usr_x3')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('group-choose-usr_x1'));
+    fireEvent.click(screen.getByTestId('group-choose-usr_x2'));
+    fireEvent.click(screen.getByTestId('group-call-start'));
+    await screen.findByTestId('group-call');
+    expect(await screen.findByText(`Unavailable now: ${ana.displayName}`)).toBeTruthy();
+    expect((api.room!.people as unknown[]).length).toBe(2);
   });
 
   it('Send YuhGift in the call: the room (said before sending: all to the host when nobody else speaks) or one person', async () => {

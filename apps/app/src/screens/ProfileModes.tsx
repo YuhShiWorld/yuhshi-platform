@@ -9,7 +9,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { PARTS, profileModes as R, REASONS, type AwayLength, type PartFor, type ProfileMode, type ProfilePart, type ProfileReason, type ProfileState } from '@yuhshi/registers/profile-modes';
 import { WEEKDAYS, type Weekday } from '@yuhshi/registers/push';
 import { space } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, Check, Choice, Row, Skeleton, Text, threadHue, type Need } from '@yuhshi/ui';
+import { Avatar, Banner, Button, Check, Choice, Row, Skeleton, Text, threadHue, type IconName, type Need } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { CouldntLoad } from '../components/CouldntLoad';
@@ -20,6 +20,7 @@ import type { ChatPerson } from '../chat';
 import { useApp } from '../context';
 import { openPerson } from '../person';
 import { untilWords, type MyMode } from '../profile-mode';
+import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 import { need, needOnline } from '../needs';
 
@@ -164,6 +165,7 @@ export function ProfileModes({ nav }: { nav: Navigate }) {
               <Text variant="heading.card" accessibilityRole="header">{w.t('pmode.state')}</Text>
               <Choice flush layout="list" order={{ fixed: 'scale' }} label={w.t('pmode.state')} options={(['here', 'away', 'hidden'] as const).map((v) => ({ value: v, label: w.t(`pmode.${v}`), hint: w.t(`pmode.${v}Hint`) }))} value={chosen} onChange={(v) => { setState(v); setSaid(null); if (v === 'here') { setLength(null); setReason('none'); } }} testID="pmode-state" />
             </View>
+            {state === 'hidden' && m.state !== 'hidden' ? <GoesOn /> : null}
             {chosen !== 'here' && (state !== null || length !== null) ? (
               <Labelled words={w.t('pmode.length')}>
                 <Choice flush layout="menu" order={{ fixed: 'scale' }} label={w.t('pmode.length')} options={R.lengths.map((l) => ({ value: l.id as AwayLength, label: w.t(`pmode.length.${l.id}` as WordKey) }))} value={length} onChange={setLength} testID="pmode-length" />
@@ -222,6 +224,30 @@ export function ProfileModes({ nav }: { nav: Navigate }) {
         ) : <Text variant="body.primary" testID="pmode-pick-none">{w.t('pmode.reachNobody')}</Text> : null}
       </AppSheet>
     </Page>
+  );
+}
+type Going = { kind: 'work' | 'order' | 'lesson' | 'event' | 'explore' | 'class'; id: string; title: string | null; with: string | null; at: string | null };
+const GOING_ICON: Record<Going['kind'], IconName> = { work: 'services', order: 'market', lesson: 'yuh-tutor', event: 'events', explore: 'yuh-explore', class: 'yuh-courses' };
+/** Before hiding: what other people are in, by name. If it can't be read, the general words before the change still say it. */
+function GoesOn() {
+  const { w, session } = useApp();
+  const [going, setGoing] = useState<{ items: Going[]; more: boolean } | null>(null);
+  useEffect(() => {
+    let on = true;
+    void session.api.get<{ items: Going[]; more: boolean }>('/v1/me/profile-mode/goes-on').then((r) => on && r.ok && setGoing(r.data));
+    return () => void (on = false);
+  }, [session]);
+  if (!going?.items.length) return null;
+  return (
+    <View style={{ gap: space.xs }} testID="pmode-goes-on">
+      <Text variant="label.control" accessibilityRole="header">{w.t('pmode.goesOn')}</Text>
+      {going.items.map((g) => {
+        const what = w.t(`pmode.goes.${g.kind}` as WordKey, { name: g.with ?? w.t('pmode.goes.someone') });
+        return <Row key={g.id} flush icon={GOING_ICON[g.kind]} title={g.title ? isolate(g.title) : what} detail={[g.title ? what : null, g.at ? untilWords(w, g.at) : null].filter(Boolean).join(' · ')} testID={`pmode-going-${g.id}`} />;
+      })}
+      {going.more ? <Text variant="body.secondary" tone="secondary">{w.t('pmode.goesOnMore')}</Text> : null}
+      <Text variant="body.secondary" tone="secondary">{w.t('pmode.goesOnHint')}</Text>
+    </View>
   );
 }
 function Labelled({ words, hint, children }: { words: string; hint?: string; children: ReactNode }) {
