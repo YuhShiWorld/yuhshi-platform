@@ -107,6 +107,27 @@ const later = (minutes: number) => new Date(clock.getTime() + minutes * 60_000).
 const tick = (minutes: number) => (clock = new Date(clock.getTime() + minutes * 60_000));
 
 describe('YuhPub (registers/pub.v1.json)', () => {
+  it('only a Public YuhPub has an address; its page says who is live, then that it is over, then nothing', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'plus' });
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const open = (code: string) => app.inject({ method: 'GET', url: `/v1/public/items/live/${code}` });
+    const hidden = (await post(ama.sessionToken, '/v1/pub', { audience: 'keepups' })).json().pub;
+    expect(hidden.link).toBeNull();
+    await post(ama.sessionToken, `/v1/pub/${hidden.id}/leave`, {});
+    const live = (await post(ama.sessionToken, '/v1/pub', { title: 'Kente weaving live', audience: 'public' })).json().pub;
+    const code = /^https:\/\/yuhshi\.com\/live\/([a-z0-9]{8})$/.exec(live.link)![1]!;
+    const page = (await open(code.toUpperCase())).json();
+    expect(page).toEqual({ ok: true, kind: 'live', code, private: false, title: 'Kente weaving live', creator: { displayName: 'ama.mensah', username: 'ama.mensah' }, ended: false, index: false, canonical: `/live/${code}` });
+    expect((await get(kofi.sessionToken, `/v1/shared/live/${code}`)).json().id).toBe(live.id);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.userId, kofi.userId, clock.toISOString()]);
+    expect((await get(kofi.sessionToken, `/v1/shared/live/${code}`)).statusCode).toBe(404);
+    await post(ama.sessionToken, `/v1/pub/${live.id}/leave`, {});
+    expect((await open(code)).json().ended).toBe(true);
+    clock = new Date(clock.getTime() + 25 * 3_600_000);
+    expect((await open(code)).statusCode).toBe(410);
+    expect((await open('zzzz2222')).statusCode).toBe(404);
+  });
+
   it('only Plus and above go live; Keep ups only reaches people who keep up both ways; Except and blocks hold; nobody but the host sees numbers', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH');
     const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');

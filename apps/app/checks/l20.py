@@ -786,7 +786,7 @@ class FakeApi:
                 return body(200, {'ok': True, 'lines': lines if '?after=' not in route.request.url else []})
             if path.endswith('/pass'):
                 return body(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhPub is not open yet. Try again soon.'})
-            view = {'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'host': me_ if hosting else kofi_, 'youAreHost': hosting, 'startedAt': '2026-12-18T10:00:00.000Z', 'live': True, 'ended': None,
+            view = {'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'host': me_ if hosting else kofi_, 'youAreHost': hosting, 'startedAt': '2026-12-18T10:00:00.000Z', 'live': True, 'ended': None, 'link': 'https://yuhshi.com/live/k7m2p9qa',
                     'onScreen': [me_, longp_] if hosting else [kofi_], 'youOnScreen': hosting, 'youInvited': st == 'pub-invited',
                     'watchers': [dict(kofi_, invited=False), {'userId': 'usr_go3', 'username': 'priya.r', 'displayName': 'Priya Raman', 'country': 'IN', 'invited': True}] if hosting else None,
                     'counts': {'watching': 37, 'minutesLeft': 4, 'warn': True} if hosting else None}

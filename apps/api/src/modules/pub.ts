@@ -14,8 +14,9 @@ import { isCountryCode } from '@yuhshi/geo';
 import { markImportant } from './important-live';
 import { clearBetween, notify } from './notifications';
 import { people } from './posts';
+import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { intake } from '../video';
 import { sendVideo } from './exchanges';
@@ -37,12 +38,12 @@ const SEEN_MS = 60_000;
 type Stream = {
   id: string; host_id: string; title: string | null; audience: PubAudience; except_ids: string[]; invited_ids: string[]; country: string | null; keep_replay: boolean;
   started_at: string | Date; ended_at: string | Date | null; end_reason: string | null; counted_at: string | Date; used_minutes: number; replay_status: string | null; replay_key: string | null;
-  replay_egress: string | null; replay_seconds: number | null; replay_rule: string | null; replay_until: string | Date | null; replay_attempts: number;
+  replay_egress: string | null; replay_seconds: number | null; replay_rule: string | null; replay_until: string | Date | null; replay_attempts: number; code: string | null;
 };
 type Person = { user_id: string; joined_at: string | Date; seen_at: string | Date; left_at: string | Date | null; invited_at: string | Date | null; on_screen: boolean; removed_at: string | Date | null };
 type Member = { id: string; plan: string; country: string | null; age_checked_at: string | Date | null };
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
-const COLS = 'id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, ended_at, end_reason, counted_at, used_minutes, replay_status, replay_key, replay_egress, replay_seconds, replay_rule, replay_until, replay_attempts';
+const COLS = 'id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, ended_at, end_reason, counted_at, used_minutes, replay_status, replay_key, replay_egress, replay_seconds, replay_rule, replay_until, replay_attempts, code';
 const roomOf = (id: string) => `pub-${id}`;
 
 async function getStream(db: Pick<Db, 'query'>, id: string): Promise<Stream | null> {
@@ -55,6 +56,15 @@ async function blockedEither(db: Pick<Db, 'query'>, a: string, b: string): Promi
   return (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [a, b])).length > 0;
 }
 
+/** The free code of a Public YuhPub's address (yuhshi.com/live/…), made as it starts. */
+async function pubCode(db: Pick<Db, 'query'>): Promise<string> {
+  const count = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM pub_streams WHERE code IS NOT NULL'))[0]?.n ?? 0;
+  for (;;) {
+    const code = newCode((n) => new Uint8Array(randomBytes(n)), codeLength(count));
+    if (!(await db.query('SELECT 1 FROM pub_streams WHERE code = $1', [code])).length) return code;
+  }
+}
+
 /** Who may watch: the host's audience, never anyone left out with Except…, never across a block, adults who finished the age check. */
 export async function maySeePub(db: Db, s: Stream, viewer: Member): Promise<boolean> {
   if (s.host_id === viewer.id) return true;
@@ -65,6 +75,13 @@ export async function maySeePub(db: Db, s: Stream, viewer: Member): Promise<bool
   if (s.audience === 'public') return true;
   if (s.audience === 'private') return s.invited_ids.includes(viewer.id);
   return (await mutualsOf(db, viewer.id)).includes(s.host_id);
+}
+
+/** The live YuhPub at this address, when this person may watch it. Over, private or left out reads as nothing. */
+export async function pubByCode(db: Db, code: string, userId: string): Promise<string | null> {
+  const s = (await db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE code = $1 AND ended_at IS NULL`, [code]))[0];
+  const viewer = s && (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [userId]))[0];
+  return s && viewer && (await maySeePub(db, s, viewer)) ? s.id : null;
 }
 
 /**
@@ -196,6 +213,8 @@ export function pubModule(ctx: AppContext) {
         id: s.id,
         title: s.title,
         audience: youAreHost ? s.audience : undefined,
+        // Only a Public YuhPub has an address anyone may share, and only while it is live.
+        link: s.code && s.audience === 'public' && !s.ended_at ? shareLink('live', { code: s.code }) : null,
         host: person(s.host_id),
         youAreHost,
         startedAt: iso(s.started_at),
@@ -238,8 +257,8 @@ export function pubModule(ctx: AppContext) {
       const title = typeof req.body?.title === 'string' ? req.body.title.trim().replace(/\s+/g, ' ').slice(0, 100) || null : null;
       const id = newId('pub', t.getTime());
       await db.query(
-        `INSERT INTO pub_streams (id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, counted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-        [id, m.id, title, audience, audience === 'private' ? [] : ids(req.body?.except), audience === 'private' ? invited : [], m.country, req.body?.keepReplay === true, t.toISOString()],
+        `INSERT INTO pub_streams (id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, counted_at, code) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10)`,
+        [id, m.id, title, audience, audience === 'private' ? [] : ids(req.body?.except), audience === 'private' ? invited : [], m.country, req.body?.keepReplay === true, t.toISOString(), audience === 'public' ? await pubCode(db) : null],
       );
       const team = await teamHours(db, m.id, t);
       if (team) await db.query('UPDATE pub_streams SET org_id = $2 WHERE id = $1', [id, team.orgId]);

@@ -1732,4 +1732,12 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
     id: 'm5_037_end_for_all',
     sql: 'ALTER TABLE go_rooms ADD COLUMN ending_at timestamptz;',
   },
+  {
+    // The public address of a Public YuhPub: yuhshi.com/live/{code}.
+    id: 'm5_038_pub_code',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN code text;
+      CREATE UNIQUE INDEX pub_streams_code ON pub_streams (code) WHERE code IS NOT NULL;
+    `,
+  },
 ];

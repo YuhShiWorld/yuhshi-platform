@@ -9,18 +9,19 @@
 import { CallWindow } from './CallWindow';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { calls as CALLS_REG, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
-import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { brand, cinemaFor, iconSize, parts, promptMs, space } from '@yuhshi/tokens';
 import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner, SpeakProvider } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useCallLens } from './call-lens';
 import { LensSheet, LensTile } from './CallLenses';
+import { shareInvite } from '../invite';
 import { AppSheet } from '../components/AppSheet';
 import { AskButton, AskCard, MomentSheets, useLiveMoments } from '../components/LiveMoments';
 import { Picker } from '../components/Picker';
@@ -90,6 +91,16 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const floatSince = useRef(Date.now()).current;
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
+  const [copied, setCopied] = useState(false);
+  // "Live on YuhShi now": the words and the address, through the phone's own share sheet, or copied where there is none.
+  const share = async () => {
+    if (!pub?.link) return;
+    const how = await shareInvite(pub.link, pub.title ? w.t('pub.shareWordsTitle', { title: pub.title }) : w.t('pub.shareWords'));
+    if (how !== 'copied') return;
+    setCopied(true);
+    AccessibilityInfo.announceForAccessibility(w.t('pub.linkCopied'));
+    setTimeout(() => setCopied(false), promptMs * 2);
+  };
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
   const [serverOff, setServerOff] = useState(false);
@@ -391,8 +402,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             </View>
             <PassThroughScrims />
             <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-              <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />{pub?.youAreHost && live && !gone ? <AskButton m={moments} /> : null}</View>}>
-                <PassThroughPill icon="live" label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
+              <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />{pub?.youAreHost && live && !gone ? <AskButton m={moments} /> : null}{pub?.link && !gone ? <RailButton icon={copied ? 'check' : 'share'} size={iconSize.md + 4} accessibilityLabel={w.t(copied ? 'pub.linkCopied' : 'pub.shareLabel')} onPress={() => void share()} testID="pub-share" /> : null}</View>}>
+                <PassThroughPill {...(compact && pub?.link && !gone ? {} : { icon: 'live' as const })} label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
               </PassThroughBar>
 
               <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', gap: space.sm }} pointerEvents="box-none">
