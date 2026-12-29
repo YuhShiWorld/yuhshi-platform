@@ -21,7 +21,7 @@ import { QrCode } from '../components/QrCode';
 import { onAppleHome } from '../install';
 import { Footer } from '../components/Footer';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
-import { needOnline } from '../needs';
+import { needOnline, needWords } from '../needs';
 
 type Channel = 'email' | 'phone';
 type Step =
@@ -248,7 +248,7 @@ export function SignIn() {
 
   /** A code made where YuhShi is signed in already (an iPhone's Home Screen starts signed out). */
   async function finishHomeCode() {
-    if (!code.trim()) return setFieldError(w.t('homeCode.missing'));
+    if (!code.trim() || offline) return;
     setFieldError(undefined);
     setBusy('home-code');
     const res = await session.api.post<SignedInData>('/v1/auth/home-code', { code, deviceName: platform.deviceName(), cookie: platform.kind === 'web' });
@@ -540,7 +540,7 @@ export function SignIn() {
       <>
         <Text variant="body.primary">{w.t('homeCode.where')}</Text>
         <TextField label={w.t('homeCode.label')} error={fieldError} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} autoComplete="off" onSubmitEditing={() => void finishHomeCode()} testID="home-code-field" />
-        <Button fullWidth label={w.t('homeCode.go')} loading={busy === 'home-code'} onPress={() => void finishHomeCode()} testID="home-code-go" />
+        <Button needs={[needWords(w, code, { label: w.t('homeCode.label'), field: 'home-code-field' }), needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('homeCode.go')} loading={busy === 'home-code'} onPress={() => void finishHomeCode()} testID="home-code-go" />
       </>,
     );
   }

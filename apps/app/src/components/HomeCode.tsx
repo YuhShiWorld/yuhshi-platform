@@ -8,13 +8,14 @@ import { space } from '@yuhshi/tokens';
 import { Button, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { copyText } from '../copy-text';
+import { needOnline } from '../needs';
 import { withConfirm } from './Confirm';
 
 /** Two groups, easier to read and type; the space means nothing. */
 export const spaced = (code: string) => `${code.slice(0, 5)} ${code.slice(5)}`;
 
 export function HomeCode() {
-  const { w, session } = useApp();
+  const { w, session, snap } = useApp();
   const [made, setMade] = useState<{ code: string; until: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export function HomeCode() {
           <Text variant="body.secondary" tone="secondary">{w.t('homeCode.until', { time: w.date(made.until, { dateStyle: undefined, timeStyle: 'short' }) })}</Text>
           <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('homeCode.copy')} onPress={() => void copyText(made.code).then((ok) => setSaid(w.t(ok ? 'homeCode.copied' : 'homeCode.cantCopy')))} testID="home-code-copy" /></View>
         </>
-      ) : <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('homeCode.make')} loading={busy} onPress={() => void make()} testID="home-code-make" /></View>}
+      ) : <View style={{ alignItems: 'flex-start' }}><Button needs={[needOnline(w, snap.connection)]} size="sm" variant="secondary" label={w.t('homeCode.make')} loading={busy} onPress={() => void make()} testID="home-code-make" /></View>}
       {said ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="home-code-said">{said}</Text> : null}
     </View>
   );

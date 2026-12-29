@@ -494,7 +494,6 @@ export const noticeAr: Record<keyof typeof noticeEn, string> = {
   'homeCode.where': "افتح YuhShi في Safari حيث سجّلت الدخول. اذهب إلى الإعدادات، ثم تثبيت YuhShi، ثم طريقة ذلك، وأنشئ رمزًا. الصقه أو اكتبه هنا.",
   'homeCode.go': "تسجيل الدخول",
   'homeCode.label': "الرمز",
-  'homeCode.missing': "أدخل الرمز أولًا.",
   'homeCode.wrong': "هذا الرمز غير صحيح أو انتهى. أنشئ رمزًا جديدًا.",
   'homeCode.first': "هل كنت مسجّل الدخول قبل أن تضع YuhShi هنا؟",
   'security.method.home-code': "رمز من نافذة أخرى",

@@ -496,7 +496,6 @@ export const noticeEn = {
   'homeCode.where': "Open YuhShi in Safari, where you are signed in. Go to Settings, Install YuhShi, How to do it, and make a code. Paste or type it here.",
   'homeCode.go': "Sign in",
   'homeCode.label': "Code",
-  'homeCode.missing': "Enter the code first.",
   'homeCode.wrong': "That code isn’t right, or it has ended. Make a new one.",
   'homeCode.first': "Were you signed in before you put YuhShi here?",
   'security.method.home-code': "Code from another window",
