@@ -205,6 +205,7 @@
    "sizeBudget": 209715200,
    "sizeBudgetLite": 52428800,
    "clearedWhen": [
+    "one-kind",
     "sign-out",
     "sign-out-all-devices",
     "account-deletion"
@@ -280,6 +281,7 @@
    "sizeBudget": 314572800,
    "sizeBudgetLite": 62914560,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "clear-space",
     "sign-out",
@@ -361,6 +363,7 @@
    "sizeBudget": 209715200,
    "sizeBudgetLite": 52428800,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "clear-space",
     "sign-out",
@@ -384,12 +387,13 @@
    "owner": "app",
    "kind": "your_choice",
    "purpose": {
-    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, what you answered about the camera, the microphone and keeping offline data, whether YuhMarket shows on YuhHome, and whether your own money is hidden."
+    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, what you answered about the camera, the microphone and keeping offline data, whether YuhMarket shows on YuhHome, whether your own money is hidden, whether you are trying YuhShi Lite for a day, and on which days your line was slow."
    },
    "keepsFor": "until cleared",
    "sizeBudget": 4096,
    "sizeBudgetLite": 4096,
    "clearedWhen": [
+    "one-kind",
     "clear-my-settings",
     "sign-out"
    ],
@@ -417,6 +421,7 @@
    "sizeBudget": 20971520,
    "sizeBudgetLite": 10485760,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "sent"
    ],
@@ -498,6 +503,7 @@
    "sizeBudget": 32,
    "sizeBudgetLite": 32,
    "clearedWhen": [
+    "one-kind",
     "clear-my-settings",
     "sign-out-all-devices"
    ],
@@ -553,6 +559,7 @@
    "sizeBudget": 128,
    "sizeBudgetLite": 128,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "sign-out",
     "clear-my-settings",
@@ -582,6 +589,7 @@
    "sizeBudget": 128,
    "sizeBudgetLite": 128,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "sign-out",
     "clear-my-settings",
@@ -611,6 +619,7 @@
    "sizeBudget": 2048,
    "sizeBudgetLite": 2048,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "sign-out",
     "clear-my-settings",
@@ -669,6 +678,7 @@
    "sizeBudget": 64,
    "sizeBudgetLite": 64,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "clear-my-settings",
     "two-step-removed",
@@ -753,6 +763,7 @@
    "sizeBudget": 83886080,
    "sizeBudgetLite": 4000000,
    "clearedWhen": [
+    "one-kind",
     "clear-my-settings",
     "sign-out",
     "sign-out-all-devices",
@@ -782,6 +793,7 @@
    "sizeBudget": 512,
    "sizeBudgetLite": 512,
    "clearedWhen": [
+    "one-kind",
     "expiry",
     "sign-out",
     "clear-my-settings",
@@ -811,6 +823,7 @@
    "sizeBudget": 32,
    "sizeBudgetLite": 32,
    "clearedWhen": [
+    "one-kind",
     "sign-out",
     "sign-out-all-devices",
     "clear-my-settings"
@@ -1090,7 +1103,37 @@
     "en": "Added to your settings on this device: that nothing brings alerts to this phone or browser, found when you turned them on. Never sent."
    }
   },
-  {"date": "2026-12-29", "items": ["yuh_parts", "yuh_app_cache"], "change": {"en": "YuhShi's own screens are kept on this device once you open them, so they open without internet. Added: which parts you opened, so you can see and remove them in Storage. Never sent."}}
+  {"date": "2026-12-29", "items": ["yuh_parts", "yuh_app_cache"], "change": {"en": "YuhShi's own screens are kept on this device once you open them, so they open without internet. Added: which parts you opened, so you can see and remove them in Storage. Never sent."}},
+  {
+   "date": "2026-12-29",
+   "items": [
+    "yuh_prefs"
+   ],
+   "change": {
+    "en": "Added to your settings on this device: that something waits to remind you on Wi-Fi. Cleared once this device is on Wi-Fi."
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "items": ["yuh_video_downloads", "yuh_media", "yuhshi.db:data", "yuhshi.db:drafts", "yuh_prefs", "yuh_sounds", "yuh_resume", "yuh_yarn_trail", "yuh_coming", "yuh_call_back", "yuh_opportunity", "yuh_last_signin", "yuh_trusted_device", "yuh_invite", "yuh_partner"],
+   "change": {
+    "en": "Nothing new is kept. Each of these can now be removed by itself in Settings › This device, with what you would lose said first. What keeps you signed in and what waits to be sent stays."
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "items": ["yuh_app_cache"],
+   "change": {
+    "en": "YuhShi now really keeps its own screens in your browser, so it opens without internet. It holds nothing about you."
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "items": ["yuh_prefs"],
+   "change": {
+    "en": "Added to your settings on this device: that you are trying YuhShi Lite for a day, on which days in the last two weeks your line was slow here, and that you want to be asked about installing on Wi-Fi. Never sent."
+   }
+  }
  ],
  "sharedPhone": {
   "what": "Chosen at sign-in (\"A shared phone\"): the session ends sooner and the phone keeps nothing to remember the person by.",

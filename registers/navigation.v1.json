@@ -2281,6 +2281,25 @@
    "path": "/settings/emails"
   },
   {
+   "id": "settings.this-device",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "This device"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/this-device"
+  },
+  {
    "id": "settings.permissions",
    "kind": "screen",
    "tab": "profile",

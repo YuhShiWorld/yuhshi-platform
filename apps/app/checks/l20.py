@@ -1743,7 +1743,8 @@ def run():
                 errors = []
                 # Safari's notice that it doesn't know interactive-widget (kept for Chrome on Android, rule 23) is the
                 # browser's own note, not an error in the page.
-                page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
+                # A screen that can't be loaded is what notice-not-here is about; React says it caught that.
+                page.on('console', lambda m, st=setup: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text and not (st == 'notice-not-here' and ('Loading module' in m.text or 'Failed to load resource' in m.text)) else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight', 'thread-new-reply': 'thread-new-reply'}.get(setup or '', 'avatar'))
                 api.setup = setup

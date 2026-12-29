@@ -1,5 +1,6 @@
 """Screen checks of NOTICE: the Sounds screen, making a sound of your own, installing, and how much comes through (registers/notice.v1.json)."""
 import io
+import json
 from datetime import datetime, timedelta, timezone
 import math
 import struct
@@ -28,6 +29,13 @@ STATES += [(P + 'install-' + n, '/settings', True, P + 'install-' + n) for n in 
 STATES += [(P + 'no-service' + n, '/settings/notifications', True, P + 'no-service' + n) for n in ('', '-on', '-no-email', '-check', '-found')]
 STATES += [(P + 'push-which', '/settings/notifications', True, P + 'push-which')]
 STATES += [(P + 'start-' + n, '/signin', False, P + 'start-' + n) for n in ('mini', 'cant', 'slow')]
+STATES += [(P + n, '/notifications', True, P + n) for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]
+STATES += [(P + 'device' + n, '/settings/this-device', True, P + 'device' + n) for n in ('', '-lite', '-kept', '-one', '-removed', '-offline', '-end')]
+STATES += [(P + 'day' + n, '/settings/this-device', True, P + 'day' + n) for n in ('', '-plain', '-trying', '-over')]
+STATES += [(P + 'day-display', '/settings/display', True, P + 'day-display')]
+STATES += [(P + 'install-size' + n, '/settings', True, P + 'install-size' + n) for n in ('', '-small')]
+STATES += [(P + 'not-here', '/settings', True, P + 'not-here')]
+STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) for n in ('', '-none')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -49,9 +57,16 @@ def answer(api, method, path, req):
         return None
     if path.endswith('/act'):
         ar = 'ar' in (req.post_data or '').split('lang')[-1][:8]
+        if setup == P + 'answered':
+            return 200, {'ok': True, 'undo': 10, 'said': 'تُرسل «أنا في الطريق» بعد ثوانٍ قليلة' if ar else '“On my way” goes in a few seconds'}
+        if setup == P + 'reminded':
+            return 200, {'ok': True, 'undo': 10, 'said': 'يصلك هذا مرة أخرى يوم الأربعاء ٨:٠٠ ص' if ar else 'You get this again on Wednesday 8:00 AM'}
         return 200, {'ok': True, 'undo': 10, 'said': ('مقاطع YuhGlints الجديدة: مرة في اليوم من الآن' if ar else 'New YuhGlints: once a day from now on') if 'fewer' in (req.post_data or '') else ('حُفظ في المشاهدة لاحقًا' if ar else 'Saved to Watch later')}
     if path == '/v1/notifications' and setup in (P + 'fewer', P + 'fewer-done', P + 'undo-line'):
         return 200, {'ok': True, 'unread': 1, 'items': [{'id': 'ntf_f1', 'kind': 'keep-up-new', 'subject': 'usr_n2', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, 'actions': ['watch-later', 'pause', 'remind-1h'], 'why': {'because': 'choice', 'what': 'glints'}, 'fewer': True, 'remindAt': None}]}
+    if path == '/v1/notifications' and setup in [P + n for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]:
+        chat = 'answer' in setup
+        return 200, {'ok': True, 'unread': 1, 'items': [{'id': 'ntf_r1', 'kind': 'chat' if chat else 'keep-up-new', 'subject': 'usr_n2', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {'chatWith': 'usr_n2'} if chat else {}, 'person': {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, 'actions': ['say-on-way', 'say-later', 'say-yes', 'say-no'] if chat else ['watch-later', 'pause', 'remind-1h'], 'why': None if chat else {'because': 'choice', 'what': 'glints'}, 'fewer': False, 'remindAt': '2027-01-06T08:00:00.000Z' if setup.endswith('later') else None}]}
     if setup.startswith(P + 'top'):
         who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
         kofi, long = who('3', 'Kofi Boateng', 'kofi.b'), who('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze')
@@ -105,9 +120,30 @@ def answer(api, method, path, req):
     if path == '/v1/me/push/tones':
         return 200, {'ok': True, 'tones': {}}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
+        said = json.loads(req.post_data or '{}') if method == 'POST' else {}
         return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}] if not setup.endswith(('-off', '-blocked', '-samsung', '-iphone', 'stopped', 'try-card', 'try-first')) else [],
-                     'prefs': {'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen', 'calm': ['stamp', 'reply'], 'quietDays': {'friday': {'from': 23, 'to': 10}, 'saturday': None} if 'week' in setup else {}, 'busy': {'days': ['monday', 'tuesday', 'thursday'], 'from': 8, 'to': 16} if setup.endswith('week-busy') else None}}
+                     'prefs': {**({'answers': said['answers']} if 'answers' in said else {}), 'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen', 'calm': ['stamp', 'reply'], 'quietDays': {'friday': {'from': 23, 'to': 10}, 'saturday': None} if 'week' in setup else {}, 'busy': {'days': ['monday', 'tuesday', 'thursday'], 'from': 8, 'to': 16} if setup.endswith('week-busy') else None}}
     return None
+
+
+# Something of every kind, as a phone in use has it.
+KEEP = '''async () => {
+  const me = (await (await fetch('/v1/me')).json()).userId; const at = new Date().toISOString();
+  const open = (name, make) => new Promise((ok, no) => { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => make(r.result); r.onsuccess = () => ok(r.result); r.onerror = no; });
+  const put = async (db, store, rows) => { const t = db.transaction([store], 'readwrite'); rows.forEach(([v, k]) => t.objectStore(store).put(v, k)); await new Promise((ok) => (t.oncomplete = ok)); };
+  const v = await open('yuh_video_downloads', (d) => { d.createObjectStore('meta'); d.createObjectStore('files'); });
+  const one = (id, from, bytes) => [{ id, ownerId: me, format: 'glints', title: 'Weaving kente with my uncle', creator: 'Kwame Mensah', seconds: 24, aspect: 0.5625, bytes, savedAt: at, openedAt: at, from }, id];
+  await put(v, 'meta', [one('vid_a', 'later', 31400000), one('vid_b', undefined, 22100000), one('vid_c', 'yarns', 4200000)]); v.close();
+  const db = await open('yuhshi.db', (d) => ['outbox', 'drafts', 'data', 'media'].forEach((t) => d.createObjectStore(t)));
+  await put(db, 'drafts', [[{ id: 'd1', ownerId: me, kind: 'portfolio', body: { text: 'My weaving' }, updatedAt: at, bytes: 48200 }, 'd1']]);
+  await put(db, 'media', [[{ id: 'm1', ownerId: me, ref: 'x', bytes: 2600000, addedAt: at, lastOpenedAt: at, compressed: true, pendingUpload: false }, 'm1']]);
+  await put(db, 'data', [[{ les_1: { at: 4, watched: [] } }, `${me}:learn-progress`], [{ stamps: ['GH', 'PT'] }, `${me}:passport`], [{ changedAt: Date.now(), view: { items: [], open: [], missing: [], small: null, together: null }, changes: [] }, `${me}:cart`]]); db.close();
+  const s = await open('yuh_sounds', (d) => { d.createObjectStore('sounds', { keyPath: 'id' }); d.createObjectStore('kept'); });
+  await put(s, 'kept', [[{ calls: { tone: 'bell' } }, `choices:${me}`]]); s.close();
+  localStorage.setItem('yuh_resume', JSON.stringify({ vid_a: { at: 80, seen: Date.now() } }));
+  localStorage.setItem('yuh_trusted_device', 'x'.repeat(40)); localStorage.setItem('yuh_last_signin', 'passkey');
+  localStorage.setItem('yuh_call_back', 'blur');
+}'''
 
 
 def prepare(page, setup):
@@ -115,7 +151,52 @@ def prepare(page, setup):
         return
     n = setup[len(P):]
     tid = page.get_by_test_id
-    if n.startswith('week') or n == 'calm':
+    if n == 'not-here':
+        # A screen never opened here, and no internet.
+        page.route('**/ThisDevice-*.js', lambda r: r.abort())
+        page.context.set_offline(True)
+        page.evaluate("window.dispatchEvent(new Event('offline'))")
+        tid('open-this-device').click()
+        tid('part-missing').wait_for()
+    elif n.startswith('day'):
+        tried = {'day-trying': 6, 'day-display': 6, 'day-over': -1}.get(n)
+        page.add_init_script(f"window.__yuhDevice = {'{ slowLine: true }' if n == 'day' else '{}'}; window.__yuhKept = true;")
+        if tried is not None:
+            page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, autoNext: false, lite: 'on', liteTry: {{ was: 'auto', until: Date.now() + {tried} * 3600000 }} }}));")
+        page.reload()
+        if n == 'day-over':
+            tid('lite-over').first.wait_for()
+        elif n == 'day-display':
+            tid('display-lite-try').wait_for()
+            tid('display-lite-try').scroll_into_view_if_needed()
+        else:
+            tid('here-do-lite').click()
+            tid('lite-until' if n == 'day-trying' else 'lite-day').wait_for()
+    elif n.startswith('device'):
+        page.add_init_script("window.__yuhPermissions = { camera: 'blocked', microphone: 'granted', keep: 'ask' }; window.__yuhPush = 'off';")
+        if n == 'device-lite':
+            page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true, lite: 'on' })); window.__yuhPush = 'blocked';")
+        page.evaluate(KEEP)
+        page.reload()
+        tid('held-videos').wait_for()
+        if n == 'device-kept':
+            tid('held-videos').scroll_into_view_if_needed()
+        if n in ('device-one', 'device-removed'):
+            tid('held-drafts').click()
+            tid('held-lose').wait_for()
+        if n == 'device-removed':
+            page.wait_for_timeout(400)
+            tid('held-remove').click()
+            tid('here-said').wait_for()
+            tid('here-said').scroll_into_view_if_needed()
+        if n == 'device-offline':
+            page.context.set_offline(True)
+            page.evaluate("window.dispatchEvent(new Event('offline'))")
+            tid('held-copies').click()
+            tid('held-offline').wait_for()
+        if n == 'device-end':
+            tid('stays-cart').scroll_into_view_if_needed()
+    elif n.startswith('week') or n == 'calm':
         tid('push-quiet-days').wait_for()
         if n in ('week', 'week-day'):
             tid('push-quiet-days').click()
@@ -155,6 +236,24 @@ def prepare(page, setup):
             page.keyboard.type('kmp7q xw4rt')
             tid('home-code-go').click()
             page.wait_for_timeout(500)
+    elif n in ('answers', 'answered', 'remind', 'reminded', 'remind-later'):
+        # A phone on mobile data, so Wi-Fi is offered too.
+        page.add_init_script("Object.defineProperty(navigator, 'connection', { configurable: true, value: { type: 'cellular', effectiveType: '4g', saveData: false, addEventListener() {}, removeEventListener() {} } })")
+        page.reload()
+        tid('note-more-ntf_r1').click()
+        tid({'answers': 'notice-answers', 'answered': 'notice-answers', 'remind-later': 'notice-remind-off'}.get(n, 'notice-remind')).wait_for()
+        if n in ('answered', 'reminded'):
+            tid('notice-do-say-on-way' if n == 'answered' else 'notice-remind-morning').click()
+            tid('notice-undo').wait_for()
+    elif n.startswith('ready'):
+        page.add_init_script("window.__yuhPush = 'on'")
+        page.reload()
+        tid('push-ready').click()
+        tid('ready-sheet').first.wait_for()
+        if n == 'ready-none':
+            for a in ('on-way', 'later', 'yes', 'no'):
+                tid('ready-' + a).click()
+                page.wait_for_timeout(100)
     elif n.startswith('no-service'):
         page.add_init_script("window.__yuhPush = 'off'; localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), alerts: { noService: true }, pushAsked: true }))")
         page.reload()
@@ -286,7 +385,9 @@ def prepare(page, setup):
             page.wait_for_timeout(600)
     elif n.startswith('install'):
         way = WAYS.get(n[7:])
-        page.add_init_script(f"window.__yuhDevice = {'{ memoryGb: 2 }' if n.endswith(('little', 'lite')) else '{ memoryGb: 8 }'};" + (f"window.__yuhInstall = '{way}';" if way else "window.__yuhInstall = 'button';"))
+        page.add_init_script(f"window.__yuhDevice = {'{ memoryGb: 2 }' if n.endswith(('little', 'lite', 'small')) else '{ memoryGb: 8 }'};" + (f"window.__yuhInstall = '{way}';" if way else "window.__yuhInstall = 'button';"))
+        if n.startswith('install-size'):
+            page.add_init_script("window.__yuhFiles = { a: 640000, b: 410000 }; Object.defineProperty(navigator, 'connection', { value: { type: 'cellular', addEventListener() {}, removeEventListener() {} }, configurable: true });")
         if n == 'install-inside':
             page.add_init_script("window.__yuhInstall = 'inside'; window.__yuhInside = 'facebook';")
         if n == 'install-phone-lite':
@@ -384,6 +485,12 @@ def prepare(page, setup):
 
 def check(page, name):
     out = []
+    if name.startswith(P + 'device'):
+        # Whatever is removed, what waits to be sent stays and says so.
+        if not page.get_by_test_id('stays-waiting').count():
+            out.append('This device does not say that something waits to be sent')
+        if name == P + 'device-removed' and page.get_by_test_id('held-drafts').count():
+            out.append('a kind that was removed still shows')
     if name == P + 'kind-end':
         said = page.get_by_test_id('tones-messages').inner_text()
         if not any(x in said for x in ('Bell, and others', 'جرس، وغيره')):

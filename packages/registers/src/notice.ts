@@ -86,11 +86,36 @@ export function mayAskAgain(said: { at: number; times: number } | undefined, now
 }
 
 // Install, and which YuhShi fits the device. Worked out on the device; nothing of this is ever sent.
-export interface DeviceFacts { memoryGb?: number; saveData?: boolean; network?: string; downlinkMbps?: number; freeMb?: number }
-export function fits(d: DeviceFacts): 'full' | 'lite' {
+export interface DeviceFacts { memoryGb?: number; saveData?: boolean; /** Slow on several days (`slowLine`), never for a moment. */ slowLine?: boolean; freeMb?: number }
+export type LiteWhy = 'memory' | 'space' | 'line' | 'saver';
+/** Why YuhShi Lite fits this device better, what lasts longest first; null: YuhShi fits. */
+export function whyLite(d: DeviceFacts): LiteWhy | null {
   const L = register.install.lite;
-  const weak = d.saveData === true || (d.memoryGb !== undefined && d.memoryGb <= L.memoryGb) || (d.network !== undefined && L.slow.includes(d.network)) || (d.downlinkMbps !== undefined && d.downlinkMbps > 0 && d.downlinkMbps < L.downlinkMbps) || (d.freeMb !== undefined && d.freeMb < L.freeMb);
-  return weak ? 'lite' : 'full';
+  if (d.memoryGb !== undefined && d.memoryGb <= L.memoryGb) return 'memory';
+  if (d.freeMb !== undefined && d.freeMb < L.freeMb) return 'space';
+  if (d.slowLine === true) return 'line';
+  return d.saveData === true ? 'saver' : null;
+}
+export const fits = (d: DeviceFacts): 'full' | 'lite' => (whyLite(d) ? 'lite' : 'full');
+/** The line now, as the browser tells it; null where it doesn't. */
+export function lineIsSlow(n: { network?: string; downlinkMbps?: number }): boolean | null {
+  const L = register.install.lite;
+  if (n.network === undefined && n.downlinkMbps === undefined) return null;
+  return (n.network !== undefined && L.slow.includes(n.network)) || (n.downlinkMbps !== undefined && n.downlinkMbps > 0 && n.downlinkMbps < L.downlinkMbps);
+}
+/** The days the line was looked at: how often, and how often it was slow. */
+export type LineDay = { day: string; looks: number; slow: number };
+const dayMs = 86_400_000;
+export function lookAtLine(days: readonly LineDay[], day: string, slow: boolean): LineDay[] {
+  const from = Date.parse(day) - (register.install.lite.withinDays - 1) * dayMs;
+  const rest = days.filter((d) => d.day !== day && Date.parse(d.day) >= from);
+  const was = days.find((d) => d.day === day) ?? { day, looks: 0, slow: 0 };
+  return [...rest, { day, looks: was.looks + 1, slow: was.slow + (slow ? 1 : 0) }];
+}
+/** Slow on enough different days, more often than not on each. */
+export function slowLine(days: readonly LineDay[], day: string): boolean {
+  const from = Date.parse(day) - (register.install.lite.withinDays - 1) * dayMs;
+  return days.filter((d) => Date.parse(d.day) >= from && d.slow * 2 > d.looks).length >= register.install.lite.slowDays;
 }
 export const mayOfferInstall = (o: { usefulVisits: number; installed: boolean; able: boolean; teen: boolean; said?: { at: number; times: number } | undefined; now: number }): boolean => o.able && !o.installed && !o.teen && o.usefulVisits >= register.install.usefulVisits && mayAskAgain(o.said, o.now);
 

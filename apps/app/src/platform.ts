@@ -30,6 +30,8 @@ export interface Platform {
   connection(): ConnectionMode;
   /** On mobile data (or the phone's data saver): videos follow the Data Saver rules (L28). Unknown counts as not. */
   meteredData(): boolean;
+  /** On Wi-Fi now; null where the device doesn't say. */
+  onWifi(): boolean | null;
   /** The device asked for less data or no autoplay (rule "autoplay-sound"): videos then wait on their still with Play. */
   reducedData(): boolean;
   onConnectionChange(cb: () => void): () => void;
@@ -126,6 +128,10 @@ export const platform: Platform = {
     if (typeof navigator === 'undefined') return false;
     const reduce = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-data: reduce)').matches;
     return reduce || (navigator as NavigatorWithMemory).connection?.saveData === true;
+  },
+  onWifi: () => {
+    const t = typeof navigator === 'undefined' ? undefined : (navigator as NavigatorWithMemory).connection?.type;
+    return t === 'wifi' ? true : t === 'cellular' ? false : null;
   },
   meteredData: () => {
     if (typeof navigator === 'undefined') return false;

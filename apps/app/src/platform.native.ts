@@ -64,6 +64,7 @@ export const platform: Platform = {
   region: () => Localization.getLocales()[0]?.regionCode ?? null,
   lowMemory: () => (Device.totalMemory ?? Number.POSITIVE_INFINITY) <= LOW_MEMORY_BYTES,
   connection: () => modeOf(net),
+  onWifi: () => (net?.type === 'wifi' ? true : net?.type === 'cellular' ? false : null),
   meteredData: () => net?.type === 'cellular' || net?.details?.isConnectionExpensive === true,
   // The phone's own Low Data Mode or Data Saver makes the connection expensive; then videos wait for Play.
   reducedData: () => net?.details?.isConnectionExpensive === true,

@@ -26,11 +26,11 @@ type ChatRow = { person: ChatPerson | null; /** Their first message waits for an
 
 /** Your chats, newest first: from YuhShi, or from what this phone kept while offline. */
 export function useChats() {
-  const { session, snap } = useApp();
+  const { session, snap, lang } = useApp();
   const [chats, setChats] = useState<ChatRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ chats: ChatRow[]; unread: boolean }>('/v1/chat/list');
+    const r = await session.api.get<{ chats: ChatRow[]; unread: boolean }>(`/v1/chat/list?lang=${encodeURIComponent(lang)}`);
     if (r.ok) {
       setChats(r.data.chats);
       setFailed(false);
@@ -40,7 +40,7 @@ export function useChats() {
     const kept = await session.kept<ChatRow[]>('chat:list');
     setChats((c) => c ?? kept);
     setFailed(true);
-  }, [session]);
+  }, [session, lang]);
   useEffect(() => {
     void load();
     const off = onChatSent(() => void load());

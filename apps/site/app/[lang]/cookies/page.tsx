@@ -25,6 +25,7 @@ const CLEARED: Record<string, string> = {
   expiry: 'it expires',
   'clear-my-settings': 'you choose Clear my settings',
   'clear-space': 'you choose Clear space',
+  'one-kind': 'you remove it in Settings › This device',
   'remove-packs': 'you remove downloaded packs',
   'new-version': 'a new version of YuhShi arrives',
   'account-deletion': 'you delete your account',

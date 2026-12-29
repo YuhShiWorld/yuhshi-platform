@@ -14,6 +14,7 @@ import { BringHost } from '../components/BringHost';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
 import { InstallHost } from '../components/InstallHost';
+import { LiteHost } from '../components/LiteHost';
 import { useBusy } from '../popups';
 import { DuetHost } from '../components/DuetHost';
 import { LeavingHost } from '../components/LeavingHost';
@@ -268,7 +269,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.security':
       return <Security />;
     case 'settings.storage':
-      return <Storage />;
+      return <Storage nav={nav} />;
     case 'settings.safety':
       return <SafetyHub nav={nav} />;
     case 'settings.yuhcheck':
@@ -696,6 +697,7 @@ export function Shell() {
         <InviteHost />
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
         <InstallHost nav={nav} />
+        <LiteHost />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}

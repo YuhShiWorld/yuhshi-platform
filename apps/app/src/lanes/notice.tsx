@@ -4,7 +4,9 @@ import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
 const Sounds = part('Sounds.Sounds', () => import('../screens/Sounds').then((m) => m.Sounds));
+const ThisDevice = part('ThisDevice.ThisDevice', () => import('../screens/ThisDevice').then((m) => m.ThisDevice));
 
 export const noticeScreens: LaneScreens = {
   'settings.sounds': { title: 'tones.title', show: () => <Sounds /> },
+  'settings.this-device': { title: 'here.title', show: (nav) => <ThisDevice nav={nav} /> },
 };

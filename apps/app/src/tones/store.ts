@@ -97,6 +97,14 @@ export async function removeSound(owner: string, id: string): Promise<Choices> {
 export const readDiary = async (owner: string): Promise<Rang[]> => (await read<Rang[]>(`diary:${owner}`).catch(() => null)) ?? [];
 export const noteRang = async (owner: string, r: Rang): Promise<unknown> => write(`diary:${owner}`, [r, ...(await readDiary(owner))].slice(0, notice.sounds.diary));
 
+/** What a person's sounds take here: the sounds themselves, and what they chose. */
+export async function soundsBytes(owner: string): Promise<number> {
+  if (!canKeep() || !owner) return 0;
+  const sounds = (await run<Stored[]>('sounds', 'readonly', (s) => s.getAll())).filter((x) => x.owner === owner).reduce((n, x) => n + bytes(x), 0);
+  const chosen = await Promise.all([`choices:${owner}`, `diary:${owner}`, `people:${owner}`, `favourites:${owner}`].map((k) => read<object>(k).catch(() => null)));
+  return sounds + chosen.reduce((n: number, c) => n + (c && Object.keys(c).length ? JSON.stringify(c).length : 0), 0);
+}
+
 /** Signed out here: nothing of this account's sounds stays. */
 export async function forgetSounds(owner: string): Promise<void> {
   if (!canKeep()) return;

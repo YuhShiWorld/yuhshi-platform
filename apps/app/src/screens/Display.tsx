@@ -1,13 +1,15 @@
 import { Switch, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
-import { Check, Choice, Text, useTheme } from '@yuhshi/ui';
+import { Button, Check, Choice, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
+import { openLite, useLiteTry } from '../components/LiteHost';
 import type { LiteChoice, ThemeChoice } from '../settings';
 
 export function Display() {
   const { w, prefs, setPrefs, lite } = useApp();
   const { colors } = useTheme();
+  const trial = useLiteTry();
   return (
     <Page testID="display">
       <Section title={w.t('display.theme')}>
@@ -43,7 +45,7 @@ export function Display() {
         <Choice<LiteChoice> order={{ fixed: 'pairs' }}
           label={w.t('display.lite')}
           value={prefs.lite}
-          onChange={(v) => setPrefs({ lite: v })}
+          onChange={(v) => setPrefs({ lite: v, liteTry: undefined })}
           testID="lite"
           options={[
             { value: 'auto', label: w.t('common.automatic') },
@@ -53,8 +55,9 @@ export function Display() {
         />
         <Padded>
           <Text variant="body.secondary" tone="secondary" testID="lite-state" accessibilityLiveRegion="polite">
-            {lite ? w.t('display.liteActive') : w.t('display.liteInactive')}
+            {trial.until !== null ? w.t('lite.trying') : lite ? w.t('display.liteActive') : w.t('display.liteInactive')}
           </Text>
+          {trial.until !== null || !lite ? <View style={{ alignItems: 'flex-start', paddingVertical: space.sm }}><Button size="sm" variant="secondary" label={w.t(trial.until !== null ? 'lite.back' : 'lite.day')} onPress={trial.until !== null ? trial.back : openLite} testID="display-lite-try" /></View> : null}
         </Padded>
       </Section>
       <Section>
