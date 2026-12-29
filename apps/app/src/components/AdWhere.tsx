@@ -18,7 +18,7 @@ import { groupName } from '../market';
 import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
-import { needChoice, needTick, needWords } from '../needs';
+import { need, needChoice, needTick, needWords } from '../needs';
 
 const EVERY = '*';
 
