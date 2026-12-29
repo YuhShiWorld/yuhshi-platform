@@ -600,7 +600,7 @@
   },
   {
    "id": "search-everything",
-   "rule": "One search for everything (`apps/api/src/search-things.ts`): Search also finds YuhCourses, YuhEvents, experiences, YuhMarket items, YuhWork services, shops, YuhSpaces and YuhKin groups. Each kind asks its own service who may see it, so Search never shows more than the service does; nothing across a block or from a service that is off where the person lives; the search rule alone decides the order, never popularity or money. A new service people can look for adds its kind there, with a trigger for its words, in its own pull request."
+   "rule": "One search for everything (`apps/api/src/search-things.ts`): Search also finds YuhCourses, YuhEvents, experiences, YuhMarket items, YuhWork services, shops, YuhSpaces, YuhKin groups and YuhBlog posts (`findPosts`, only what readers may see now, opened on yuhshi.com). Each kind asks its own service who may see it, so Search never shows more than the service does; nothing across a block or from a service that is off where the person lives; the search rule alone decides the order, never popularity or money. A new service people can look for adds its kind there, with a trigger for its words, in its own pull request."
   },
   {
    "id": "mark-and-faces",

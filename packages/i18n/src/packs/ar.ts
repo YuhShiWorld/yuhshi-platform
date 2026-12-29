@@ -939,6 +939,7 @@ export const ar: Pack = {
   "search.course": "YuhCourses",
   "search.item": "YuhMarket",
   "search.service": "YuhWork",
+  "search.post": "YuhBlog",
   "search.shop": "المتاجر",
   "search.kin": "YuhKin",
   "search.moreOf": "المزيد في {what}",

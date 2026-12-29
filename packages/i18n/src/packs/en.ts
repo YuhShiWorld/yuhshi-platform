@@ -924,6 +924,7 @@ export const en = {
   "search.course": "YuhCourses",
   "search.item": "YuhMarket",
   "search.service": "YuhWork",
+  "search.post": "YuhBlog",
   "search.shop": "Shops",
   "search.kin": "YuhKin",
   "search.moreOf": "More in {what}",

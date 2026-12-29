@@ -10,6 +10,7 @@ import { Avatar, Banner, Button, handleText, Icon, Row, Skeleton, Text, threadHu
 import { useApp } from '../context';
 import type { WordKey } from '@yuhshi/i18n';
 import { menuSort } from '@yuhshi/registers/menu-order';
+import { openSite } from '../blog-link';
 import { openEvent } from '../event-bus';
 import { openExperience } from '../explore-bus';
 import { openCourse, openLesson } from '../learn-bus';
@@ -27,12 +28,14 @@ import { StillImage } from './Still';
 import { AppIcon } from './StoreParts';
 
 /** What the services offer, each opened on its own page. Under their own names, A–Z. */
-const THINGS: ReadonlyArray<{ kind: ThingKind; title: WordKey; icon: IconName; open: (nav: Navigate, id: string) => void }> = [
+const THINGS: ReadonlyArray<{ kind: ThingKind; title: WordKey; icon: IconName; open: (nav: Navigate, id: string, lang: string) => void }> = [
   { kind: 'course', title: 'search.course', icon: 'yuh-courses', open: openCourse },
   { kind: 'event', title: 'world.section.events', icon: 'events', open: openEvent },
   { kind: 'experience', title: 'explore.title', icon: 'yuh-explore', open: openExperience },
   { kind: 'item', title: 'search.item', icon: 'market', open: openListing },
   { kind: 'kin', title: 'search.kin', icon: 'yuh-kin', open: (nav, id) => void import('../screens/Kin').then((m) => m.openKin(nav, id)) },
+  // YuhBlog's posts are read on yuhshi.com, in the reader's language.
+  { kind: 'post', title: 'search.post', icon: 'yuh-blog', open: (_nav, slug, lang) => openSite(lang, `/blog/${encodeURIComponent(slug)}`) },
   { kind: 'service', title: 'search.service', icon: 'services', open: openService },
   { kind: 'shop', title: 'search.shop', icon: 'market', open: openShop },
   { kind: 'space', title: 'world.section.space', icon: 'yuh-space', open: (nav, id) => void import('../screens/Spaces').then((m) => m.openSpace(nav, id)) },
@@ -100,7 +103,7 @@ export function SearchResults({ found, onGo, onClose, again }: { found: Found; o
       )} />
       {menuSort(THINGS, (t) => w.t(t.title), w.lang).map((t) => (
         <Kind key={t.kind} id={t.kind} title={w.t(t.title)} all={found.things.filter((x) => x.kind === t.kind)} more={found.more.things?.includes(t.kind)} row={(x) => (
-          <Row key={x.id} icon={t.icon} title={x.name} match={found.words} detail={[x.by, x.place ? w.country(x.place) : null, x.at ? w.date(x.at) : null].filter(Boolean).join(' · ') || undefined} onPress={() => t.open(nav, x.id)} testID={`search-${t.kind}-${x.id}`} />
+          <Row key={x.id} icon={t.icon} title={x.name} match={found.words} detail={[x.by, x.place ? w.country(x.place) : null, x.at ? w.date(x.at) : null].filter(Boolean).join(' · ') || undefined} onPress={() => t.open(nav, x.id, w.lang)} testID={`search-${t.kind}-${x.id}`} />
         )} />
       ))}
       {person ? <PersonSheet username={person} onClose={() => setPerson(null)} /> : null}
