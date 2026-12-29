@@ -54,7 +54,7 @@ describe('see less of this', () => {
     fireEvent.click(screen.getByTestId('ad-mark'));
     expect((await screen.findByTestId('ad-why-words')).textContent).toContain('This page is about Music, a topic the business chose.');
     fireEvent.click(screen.getByTestId('ad-less'));
-    expect((await screen.findByTestId('ad-less-says')).textContent).toContain('at most once in 7 days');
+    expect((await screen.findByTestId('ad-less-says')).textContent).toContain('Clothes and textiles: at most one ad in 7 days');
     fireEvent.click(screen.getByTestId('ad-why-close'));
     await waitFor(() => expect(screen.queryByTestId('ad-events')).toBeNull());
     expect(Object.keys(JSON.parse(device.prefs.get('yuh_ads_less')!))).toEqual(['clothes']);

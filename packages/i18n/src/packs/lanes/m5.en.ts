@@ -2314,7 +2314,7 @@ export const m5En = {
   'ads.see.offer.said.one': "{count} order, counted on {day}",
   'ads.see.offer.said.other': "{count} orders, counted on {day}",
   'ads.less': "See less of this",
-  'ads.less.done': "You will see an ad about this at most once in {days} days, on this device: {subject}. Nobody is told.",
+  'ads.less.done': "{subject}: at most one ad in {days} days on this device. Nobody is told.",
   'ads.because.topic': "This page is about {topic}, a topic the business chose.",
   'ads.mineLess': "Seeing less",
   'ads.mineLessNone': "You see ads about everything again.",

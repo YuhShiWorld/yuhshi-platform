@@ -2518,7 +2518,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'ads.see.offer.said.many': "{count} طلبًا، عُدّت في {day}",
   'ads.see.offer.said.other': "{count} طلب، عُدّت في {day}",
   'ads.less': "رؤية أقل من هذا",
-  'ads.less.done': "سترى إعلانًا عن هذا مرة واحدة على الأكثر كل {days} أيام على هذا الجهاز: {subject}. ولن يُخبر أحد.",
+  'ads.less.done': "{subject}: إعلان واحد على الأكثر كل {days} أيام على هذا الجهاز. لن يُخبر أحد.",
   'ads.because.topic': "هذه الصفحة عن {topic}، وهو موضوع اختاره النشاط التجاري.",
   'ads.mineLess': "رؤية أقل",
   'ads.mineLessNone': "ترى الآن إعلانات عن كل شيء من جديد.",
