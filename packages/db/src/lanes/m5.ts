@@ -1705,7 +1705,7 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
   },
   {
     // The picture checks (registers/image-scan.v1.json scenes, copies) and the Console's Pictures desk.
-    id: 'm5_040_picture_checks',
+    id: 'm5_036_picture_checks',
     sql: `
       -- What a check saw in a held picture, for the person who looks, and who decided.
       ALTER TABLE profile_photos ADD COLUMN found text[];
