@@ -6,7 +6,7 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { ads as R, adFormat, hasWords, MILLI, oddTaps, suddenCents, tiredBy, type AdRole, type AdThing } from '@yuhshi/registers/ads';
 import { dayTotal } from './ad-limits';
-import { AD, cardsOf, dayOf, settleAd, thingOf, adById, type Ad, type Card, type Said } from './ads';
+import { AD, dayOf, settleAd, thingOf, adById, type Ad, type Card, type Said } from './ads';
 import { notify } from './modules/notifications';
 import { orgPeople, roleIn } from './orgs';
 import type { AppContext } from './server';
@@ -127,4 +127,3 @@ export async function howItGoes(db: Db, a: Ad, now: Date): Promise<{ tired: numb
   const last = before.filter((d) => d.day >= from && !first.includes(d));
   return { tired: tiredBy(sum(first), sum(last)), odd: oddTaps(sum(before), sum(days.filter((d) => d.day === today))) };
 }
-export const cardsFor = cardsOf;
