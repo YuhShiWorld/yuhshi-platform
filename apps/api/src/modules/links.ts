@@ -46,6 +46,18 @@ export function linksModule(ctx: AppContext) {
     });
 
     // Public: what a shared link may show (the site builds the page and its link preview from this only).
+    // Public: a YuhPub's page. Only the title and who is live, never a picture, a number or a word of the chat. Once it is
+    // over it says so for a day, then the address is gone.
+    app.get<{ Params: { code: string } }>('/v1/public/items/live/:code', async (req, reply) => {
+      const code = req.params.code.toLowerCase();
+      const s = isCode(code) ? (await ctx.db.query<{ host_id: string; title: string | null; audience: string; started_at: string | Date; ended_at: string | Date | null }>('SELECT host_id, title, audience, started_at, ended_at FROM pub_streams WHERE code = $1', [code]))[0] : undefined;
+      if (!s || s.audience !== 'public') return fail(reply, 'notFound', 'There is nothing here.');
+      const over = s.ended_at ? ctx.now().getTime() - new Date(s.ended_at).getTime() : null;
+      if (over !== null && over > (L.kinds.find((k) => k.id === 'live') as { goneAfterHours: number }).goneAfterHours * 3_600_000) return reply.status(410).send({ ok: false, code: 'gone', message: 'This was removed.' });
+      const who = (await people(ctx.db, [s.host_id], ctx.now())).get(s.host_id);
+      return reply.header('cache-control', 'no-store').send({ ok: true, kind: 'live', code, private: false, title: s.title, creator: who ? { displayName: who.displayName, username: who.username } : null, ended: over !== null, index: false, canonical: itemPath('live', { code }) });
+    });
+
     app.get<{ Params: { kind: string; code: string } }>('/v1/public/items/:kind/:code', async (req, reply) => {
       const kind = req.params.kind as ItemKind;
       const format = KIND_OF[kind];

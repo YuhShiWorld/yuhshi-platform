@@ -2,7 +2,7 @@ import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/pr
 import { imageScan } from '@yuhshi/registers/scan';
 import { type AppContext } from '../server';
 import { sampleFrames, sampleFramesFile, type Frame, type VideoType } from '../video';
-import { decidePhoto } from './photos';
+import { decidePhoto, inMessage } from './photos';
 
 /**
  * The video check (L27; Create and Save Framework "Video check"). A video turn is stored as a clean copy and
@@ -12,7 +12,7 @@ import { decidePhoto } from './photos';
  * video before it is shown. When the scan service is busy or down the video simply stays Checking and is
  * checked again on the next run. Nothing about what a video shows enters the event log.
  */
-type Row = { id: string; owner_id: string; storage_key: string; content_type: VideoType; width: number; height: number };
+type Row = { id: string; owner_id: string; video_id: string | null; storage_key: string; content_type: VideoType; width: number; height: number };
 
 let running = false;
 
@@ -23,7 +23,7 @@ export async function checkVideos(ctx: AppContext): Promise<{ checked: number; w
   try {
     const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
     const rows = await ctx.db.query<Row>(
-      "SELECT id, owner_id, storage_key, content_type, width, height FROM media_items WHERE kind = 'video' AND status = 'checking' AND deleted_at IS NULL ORDER BY stored_at LIMIT 5",
+      "SELECT id, owner_id, video_id, storage_key, content_type, width, height FROM media_items WHERE kind = 'video' AND status = 'checking' AND deleted_at IS NULL ORDER BY stored_at LIMIT 5",
     );
     let checked = 0;
     for (const row of rows) if (await checkOne(ctx, scanner, row)) checked += 1;
@@ -44,7 +44,9 @@ async function checkOne(ctx: AppContext, scanner: ImageScanner, row: Row): Promi
   if (!labels) return later();
   const now = ctx.now().toISOString();
   const by = JSON.stringify({ scanner: scanner.name, versions: scanner.versions, at: now });
-  const d = decidePhoto(labels);
+  let d = decidePhoto(labels);
+  // One in a private message is never looked at by staff: it isn't sent, and its sender is told.
+  if (d.status === 'held' && (await inMessage(ctx.db, row.video_id))) d = { status: 'refused', reason: labels[0] ?? 'uncertain', rule: d.rule };
   if (d.status === 'escalated') {
     // Kept out of view, as received, under a restricted key only as the law requires; the urgent queue acts at once.
     const evidence = `evidence/${row.owner_id}/${row.id}`;
@@ -55,7 +57,7 @@ async function checkOne(ctx: AppContext, scanner: ImageScanner, row: Row): Promi
     await ctx.files.remove(row.storage_key);
     await ctx.db.query("UPDATE media_items SET status = 'refused', deleted_at = $5, reason = $2, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1", [row.id, d.reason, d.rule, by, now]);
   } else {
-    await ctx.db.query('UPDATE media_items SET status = $2, rule = $3, scanned_by = $4, checked_at = $5 WHERE id = $1', [row.id, d.status, d.status === 'held' ? d.rule : null, by, now]);
+    await ctx.db.query('UPDATE media_items SET status = $2, rule = $3, scanned_by = $4, checked_at = $5, found = $6 WHERE id = $1', [row.id, d.status, d.status === 'held' ? d.rule : null, by, now, d.status === 'held' ? labels : null]);
   }
   return true;
 }
@@ -80,7 +82,7 @@ async function scanFrames(scanner: ImageScanner, sample: () => Promise<Frame[]>,
     if (!frames.length) return null;
     for (const f of frames) {
       const found = await Promise.race([
-        scanner.scan({ original: f.data, pixels: f, ...(skin ? { skin } : {}) }),
+        scanner.scan({ original: f.data, pixels: f, frame: true, ...(skin ? { skin } : {}) }),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error('scan timed out')), imageScan.timeoutMs).unref?.()),
       ]);
       labels = [...new Set([...labels, ...found])];

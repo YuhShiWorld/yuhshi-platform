@@ -60,8 +60,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** The page. Only official parts: the logo masters, YuhShi's bridge and spark, its colours and words. */
 export function closedPage(m: Maintenance, accept: string, now = new Date()): string {
-  const lang = pickLanguage(accept.split(',').map((l) => l.split(';')[0]!.trim().split('-')[0]!).filter(Boolean), false);
-  const w = words(lang);
+  const w = words(pickLanguage(accept.split(',').map((l) => l.split(';')[0]!.trim()).filter(Boolean), false));
+  const lang = w.lang;
   const t = (k: string, v?: Record<string, string>) => esc(w.t(`maintenance.${k}` as WordKey, v));
   const [l, d] = [themes.light, themes.dark];
   const size = logoAt('app-header', 'light', 44);

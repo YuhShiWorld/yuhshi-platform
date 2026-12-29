@@ -197,6 +197,32 @@ describe('Share Out: posting straight to the place chosen', () => {
     expect(ev.payload).toEqual({ platform: 'tiktok', parts: 1, direct: true });
   });
 
+  it('a big file comes in pieces, is put together whole, and goes up once however often its end is asked for', async () => {
+    const ama = await tiktokConnected();
+    await video(ama.userId);
+    answers.push(['https://open.tiktokapis.com/v2/post/publish/video/init/', () => ({ json: { data: { publish_id: 'pub_9', upload_url: 'https://upload.tiktok.example/u1' } } })]);
+    answers.push(['https://upload.tiktok.example/u1', () => ({ status: 201 })]);
+    answers.push(['https://open.tiktokapis.com/v2/post/publish/status/fetch/', () => ({ json: { data: { status: 'PROCESSING_UPLOAD' } } })]);
+    const set = 'set-one-big-video';
+    const whole = mp4(9000);
+    const piece = (n: number, from: number, to: number) => app.inject({ method: 'POST', url: `/v1/share/pieces?set=${set}&n=${n}`, headers: { ...auth(ama.sessionToken), 'content-type': 'application/x-yuhshi-piece' }, payload: whole.subarray(from, to) });
+    const end = () => app.inject({ method: 'POST', url: `/v1/share/posts?${new URLSearchParams({ video: 'vid_1', destination: 'tiktok', privacy: 'SELF_ONLY' })}`, headers: auth(ama.sessionToken), payload: { set, count: 2 } });
+    expect((await piece(1, 5000, 9000)).statusCode).toBe(201);
+    expect((await end()).json()).toMatchObject({ ok: false, field: 'pieces' });
+    expect((await app.inject({ method: 'GET', url: `/v1/videos/uploads/pieces?set=${set}`, headers: auth(ama.sessionToken) })).json().have).toEqual([1]);
+    expect((await piece(0, 0, 5000)).statusCode).toBe(201);
+    expect((await piece(16, 0, 10)).statusCode).toBe(422);
+    const first = await end();
+    expect(first.statusCode, first.body).toBe(201);
+    const id = first.json().post.id as string;
+    expect(Buffer.from((await files.get(`share/${ama.userId}/${id}.mp4`))!.bytes).equals(whole)).toBe(true);
+    await tick();
+    expect((await end()).json().post.id).toBe(id);
+    expect(await posts(ama.sessionToken)).toHaveLength(1);
+    expect(await db.query('SELECT 1 FROM video_upload_pieces')).toEqual([]);
+    expect(JSON.parse(String(calls.find((c) => c.url.endsWith('/video/init/'))!.body)).source_info.video_size).toBe(9000);
+  });
+
   it("posts to Instagram Stories from a link only the platform can open, which ends by itself", async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     await video(ama.userId);

@@ -29,6 +29,19 @@ export interface ScanInput {
   pixels: { data: Uint8Array; width: number; height: number };
   /** Told how much skin shows, 0 to 1 (registers/meeting.v1.json comfort.modest). Never a reason to refuse. */
   skin?: (share: number) => void;
+  /** Where the picture is used and whose it is, for the checks that depend on it (registers/image-scan.v1.json scenes.only, copies). */
+  about?: PictureAbout;
+  /** One frame of a video: a scene must be clearer there than in a picture, because there are many frames. */
+  frame?: boolean;
+}
+
+export interface PictureAbout {
+  /** profile: someone's own photo. listing: something for sale, or a portfolio. */
+  use: 'profile' | 'listing';
+  /** The table and id the picture is kept under, and its owner. */
+  place: 'profile_photos' | 'market_previews' | 'store_pictures' | 'work_pictures' | 'portfolio_pictures';
+  id: string;
+  ownerId: string;
 }
 
 export interface ImageScanner {

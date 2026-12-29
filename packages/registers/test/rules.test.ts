@@ -797,11 +797,17 @@ describe('rule "photos"', () => {
 describe('rule "image-scan"', () => {
   const labels = new Set(Object.keys(photos.checks.labels));
   it('covers or lists as awaiting every photo label, exactly once', () => {
-    const covered = [...imageScan.content.covers, ...imageScan.text.covers, imageScan.brand.label, ...Object.values(imageScan.fingerprints.lists).map((l) => l.label)];
+    const covered = [...imageScan.content.covers, ...imageScan.text.covers, imageScan.brand.label, ...Object.keys(imageScan.scenes.at), ...Object.values(imageScan.copies.uses), ...Object.values(imageScan.fingerprints.lists).map((l) => l.label)];
     const awaiting = Object.keys(imageScan.awaiting);
     for (const l of [...covered, ...awaiting]) expect(labels.has(l), l).toBe(true);
     for (const l of awaiting) expect(covered, l).not.toContain(l);
     expect(new Set([...covered, ...awaiting])).toEqual(labels);
+  });
+  it('a scene is only ever a reason for a person to look, and what was never tried is said', () => {
+    for (const l of [...Object.keys(imageScan.scenes.at), ...Object.values(imageScan.copies.uses)]) expect(photos.checks.labels[l as keyof typeof photos.checks.labels].outcome, l).toBe('review');
+    for (const l of Object.keys(imageScan.scenes.unproven)) expect(Object.keys(imageScan.scenes.at)).toContain(l);
+    expect(imageScan.scenes.only.child).toEqual(['profile']);
+    for (const n of Object.values(imageScan.scenes.at)) expect(imageScan.scenes.frameAt).toBeGreaterThan(n);
   });
   it('keeps fingerprints only, in the shared formats, and stays out of the app', () => {
     for (const h of imageScan.brand.fingerprints) expect(h).toMatch(/^[0-9a-f]{64}$/);

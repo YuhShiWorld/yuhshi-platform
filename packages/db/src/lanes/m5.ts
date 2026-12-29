@@ -1902,4 +1902,64 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX ad_reports_ad ON ad_reports (ad_id, made_at);
     `,
   },
+  {
+    // The picture checks (registers/image-scan.v1.json scenes, copies) and the Console's Pictures desk.
+    id: 'm5_040_picture_checks',
+    sql: `
+      -- What a check saw in a held picture, for the person who looks, and who decided.
+      ALTER TABLE profile_photos ADD COLUMN found text[];
+      ALTER TABLE profile_photos ADD COLUMN reviewed_by text REFERENCES users (id) ON DELETE SET NULL;
+      ALTER TABLE media_items ADD COLUMN found text[];
+      ALTER TABLE media_items ADD COLUMN reviewed_by text REFERENCES users (id) ON DELETE SET NULL;
+      -- Fingerprints of shown profile photos and of things for sale: only the fingerprint, never the picture.
+      CREATE TABLE picture_prints (
+        picture_id text        PRIMARY KEY,
+        place      text        NOT NULL,
+        used       text        NOT NULL CHECK (used IN ('profile', 'listing')),
+        owner_id   text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        print      text        NOT NULL,
+        -- Its 16 words, each with its place, so near copies are found without comparing every picture.
+        words      integer[]   NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE INDEX picture_prints_words ON picture_prints USING gin (words);
+      CREATE INDEX picture_prints_owner ON picture_prints (owner_id);
+    `,
+  },
+  {
+    // End for everyone waits a few seconds, with Undo (registers/calls.v1.json gyuhgo.endForAll).
+    id: 'm5_041_end_for_all',
+    sql: 'ALTER TABLE go_rooms ADD COLUMN ending_at timestamptz;',
+  },
+  {
+    // The public address of a Public YuhPub: yuhshi.com/live/{code}.
+    id: 'm5_042_pub_code',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN code text;
+      CREATE UNIQUE INDEX pub_streams_code ON pub_streams (code) WHERE code IS NOT NULL;
+    `,
+  },
+  {
+    // A receipt shown to someone else through a secret address that ends by itself (registers/billing.v1.json receipts.link).
+    id: 'm5_043_receipt_links',
+    sql: `
+      CREATE TABLE pay_receipt_links (
+        code       text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        receipt_id text        NOT NULL,
+        until      timestamptz NOT NULL,
+        UNIQUE (user_id, receipt_id)
+      );
+    `,
+  },
+  {
+    // Reactions in a YuhPub (registers/calls.v1.json reactions): each person's newest one, only while the live is on.
+    id: 'm5_044_pub_reactions',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN reactions boolean NOT NULL DEFAULT true;
+      ALTER TABLE pub_people ADD COLUMN reaction text;
+      ALTER TABLE pub_people ADD COLUMN reacted_at timestamptz;
+      CREATE INDEX pub_people_reacted ON pub_people (stream_id, reacted_at) WHERE reacted_at IS NOT NULL;
+    `,
+  },
 ];

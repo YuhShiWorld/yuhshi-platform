@@ -13,6 +13,11 @@ import type { PublicPortfolio } from './lib/portfolio';
  */
 export async function proxy(request: NextRequest) {
   const url = request.nextUrl;
+  // pay.yuhshi.com holds receipts a buyer shows someone (Address Framework section 6); its front page is yuhshi.com/pay.
+  const host = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '').toLowerCase();
+  if (host.startsWith('pay.')) return payHost(request, host);
+  // The receipt page has no second address on yuhshi.com.
+  if (/^\/(?:[a-z]{2,3}(?:-[a-z]{2,4})?\/)?receipt(\/|$)/i.test(url.pathname)) return NextResponse.rewrite(new URL('/en/item/none', url), { status: 404 });
   let later = false;
   // An unpublished YuhBlog post answers 410 Gone, so search engines drop it quickly (B25).
   const post = /^(?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)?\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(url.pathname);
@@ -60,6 +65,18 @@ export async function proxy(request: NextRequest) {
   const canonical = r?.data?.canonical ? `${/^\/(glint|drop|set|yarn|live)\//.test(r.data.canonical) ? '' : siteFolder(step.item.lang)}${r.data.canonical}` : null;
   if (canonical && canonical !== url.pathname) return NextResponse.redirect(new URL(canonical, url), 301);
   return shown(new URL(`/${step.item.lang}/item/${step.item.kind}/${step.item.code}`, url), away(r));
+}
+
+function payHost(request: NextRequest, host: string) {
+  const url = request.nextUrl;
+  const main = `https://${host.replace(/^pay\./, '').split(':')[0]}`;
+  // The page's own fonts and pictures come from here too.
+  if (/\.[a-z0-9]{2,12}$/i.test(url.pathname) && url.pathname !== '/robots.txt' && !/^\/(sitemap|llms)/.test(url.pathname)) return NextResponse.next();
+  if (url.pathname === '/robots.txt') return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  const code = /^\/r\/([a-z0-9]{8,24})\/?$/i.exec(url.pathname)?.[1];
+  if (!code) return NextResponse.redirect(url.pathname === '/' ? `${main}/pay` : `${main}${url.pathname}`, 308);
+  // Read in any case; shown in small letters (QR codes are printed in capitals). Never in search, never kept, no referrer.
+  return NextResponse.rewrite(new URL(`/${preferredLanguage(request.headers.get('accept-language'))}/receipt/${code.toLowerCase()}`, url), { headers: { 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store' } });
 }
 
 /** The page itself, with 503 and when to come back while the server can't answer for it. */

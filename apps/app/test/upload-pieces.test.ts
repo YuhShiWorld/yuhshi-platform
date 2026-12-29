@@ -1,6 +1,7 @@
 /** A long video sent in pieces (NEW UPDATE, owner 2026-12-18: YuhSagas up to 2 GB). */
 import { describe, expect, it } from 'vitest';
 import type { Api, ApiResult } from '../src/api';
+import { postDirect } from '../src/share-direct';
 import { pieceCount, sendInPieces, sendsInPieces } from '../src/upload-pieces';
 
 const MB = 1024 * 1024;
@@ -69,5 +70,23 @@ describe('long videos in pieces', () => {
     const { api } = fakeApi({ refuse: true });
     const r = await sendInPieces(api, 'sagas', new Blob([new Uint8Array(20 * MB)]));
     expect(r).toMatchObject({ ok: false, kind: 'refused', message: 'too large' });
+  });
+});
+
+describe('a big file for another platform', () => {
+  it('goes in pieces to its own door, a small one in one go', async () => {
+    const file = (mb: number) => new File([new Uint8Array(mb * MB)], 'v.mp4');
+    const ask = { video: 'vid_1', destination: 'tiktok', caption: 'Dawn' };
+    const { api, calls } = fakeApi();
+    const paths: string[] = [];
+    const seen = { ...api, upload: <T,>(p: string, f: Blob, type: string) => (paths.push(p.split('?')[0]!), api.upload<T>(p, f, type)) } as Api;
+    await postDirect(seen, { ...ask, files: [file(1)] });
+    expect(paths).toEqual(['/v1/share/posts']);
+    paths.length = 0;
+    calls.length = 0;
+    const r = await postDirect(seen, { ...ask, files: [file(70)] });
+    expect(r[0]!.ok).toBe(true);
+    expect(paths).toEqual(Array(5).fill('/v1/share/pieces'));
+    expect(calls.at(-1)).toMatch(/^POST \/v1\/share\/posts\?/);
   });
 });

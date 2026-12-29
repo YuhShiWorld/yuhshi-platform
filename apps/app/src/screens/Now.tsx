@@ -28,6 +28,7 @@ import { channelLink, useLiveCaptions } from '../calls/live-captions';
 import { screenAllowed, useScreenShare } from '../calls/screen-share';
 import { ScreenLine, ScreenSheet, ScreenTile } from '../calls/ScreenShare';
 import { CallCaptions } from '../calls/CallCaptions';
+import { CallReactions, pairFlags, ReactSheet, useCallReactions } from '../calls/reactions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { useCallLens } from '../calls/call-lens';
 import { LensSheet, LensTile } from '../calls/CallLenses';
@@ -431,7 +432,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
   const [view, setView] = useState(call);
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more' | 'lens' | 'screen'>(null);
+  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more' | 'lens' | 'screen' | 'react'>(null);
   // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
   const [wrapWaiting, setWrapWaiting] = useState(false);
   const onCall = useRef(true);
@@ -559,7 +560,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
     setSheet(null);
     return offer.toggle();
   };
-  const foldTools = (recordTile || lens.can || canMove) && width < 600;
+  const foldTools = width < 600;
   const recordWords = rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether';
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
@@ -757,6 +758,8 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
   );
   const phrases = phrasesFor(other?.languages ?? []);
   const captionLink = useMemo(() => channelLink(captionChannel, other?.userId ?? 'them'), [captionChannel, other?.userId]);
+  const reactions = useCallReactions(captionLink, { me: 'you', nameOf: () => name });
+  const reactFlags = pairFlags(snap.me?.country, [other?.country]);
   const captions = useLiveCaptions(captionLink, {
     on: captionsOn && both && !ringing && !onBreak,
     micOn,
@@ -863,6 +866,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
                 ) : null}
               </KeyboardScroll>
               {compact && !middleBusy ? <View style={{ justifyContent: 'center' }}>{selfPicture}</View> : null}
+              <CallReactions shown={reactions.shown} me="you" nameOf={() => name} flagsOf={(id) => (id === 'you' ? reactFlags : [...reactFlags].reverse())} />
             </View>
 
             <View style={{ gap: compact ? space.sm : space.md }}>
@@ -886,6 +890,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
                 ) : (
                   <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
                 )}
+                {foldTools ? null : <PassThroughTile icon="rail-react" label={w.t('call.react')} accessibilityLabel={w.t('call.react.label')} onPress={() => setSheet('react')} compactIcon testID="call-react" />}
                 {foldTools ? null : <LensTile lens={lens} onPress={() => setSheet('lens')} />}
                 <View>
                   <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} accessibilityLabel={callTip.unread ? w.t('now.phrasesNewTip') : undefined} onPress={() => { callTip.read(); setSheet('phrases'); }} compactIcon testID="now-phrases" />
@@ -914,11 +919,13 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
           <MenuGroup>
             {canMove ? <Row icon="synced" title={w.t('call.move')} detail={w.t('call.moveLabel')} onPress={() => void move()} testID="call-move" /> : null}
             {lens.can ? <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" /> : null}
+            <Row icon="rail-react" title={w.t('call.react')} detail={w.t('call.react.label')} onPress={() => setSheet('react')} testID="call-react" />
             {recordTile ? <Row icon="live" title={w.t(recordWords, { name })} detail={w.t(rec.on ? 'drops.recordingLabel' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })} onPress={() => { setSheet(null); void rec.toggle(!(rec.on || rec.state?.youWant)); }} testID="call-record" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="now-small" />
             {screen.can ? <Row icon="share" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
           </MenuGroup>
         </AppSheet>
+        <ReactSheet open={sheet === 'react'} onClose={() => setSheet(null)} onPick={reactions.send} flags={reactFlags} />
         <ScreenSheet
           open={sheet === 'screen'}
           who={name}

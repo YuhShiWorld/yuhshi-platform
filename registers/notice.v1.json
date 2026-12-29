@@ -589,6 +589,14 @@
     "often": "once",
     "asked": false
    },
+   "goodbye": {
+    "shape": "sheet",
+    "order": "doing",
+    "file": "apps/app/src/calls/Goodbye.tsx",
+    "who": "the person whose call has just ended",
+    "often": "after a call with someone to keep up with, or a new stamp",
+    "asked": true
+   },
    "drop": {
     "shape": "sheet",
     "order": "waiting",

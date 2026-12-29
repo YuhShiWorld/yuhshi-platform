@@ -23,7 +23,7 @@ const COUNTS: Record<TableId, string> = {
   rules: "SELECT rule AS line, decided_at AS at FROM decisions WHERE outcome <> 'no-breach'",
   speed: "SELECT CASE WHEN d.decided_at - r.created_at <= interval '1 hour' THEN '1h' WHEN d.decided_at - r.created_at <= interval '24 hours' THEN '24h' WHEN d.decided_at - r.created_at <= interval '72 hours' THEN '72h' ELSE 'later' END AS line, d.decided_at AS at FROM decisions d JOIN reports r ON r.id = d.report_id",
   appeals: "SELECT 'asked' AS line, created_at AS at FROM appeals UNION ALL SELECT outcome, decided_at FROM appeals WHERE outcome IS NOT NULL",
-  videos: 'SELECT rule AS line, removed_at AS at FROM video_posts WHERE removed_at IS NOT NULL AND rule IS NOT NULL',
+  videos: "SELECT rule AS line, removed_at AS at FROM video_posts WHERE removed_at IS NOT NULL AND rule IS NOT NULL UNION ALL SELECT rule, checked_at FROM media_items WHERE kind = 'video' AND status = 'refused' AND rule IS NOT NULL",
   pictures: "SELECT rule AS line, checked_at AS at FROM profile_photos WHERE status = 'refused' AND rule IS NOT NULL",
   authorities: "SELECT 'asked' AS line, created_at AS at FROM cases WHERE kind = 'law-enforcement' UNION ALL SELECT outcome, decided_at FROM cases WHERE kind = 'law-enforcement' AND outcome IS NOT NULL",
   copyright: "SELECT 'asked' AS line, created_at AS at FROM cases WHERE kind IN ('copyright-notice', 'trademark-claim') UNION ALL SELECT CASE outcome WHEN 'name-held-for-owner' THEN 'removed' ELSE outcome END, decided_at FROM cases WHERE kind IN ('copyright-notice', 'trademark-claim') AND outcome IS NOT NULL",

@@ -5,10 +5,12 @@
  *
  * Loaded only when the emoji picker first opens, so no language's list slows the app's start.
  */
+import { MADE_EMOJI } from './made-list';
+
 type Words = Readonly<Record<string, string>>;
 
-/** One line per language that has its emoji search words; each language wave adds its line with its file. */
-export const EMOJI_WORDS: Readonly<Record<string, () => Promise<Words>>> = {};
+/** Each language that has its emoji search words; the tool writes its line with its file. */
+export const EMOJI_WORDS: Readonly<Record<string, () => Promise<Words>>> = MADE_EMOJI;
 
 const cache = new Map<string, Promise<Words | null>>();
 

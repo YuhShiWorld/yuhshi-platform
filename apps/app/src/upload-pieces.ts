@@ -24,14 +24,22 @@ function newSet(): string {
   return `set-${Date.now().toString(36)}-${r}`.slice(0, 64);
 }
 
-export async function sendInPieces<T>(api: Api, format: string, file: Blob, onProgress?: (done: number, total: number) => void): Promise<ApiResult<T>> {
+export function sendInPieces<T>(api: Api, format: string, file: Blob, onProgress?: (done: number, total: number) => void): Promise<ApiResult<T>> {
+  return sendPieces<T>(api, file, {
+    piece: (set, n) => `/v1/videos/uploads/pieces?format=${encodeURIComponent(format)}&set=${set}&n=${n}&total=${file.size}`,
+    finish: (set, count) => api.post<T>('/v1/videos/uploads/finish', { format, set, count }),
+  }, onProgress);
+}
+
+/** Any big file in pieces: where each goes, and what puts them together. */
+export async function sendPieces<T>(api: Api, file: Blob, to: { piece: (set: string, n: number) => string; finish: (set: string, count: number) => Promise<ApiResult<T>> }, onProgress?: (done: number, total: number) => void): Promise<ApiResult<T>> {
   const total = pieceCount(file.size);
   const set = newSet();
   const sendOne = async (n: number): Promise<ApiResult<{ n: number }>> => {
     const part = file.slice(n * PIECES.pieceBytes, Math.min(file.size, (n + 1) * PIECES.pieceBytes));
     let last: ApiResult<{ n: number }> | null = null;
     for (let attempt = 0; attempt <= PIECES.retries; attempt++) {
-      last = await api.upload<{ n: number }>(`/v1/videos/uploads/pieces?format=${encodeURIComponent(format)}&set=${set}&n=${n}&total=${file.size}`, part, 'application/x-yuhshi-piece');
+      last = await api.upload<{ n: number }>(to.piece(set, n), part, 'application/x-yuhshi-piece');
       // Refused (too large, not allowed) is final; offline and server trouble are tried again.
       if (last.ok || last.kind === 'refused' || last.kind === 'signed-out') return last;
     }
@@ -50,14 +58,14 @@ export async function sendInPieces<T>(api: Api, format: string, file: Blob, onPr
   };
   const failed = await sendMissing(new Set());
   if (failed && !failed.ok) return failed as ApiResult<T>;
-  let finish = await api.post<T>('/v1/videos/uploads/finish', { format, set, count: total });
+  let finish = await to.finish(set, total);
   // Some pieces did not arrive: ask which, send the rest, then finish once more.
   if (!finish.ok && finish.field === 'pieces') {
     const have = await api.get<{ have: number[] }>(`/v1/videos/uploads/pieces?set=${set}`);
     if (!have.ok) return have as ApiResult<T>;
     const again = await sendMissing(new Set(have.data.have));
     if (again && !again.ok) return again as ApiResult<T>;
-    finish = await api.post<T>('/v1/videos/uploads/finish', { format, set, count: total });
+    finish = await to.finish(set, total);
   }
   return finish;
 }

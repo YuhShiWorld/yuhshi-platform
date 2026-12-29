@@ -1,0 +1,37 @@
+{
+ "version": 1,
+ "source": "claude/patches/build-brief-2026-12-10-language-system.md, stage L5 (owner, 2026-12-10, LOCKED: no native-speaker review; every language is system-translated and passes all 11 checks at 100%)",
+ "what": "How tools/translate writes a language. The checks and their bars are in packages/i18n/src/translation-testing.ts and are never changed to let a language through.",
+ "engines": {
+  "nmt": { "name": "Google Cloud Translation, NMT", "model": "general/nmt", "location": "global" },
+  "llm": { "name": "Google Cloud Translation, Translation LLM", "model": "general/translation-llm", "location": "us-central1", "languages": ["ar", "zh-Hans", "zh-Hant", "cs", "nl", "en", "fr", "de", "hi", "id", "it", "ja", "ko", "pl", "pt", "ru", "es", "th", "tr", "uk", "vi"] },
+  "writer": { "name": "A Gemini model on Vertex AI, named when the tool is run", "location": "global", "why": "It is the only one that reads where a word stands, how much room it has, and what was wrong with the last try. It also covers languages the others don't." }
+ },
+ "engineNote": "Languages each engine covers were read from Google's own pages on 2026-12-29; the tool asks again and leaves out an engine that refuses a language.",
+ "engineCodes": { "zh-Hans": "zh-CN", "zh-Hant": "zh-TW", "fil": "tl", "nb": "no", "ckb": "ckb", "nan": "nan-TW", "hak": "hak-TW", "tzm": "ber" },
+ "meaning": { "name": "Vertex AI text embeddings", "model": "gemini-embedding-001", "location": "us-central1", "how": "Both passes are translated back to English by the other engine, and the English is compared: so the comparison never depends on how well a model knows a small language. A lost or added not, or another number, halves the score whatever the model says." },
+ "tries": 3,
+ "batch": { "texts": 40, "characters": 4000 },
+ "voice": "Warm, plain and short, as one person talks to another. Say you the friendly way adults use with each other in an app. Sentence case. No exclamation marks, emoji or words that weren't there.",
+ "protected": "Yuh names, YuhShi, placeholders in braces, markup, web addresses and @usernames stay exactly as they are.",
+ "context": {
+  "what": "Where a word stands, by the start of its key: given to the writer with every text. The longest match counts.",
+  "notes": {
+   "nav.": "The name of a screen or tab: one to three words",
+   "need.": "One short line under a button that says what is still missing",
+   "notice.": "An alert on a phone: short, and never says more than the English",
+   "notifications.": "A notice or its setting",
+   "post.": "An email",
+   "help.": "What a screen is for: one or two plain sentences",
+   "settings.": "A row or a choice in Settings",
+   "legal.": "Legal text: exact, nothing added or softened",
+   "pay.": "Paying: exact amounts and conditions",
+   "now.safety": "Safety advice before a video call with a stranger",
+   "crisis.": "Words for someone in danger: calm, exact, short",
+   "lens.": "The name of a picture effect",
+   "culture.": "A note that explains a phrase of one country",
+   "emoji.": "Search words for one emoji, with commas between them: what people would type to find it"
+  }
+ },
+ "neverByHand": "What the tool writes (packages/i18n/made, records, emoji and made-list.ts) is never edited by hand: a changed word no longer matches its record and fails check 6."
+}

@@ -5,6 +5,7 @@ import { useApp } from '../context';
 import { onShared, sharedDone, sharedWaiting, type SharedLink } from '../shared-link';
 import { requestWatch } from '../viewer-bus';
 import { openYarns } from '../yarns';
+import { watchPub } from '../calls/pub';
 import { CouldntLoad } from './CouldntLoad';
 import { openPerson } from '../person';
 import { AppSheet } from './AppSheet';
@@ -27,6 +28,7 @@ export function SharedLinkHost() {
       if (!r.ok) return setState(r.status === 404 ? 'gone' : 'failed');
       close();
       if (link.kind === 'list') requestWatch({ kind: 'list', userId: r.data.ownerId!, list: r.data.id });
+      else if (link.kind === 'live') watchPub(r.data.id);
       else if (link.kind === 'yarn') openYarns({ one: r.data.id });
       else requestWatch({ kind: r.data.yours ? 'mine' : 'video', id: r.data.id });
     });

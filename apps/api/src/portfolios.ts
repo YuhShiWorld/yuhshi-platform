@@ -50,7 +50,7 @@ export async function shownPieces(db: Db, userId: string, viewerId: string | nul
 }
 
 async function scan(ctx: AppContext, p: Pick<PiecePicture, 'id' | 'storage_key' | 'sizes'>, ownerId: string, raw: Uint8Array): Promise<PictureStatus> {
-  const d = await checkPicture(ctx, p, ownerId, raw);
+  const d = await checkPicture(ctx, p, ownerId, raw, 'portfolio_pictures');
   if (d) await ctx.db.query('UPDATE portfolio_pictures SET status = $2, reason = $3 WHERE id = $1', [p.id, d.status, d.reason]);
   return d?.status ?? 'checking';
 }

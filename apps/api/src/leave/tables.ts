@@ -49,15 +49,15 @@ export const plans: Record<string, Plan> = {
   account_bars: none('Hashed addresses of banned accounts; no id.'), account_keep_up: del(['user_id', 'creator_id'], { notGiven: 'Only while an account waits to be deleted.' }), account_reasons: none('Totals for a month; nobody’s name.'), account_files: none('File names waiting to be removed.'), account_downloads: del('user_id', { files: ['parts'], notGiven: 'The download itself.' }),
 
   // Pictures, videos and sounds
-  profile_photos: special('user_id', 'Deleted with their files, except one the other person keeps in a YuhChat or a YuhShi, or one held as evidence.', { files: ['file_key'] }),
+  profile_photos: special('user_id', 'Deleted with their files, except one the other person keeps in a YuhChat or a YuhShi, or one held as evidence.', { files: ['file_key'], others: ['reviewed_by'] }),
   profile_pictures: del('user_id'), photo_settings: del('user_id'),
-  media_items: special('owner_id', 'As photos.', { files: ['storage_key'] }),
+  media_items: special('owner_id', 'As photos.', { files: ['storage_key'], others: ['reviewed_by'] }),
   sound_checks: del('owner_id', { notGiven: 'What the check heard, second by second.' }),
   video_posts: special('owner_id', 'Deleted with their files, except lessons in a course someone has paid for, and one held as evidence.', { files: ['copies', 'cover_key'] }),
   video_uploads: del('owner_id', { files: ['storage_key'] }), video_upload_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }),
   video_comments: del('user_id', { others: ['reply_to'] }), comment_reactions: del('user_id'), comment_pins: none('Which YuhComment was pinned when.'), comment_translations: none('Goes with its YuhComment.'),
   video_reactions: del('user_id'), video_saves: del('user_id'), video_views: del('user_id'), video_hidden: del('user_id'), video_engagement: none('Goes with its video.'), video_translations: none('Goes with its video.'),
-  spotlight: none('Goes with its video.', ['chosen_by']), word_versions: del('owner_id'), picture_fingerprints: none('Fingerprints of known harmful pictures.'),
+  spotlight: none('Goes with its video.', ['chosen_by']), word_versions: del('owner_id'), picture_fingerprints: none('Fingerprints of known harmful pictures.'), picture_prints: del('owner_id', { notGiven: 'A fingerprint of a picture you show, to notice when someone copies it. The picture itself is given.' }),
   saved_lists: del('owner_id'), saved_list_items: none('Goes with its list.'), saved_phrases: del('user_id'), hidden_items: del('user_id'),
   yarn_asks: none('Goes with its YuhYarn.'), yarn_poll_answers: del('user_id'), yarn_reply_settings: none('Goes with its YuhYarn.'), yarn_pauses: del(['user_id', 'creator_id']), kind_pauses: del(['user_id', 'person_id']),
   profile_modes: del('user_id'), mode_videos: none('Goes with its video.'), keep_asks: del(['asker_id', 'person_id']), first_messages: del(['from_id', 'to_id']), yarn_collections: del('owner_id'), yarn_collection_items: none('Goes with its collection.'),
@@ -109,7 +109,7 @@ export const plans: Record<string, Plan> = {
   // The staff page with growth, costs and safety
   control_days: none('Totals for a day by country; nobody’s id.'), control_prices: none('A price staff wrote in.', ['by_id']), control_budgets: none('A budget staff wrote in.', ['by_id']), control_bills: none('A bill staff wrote in.', ['by_id', 'removed_by']), control_nets: none('Countries, not people.'),
   control_use: del('user_id', { notGiven: 'How many characters were translated today; gone tomorrow.' }),
-  gift_circles: shared(['starter_id', 'receiver_id']), gift_circle_people: shared('user_id'), gift_circle_parts: money('user_id', 'at'), gift_thanks: del('writer_id'), certificates: del('user_id'), gift_album_out: del('user_id', { notGiven: 'What you took out of your album.' }),
+  gift_circles: shared(['starter_id', 'receiver_id']), gift_circle_people: shared('user_id'), gift_circle_parts: money('user_id', 'at'), gift_thanks: del('writer_id'), certificates: del('user_id'), pay_receipt_links: del('user_id', { notGiven: 'Secret addresses; Receipts in YuhWallet shows which still open.' }), gift_album_out: del('user_id', { notGiven: 'What you took out of your album.' }),
   gift_passes: money(['giver_id', 'receiver_id'], 'at'), gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
   // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
   orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
@@ -183,5 +183,5 @@ export const plans: Record<string, Plan> = {
 };
 
 /** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */
-export const NEVER_GIVEN = /(_hash|_seal|_sealed|_key|_keys)$|^(sealed|seal|secret|nonce|code_verifier|public_key|counter|print|signals|scanned_by|scan_attempts|rule|provider_ref|partner_ref|payment_ref|client_key|next_url|manage_key|copies|parts|hidden_for|kept_by|scanned|poll|weak_kept|a_weak_from|b_weak_from|totp_last_step|except_ids)$/;
+export const NEVER_GIVEN = /(_hash|_seal|_sealed|_key|_keys)$|^(sealed|seal|secret|nonce|code_verifier|public_key|counter|print|signals|scanned_by|found|scan_attempts|rule|provider_ref|partner_ref|payment_ref|client_key|next_url|manage_key|copies|parts|hidden_for|kept_by|scanned|poll|weak_kept|a_weak_from|b_weak_from|totp_last_step|except_ids)$/;
 export const isPersonColumn = (c: string) => /(^|_)(user|owner|author|creator|actor|sender|reporter|member|friend|viewer|giver|recipient|buyer|seller|host|starter|teacher|founder|filed|target|other|partner|asker|appellant|reviewer|blocker|blocked|staff)_id$|^(made|created|updated|approved|submitted|decided|hidden|requested|sent|opened|proposed|chosen|added|filed|culture_checked|first)_by$/.test(c);

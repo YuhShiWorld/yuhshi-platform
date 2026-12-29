@@ -53,7 +53,8 @@
   "ways": "Kept by the payment partner. YuhShi keeps the partner's key to it, sealed, with the brand, the last four digits and the month it ends. Removing one deletes both.",
   "partners": "Stripe and Flutterwave. With dLocal and Razorpay people pay each time and are reminded once before it ends."
  },
- "receipts": { "email": "One for each payment, to the account's email, in the buyer's language; the same receipt stays in YuhWallet (owner, 2026-12-03)." },
+ "receipts": { "link": { "days": 30, "codeLength": 16, "what": "The buyer can show one receipt to someone through a secret address (pay.yuhshi.com/r/{code}). It says what was paid for, to whom, how much and when, never who bought it. It ends by itself after `days`, or at once when the buyer stops it." },
+  "email": "One for each payment, to the account's email, in the buyer's language; the same receipt stays in YuhWallet (owner, 2026-12-03)." },
  "payouts": {
   "decided": "Session M5, 2026-12-23, from the build split (payouts, sellers' onboarding), Master Blueprint L18 and what was already decided: one free payout a month above each country's amount, and below it the partner's fee is shown first and paid by the person (registers/gifts.v1.json freePayoutUsdByCountry); a real name that matches; both contacts and Confirm it's you; nothing for 24 hours after a recovery or new details.",
   "what": "What buyers have received is ready to pay out, with cash-outs of YuhPoints. The person sends it to themselves whenever they like, from minimumUsd. The licensed partner pays; YuhShi never holds the money and never keeps a bank account or phone number, only its last digits.",

@@ -220,6 +220,25 @@ describe('one payment for several things', () => {
     expect(r).toMatchObject({ id, amountMinor: 3500, backMinor: 0 });
     expect(r.items).toHaveLength(3);
     expect(r.items.find((i: Item) => i.kind === 'listing')).toMatchObject({ option: 'Personal licence', taxMinor: 0, amountMinor: 1000, orderId: expect.stringMatching(/^ord_/) });
+    // Shown to someone else: a secret address without the buyer's name, that ends when they stop it or by itself.
+    const other = { headers: (await member('other@example.com')).h };
+    expect((await app.inject({ method: 'POST', url: `/v1/me/receipts/${r.id}/link`, ...other })).statusCode).toBe(404);
+    const make = () => app.inject({ method: 'POST', url: `/v1/me/receipts/${r.id}/link`, headers: u.h }).then((x) => x.json().shared as { link: string; until: string });
+    const first = await make();
+    expect((await make()).link).toBe(first.link);
+    const code = /^https:\/\/pay\.yuhshi\.com\/r\/([a-z0-9]{16})$/.exec(first.link)![1]!;
+    const page = await app.inject({ url: `/v1/public/receipts/${code.toUpperCase()}` });
+    expect(page.json().receipt).toMatchObject({ amountMinor: r.amountMinor, currency: r.currency, until: first.until });
+    expect(page.json().receipt.items.length).toBeGreaterThan(0);
+    const mine = (await db.query<{ display_name: string | null; id: string }>('SELECT id, display_name FROM users WHERE id = $1', [u.userId]))[0]!;
+    for (const secret of [mine.id, mine.display_name, r.id].filter(Boolean)) expect(page.body).not.toContain(secret);
+    expect((await app.inject({ url: '/v1/me/receipts', headers: u.h })).json().receipts[0].shared).toEqual(first);
+    await app.inject({ method: 'DELETE', url: `/v1/me/receipts/${r.id}/link`, headers: u.h });
+    expect((await app.inject({ url: `/v1/public/receipts/${code}` })).statusCode).toBe(404);
+    const second = await make();
+    expect(second.link).not.toBe(first.link);
+    clock = new Date(clock.getTime() + 31 * 86_400_000);
+    expect((await app.inject({ url: `/v1/public/receipts/${second.link.split('/').pop()}` })).statusCode).toBe(404);
   });
 
   it('charges nothing when nothing could be given', async () => {

@@ -6,8 +6,8 @@ import { ItemFrame } from '../../../../../components/ItemFrame';
 import { away, publicFetch, type PublicItem } from '../../../../../lib/addresses';
 
 export const dynamic = 'force-dynamic';
-const KINDS = new Set(['glint', 'drop', 'yarn']);
-const KIND_WORDS: Record<string, string> = { glint: 'A YuhGlint', drop: 'A YuhGlint', yarn: 'A YuhYarn' };
+const KINDS = new Set(['glint', 'drop', 'yarn', 'live']);
+const KIND_WORDS: Record<string, string> = { glint: 'A YuhGlint', drop: 'A YuhGlint', yarn: 'A YuhYarn', live: 'A YuhPub' };
 
 async function load(kind: string, code: string) {
   if (!KINDS.has(kind) || !isCode(code)) return null;
@@ -23,7 +23,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, kind, code } = await params;
   const r = await load(kind, code);
   const item = r?.data && !r.data.private ? r.data : null;
-  const title = item?.title ? `${item.title} · ${company.name}` : `${KIND_WORDS[kind] ?? company.name} on ${company.name}`;
+  // The card people see in a chat says it is on, or over, in words that stay true a little while.
+  const title = kind === 'live' && item ? `${item.ended ? 'This YuhPub has ended' : `Live on ${company.name} now`}${item.title ? `: ${item.title}` : ''}` : item?.title ? `${item.title} · ${company.name}` : `${KIND_WORDS[kind] ?? company.name} on ${company.name}`;
   const description = item?.creator?.username ? `By @${item.creator.username} on ${company.name}.` : `Open it on ${company.name}.`;
   const canonical = `${ORIGIN}${siteFolder(lang)}${r?.data?.canonical ?? `/${kind}/${code}`}`;
   return {
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     description,
     alternates: { canonical },
     robots: item?.index ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: { type: 'video.other', siteName: company.name, title, description, url: canonical, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
+    openGraph: { type: kind === 'live' ? 'website' : 'video.other', siteName: company.name, title, description, url: canonical, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
   };
 }
 
@@ -55,11 +56,17 @@ export default async function ItemPage({ params }: { params: Promise<{ lang: str
           <strong>Paid partnership with <bdi>{item.paidBy}</bdi></strong>
         </p>
       ) : null}
-      {away(r) ? <p className="notice" role="status">This can’t be read right now. Try again in a moment, or open it in {company.name}.</p> : <p>{item ? `Watch it on ${company.name}, where people from different countries share their everyday lives.` : `This opens in the ${company.name} app for the people allowed to see it.`}</p>}
+      {away(r) ? <p className="notice" role="status">This can’t be read right now. Try again in a moment, or open it in {company.name}.</p> : kind === 'live' && item ? (
+        <p role="status">{item.ended ? 'This YuhPub has ended. You can keep up with whoever was live, and YuhShi tells you next time.' : `Live now. Watch it in ${company.name}; you need to be 18 or over.`}</p>
+      ) : <p>{item ? `Watch it on ${company.name}, where people from different countries share their everyday lives.` : `This opens in the ${company.name} app for the people allowed to see it.`}</p>}
       <p className="ways">
-        <a className="button primary" href={open}>
-          Open in {company.name}
-        </a>
+        {kind === 'live' && item?.ended && item.creator?.username ? (
+          <a className="button primary" href={`/@${item.creator.username}`}>See @{item.creator.username}</a>
+        ) : (
+          <a className="button primary" href={open}>
+            Open in {company.name}
+          </a>
+        )}
         <a className="secondary" href={siteHome(lang)}>Get {company.name}</a>
       </p>
     </ItemFrame>

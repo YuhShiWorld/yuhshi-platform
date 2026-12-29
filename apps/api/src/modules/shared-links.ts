@@ -4,6 +4,7 @@ import { isCode, links as L } from '@yuhshi/registers/links';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { maySee } from './posts';
+import { pubByCode } from './pub';
 import { blockedEitherWay } from './safety';
 
 /**
@@ -27,6 +28,10 @@ export function sharedLinksModule(ctx: AppContext) {
         const list = (await ctx.db.query<{ id: string; kind: string; owner_id: string }>("SELECT id, kind, owner_id FROM saved_lists WHERE code = $1 AND visibility = 'public' AND deleted_at IS NULL", [code]))[0];
         if (!list || (await blockedEitherWay(ctx.db, userId, list.owner_id)) || !(await partOpen(ctx.db, userId, list.owner_id, 'lists', ctx.now()))) return nothing();
         return reply.send({ ok: true, ownerId: list.owner_id, id: list.kind === 'own' ? list.id : list.kind });
+      }
+      if (req.params.kind === 'live') {
+        const id = await pubByCode(ctx.db, code, userId);
+        return id ? reply.send({ ok: true, id }) : nothing();
       }
       const format = Object.hasOwn(FORMAT, req.params.kind) ? FORMAT[req.params.kind as keyof typeof FORMAT] : null;
       if (!format) return nothing();

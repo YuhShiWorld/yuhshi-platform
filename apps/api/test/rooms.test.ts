@@ -224,6 +224,32 @@ describe('G-YuhGo rooms', () => {
     expect((await view(kofi.sessionToken, id)).ended).toMatchObject({ reason: 'end' });
   });
 
+  it('End for everyone is seen coming, can be taken back, and then ends by itself; goodbye names only who was there with you', async () => {
+    const { ama, kofi, ana } = await three();
+    await friends(ama, kofi);
+    await friends(ama, ana);
+    const id = (await start(ama.sessionToken, [kofi.userId, ana.userId])).json().room.id;
+    const bye = (t: string) => app.inject({ method: 'GET', url: `/v1/calls/${id}/goodbye`, headers: auth(t) }).then((r) => r.json().people as Array<{ userId: string; keeping: boolean }>);
+    await act(kofi.sessionToken, id, 'join');
+    clock = new Date(clock.getTime() + 1000);
+    expect((await act(kofi.sessionToken, id, 'end', { soon: true })).statusCode).toBe(403);
+    const at = new Date(clock.getTime() + 5000).toISOString();
+    expect((await act(ama.sessionToken, id, 'end', { soon: true })).json().room.endingAt).toBe(at);
+    expect((await view(kofi.sessionToken, id)).endingAt).toBe(at);
+    expect((await act(ama.sessionToken, id, 'end', { undo: true })).json().room.endingAt).toBeNull();
+    clock = new Date(clock.getTime() + 6000);
+    expect((await view(kofi.sessionToken, id)).ended).toBeNull();
+    await act(ama.sessionToken, id, 'end', { soon: true });
+    await act(ama.sessionToken, id, 'end', { undo: true });
+    await act(ana.sessionToken, id, 'join');
+    clock = new Date(clock.getTime() + 1000);
+    await act(ama.sessionToken, id, 'end', { soon: true });
+    clock = new Date(clock.getTime() + 5000);
+    expect((await view(kofi.sessionToken, id)).ended).toMatchObject({ reason: 'end' });
+    expect((await bye(ama.sessionToken)).map((p) => p.userId).sort()).toEqual([ana.userId, kofi.userId].sort());
+    expect((await bye(kofi.sessionToken)).find((p) => p.userId === ana.userId)).toMatchObject({ keeping: false });
+  });
+
   it('Block and Report take the person who used them out of the room at once', async () => {
     const { ama, kofi, ana } = await three();
     await friends(ama, kofi);

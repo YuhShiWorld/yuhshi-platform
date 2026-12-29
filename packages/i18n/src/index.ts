@@ -1,6 +1,8 @@
 import { en, type WordKey } from './packs/en';
 import type { Pack } from './pack';
+import { MADE } from './made-list';
 import { places } from '@yuhshi/registers';
+import languagesRegister from '../../../registers/languages.v1.json';
 
 export { en };
 export * from './translation-testing';
@@ -20,19 +22,27 @@ export interface LanguageInfo {
   tested: boolean;
 }
 
+const madeInfo = (code: string, tested: boolean): LanguageInfo => {
+  const l = languagesRegister.languages.find((x) => x.code === code);
+  return { code, autonym: l?.native ?? code, dir: l?.direction === 'rtl' ? 'rtl' : 'ltr', tested };
+};
 export const LANGUAGES: readonly LanguageInfo[] = [
   { code: 'en', autonym: 'English', dir: 'ltr', tested: true },
-  { code: 'ar', autonym: 'العربية', dir: 'rtl', tested: false },
+  ...(MADE.some((l) => l.code === 'ar') ? [] : [{ code: 'ar', autonym: 'العربية', dir: 'rtl' as const, tested: false }]),
+  ...MADE.map((l) => madeInfo(l.code, l.tested)),
 ];
 
 /**
  * Only English comes with the app: with all 122 languages inside, the first download would be over 100 MB. Every other
- * language is a file of its own, taken when someone reads in it (`loadLanguage`). On a server all of them are there from the
- * start (`all.ts`, which is what `@yuhshi/i18n` means outside a browser and the phone apps).
+ * language is a file of its own, taken when someone reads in it (`loadLanguage`); the translation tool lists the ones it made
+ * in made-list.ts. On a server the ones written here are there from the start (`all.ts`, which is what `@yuhshi/i18n` means
+ * outside a browser and the phone apps), and `loadLanguages` brings the rest before it answers anyone.
  */
 const PACKS: Record<string, Pack> = { en };
+/** A language the tool has made counts before one written into the code. */
 const LOADERS: Record<string, () => Promise<Pack>> = {
   ar: () => import('./packs/ar').then((m) => m.ar),
+  ...Object.fromEntries(MADE.map((l) => [l.code, l.load as () => Promise<Pack>])),
 };
 /** Every language with a pack, for the tests that keep the lists equal. */
 export const PACK_CODES: readonly string[] = ['en', ...Object.keys(LOADERS)];
@@ -44,17 +54,22 @@ export function addPack(code: string, pack: Pack): void {
 /** Whether this language's words are here now, so `words()` speaks it and not English. */
 export const hasLanguage = (code: string): boolean => code in PACKS;
 
-/** Takes a language's words; false when they can't be reached now (no internet), and nothing has changed then. */
-export async function loadLanguage(code: string): Promise<boolean> {
-  if (hasLanguage(code)) return true;
+const coming = new Map<string, Promise<boolean>>();
+/** Takes a language's words, once; false when they can't be reached now (no internet), and nothing has changed then. */
+export function loadLanguage(code: string): Promise<boolean> {
+  if (hasLanguage(code)) return Promise.resolve(true);
   const load = LOADERS[code];
-  if (!load) return false;
-  try {
-    addPack(code, await load());
-    return true;
-  } catch {
-    return false;
-  }
+  if (!load) return Promise.resolve(false);
+  const now = coming.get(code);
+  if (now) return now;
+  const p = load().then((pack) => (addPack(code, pack), true), () => false).finally(() => coming.delete(code));
+  coming.set(code, p);
+  return p;
+}
+/** Every language at once, for the server, which writes to people in all of them. */
+export async function loadLanguages(): Promise<void> {
+  const missing = (await Promise.all(Object.keys(LOADERS).map(async (code) => ((await loadLanguage(code)) ? null : code)))).filter(Boolean);
+  if (missing.length) throw new Error(`These languages couldn't be read: ${missing.join(', ')}`);
 }
 
 export const SOURCE_LANGUAGE = 'en';
@@ -76,8 +91,11 @@ export function directionOf(code: string): Direction {
 export function pickLanguage(preferred: readonly string[], preview: boolean): string {
   const ok = new Set(chooseableLanguages(preview).map((l) => l.code));
   for (const tag of preferred) {
-    const base = tag.toLowerCase().split(/[-_]/)[0]!;
-    if (ok.has(base)) return base;
+    const parts = tag.toLowerCase().split(/[-_]/);
+    const base = parts[0]!;
+    // Chinese is written two ways, and Norwegian and Filipino go by two names.
+    const one = base === 'zh' ? (parts.some((p) => ['hant', 'tw', 'hk', 'mo'].includes(p)) ? 'zh-Hant' : 'zh-Hans') : base === 'no' ? 'nb' : base === 'tl' ? 'fil' : base;
+    if (ok.has(one)) return one;
   }
   return SOURCE_LANGUAGE;
 }

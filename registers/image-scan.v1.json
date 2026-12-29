@@ -101,14 +101,60 @@
   },
   "timeoutMs": 8000,
   "retry": "Pictures left Checking are scanned again every minute until YuhShi's scan service answers.",
-  "awaiting": {
-    "gore": "open model to choose and evaluate (W5.2)",
-    "violence": "open model to choose and evaluate (W5.2)",
-    "weapons": "open model to choose and evaluate (W5.2)",
-    "drugs": "open model to choose and evaluate (W5.2)",
-    "hate-symbol": "reference fingerprints chosen with cultural advisors (W5.2)",
-    "child": "open model to choose and evaluate (W5.2)",
-    "possible-impersonation": "copied-photo check against members' own pictures (W5.2)",
-    "copy": "listing pictures (W8)"
-  }
+  "scenes": {
+    "what": "Weapons, drugs, violence, gore, hate symbols, and a child as the subject of a profile photo: the picture is compared with short sentences, and a label is found when its own sentences fit better than every ordinary one.",
+    "model": "TinyCLIP ViT-39M/16 (Microsoft, MIT), learned from YFCC-15M, a set of openly licensed photos; its picture half with 8-bit weights, run with ONNX Runtime Web (MIT) in a thread of its own",
+    "file": "tinyclip-39m-int8.onnx",
+    "words": "scenes.json",
+    "made": "packages/scan/scripts/scenes.py",
+    "sharpness": 100,
+    "at": {
+      "weapons": 0.7,
+      "drugs": 0.7,
+      "violence": 0.8,
+      "gore": 0.7,
+      "hate-symbol": 0.7,
+      "child": 0.6
+    },
+    "frameAt": 0.9,
+    "only": {
+      "child": [
+        "profile"
+      ]
+    },
+    "onlyWhy": "A child as the subject says something only of a profile photo, because YuhShi is for adults. Children may be in people's videos and other pictures.",
+    "decides": "Never this model: it only asks a person to look (photos.v1.json, outcome review). A swastika is a sacred sign for Hindus, Buddhists and Jains, and the model can't tell which one it sees.",
+    "measured": {
+      "on": "2026-12-29, by the build session, on public photos that YuhShi doesn't keep or ship",
+      "weapons": "Clear photos of pistols 96 of 100 found, knives 94 to 96, rifles 100. Small or far-away ones: about 4 of 10.",
+      "child": "About 6 of 10 everyday photos of children found; 1 of 400 of adults asked about.",
+      "ordinary": "Of 3,621 everyday photos: weapons 3 in 1,000, drugs 2, gore 5, violence 13, hate symbols 3."
+    },
+    "unproven": {
+      "gore": "never tried on a real one: a labelled set from the trust-and-safety partner (G7)",
+      "violence": "never tried on real violence, only on sport: a labelled set from the trust-and-safety partner (G7)",
+      "drugs": "tried on cigars and smoking only: a labelled set from the trust-and-safety partner (G7)",
+      "hate-symbol": "tried on drawn signs only: a labelled set from the trust-and-safety partner (G7), with cultural advisors"
+    },
+    "unprovenRule": "The live system does not start while anything stands here. packages/scan/scripts/measure.ts tries the check on a folder of labelled pictures; the numbers go under measured and the line is taken out."
+  },
+  "copies": {
+    "what": "The same picture used by someone else: a profile photo that is another member's (possible-impersonation), or a picture of something for sale that another seller already shows (copy). Compared by PDQ fingerprint on YuhShi's own server. A person decides.",
+    "pdqMaxDistance": 31,
+    "pdqMinQuality": 50,
+    "uses": {
+      "profile": "possible-impersonation",
+      "listing": "copy"
+    },
+    "places": {
+      "profile_photos": "profile",
+      "market_previews": "listing",
+      "store_pictures": "listing",
+      "work_pictures": "listing",
+      "portfolio_pictures": "listing"
+    },
+    "kept": "Only the fingerprint of a picture that is shown, never anything that says who is in it. It goes with the picture, and with the account.",
+    "never": "Never for finding people, for matching, or outside this check. The person who sent the picture is told a person is looking, not whose picture it resembles."
+  },
+  "awaiting": {}
 }

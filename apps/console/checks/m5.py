@@ -39,7 +39,8 @@ TESTS = {'ok': True, 'reasons': ['identity', 'sensitive', 'misleading', 'length'
 PIECE = {'id': 'pfp_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'owner': 'amara.ngozi.ada.okafor.eze', 'at': '2026-12-25T08:00:00.000Z', 'piece': {'title': 'Labels for a honey maker in Enugu', 'part': 'All the drawings', 'year': 2025, 'about': 'Two sisters keep forty hives and wanted a label their mother could read.', 'pictures': ['pho_1', 'pho_2'], 'on': None}, 'words': None, 'reports': [{'reason': 'scam', 'note': 'I drew this one, not her.'}], 'canAct': True}
 FOLIOS = {'ok': True, 'reasons': ['misleading', 'contact', 'not-theirs', 'unkind', 'unclear'], 'reported': [PIECE, {**PIECE, 'id': 'usr_2', 'piece': None, 'words': {'line': 'Call me on the other app', 'about': ''}}, {**PIECE, 'id': 'pfp_3', 'canAct': False}],
     'pictures': [{'id': 'pho_9', 'title': 'Portrait of a drummer', 'why': 'C5', 'owner': 'kofi.sounds', 'at': '2026-12-25T09:00:00.000Z', 'canAct': True}], 'steps': [{'did': 'take-down', 'reason': 'not-theirs', 'by': 'esi.owusu', 'at': '2026-12-24T10:00:00.000Z'}]}
-TABS = {'Portfolios': ('portfolios', FOLIOS), 'Projects': ('talent', PROJECTS), 'YuhSurvey': ('surveys', TESTS), 'YuhDev': ('yuhdev', DEVS), 'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
+HELD = {'ok': True, 'items': [{'id': 'pho_1', 'what': 'picture', 'kind': 'profile', 'rule': 'no-hate', 'found': ['hate-symbol', 'weapons'], 'at': '2026-12-29T09:00:00.000Z'}, {'id': 'med_2', 'what': 'video', 'kind': 'exchange', 'rule': None, 'found': [], 'at': '2026-12-29T10:00:00.000Z'}, {'id': 'pho_3', 'what': 'picture', 'kind': 'profile', 'rule': 'be-yourself', 'found': ['possible-impersonation'], 'at': '2026-12-29T11:00:00.000Z'}]}
+TABS = {'Pictures': ('pictures', HELD), 'Portfolios': ('portfolios', FOLIOS), 'Projects': ('talent', PROJECTS), 'YuhSurvey': ('surveys', TESTS), 'YuhDev': ('yuhdev', DEVS), 'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
@@ -53,7 +54,7 @@ with sync_playwright() as p:
 
             def handle(route, request, state=state):
                 url = request.url
-                if '/pictures/' in url:
+                if '/pictures/' in url and '/file' in url or '/pictures/' in url and base != 'pictures':
                     return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844"><rect width="390" height="844" fill="#FDBA74"/></svg>')
                 if 'whoami' in url:
                     data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']}
@@ -69,7 +70,11 @@ with sync_playwright() as p:
             page.wait_for_timeout(500)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
-            if state == 'waiting':
+            if state == 'waiting' and tab == 'Pictures':
+                page.get_by_role('button', name='Show it', exact=True).first.click()
+                page.get_by_role('button', name='Look at it', exact=True).first.click()
+                page.wait_for_timeout(300)
+            elif state == 'waiting':
                 word = 'Switch off' if tab == 'YuhDev' else 'Take down' if tab == 'Portfolios' else 'Decline'
                 page.get_by_role('button', name=word, exact=True).first.click()
                 page.get_by_role('button', name=word, exact=True).first.click()
