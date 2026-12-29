@@ -12,7 +12,7 @@ import { safety } from '@yuhshi/registers';
 import { ads as ADS, type AdPlace } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Button, cardLift, Choice, Icon, Row, Text, TextField, useTheme } from '@yuhshi/ui';
-import { deviceKind, adAllowedNow, adShownNow, dropAd, keepShownAd, keptAd, type HouseCard, type ShownAd } from '../ads';
+import { adAllowedNow, adAskNow, adShownNow, dropAd, keepShownAd, keptAd, withOf, type HouseCard, type ShownAd } from '../ads';
 import { openApp } from '../store';
 import { openService } from '../work';
 import { openOutside } from '../outside';
@@ -25,7 +25,7 @@ import { eventWhen, openEvent, type EventView } from '../event-bus';
 import type { Navigate } from '../screens/Shell';
 import { isolate } from '../text-breaks';
 import { requestCreate, requestWatch } from '../viewer-bus';
-import { AdCreator, AdExtraPart } from './AdExtra';
+import { AdCreator, AdExtraPart, AdOffer } from './AdExtra';
 import { AdBy, AdHead } from './AdHead';
 import { AdVideo } from './AdVideo';
 import { AdTalk, BoostAd, CarouselAd, CollectionAd, LeadSheet, PhotoAd, ShopAd, SlideshowAd, VideoAd } from './AdKinds';
@@ -75,10 +75,10 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
     if (quiet || (place === 'search' && !query) || (!mine.current && !adAllowedNow(place))) return setNone(true);
     const t = setTimeout(() => {
       // The hour and the day by this device's own clock, for ads that run only then; nothing else about the person.
-      const now = new Date();
-      void session.api.post<{ ad: ShownAd | null; house?: HouseCard | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang, hour: now.getHours(), weekday: now.getDay(), device: deviceKind(), ...(near ? { near } : {}), ...(spaceId ? { space: spaceId } : {}), ...(video ? { video } : {}) }).then((r) => {
+      const now = adAskNow();
+      void session.api.post<{ ad: ShownAd | null; house?: HouseCard | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang, ...now, ...(near ? { near } : {}), ...(spaceId ? { space: spaceId } : {}), ...(video ? { video } : {}) }).then((r) => {
         if (!live) return;
-        const got = r.ok ? (r.data.ad ?? null) : null;
+        const got = r.ok && r.data.ad ? withOf(r.data.ad, { language: w.lang, topic, device: now.device, hour: now.hour }) : null;
         if (got) {
           mine.current = true;
           adShownNow(place);
@@ -120,7 +120,7 @@ export function useSeen(ad: ShownAd | null): RefObject<ComponentRef<typeof View>
         since ??= Date.now();
         if (Date.now() - since < A.seenMs) return;
         clearInterval(t);
-        void session.api.post(`/v1/ads/shows/${ad.show}`, { did: 'seen' });
+        void session.api.post(`/v1/ads/shows/${ad.show}`, { did: 'seen', of: ad.of });
       });
     }, A.lookMs);
     return () => clearInterval(t);
@@ -133,7 +133,7 @@ const OPENS = { listing: openListing, event: openEvent, lesson: openLesson, cour
 export function useOpenCard(nav: Navigate) {
   const { session } = useApp();
   return (ad: ShownAd, card: NonNullable<ShownAd['cards']>[number]) => {
-    const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
+    const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap', of: ad.of });
     if (card.thing.kind && card.thing.id && card.thing.kind in OPENS) return OPENS[card.thing.kind as keyof typeof OPENS](nav, card.thing.id);
     if (card.host) {
       // Like every address that leaves YuhShi: the site and what YuhCheck says first.
@@ -148,7 +148,7 @@ export function useOpenCard(nav: Navigate) {
 export function useOpenAd(nav: Navigate) {
   const { session } = useApp();
   return (ad: ShownAd) => {
-    const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
+    const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap', of: ad.of });
     const { kind, id } = ad.thing;
     if (kind === 'link') {
       // Like every address that leaves YuhShi: the site and what YuhCheck says first.
@@ -384,6 +384,7 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
       {/* Over a picture the mark sits on it; in a list it shares its line with the business. */}
       {over ? <><MarkButton over onPress={() => setWhy(true)} />{inside}</> : <AdHead mark={<MarkButton onPress={() => setWhy(true)} />} by={ad.format === 'shop' ? null : ad.by}>{inside}</AdHead>}
       <AdCreator ad={ad} />
+      <AdOffer code={ad.offer} />
       <AdExtraPart key={ad.show} ad={ad} />
       {ad.ai ? <Text variant="meta.footnote" tone="secondary" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
       {/* Ask the business: the words reach it, never who asked; its answer comes back as a notice. */}
@@ -408,7 +409,7 @@ function RemindMe({ ad }: { ad: ShownAd }) {
   const [problem, setProblem] = useState<string | null>(null);
   const press = async () => {
     setOn('asking');
-    await session.api.post(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
+    await session.api.post(`/v1/ads/shows/${ad.show}`, { did: 'tap', of: ad.of });
     const r = await session.api.post(`/v1/events/${ad.thing.id}/going`, { on: true });
     setOn(r.ok ? 'yes' : 'no');
     setProblem(r.ok ? null : r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));

@@ -9,7 +9,7 @@ import { need, needChoice, needTick, needWords } from '../needs';
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
-import { ads as R, adDevices, chancesOf, chanceWord, placesOf, readPasted, readWhere, topicsOf, viewsWanted, wherePart, widen, type AdFormat, type ChanceTable, type WhereChoice, type WhereKey, type WhereName, type WhereWords } from '@yuhshi/registers/ads';
+import { ads as R, adDevices, chancesOf, chanceWord, placesOf, readPasted, readWhere, topicsOf, topicWord, viewsWanted, wherePart, widen, type AdFormat, type ChanceTable, type WhereChoice, type WhereKey, type WhereName, type WhereWords } from '@yuhshi/registers/ads';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { adProblem, type AdView } from '../ads';
@@ -40,10 +40,7 @@ export function Many({ label, all, every, value, options, search, onChange, test
 }
 
 /** A YuhTopic's words by the place it comes from: kinds of ad that show in many places (photo, carousel and the rest) take the topics of each. */
-export const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string) => {
-  const from = f === 'listing' ? 'market' : f === 'event' ? 'events' : f === 'post' ? 'kin' : f === 'lesson' ? 'learn' : (placesOf(f).find((p) => (R.places[p].topics as string[] | undefined)?.includes(t)) ?? 'learn');
-  return from === 'market' ? groupName(w, t) : from === 'events' ? w.t(`events.topic.${t}` as WordKey) : from === 'kin' || from === 'space' ? w.t(`interest.${t}` as WordKey) : w.t(`learn.subject.${t}` as WordKey);
-};
+export const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string): string => { const key = topicWord(f, t); return key ? w.t(key as WordKey) : `#${t}`; };
 
 
 const DAYS = { all: [], weekdays: [1, 2, 3, 4, 5], weekends: [0, 6] } as const;
@@ -52,7 +49,7 @@ const keyOf = <T extends Record<string, readonly number[]>>(all: T, v: readonly 
 type Words = ReturnType<typeof useApp>['w'];
 const NAME: Record<WhereKey, WordKey> = { countries: 'ads.a.countries', countriesOut: 'ads.a.out', languages: 'ads.a.languages', topics: 'ads.a.topics', avoid: 'ads.a.avoid', places: 'ads.a.places', towns: 'ads.a.towns', days: 'ads.a.days', hours: 'ads.a.hours', devices: 'ads.a.devices' };
 const LESS = ['countriesOut', 'avoid', 'towns', 'devices', 'places'] as const satisfies readonly WhereKey[];
-const hourWords = (w: Words, h: number) => w.date(`2026-01-01T${String(h % 24).padStart(2, '0')}:00:00.000Z`, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+export const hourWords = (w: Words, h: number) => w.date(`2026-01-01T${String(h % 24).padStart(2, '0')}:00:00.000Z`, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 const about = (w: Words, n: number, few: WordKey, many: WordKey) => (n < R.estimate.round ? w.t(few, { n: w.number(R.estimate.round) }) : w.t(many, { n: w.number(n) }));
 
 /** About how many chances a day, whether that is too narrow, good or too wide for the amount, and what helps. */

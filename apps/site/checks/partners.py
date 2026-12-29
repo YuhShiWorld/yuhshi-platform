@@ -44,6 +44,8 @@ class Api(BaseHTTPRequestHandler):
             return self.say(200, {'ok': True, 'partner': WHO[code]})
         if path.removeprefix('certificates/') in CERTS:
             return self.say(200, {'ok': True, 'certificate': CERTS[path.removeprefix('certificates/')]})
+        if path == 'ad-reports/k7fq2m9xabcdefgh':
+            return self.say(200, {'ok': True, 'report': REPORT, 'until': '2027-01-05T10:00:00.000Z'})
         if path == 'people/ama.mensah/portfolio':
             shot = lambda n, w, h: {'id': f'pho_{n}', 'width': w, 'height': h}
             return self.say(200, {'ok': True, 'index': False, 'portfolio': {'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'line': 'I draw labels people read', 'about': 'Labels, posters and signs in Twi and English, drawn by hand.', 'kinds': ['design', 'translation'], 'pieces': [
@@ -62,8 +64,14 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+# A report of an ad, shared by a link that ends by itself.
+REPORT = {'name': 'Handwoven scarves', 'business': 'Okafor Textiles', 'format': 'video', 'from': '2026-12-01', 'to': '2026-12-28', 'madeAt': '2026-12-29T10:00:00.000Z', 'salesDays': 7, 'returnDays': 60,
+          'facts': {'views': 48210, 'clicks': 1204, 'spentCents': 28926, 'watched': 9120, 'video': [21400, 15020, 11310, 9120, 7480], 'leads': None, 'messages': None, 'installs': None, 'done': None, 'has': ['sales'], 'places': 0, 'sales': 61, 'returned': None, 'offer': {'code': 'AMA-10', 'count': 14, 'on': '2026-12-28'}},
+          'by': {'place': {'rows': [{'key': 'home', 'views': 30110, 'clicks': 802}, {'key': 'end', 'views': 18100, 'clicks': 402}], 'others': None}, 'country': {'rows': [{'key': 'GH', 'views': 25100, 'clicks': 790}, {'key': 'CM', 'views': 14200, 'clicks': 280}, {'key': 'GQ', 'views': 6010, 'clicks': 101}], 'others': {'views': 2900, 'clicks': 33}}, 'language': {'rows': [{'key': 'en', 'views': 33000, 'clicks': 900}, {'key': 'fr', 'views': 15210, 'clicks': 304}], 'others': None},
+                 'topic': {'rows': [{'key': 'music', 'views': 900, 'clicks': 22}, {'key': 'Kente', 'views': 610, 'clicks': 20}], 'others': None}, 'device': {'rows': [{'key': 'phone', 'views': 41000, 'clicks': 1010}, {'key': 'computer', 'views': 7210, 'clicks': 194}], 'others': None}, 'hour': {'rows': [{'key': '15', 'views': 20110, 'clicks': 402}, {'key': '18', 'views': 28100, 'clicks': 802}], 'others': None}}}
+
 PAGES = {'about': '/partners', 'developers': '/developers', 'api': '/developers/api', 'affiliate': '/partner/k7fq2m9x', 'reseller': '/partner/r4tw8hzn', 'gone': '/partner/zzzz2222',
-         'certificates': '/certificates', 'cert-course': '/certificate/k7fq2m9xabcd', 'cert-language': '/certificate/r4tw8hznabcd', 'cert-gone': '/certificate/zzzz2222abcd', 'extras': '/pricing/extras',
+         'certificates': '/certificates', 'cert-course': '/certificate/k7fq2m9xabcd', 'cert-language': '/certificate/r4tw8hznabcd', 'cert-gone': '/certificate/zzzz2222abcd', 'ad-report': '/ad-report/k7fq2m9xabcdefgh', 'ad-report-gone': '/ad-report/zzzz2222abcdefgh', 'extras': '/pricing/extras',
          'business': '/business', 'campaigns': '/campaigns', 'insights': '/insights', 'talent': '/talent', 'surveys': '/surveys', 'opportunities': '/opportunities', 'welcome': '/welcome-circle', 'projects': '/projects', 'portfolios': '/portfolios', 'tutoring': '/tutoring', 'portfolio': '/@ama.mensah/portfolio', 'portfolio-gone': '/@kofi.sounds/portfolio'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
@@ -101,7 +109,7 @@ try:
                 if name == 'portfolio' and not pg.evaluate("async () => { const all = [...document.querySelectorAll('main img, li img')]; await Promise.all(all.map((i) => i.decode().catch(() => null))); return all.length > 1 && all.every((i) => i.naturalWidth > 0); }"):
                     problems.append('a picture did not load')
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone', 'portfolio', 'portfolio-gone')):
+                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone', 'ad-report', 'ad-report-gone', 'portfolio', 'portfolio-gone')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:

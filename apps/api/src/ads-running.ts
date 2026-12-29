@@ -30,7 +30,7 @@ export const stopsFor = (db: Db, orgId: string | null): Promise<Stop[]> => db.qu
 /** Every word of an ad people can read or that decides where it shows, with the names of what it opens. */
 export const wordsIn = (a: Ad, cards: readonly Pick<Card, 'headline'>[], titles: readonly (string | null | undefined)[] = []): string => {
   const f = adFormat(a.format);
-  return [f.headline ? a.headline : '', f.text ? a.words : '', ...(f.headline ? [...a.headlines, ...a.texts, ...a.versions.flatMap((v) => [v.headline, v.words])] : []), ...(a.extra && a.extra.kind !== 'countdown' ? [a.extra.question, ...(a.extra.kind === 'poll' ? a.extra.options : [])] : []), a.tag, a.reward, ...a.search_words, ...cards.map((c) => c.headline), ...a.questions.map((q) => q.q), ...titles].filter(Boolean).join('\n');
+  return [f.headline ? a.headline : '', f.text ? a.words : '', ...(f.headline ? [...a.headlines, ...a.texts, ...a.versions.flatMap((v) => [v.headline, v.words])] : []), ...(a.extra && a.extra.kind !== 'countdown' ? [a.extra.question, ...(a.extra.kind === 'poll' ? a.extra.options : [])] : []), a.tag, a.reward, a.offer, ...a.search_words, ...cards.map((c) => c.headline), ...a.questions.map((q) => q.q), ...titles].filter(Boolean).join('\n');
 };
 /** The first thing taken out that this ad still has; null when it has none. */
 export function stoppedBy(stops: readonly Stop[], a: Ad, cards: readonly Card[], text: string): Stop | null {

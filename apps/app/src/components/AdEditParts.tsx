@@ -14,7 +14,7 @@ import { useApp } from '../context';
 import { pickEveryShape, pickPicture, shapeUse } from '../pick-picture';
 import { saveFile } from '../save/save-file';
 import { isolate } from '../text-breaks';
-import { AdCreator, AdExtraPart } from './AdExtra';
+import { AdCreator, AdExtraPart, AdOffer } from './AdExtra';
 import { CarouselAd, CollectionAd, PhotoAd, SlideshowAd, VideoAd } from './AdKinds';
 import { GlintPreview } from './AdParts';
 import type { Navigate } from '../screens/Shell';
@@ -182,6 +182,7 @@ export function PlacesPreview({ ad, business, words, nav }: { ad: AdView; busine
           <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '700' }}>{`${w.t('ads.mark')} · ${w.t(`ads.place.${place}` as WordKey)}`}</Text>
           {face}
           <AdCreator ad={shown} />
+          <AdOffer code={ad.offer} />
           <AdExtraPart ad={shown} />
         </View>
       </Card>

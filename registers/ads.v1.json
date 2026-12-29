@@ -1063,8 +1063,102 @@
   "keepDays": 30
  },
  "results": {
-  "rule": "Sales inside YuhShi of what an ad opens, by someone who tapped it in the last salesDays, counted with the ad's own code and shown only as a total from few people on, never who.",
-  "salesDays": 7
+  "rule": "What an ad brought (YA-37 to YA-44): totals only, never who. Sales inside YuhShi of what an ad opens, by someone who tapped it in the last salesDays, counted with the ad's own code and shown only as a total from few people on. Both numbers of days are always shown beside them.",
+  "salesDays": 7,
+  "returns": {
+   "rule": "An order that is given back, or a place that is given up, within days of being counted is taken off the day it was counted on. Until then only a code made with the ad's own key is kept, never the order or who.",
+   "days": 60
+  },
+  "periods": [
+   7,
+   28
+  ],
+  "by": {
+   "rule": "Seen and tapped by one thing at a time, never two together. Something is named only once few people saw the ad there; the rest is one line, Others, without a name. The country is the one on the account; language, device and hour come with the view itself and are not kept with it.",
+   "kinds": [
+    "place",
+    "country",
+    "language",
+    "topic",
+    "device",
+    "hour"
+   ],
+   "hourBlock": 3,
+   "shown": 6,
+   "bestFrom": 100
+  },
+  "video": {
+   "rule": "How far a video ad really played: started, a quarter, half, three quarters, finished. Skipping ahead doesn't count.",
+   "steps": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1
+   ]
+  },
+  "quality": {
+   "rule": "In plain words, from minViews views on: good, or what to improve, at most most things. Compared only with the average of the same kind of ad of at least few other businesses.",
+   "minViews": 1000,
+   "hiddenUnder": 0.9,
+   "tapsUnder": 0.6,
+   "leaveBy": 0.5,
+   "days": 28,
+   "most": 2
+  },
+  "changed": {
+   "rule": "Whole days against the same number of days before: what went up or down by more than about, where most of it came from, and what the business itself changed in that time. Never a reason that isn't known.",
+   "about": 0.05,
+   "minViews": 100,
+   "mostFrom": 0.4,
+   "whats": [
+    "amount",
+    "audience",
+    "pay",
+    "pause",
+    "picture",
+    "times",
+    "words"
+   ]
+  },
+  "help": {
+   "rule": "Did it really help: for days days every third country where the thing sells is kept without the ad, never the largest. Then its orders are compared with the days before, in both groups. Yes or no is said only when it is sure (95%); otherwise Not sure. Only for things sold or taken on YuhShi, with minBefore orders in each group before.",
+   "days": 28,
+   "every": 3,
+   "minBefore": 5,
+   "sure": 1.96
+  },
+  "offer": {
+   "rule": "Sales outside YuhShi: a code in the ad that people use in the business's own shop. The business counts them itself and writes the number down. YuhShi has no code on any other website.",
+   "formats": [
+    "photo",
+    "video",
+    "carousel",
+    "collection",
+    "slideshow",
+    "vista",
+    "post",
+    "window"
+   ],
+   "min": 3,
+   "max": 20,
+   "countMax": 1000000
+  },
+  "notes": {
+   "rule": "What worked, in the business's own words; offered while the next ad is made.",
+   "max": 200,
+   "most": 50,
+   "offered": 3
+  },
+  "report": {
+   "rule": "A report is kept exactly as it was when it was made and never changes; returns after that are only in new ones. It can be shared by a link that ends by itself. The page is never in search and shows totals only, never what is left.",
+   "days": [
+    1,
+    7,
+    30
+   ],
+   "most": 50
+  }
  },
  "agencies": {
   "rule": "One person can run the ads of every business they hold a seat in, switching business at the top of YuhAds. A reseller earns YuhPartners Reseller's share of what businesses they bring spend on ads that were shown (registers/yuhpartners.v1.json)."

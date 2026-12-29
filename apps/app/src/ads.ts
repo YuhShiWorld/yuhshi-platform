@@ -20,6 +20,7 @@ export type AdView = {
     watched?: number; /** Event, experience and course places, from 5 on. */ places?: number | null; leads?: number; messages?: number; installs?: number; /** From 5 on. */ saves?: number | null; byPlace?: Array<{ place: string; views: number; clicks: number }> };
   /** How it pays, amounts that wait until tomorrow, and still learning (registers/ads.v1.json ways, gather, learning). */ bidWay?: AdWay; targetCents?: number | null; later?: { dailyCents?: number; bidCents?: number; targetCents?: number } | null; learning?: { views: number; of: number } | null;
   /** More headlines and texts, other languages, the part of a video, AI and rights (registers/ads.v1.json moreWords, versions, cut, drafts, rights). */ headlines?: string[]; texts?: string[]; versions?: AdVersion[]; cut?: { from: number; seconds: number } | null; aiPicture?: boolean; rights?: AdRight[];
+  /** A code for the business's own shop. */ offer?: string | null;
   /** A poll, question or countdown, and the totals of its answers once there are enough (registers/ads.v1.json extra). */ extra?: AdExtra | null; answers?: number[] | null;
   /** Looking after it (registers/ads.v1.json running): what this person may do, practice, finished by a maker, sent before, how far its taps fell, far more taps than usual. */ may?: AdRole | null; practice?: boolean; ready?: boolean; sent?: boolean; tired?: number | null; odd?: boolean;
   pairs?: Array<{ pair: number; views: number; clicks: number }>; /** Nothing left to take of what it opens: it waits. */ soldOut?: boolean;
@@ -37,7 +38,8 @@ export type AdsHome = {
 /** One ad a place was given. */
 export type ShownAd = {
   show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null;
-  /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; /** Where the part it plays begins. */ from?: number; aspect: number; copies: Copies }; /** A creator's video, lent with their yes: their username, and who paid. */ creator?: string | null; paidLabel?: string; /** `done`: this person has answered. */ extra?: Exclude<AdExtra, { kind: 'countdown' }> & { done: boolean } | (Extract<AdExtra, { kind: 'countdown' }> & { at: string | null }); /** Its picture was made with AI. */ ai?: boolean; /** A free event they can be reminded of. */ remind?: boolean; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
+  /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; /** Where the part it plays begins. */ from?: number; aspect: number; copies: Copies }; /** A creator's video, lent with their yes: their username, and who paid. */ creator?: string | null; paidLabel?: string; /** A code for the business's own shop. */ offer?: string; /** `done`: this person has answered. */ extra?: Exclude<AdExtra, { kind: 'countdown' }> & { done: boolean } | (Extract<AdExtra, { kind: 'countdown' }> & { at: string | null }); /** Its picture was made with AI. */ ai?: boolean; /** A free event they can be reminded of. */ remind?: boolean; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
+  /** What was open when it was asked for: told with the view, never kept with the person. */ of?: { language: string; topic: string | null; device: string; hour: number };
   why: { country: boolean; language: boolean; topic: string | null; search: boolean; hour?: boolean; device?: boolean; town?: boolean };
   /** Its picture in the shape of this place (one photo, every shape). */ picture?: string | null; shape?: string;
   /** A carousel's cards, a collection's items, a slideshow's photos. */ cards?: Array<{ id: string; headline: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; picture: string | null; /** Its price now, in US cents; 0 is free. */ priceCents?: number }>;
@@ -113,6 +115,14 @@ export const stateKey = (a: Pick<AdView, 'state' | 'paused' | 'startsOn'> & { pr
 export const adProblem = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
 /** A day without its clock, said in the reader's language. */
 export const dayWords = (w: Words, day: string) => w.date(`${day}T12:00:00.000Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** What an ad is asked for with: the hour and the day by this device's own clock, and its kind; nothing about the person. */
+export const adAskNow = () => {
+  const now = new Date();
+  return { hour: now.getHours(), weekday: now.getDay(), device: deviceKind() };
+};
+/** An ad as it came, with what was open then, told with its view and its tap. */
+export const withOf = (ad: ShownAd, of: { language: string; topic: string | null; device: AdDevice; hour: number }): ShownAd => ({ ...ad, of });
 
 /** Phone, tablet or computer: only the kind, for ads made for one. A TV counts as a computer: a large screen without touch. */
 export function deviceKind(): AdDevice {
