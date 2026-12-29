@@ -131,6 +131,19 @@ export function holds(kept: unknown, n: { kind: string; subject: string; at: num
   });
 }
 
+// Don't let me miss this: an alarm for one thing, and when it rings.
+export type AlarmKind = keyof typeof register.alarm.kinds;
+export const ALARM_KINDS = Object.keys(register.alarm.kinds) as AlarmKind[];
+export const isAlarmKind = (x: unknown): x is AlarmKind => typeof x === 'string' && Object.hasOwn(register.alarm.kinds, x);
+/** What a coming date is, for an alarm; null: nothing that starts at a time others keep too. */
+export const alarmKindOf = (kind: string): AlarmKind | null => ALARM_KINDS.find((k) => register.alarm.kinds[k] === kind) ?? null;
+export interface Alarm { kind: AlarmKind; subject: string; /** How long before the start. */ minutes: number; /** When it rings next. */ at: string; starts: string; title: string; open: Coming['open'] }
+export const alarmId = (a: Pick<Alarm, 'kind' | 'subject'>): string => `alarm:${a.kind}:${a.subject}`;
+/** Ringing now: from its moment, for as long as an alarm rings. */
+export const alarmRings = (at: number, now: number): boolean => now >= at && now < at + register.alarm.ringMinutes * 60_000;
+/** The choices that are still ahead. */
+export const alarmChoices = (starts: number, now: number): number[] => register.alarm.minutes.filter((m) => starts - m * 60_000 > now);
+
 /** While you were away: the groups that have something new since then, what matters most first, with up to two names; never how many. */
 export interface AwayLine { group: NoticeGroup; names: string[]; more: boolean; first: string }
 export function whileAway(items: ReadonlyArray<{ id: string; kind: string; at: string; unread: boolean; name: string | null }>, since: number | undefined, now: number): AwayLine[] {

@@ -37,6 +37,8 @@ export interface PushPrefs {
   callsQuiet: CallsQuiet;
   /** The ready answers offered on message alerts. */
   answers: AnswerAction[];
+  /** A plain dot on YuhShi's icon while something is new, where the device can show one. */
+  dot: boolean;
 }
 const hour = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 23;
 
@@ -54,7 +56,7 @@ const busy = (x: unknown): PushPrefs['busy'] | undefined => {
 /** What is kept, whatever was sent: anything not valid falls back to how it was, or to the start. */
 export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
   const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
-  const base: PushPrefs = was ?? { quiet: null, quietDays: {}, busy: null, calm: [], names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: notice.modes.start as NoticeMode, callsQuiet: notice.quietThrough.calls.start as CallsQuiet, answers: [...ANSWERS] };
+  const base: PushPrefs = was ?? { quiet: null, quietDays: {}, busy: null, calm: [], names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: notice.modes.start as NoticeMode, callsQuiet: notice.quietThrough.calls.start as CallsQuiet, answers: [...ANSWERS], dot: true };
   return {
     quiet: g.quiet === null ? null : (span(g.quiet) ?? base.quiet),
     quietDays: g.quietDays && typeof g.quietDays === 'object' ? Object.fromEntries(WEEKDAYS.flatMap((d) => {
@@ -74,6 +76,7 @@ export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
     mode: isMode(g.mode) ? g.mode : base.mode,
     callsQuiet: isCallsQuiet(g.callsQuiet) ? g.callsQuiet : base.callsQuiet,
     answers: Array.isArray(g.answers) ? ANSWERS.filter((a) => (g.answers as unknown[]).includes(a)) : base.answers,
+    dot: typeof g.dot === 'boolean' ? g.dot : base.dot,
   };
 }
 
@@ -185,8 +188,10 @@ export function remindChoices(kind: string, now: Date, onWifi: boolean | null): 
     ...(onWifi === false ? [{ when: 'wifi' as const, at: new Date(now.getTime() + R.wifiDays * 86_400_000) }] : []),
   ];
 }
-export type AlertAction = AnswerAction | 'join' | 'remind-1h' | 'watch-later' | 'pause' | 'answer' | 'decline';
+export type AlertAction = AnswerAction | 'join' | 'remind-1h' | 'watch-later' | 'pause' | 'answer' | 'decline' | 'stop' | 'later';
 export const RING_ACTIONS: AlertAction[] = ['answer', 'decline'];
+/** On an alarm the person set (registers/notice.v1.json alarm). */
+export const ALARM_ACTIONS: AlertAction[] = ['stop', 'later'];
 const ACTIONS = push.actions.of as Partial<Record<string, AlertAction[]>>;
 /** The buttons an alert or a notice of this kind can have, in order; the server leaves out those that don't fit it. */
 export const actionsOf = (kind: string): AlertAction[] => ACTIONS[kind] ?? [];
@@ -201,6 +206,7 @@ export function actionSets(): AlertAction[][] {
       sets.set(actionSet(some), some);
     }
   sets.set(actionSet(RING_ACTIONS), RING_ACTIONS);
+  sets.set(actionSet(ALARM_ACTIONS), ALARM_ACTIONS);
   return [...sets.values()];
 }
 

@@ -4,6 +4,7 @@
  * own time zone. No public numbers: a full time says so in words; only the host sees who booked.
  */
 import { needChoice } from '../needs';
+import { DontMiss } from '../components/DontMiss';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -371,6 +372,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
             {s.live ? <Button fullWidth icon="live" label={w.t('explore.join')} loading={busy === `enter-${s.id}`} onPress={() => enter(s)} testID="place-join" /> : (
               <>
                 <Text variant="body.secondary" tone="secondary">{w.t('explore.opensSoon')}</Text>
+                <DontMiss thing={{ kind: 'experience', subject: s.id, starts: s.startsAt }} />
                 <Button fullWidth variant="secondary" icon="events" label={w.t('explore.move')} onPress={() => setSheet('move')} testID="place-move" />
                 {s.orderId ? <Text variant="body.secondary" tone="secondary" testID="place-money">{inTime(s) ? w.t('explore.backUntil', { when: whenSaid(w, s.backUntil!) }) : w.t('explore.backOver')}</Text> : null}
                 <Button fullWidth variant="destructive" icon="close" label={w.t(s.orderId && inTime(s) ? 'explore.giveUpPaid' : 'explore.giveUp')} loading={busy === 'give'} onPress={() => (inTime(s) ? giveUp(s) : setSheet('late'))} testID="place-give-up" />

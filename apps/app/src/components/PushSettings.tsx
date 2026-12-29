@@ -17,6 +17,7 @@ import { openEveryKeepUp } from './KeepUp';
 import { onAllowedChange } from '../alert-health';
 import { AlertHealth } from './AlertHealth';
 import { useInsideName } from './InsideApp';
+import { dotWorks } from '../icon-dot';
 import { openInstall, useInstallWay } from './InstallHost';
 import { NoService } from './NoService';
 import { ReadyAnswers } from './ReadyAnswers';
@@ -175,6 +176,7 @@ export function PushSettings({ onSounds, onEmails }: { onSounds?: () => void; on
         <ReadyAnswers value={p.answers ?? ANSWERS} onChange={(answers) => set({ answers })} />
         <Check label={w.t('push.sounds')} hint={w.t('push.soundsHint')} checked={p.sounds} onChange={(sounds) => set({ sounds })} testID="push-sounds" />
         <EasierToNotice />
+        {dotWorks() ? <Check label={w.t('iconDot.title')} hint={w.t('iconDot.hint')} checked={p.dot !== false} onChange={(dot) => set({ dot })} testID="push-dot" /> : null}
         {p.sounds && onSounds ? <Row icon="sound" title={w.t('tones.title')} detail={w.t('tones.row')} onPress={onSounds} testID="push-tones" /> : null}
         <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
         {p.quiet ? (

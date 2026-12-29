@@ -3,7 +3,7 @@
  * same shape. Nothing is asked for until the person taps Turn on alerts.
  */
 import type { WordKey } from '@yuhshi/i18n';
-import type { Coming } from '@yuhshi/registers/notice';
+import type { Alarm, Coming } from '@yuhshi/registers/notice';
 import { comingUrl } from './coming';
 import { NoAlertService } from './no-service';
 
@@ -101,7 +101,9 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
 }
 
 /** A closed browser can't ring by itself, so it keeps none: YuhShi's server sends them, and an open tab shows them when there is no internet. */
-export const keepComing = async (_list: readonly Coming[], _sound: 'device' | 'vibrate' | 'quiet'): Promise<Coming[]> => [];
+export const keepComing = async (_list: readonly Coming[], _sound: 'device' | 'vibrate' | 'quiet', _alarms: readonly Alarm[] = []): Promise<{ dates: Coming[]; alarms: Alarm[] }> => ({ dates: [], alarms: [] });
+/** On a phone an alarm set there is also taken away there. */
+export const dropAlarm = async (_id: string): Promise<void> => undefined;
 /** A coming date, with no internet and YuhShi open in a tab nobody is looking at. */
 export async function showComing(c: Coming, silent: boolean, plain = false): Promise<void> {
   if (preview || !able() || (await pushState()) !== 'on') return;

@@ -2,7 +2,18 @@
 import type { PushPrefs } from '@yuhshi/registers/push';
 
 let sounds = true;
-export const setRingPrefs = (p: Pick<PushPrefs, 'sounds'> | null | undefined): void => {
-  if (p) sounds = p.sounds;
+let dot = true;
+const heard = new Set<() => void>();
+export const setRingPrefs = (p: (Pick<PushPrefs, 'sounds'> & Partial<Pick<PushPrefs, 'dot'>>) | null | undefined): void => {
+  if (!p) return;
+  sounds = p.sounds;
+  dot = p.dot !== false;
+  heard.forEach((f) => f());
+};
+/** Whether the icon may have its dot. */
+export const dotOn = (): boolean => dot;
+export const onRingPrefs = (f: () => void): (() => void) => {
+  heard.add(f);
+  return () => void heard.delete(f);
 };
 export const soundsOn = (): boolean => sounds;

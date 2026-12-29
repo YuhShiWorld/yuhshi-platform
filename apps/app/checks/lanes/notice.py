@@ -31,6 +31,8 @@ STATES += [(P + 'push-which', '/settings/notifications', True, P + 'push-which')
 STATES += [(P + 'start-' + n, '/signin', False, P + 'start-' + n) for n in ('mini', 'cant', 'slow')]
 STATES += [(P + n, '/notifications', True, P + n) for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]
 STATES += [(P + 'device' + n, '/settings/this-device', True, P + 'device' + n) for n in ('', '-lite', '-kept', '-one', '-removed', '-offline', '-end')]
+STATES += [(P + 'alarm' + n, '/notifications', True, P + 'alarm' + n) for n in ('', '-now', '-list', '-choose', '-menu', '-off')]
+STATES += [(P + 'dot', '/settings/notifications', True, P + 'dot')]
 STATES += [(P + 'day' + n, '/settings/this-device', True, P + 'day' + n) for n in ('', '-plain', '-trying', '-over')]
 STATES += [(P + 'day-display', '/settings/display', True, P + 'day-display')]
 STATES += [(P + 'install-size' + n, '/settings', True, P + 'install-size' + n) for n in ('', '-small')]
@@ -67,7 +69,7 @@ def answer(api, method, path, req):
     if path == '/v1/notifications' and setup in [P + n for n in ('answers', 'answered', 'remind', 'reminded', 'remind-later')]:
         chat = 'answer' in setup
         return 200, {'ok': True, 'unread': 1, 'items': [{'id': 'ntf_r1', 'kind': 'chat' if chat else 'keep-up-new', 'subject': 'usr_n2', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {'chatWith': 'usr_n2'} if chat else {}, 'person': {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, 'actions': ['say-on-way', 'say-later', 'say-yes', 'say-no'] if chat else ['watch-later', 'pause', 'remind-1h'], 'why': None if chat else {'because': 'choice', 'what': 'glints'}, 'fewer': False, 'remindAt': '2027-01-06T08:00:00.000Z' if setup.endswith('later') else None}]}
-    if setup.startswith(P + 'top'):
+    if setup.startswith((P + 'top', P + 'alarm')):
         who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
         kofi, long = who('3', 'Kofi Boateng', 'kofi.b'), who('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze')
         ago = lambda h: (datetime.now(timezone.utc) - timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
@@ -80,7 +82,7 @@ def answer(api, method, path, req):
             ar = 'lang=ar' in req.url
             say = lambda en, a: a if ar else en
             date = lambda i, kind, h, title, o: {'id': f'{kind}|x{i}|{i}', 'kind': kind, 'subject': f'x{i}', 'at': ago(-h), 'starts': ago(-h - 1), 'title': title, 'open': o}
-            return 200, {'ok': True, 'shared': False, 'coming': [date(1, 'event-reminder', 3, say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), {'event': 'evt_1'}), date(2, 'class-reminder', 27, say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), {'course': 'crs_1'}), date(3, 'day-reminder', 60, say('YuhShi Day is tomorrow', 'يوم YuhShi غدًا'), {'day': True})]}
+            return 200, {'ok': True, 'shared': False, 'coming': [date(1, 'event-reminder', 3, say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), {'event': 'evt_1'}), date(2, 'class-reminder', 27, say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), {'course': 'crs_1'}), date(3, 'day-reminder', 60, say('YuhShi Day is tomorrow', 'يوم YuhShi غدًا'), {'day': True})], 'alarms': [] if not setup.startswith(P + 'alarm') else [{'kind': 'class', 'subject': 'x2', 'minutes': 10, 'at': ago(-27.8), 'starts': ago(-28), 'title': say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), 'open': {'course': 'crs_1'}}] + ([{'kind': 'event', 'subject': 'x1', 'minutes': 10, 'at': ago(0.01), 'starts': ago(0.01 if setup.endswith('-now') else -0.15), 'title': say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), 'open': {'event': 'evt_1'}}] if setup in (P + 'alarm', P + 'alarm-now') else [])}
     if path == '/v1/notifications' and setup.startswith(P + 'cause'):
         part, over = ('calls' if setup.endswith('-calls') else 'paying'), setup.endswith('-back')
         amara = {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}
@@ -158,6 +160,22 @@ def prepare(page, setup):
         page.evaluate("window.dispatchEvent(new Event('offline'))")
         tid('open-this-device').click()
         tid('not-here').wait_for()
+    elif n.startswith('alarm') or n == 'dot':
+        page.add_init_script(f"window.__yuhPush = '{'off' if n == 'alarm-off' else 'on'}'; window.__yuhDot = true;")
+        page.reload()
+        if n == 'dot':
+            tid('push-dot').wait_for()
+            tid('push-dot').scroll_into_view_if_needed()
+        elif n in ('alarm', 'alarm-now'):
+            tid('alarm-stop').wait_for()
+        else:
+            tid('open-coming').click()
+            tid('coming-alarm-class-reminder').wait_for()
+            if n != 'alarm-list':
+                tid('coming-alarm-class-reminder').click()
+                tid('dont-miss-know').wait_for()
+            if n == 'alarm-menu':
+                tid('dont-miss-when-menu').click()
     elif n.startswith('day'):
         tried = {'day-trying': 6, 'day-display': 6, 'day-over': -1}.get(n)
         page.add_init_script(f"window.__yuhDevice = {'{ slowLine: true }' if n == 'day' else '{}'}; window.__yuhKept = true;")

@@ -6,11 +6,11 @@
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import type { Coming } from '@yuhshi/registers/notice';
+import { alarmId, notice, type Alarm, type Coming } from '@yuhshi/registers/notice';
 import { closeAlerts, GONE_TASK } from './alert-task.native';
 import { comingUrl } from './coming';
 import { noAlertService, NoAlertService } from './no-service';
-import { ALERT_SOUNDS, isAnswer, readyOf, actionSet, actionSets } from '@yuhshi/registers/push';
+import { ALARM_ACTIONS, ALERT_SOUNDS, isAnswer, readyOf, actionSet, actionSets } from '@yuhshi/registers/push';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
@@ -52,9 +52,11 @@ export async function preparePush(say: (key: WordKey, vars?: Record<string, stri
     // The phone's own sound first (NOTICE, decision A), and only vibration.
     await Notifications.setNotificationChannelAsync('yuhshi-device', { name: say('tones.device'), importance: Notifications.AndroidImportance.HIGH, sound: 'default', lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
     await Notifications.setNotificationChannelAsync('yuhshi-vibrate', { name: say('tones.vibrate'), importance: Notifications.AndroidImportance.DEFAULT, sound: null, enableVibrate: true, vibrationPattern: [0, 400, 200, 400], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
+    // An alarm the person set plays as an alarm, with the phone's alarm volume.
+    await Notifications.setNotificationChannelAsync('yuhshi-alarm', { name: say('alarm.title'), importance: Notifications.AndroidImportance.MAX, sound: 'default', enableVibrate: true, vibrationPattern: [0, 400, 200, 400, 1000, 400, 200, 400], audioAttributes: { usage: Notifications.AndroidAudioUsage.ALARM, contentType: Notifications.AndroidAudioContentType.SONIFICATION }, lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
     await Notifications.setNotificationChannelAsync('yuhshi-quiet', { name: say('push.sound.none'), importance: Notifications.AndroidImportance.DEFAULT, sound: null });
   }
-  for (const set of actionSets()) await Notifications.setNotificationCategoryAsync(actionSet(set), set.map((a) => ({ identifier: a, buttonTitle: say((isAnswer(a) ? `chat.ready.${readyOf(a)}` : `notice.do.${a}`) as WordKey), options: { opensAppToForeground: true, ...(isAnswer(a) ? { isAuthenticationRequired: true } : {}) } })));
+  for (const set of actionSets()) await Notifications.setNotificationCategoryAsync(actionSet(set), set.map((a) => ({ identifier: a, buttonTitle: say((isAnswer(a) ? `chat.ready.${readyOf(a)}` : (ALARM_ACTIONS as string[]).includes(a) ? `alarm.${a}` : `notice.do.${a}`) as WordKey), options: { opensAppToForeground: true, ...(isAnswer(a) ? { isAuthenticationRequired: true } : {}) } })));
 }
 export async function pushOn(_key: string): Promise<PushAddress | null> {
   const p = await Notifications.requestPermissionsAsync();
@@ -101,9 +103,27 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
  * Coming dates, kept by the phone itself: they ring with no internet and with YuhShi closed (NOTICE part 2). All are
  * set again each time, so a moved or cancelled one goes. Says which it really keeps.
  */
-export async function keepComing(list: readonly Coming[], sound: 'device' | 'vibrate' | 'quiet'): Promise<Coming[]> {
+export async function keepComing(list: readonly Coming[], sound: 'device' | 'vibrate' | 'quiet', alarms: readonly Alarm[] = []): Promise<{ dates: Coming[]; alarms: Alarm[] }> {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if ((await pushState()) !== 'on') return [];
+  if ((await pushState()) !== 'on') return { dates: [], alarms: [] };
+  // Alarms first: a phone holds only so many. Each rings once a minute until it is stopped or its time is over.
+  const rings: Alarm[] = [];
+  for (const a of alarms) {
+    try {
+      for (let n = 0; n < notice.alarm.ringMinutes; n++) {
+        const date = new Date(Date.parse(a.at) + n * notice.alarm.everySeconds * 1000);
+        if (date.getTime() <= Date.now()) continue;
+        await Notifications.scheduleNotificationAsync({
+          identifier: `${alarmId(a)}:${n}`,
+          content: { title: a.title, sound: 'default', categoryIdentifier: actionSet(ALARM_ACTIONS), data: { id: alarmId(a), url: comingUrl(a) } },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: 'yuhshi-alarm' },
+        });
+      }
+      rings.push(a);
+    } catch {
+      break;
+    }
+  }
   const kept: Coming[] = [];
   for (const c of list) {
     try {
@@ -118,8 +138,10 @@ export async function keepComing(list: readonly Coming[], sound: 'device' | 'vib
       break;
     }
   }
-  return kept;
+  return { dates: kept, alarms: rings };
 }
+/** Stopped here: no more of its rings, and those on the screen go. */
+export const dropAlarm = (id: string): Promise<void> => closeAlerts([id]);
 /** The phone rings them itself. */
 export const showComing = async (_c: Coming, _silent: boolean, _plain?: boolean): Promise<void> => undefined;
 export const RINGS_CLOSED = true;

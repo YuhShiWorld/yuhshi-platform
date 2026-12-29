@@ -28,6 +28,8 @@ export function goneIn(x: unknown, deep = 0): string[] {
 }
 export async function closeAlerts(ids: readonly string[]): Promise<void> {
   if (!ids.length) return;
+  // An alarm stopped elsewhere has rings still to come on this phone.
+  for (const q of await Notifications.getAllScheduledNotificationsAsync()) if (ids.some((id) => id.startsWith('alarm:') && q.identifier.startsWith(`${id}:`))) await Notifications.cancelScheduledNotificationAsync(q.identifier);
   for (const n of await Notifications.getPresentedNotificationsAsync()) {
     const q = n.request;
     const d = { ...((q.trigger as { payload?: Record<string, unknown> } | null)?.payload ?? {}), ...(q.content.data ?? {}) } as { id?: string };

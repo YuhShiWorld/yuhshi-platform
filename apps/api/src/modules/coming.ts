@@ -9,6 +9,7 @@ import { events as E } from '@yuhshi/registers/events';
 import { yuhshiDay as D, dayDate, dayTimes, momentIn } from '@yuhshi/registers/yuhshi-day';
 import { exchanges } from '@yuhshi/registers';
 import { requireSession } from '../auth';
+import { alarmsOf } from './alarms';
 import { awayFor, notAway, STILL } from '../kindly';
 import { fail, type AppContext } from '../server';
 import type { Link } from './notifications';
@@ -128,7 +129,7 @@ export function comingModule(ctx: AppContext) {
       const lang = LANGUAGES.some((l) => l.code === req.query.lang) ? req.query.lang! : 'en';
       // Never on a shared device, like every alert.
       const shared = (await ctx.db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [s.sessionId]))[0]?.shared;
-      return reply.send({ ok: true, shared: !!shared, coming: shared ? [] : await comingFor(ctx.db, s.userId, lang, ctx.now()) });
+      return reply.send({ ok: true, shared: !!shared, coming: shared ? [] : await comingFor(ctx.db, s.userId, lang, ctx.now()), alarms: shared ? [] : await alarmsOf(ctx.db, s.userId, lang, ctx.now()) });
     });
     // A phone app that has them ready says which: those reminders are then not sent to it too.
     app.post<{ Body: { keeps?: unknown } }>('/v1/me/coming/kept', async (req, reply) => {

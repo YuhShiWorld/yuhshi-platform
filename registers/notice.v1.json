@@ -539,7 +539,7 @@
   "order": [
    "safety",
    "security",
-   "call",
+   "call", "alarm",
    "waiting",
    "doing",
    "permission",
@@ -550,7 +550,7 @@
   "over": [
    "safety",
    "security",
-   "call"
+   "call", "alarm"
   ],
   "againDays": [
    14,
@@ -596,6 +596,14 @@
     "file": "apps/app/src/components/InstallHost.tsx",
     "who": "adults on the web app who came back for a second useful visit",
     "often": "Not now waits 14 days, then 60, then only from Settings",
+    "asked": false
+   },
+   "alarm": {
+    "shape": "sheet",
+    "order": "alarm",
+    "file": "apps/app/src/components/AlarmHost.tsx",
+    "who": "someone who chose Don't let me miss this for it",
+    "often": "until it is stopped, 5 minutes at most",
     "asked": false
    },
    "lite-kept": {
@@ -796,6 +804,20 @@
   ],
   "web": "A browser rings them only while YuhShi is open in some tab.",
   "android": "Without the exact-alarm permission, which YuhShi doesn't ask for, a sleeping phone may be a few minutes late."
+ },
+ "alarm": {
+  "what": "Don't let me miss this: one event, experience, live class or lesson with a tutor that the person chose rings like an alarm until it is stopped. Chosen for each one, never by YuhShi, and never suggested. It rings through quiet hours and Only calls and safety, because it was asked for. Stopped on one device, it stops on all.",
+  "minutes": [0, 5, 10, 30, 60],
+  "start": 10,
+  "most": 10,
+  "ringMinutes": 5,
+  "everySeconds": 60,
+  "laterMinutes": 5,
+  "kinds": { "event": "event-reminder", "experience": "explore-reminder", "class": "class-reminder", "lesson": "tutoring-reminder" },
+  "honest": "YuhShi says beforehand that a phone on silent, or a closed browser, may stay quiet."
+ },
+ "iconDot": {
+  "what": "A plain dot on YuhShi's icon while something is new, never a number. Only where the device can show a dot without a number: installed in Chrome or Edge on a computer. Android shows a dot of its own with an alert. iPhone and iPad know only numbers, so there is none. Never in discreet mode, and it can be switched off."
  },
  "away": {
   "what": "While you were away: at most three lines, without numbers, once someone comes back.",

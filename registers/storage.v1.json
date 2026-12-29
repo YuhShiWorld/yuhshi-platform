@@ -834,7 +834,7 @@
    "sharedDevice": "cleared at sign-out"
   },
   {"name": "yuh_opportunity", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "app", "kind": "your_choice", "purpose": {"en": "What you look for in YuhOpportunity: kinds of work, subjects, whether what fits you comes first, and the last 80 things you said weren't for you. Never sent."}, "keepsFor": "until cleared", "sizeBudget": 6144, "sizeBudgetLite": 6144, "clearedWhen": ["one-kind", "clear-my-settings", "sign-out"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "cleared at sign-out"},
-  {"name": "yuh_coming", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "notifications", "kind": "essential", "purpose": {"en": "The coming dates you said yes to (events, experiences, live classes, reminders), so they show and ring here without internet, and when you were last here. Up to 50 dates, 14 days ahead."}, "keepsFor": "14 days", "sizeBudget": 32768, "sizeBudgetLite": 32768, "clearedWhen": ["one-kind", "expiry", "sign-out", "clear-my-settings", "sign-out-all-devices"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "never kept"}
+  {"name": "yuh_coming", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "notifications", "kind": "essential", "purpose": {"en": "The coming dates you said yes to (events, experiences, live classes, reminders), so they show and ring here without internet, the alarms you set for them, and when you were last here. Up to 50 dates, 14 days ahead."}, "keepsFor": "14 days", "sizeBudget": 32768, "sizeBudgetLite": 32768, "clearedWhen": ["one-kind", "expiry", "sign-out", "clear-my-settings", "sign-out-all-devices"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "never kept"}
  ],
  "changes": [
   {"date": "2026-12-25", "items": ["yuh_opportunity"], "change": {"en": "Added: what you look for in YuhOpportunity and what you said wasn't for you. On this device only, never sent, cleared when you sign out."}},
@@ -1129,6 +1129,13 @@
    "items": ["yuh_prefs"],
    "change": {
     "en": "Added to your settings on this device: that you are trying YuhShi Lite for a day, on which days in the last two weeks your line was slow here, and that you want to be asked about installing on Wi-Fi. Never sent."
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "items": ["yuh_coming"],
+   "change": {
+    "en": "Added: the alarms you set with Don't let me miss this, and any you stopped here without internet, until YuhShi is told."
    }
   }
  ],

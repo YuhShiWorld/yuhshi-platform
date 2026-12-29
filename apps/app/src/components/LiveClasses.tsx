@@ -4,6 +4,7 @@
  * people in the course come in. No counts.
  */
 import { needChoice, needWords } from '../needs';
+import { DontMiss } from './DontMiss';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -151,6 +152,7 @@ export function LiveClasses({ course }: { course: CourseView }) {
             ) : (
               <Text variant="body.primary">{own ? w.t('explore.opensAt', { minutes: w.number(E.hostOpensMinutesBefore) }) : w.t('learn.class.opensSoon')}</Text>
             )}
+            {(own || data.inCourse) && !k.cancelled && !k.removed && !k.live ? <DontMiss thing={{ kind: 'class', subject: k.id, starts: k.startsAt }} /> : null}
             {own && !k.cancelled && !k.live ? (
               <>
                 <Button fullWidth variant="secondary" icon="edit" label={w.t('learn.class.change')} onPress={() => plan(k)} testID="class-change" />
