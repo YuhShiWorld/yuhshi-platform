@@ -407,6 +407,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
             {s.guests?.map((g) => <Row key={g.userId} leading={<Avatar name={teacherName(w, g)} size={parts.thread.avatar} hue={threadHue(g.userId)} />} title={teacherName(w, g)} detail={g.username ? isolate(`@${g.username}`) : undefined} trailing={g.country ? <Flag code={g.country} size={20} /> : undefined} testID={`guest-${g.userId}`} />)}
             {s.live ? null : (
               <>
+                <DontMiss thing={{ kind: 'experience', subject: s.id, starts: s.startsAt }} />
                 <Button fullWidth variant="secondary" icon="events" label={w.t('explore.changeTime')} onPress={() => askTime(s)} testID="hosted-change" />
                 <Button fullWidth variant="destructive" icon="close" label={w.t('explore.cancelTime')} onPress={() => setSheet('cancel')} testID="hosted-cancel" />
               </>

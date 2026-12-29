@@ -299,13 +299,13 @@ export function EventPage({ nav }: { nav: Navigate }) {
           {ev.record && !finished && !ev.youAreHost ? <Banner tone="info" icon="video" message={w.t('extras.recorded')} testID="event-recorded" /> : null}
           {(ev.priceCents || ev.ticket) && !ev.youAreHost ? <TicketPart ev={ev} nav={nav} when={(iso) => eventWhen(w, iso)} onChanged={load} onSay={setNote} /> : null}
           {ev.youAreGoing && !ev.live && !finished ? <EventAlertsButton id={ev.id} title={ev.title} /> : null}
-          {(ev.youAreGoing || ev.youAreHost) && !ev.live && !finished ? <DontMiss thing={{ kind: 'event', subject: ev.id, starts: ev.startsAt }} /> : null}
           {ev.counts ? <Text variant="meta.footnote" tone="secondary" testID="event-counts">{w.t('events.counts', { going: w.number(ev.counts.going), capacity: w.number(ev.counts.capacity), came: w.number(ev.counts.attended) })}</Text> : null}
         </View>
       </Padded>
       {ev.youAreHost ? <HostPart ev={ev} onChanged={load} onSay={setNote} /> : null}
       <RecordingPart ev={ev} onChanged={load} onSay={setNote} />
       <Section>
+        {(ev.youAreGoing || ev.youAreHost) && !ev.live && !finished ? <DontMiss thing={{ kind: 'event', subject: ev.id, starts: ev.startsAt }} /> : null}
         <Row icon="friends" title={hostName(w, ev.host)} detail={w.t('events.hostedBy')} trailing={ev.host?.country ? <Flag code={ev.host.country} size={20} /> : undefined} testID="event-host" />
         <Row icon="idea" title={w.t(`events.topic.${ev.topic}` as WordKey)} detail={w.t('events.kind')} testID="event-topic" />
         {ev.place ? <Row icon="map" title={w.country(ev.place)} detail={w.t('events.about.place')} trailing={<Flag code={ev.place} size={20} />} testID="event-place" /> : null}
