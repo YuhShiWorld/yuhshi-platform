@@ -30,6 +30,16 @@ STATES = [
     ('m3-item-month', '/market', True, 'm3-item-month'),
     ('m3-lists', '/profile', True, 'm3-lists'),
     ('m3-library', '/market/library', True, 'm3'),
+    ('m3-kind-ask', '/chat', True, 'm3-kind-ask'),
+    ('m3-kind-pauses', '/chat', True, 'm3-kind-pauses'),
+    ('m3-kind-paused', '/chat', True, 'm3-kind-paused'),
+    ('m3-kind-warned', '/chat', True, 'm3-kind-warned'),
+    ('m3-kind-steps', '/chat', True, 'm3-kind-steps'),
+    ('m3-kind-covered', '/chat', True, 'm3-kind-covered'),
+    ('m3-kind-person', '/chat', True, 'm3-kind-person'),
+    ('m3-kind-list', '/chat', True, 'm3-kind-list'),
+    ('m3-kind-support', '/support', True, 'm3-kind-support'),
+    ('m3-kind-choices', '/settings/safety', True, 'm3-kind-choices'),
     ('m3-lic', '/market/licensing', True, 'm3-lic'),
     ('m3-lic-only', '/market/licensing', True, 'm3-lic-only'),
     ('m3-lic-none', '/market/licensing', True, 'm3-lic-none'),
@@ -721,7 +731,70 @@ def prepare_licences(page, setup):
     page.wait_for_timeout(500)
 
 
+def prepare_kind(page, setup):
+    """Kind Words: the chat's own answers belong to m1.py; here the same chat with hurtful words in it."""
+    from . import m1
+    tap = lambda tid: page.get_by_test_id(tid).first.click()
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    give = lambda data: (lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(data)))
+    who = m1.KWAME['userId']
+    now = page.evaluate('Date.now()')
+    at = lambda minutes: page.evaluate(f'new Date({now} - {minutes} * 60000).toISOString()')
+    said = lambda n, mine, minutes, words, **more: {'id': m1.MSG(n), 'mine': mine, 'at': at(minutes), 'words': words, **more}
+    if setup == 'm3-kind-choices':
+        page.get_by_test_id('kind-choices').scroll_into_view_if_needed()
+        return page.wait_for_timeout(300)
+    if setup == 'm3-kind-support':
+        tap('support-case-sup_2')
+        see('support-words')
+        page.get_by_test_id('support-words').fill('You are useless, fix my payment now')
+        tap('support-send')
+        see('support-kind')
+        return page.wait_for_timeout(400)
+    reader = setup in ('m3-kind-covered', 'm3-kind-list')
+    msgs = [said(1, True, 9, 'Sorry, I can’t come to the market on Friday.')]
+    msgs += [said(2, False, 8, 'You idiot, you promised me!'), said(3, False, 7, 'You are so pathetic'), said(4, False, 6, 'I know where you live')] if reader else [said(2, False, 8, 'Again? You said that last week too.')]
+    if setup == 'm3-kind-paused':
+        msgs.append(said(5, True, 1, 'You idiot, leave me alone', sign='received', canRemove=True))
+    page.route(re.compile(rf'/v1/chat/with/{who}(\\?|$)'), give({'ok': True, 'person': m1.KWAME, 'canWrite': True, 'translates': False, 'more': False, 'messages': msgs}))
+    page.route('**/v1/chat/with/*/now', give({'ok': True, 'doing': None, 'newest': msgs[-1]['id'], 'sign': None}))
+    page.route('**/v1/chat/with/*/kind', give({'ok': True, 'fine': False, 'theirs': False, 'warned': page.evaluate(f'new Date({now} + 5 * 86400000).toISOString()') if setup == 'm3-kind-warned' else None}))
+    if setup == 'm3-kind-list':
+        page.route('**/v1/chat/list', give({'ok': True, 'unread': True, 'chats': [{'person': m1.KWAME, 'unread': True, 'last': {'id': m1.MSG(3), 'mine': False, 'at': at(7), 'removed': False, 'words': 'You are so pathetic', 'what': 'words'}}]}))
+        page.reload()
+        see('chat-new')
+        return page.wait_for_timeout(400)
+    tap(f'chat-row-{who}')
+    if reader:
+        see('chat-care')
+        return page.wait_for_timeout(600)
+    if setup == 'm3-kind-person':
+        tap('chat-person-more')
+        see('chat-person-fine')
+        return page.wait_for_timeout(400)
+    times = {'m3-kind-ask': 0, 'm3-kind-pauses': 2, 'm3-kind-paused': 0, 'm3-kind-warned': 0, 'm3-kind-steps': 0}[setup]
+    see('chat-words')
+    for n in range(times):
+        page.get_by_test_id('chat-words').fill('You idiot')
+        tap('chat-send')
+        tap('chat-kind-send')
+        page.wait_for_timeout(200)
+    # A threat pauses at once.
+    page.get_by_test_id('chat-words').fill('I will find you and hurt you' if setup == 'm3-kind-paused' else 'You are such an idiot, you never listen')
+    tap('chat-send')
+    see('chat-kind')
+    if setup == 'm3-kind-paused':
+        tap('chat-kind-send')
+        see('chat-paused')
+    if setup == 'm3-kind-steps':
+        tap('chat-kind-what')
+        see('kind-sheet')
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if (setup or '').startswith('m3-kind'):
+        return prepare_kind(page, setup)
     if setup.startswith('m3-lic'):
         return prepare_licences(page, setup)
     if setup.startswith('m3-person'):
@@ -837,6 +910,11 @@ def prepare(page, setup):
 
 
 def check(page, name):
+    if name.startswith('m3-kind'):
+        out = []
+        if name in ('m3-kind-covered', 'm3-kind-list') and page.locator('body').inner_text().find('pathetic') >= 0:
+            out.append('hurtful words show before the reader chose to see them')
+        return out
     problems = []
     if name in ('m3-store-call', 'm3-store'):
         # An app's card is as tall as its words (the shared card stretches when it isn't in a row).

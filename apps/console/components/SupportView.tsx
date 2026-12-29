@@ -1,5 +1,6 @@
 'use client';
 
+import { hurts, kindCheck, kindRule, kindWords, worstOf } from '@yuhshi/registers/kind-words';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { support as S } from '@yuhshi/registers/support';
 import { call } from '../lib/api';
@@ -11,6 +12,7 @@ import { Go } from './Go';
  * YuhSupport's desk (registers/support.v1.json; build session M1): the people waiting, the most urgent first, one
  * conversation at a time, and live chats that ring for whoever is here (SupportLive.tsx). Every opening is logged.
  */
+const KW = kindWords.support;
 type State = 'open' | 'answered' | 'closed';
 /** The three states in their order (steps), then the cases taken by you and those rated low to look at again. */
 type View = State | 'mine' | 'low';
@@ -23,7 +25,7 @@ type Note = { id: string; you: boolean; words: string; at: string };
 type Linked = { id: string; number: string; state: State; why: 'follows' | 'followed' | 'joined' };
 type Reply = { id: string; fits: boolean; question: string; words: string; theirs: string | null };
 type Msg = { id: string; staff: boolean; you: boolean; by?: string | null; words: string; translated: string | null; photo: string | null; at: string; sign?: 'sent' | 'received' | 'read' };
-type Open = { id: string; number: string; topic: string; service?: string | null; area?: string | null; item?: { kind: string; title: string; number: string | null; state: string; at: string } | null; fast?: boolean; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; signedIn: boolean; writing: boolean; translates: boolean; cart: boolean; taken: Taken; with?: boolean; helper?: string | null; events?: Line[]; assist?: (About & { team: string | null }) | null; tried?: About[]; mergedInto: string | null; solvedBy: string | null; notes: Note[]; linked: Linked[]; joinable: Array<{ id: string; number: string; topic: string; service?: string | null; area?: string | null }>; messages: Msg[] };
+type Open = { id: string; hurt?: number; live?: { state: string }; number: string; topic: string; service?: string | null; area?: string | null; item?: { kind: string; title: string; number: string | null; state: string; at: string } | null; fast?: boolean; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; signedIn: boolean; writing: boolean; translates: boolean; cart: boolean; taken: Taken; with?: boolean; helper?: string | null; events?: Line[]; assist?: (About & { team: string | null }) | null; tried?: About[]; mergedInto: string | null; solvedBy: string | null; notes: Note[]; linked: Linked[]; joinable: Array<{ id: string; number: string; topic: string; service?: string | null; area?: string | null }>; messages: Msg[] };
 const STATES: Record<State, string> = { open: 'Waiting', answered: 'Answered', closed: 'Closed' };
 const VIEWS: Record<View, string> = { ...STATES, mine: 'Taken by you', low: 'Rated low' };
 const TAKEN = { you: 'Taken by you', other: 'Taken by someone else' };
@@ -146,6 +148,26 @@ function TotalsCard({ names }: { names: Names | null }) {
   );
 }
 
+/** What was written. Hurtful words to a helper stand covered under their rule until the helper opens them (Kind Words). */
+function Said({ m }: { m: { staff: boolean; words: string; translated: string | null } }) {
+  const [open, setOpen] = useState(false);
+  const f = m.staff ? null : worstOf(kindCheck(m.words));
+  if (!m.words) return null;
+  if (hurts(f) && !open)
+    return (
+      <div className="row">
+        <p><strong>May break a rule: {kindRule(f.rule).words.en}</strong></p>
+        <button type="button" className="button quiet" onClick={() => setOpen(true)}>Show the words</button>
+      </div>
+    );
+  return (
+    <>
+      <p dir="auto" style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{!m.staff && m.translated ? m.translated : m.words}</p>
+      {!m.staff && m.translated ? <p className="muted" dir="auto">Their own words: {m.words}</p> : null}
+    </>
+  );
+}
+
 function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: string; names: Names | null; helpers: Helper[]; lead: boolean; announce: (words: string) => void; onBack: () => void; onOpen: (id: string) => void }) {
   const field = useId();
   const [c, setC] = useState<Open | null>(null);
@@ -214,6 +236,12 @@ function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: 
         ) : null}
         {names && c.state !== 'closed' && !c.mergedInto ? <Resort names={names} now={c} inChat={Boolean(c.taken)} step={step} /> : null}
         {c.state !== 'closed' && !c.mergedInto && (c.taken === 'you' || c.with || lead) ? <PassOn id={c.id} helpers={helpers} guess={c.assist?.team ?? null} inChat={c.taken === 'you' || Boolean(c.with)} step={step} /> : null}
+        {(c.hurt ?? 0) > 0 && c.state !== 'closed' && (c.taken === 'you' || c.with) && c.live?.state === 'on' ? (
+          <div className="message attention stack-sm" data-testid="support-hurt">
+            <p><strong>Hurtful words.</strong> They were asked to say it another way. {c.urgent ? 'Someone may be in danger, so this chat stays open: ask the safety team to join.' : (c.hurt ?? 0) >= KW.endFrom ? 'You can end the live chat. Their conversation stays open and is answered in writing; live help is back after a day.' : 'If it goes on, you can end the live chat.'}</p>
+            {!c.urgent && (c.hurt ?? 0) >= KW.endFrom ? <div><button type="button" className="button secondary" disabled={busy} onClick={() => void step('/unkind', {}, 'The live chat has ended. The conversation stays open for an answer in writing.')}>End the live chat</button></div> : null}
+          </div>
+        ) : null}
         <AssistSays assist={c.assist ?? null} tried={c.tried ?? []} />
         {other ? <p className="message attention">{c.helper ?? 'Someone else'} is answering this case. Take it over only if they can’t carry on: it is noted.</p> : null}
         {c.linked.length ? <div className="row" role="group" aria-label="Cases linked to this one">{c.linked.map((l) => <button key={l.id} type="button" className="button quiet" onClick={() => onOpen(l.id)} aria-label={`${LINKS[l.why]} ${l.number}. Open it`}>{`${LINKS[l.why]} ${l.number} · ${STATES[l.state]}`}</button>)}</div> : null}
@@ -224,8 +252,7 @@ function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: 
           ) : (
             <li key={m.id} className={`message${m.staff ? ' good' : ''}`}>
               <p className="muted">{m.staff ? (m.you ? 'You' : m.by ?? 'Another staff member') : 'They wrote'} · {when(m.at)}{m.sign ? ` · ${SIGNS[m.sign]}` : ''}</p>
-              {m.words ? <p dir="auto" style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{!m.staff && m.translated ? m.translated : m.words}</p> : null}
-              {!m.staff && m.translated ? <p className="muted" dir="auto">Their own words: {m.words}</p> : null}
+              <Said m={m} />
               {m.photo ? <img src={`/internal/v1/support/${c.id}/photos/${m.photo}`} alt="The picture they sent" style={{ maxInlineSize: '100%', borderRadius: 'var(--yh-card-radius)' }} /> : null}
             </li>
           ))}

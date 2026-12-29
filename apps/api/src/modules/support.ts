@@ -1,3 +1,4 @@
+import { hurts, kindCheck, worstOf } from '@yuhshi/registers/kind-words';
 import { randomInt } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
@@ -13,7 +14,7 @@ import { post } from '../post/send';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { notify } from './notifications';
-import { assignSupport, assistReads, eventsOf, helperName, join, liveState, nextAt, onWrote, release, say, someoneHere, SUPPORT_ROLE as ROLE, tellJoined, triedOf, unwant, type LiveCase } from './support-live';
+import { hurtIn, assignSupport, assistReads, eventsOf, helperName, join, liveState, nextAt, onWrote, release, say, someoneHere, SUPPORT_ROLE as ROLE, tellJoined, triedOf, unwant, type LiveCase } from './support-live';
 import { isKnown, knownNow, readAbout, setAbout, type Item } from './support-routing';
 import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 
@@ -97,7 +98,7 @@ export function supportModule(ctx: AppContext) {
     const saidOut = async (c: Case) => {
       const w = wordsIn(siteLanguages.includes(c.lang) ? c.lang : 'en');
       const t = (k: string, v?: object) => w.t(k as never, (v ?? {}) as never);
-      const live = await liveState(db, c);
+      const live = await liveState(db, c, ctx.now());
       const [name, other] = live.names;
       return { status: live.state === 'idle' ? null : live.state === 'on' && other ? t('support.live.onTwo', { name, other }) : t(`support.live.${live.state}`, { name }), lines: (await eventsOf(db, c.id)).map((e) => ({ at: e.at, words: supportLine(e, t) })) };
     };
@@ -143,6 +144,7 @@ export function supportModule(ctx: AppContext) {
       const n = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM support_messages WHERE case_id = $1 AND staff_id IS NULL AND at > $2', [c.id, new Date(ctx.now().getTime() - 3_600_000).toISOString()]))[0]!.n;
       if (n >= S.limits.messagesPerHour) return fail(reply, 'rateLimited', 'That is a lot of messages in a short time. Try again in a little while.');
       await add(c, { staff: null, ...m });
+      if (hurts(worstOf(kindCheck(m.words)))) await say(db, ctx.now(), c.id, 'hurt');
       await db.query("UPDATE support_cases SET state = 'open', closed_at = NULL, updated_at = $2, urgent = urgent OR $3 WHERE id = $1", [c.id, ctx.now().toISOString(), looksUrgent(m.words, c.lang)]);
       if (c.state === 'closed') await say(db, ctx.now(), c.id, 'reopened');
       await onWrote(db, ctx.now(), c.id);
@@ -233,7 +235,7 @@ export function supportModule(ctx: AppContext) {
       return reply.send({
         ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, service: p.c.service, area: p.c.area, item: p.c.item, state: p.c.state, stars: p.c.stars, here: await someoneHere(db, ctx.now()), writing: doing(p.c.id, 'staff'),
         reopen: canReopen({ state: p.c.state, closedAt: p.c.closed_at }, ctx.now()), solvedBy: p.c.solved_by, follows, merged: null,
-        live: await liveState(db, p.c), events: await eventsOf(db, p.c.id), known: p.c.state === 'open' && isKnown(await knownNow(db), p.c),
+        live: await liveState(db, p.c, ctx.now()), events: await eventsOf(db, p.c.id), known: p.c.state === 'open' && isKnown(await knownNow(db), p.c),
         messages: list.map((m) => ({ id: m.id, mine: !m.staff_id, by: m.by_name, words: m.staff_id ? (m.translated ?? m.words) : m.words, translated: Boolean(m.staff_id && m.translated), ...(m.staff_id && m.translated ? { original: m.words } : {}), photo: m.photo_id, checking: m.photo_id ? waiting.has(m.photo_id) : false, at: iso(m.at), fresh: Boolean(m.staff_id && !m.read_at), ...(m.staff_id ? {} : { sign: m.read_at ? 'read' : m.received_at ? 'received' : 'sent' }) })),
       });
     });
@@ -251,6 +253,8 @@ export function supportModule(ctx: AppContext) {
       setDoing(p.c.id, 'you', false);
       const id = await add(p.c, { staff: null, ...m });
       const urgent = looksUrgent(m.words, p.c.lang);
+      // Hurtful words to a helper are noted, never the reason to refuse: help stays open to everyone.
+      if (hurts(worstOf(kindCheck(m.words)))) await say(db, ctx.now(), p.c.id, 'hurt');
       // Writing in a closed case opens it again.
       await db.query("UPDATE support_cases SET state = 'open', closed_at = NULL, stars = NULL, solved_by = NULL, updated_at = $2, urgent = urgent OR $3 WHERE id = $1", [p.c.id, ctx.now().toISOString(), urgent]);
       if (p.c.state === 'closed') await say(db, ctx.now(), p.c.id, 'reopened');
@@ -389,9 +393,9 @@ export function supportModule(ctx: AppContext) {
       const reads = assistReads(list.filter((m) => !m.staff_id).map((m) => m.words).join(' '), p.c.lang);
       return reply.send({
         ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, service: p.c.service, area: p.c.area, item: p.c.item, team: p.c.team, fast: p.c.fast, lang: p.c.lang, urgent: p.c.urgent, state: p.c.state, stars: p.c.stars, details: p.c.details, username, signedIn: p.c.user_id !== null, writing: doing(p.c.id, 'you'), translates: Boolean(T()), cart: p.c.topic === 'cart' && p.c.user_id !== null,
-        taken: !p.c.taken_by ? null : p.c.taken_by === p.staff ? 'you' : 'other', with: p.c.with_ids.includes(p.staff), helper: await helperName(db, p.c.taken_by), live: await liveState(db, p.c), events: await eventsOf(db, p.c.id, true),
+        taken: !p.c.taken_by ? null : p.c.taken_by === p.staff ? 'you' : 'other', with: p.c.with_ids.includes(p.staff), helper: await helperName(db, p.c.taken_by), live: await liveState(db, p.c, ctx.now()), events: await eventsOf(db, p.c.id, true),
         assist: reads ? { ...reads, team: teamGuess(reads.fact) } : null, tried: await triedOf(db, p.c.id), mergedInto: p.c.merged_into, solvedBy: p.c.solved_by,
-        notes: notes.map((n) => ({ id: n.id, you: n.staff_id === p.staff, words: n.words, at: iso(n.at) })),
+        hurt: await hurtIn(db, p.c.id), notes: notes.map((n) => ({ id: n.id, you: n.staff_id === p.staff, words: n.words, at: iso(n.at) })),
         linked, joinable: others,
         messages: list.map((m) => ({ id: m.id, staff: Boolean(m.staff_id), you: m.staff_id === p.staff, by: m.by_name, words: m.words, translated: m.translated, photo: m.photo_id, at: iso(m.at), ...(m.staff_id ? { sign: m.read_at ? 'read' : m.received_at ? 'received' : 'sent' } : {}) })),
       });
@@ -415,6 +419,7 @@ export function supportModule(ctx: AppContext) {
       if (p.c.taken_by && p.c.taken_by !== p.staff && !p.c.with_ids.includes(p.staff)) return fail(reply, 'conflict', 'Someone else has taken this case. Take it over first.');
       const m = await checked(reply, null, { words: req.body?.words });
       if (!m) return reply;
+      if (hurts(worstOf(kindCheck(m.words)))) return fail(reply, 'invalid', 'Some of these words may hurt. Say it another way before you send it.', { field: 'words' });
       setDoing(p.c.id, 'staff', false);
       const now = ctx.now();
       // Answering a case nobody has taken takes it, and the person sees who joined.

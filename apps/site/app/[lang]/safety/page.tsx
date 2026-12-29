@@ -74,7 +74,7 @@ export default async function Safety({ params }: Props) {
         <h2>What happens after a report</h2>
         <ol>
           <li>A person looks at it. Danger, threats and anything about a child come first, day and night. The rest is looked at within a day.</li>
-          <li>If a rule was broken, that can mean a reminder, {days('limit')} days without new contact, {days('suspension')} days away from YuhShi, or removal for good.</li>
+          <li>If a rule was broken, that can mean a reminder, a warning, {days('limit')} days without new contact, {days('suspension')} days away from YuhShi, or removal for good.</li>
           <li>You are told what was decided. So is the person it is about.</li>
           <li>Either of you can ask for another look within {safety.appeals.days} days. Someone else decides then.</li>
         </ol>

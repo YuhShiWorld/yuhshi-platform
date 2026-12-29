@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "source": "Kind Words (owner, 2026-12-08: \"Apply the recommended for the best experience on YuhShi\"; https://claude.ai/artifact/EsyojoiPhh2RtLZwXB6abG); YuhChat and YuhSupport (owner, 2026-12-29: \"the system warns customer about the insult with the application action to be taken if customer continues\"; \"That should apply to YuhSupport too\").",
+ "rule": "Warn first, name the rule, say what happens next. Private messages are checked only on the two phones and reach YuhShi only when someone reports one. Only a person limits an account.",
+ "rules": [
+  { "id": "B1", "level": 2, "report": "harassment", "words": { "en": "Bullying and insults" } },
+  { "id": "H1", "level": 2, "report": "hate", "words": { "en": "Hate" } },
+  { "id": "S1", "level": 2, "report": "sexual", "words": { "en": "Sexual harassment" } },
+  { "id": "T1", "level": 3, "report": "threat", "words": { "en": "Threats" } },
+  { "id": "SH1", "level": 3, "report": "self-harm", "words": { "en": "Telling someone to hurt themselves" } },
+  { "id": "L1", "level": 1, "report": "harassment", "words": { "en": "Strong language" } }
+ ],
+ "notHere": "B2, C1, P1, X1 and F1 are for people and the server: repeated contact, child safety, private details, extremism and scams aren't found from a word on a phone.",
+ "languages": ["en", "ar"],
+ "words": {
+  "en": {
+   "names": ["idiot", "moron", "loser", "imbecile", "fool", "dumbass", "jackass", "scumbag", "lowlife", "freak", "creep", "weirdo", "clown", "nobody", "failure", "pig", "rat", "dog", "donkey", "cow", "bastard", "dimwit", "halfwit", "simpleton", "dunce", "blockhead", "airhead"],
+   "says": ["stupid", "dumb", "ugly", "pathetic", "worthless", "useless", "disgusting", "brainless", "trash", "garbage", "rubbish", "filthy", "idiotic", "fat", "hideous", "repulsive", "illiterate", "scum", "nothing"],
+   "phrases": ["shut up", "stfu", "i hate you", "hate you", "nobody likes you", "no one likes you", "everyone hates you", "everybody hates you", "you make me sick", "you disgust me", "go to hell", "screw you", "you have no brain", "are you stupid", "are you dumb", "get lost"],
+   "poor": ["terrible", "awful", "horrible", "stupid", "ugly", "trash", "pathetic", "disgusting", "laughable", "a joke"]
+  },
+  "ar": {
+   "names": ["غبي", "غبيه", "احمق", "حمقاء", "حمار", "حماره", "كلب", "كلبه", "حقير", "حقيره", "تافه", "تافهه", "فاشل", "فاشله", "قذر", "قذره", "وسخ", "وسخه", "سافل", "سافله", "نذل", "منحط", "قبيح", "قبيحه", "ابله", "بلهاء", "اهبل", "هبله", "زباله", "خنزير", "بهيمه", "متخلف", "متخلفه", "نكره"],
+   "phrases": ["اخرس", "اخرسي", "اكرهك", "اغلق فمك", "اقفل فمك", "سد فمك", "لا احد يحبك", "محد يحبك", "محدش بيحبك", "انت مقرف", "انتي مقرفه", "روح في داهيه", "الله يلعنك"]
+  }
+ },
+ "never": "Never a break on its own: words about yourself, a quote of what someone else said, words being taught or translated, and saying that someone is not something.",
+ "chat": {
+  "withinHours": 24,
+  "pauseFrom": 3,
+  "pauseMinutes": [10, 60, 1440],
+  "severeFrom": 1,
+  "steps": "Sending anyway counts for that chat for 24 hours, on this phone only. The third time writing to that person pauses for 10 minutes, then an hour, then a day; a threat pauses it at once. Taking the message back takes its step back. The other person is never told.",
+  "reader": "Hurtful words arrive covered under the name of the rule: Show, Report, or Get help now for a threat. Your own choice to see them all is in Settings › Safety.",
+  "careFrom": 3,
+  "joking": "Only the person who gets the words can say \"This is fine between us\": insults and strong language then aren't covered or counted from that person, never hate, threats or sexual words. It can be taken back at any time, and nobody is told.",
+  "staffWarning": "While a person at YuhShi has given a Warning (registers/safety.v1.json, 7 days), hurtful words can't be sent anyway."
+ },
+ "support": {
+  "endFrom": 2,
+  "offHours": 24,
+  "rule": "Nobody loses help over words. The person is warned; from the second hurtful message to a helper, the helper may end the live chat, and the conversation stays open and is answered in writing. Live help for it is back after 24 hours. Never when someone may be in danger: danger comes first, whatever the words. A helper's own answer with hurtful words can't be sent."
+ },
+ "people": {
+  "steps": ["reminder", "warning", "limit", "suspension", "removal"],
+  "fadeMonths": 12,
+  "rule": "After a report a person at YuhShi decides, one step at a time, and says which rule. A threat can start at any step. Every decision can be appealed within 30 days, to someone else."
+ }
+}

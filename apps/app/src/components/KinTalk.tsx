@@ -11,7 +11,9 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { adSpots } from '@yuhshi/registers/ads';
 import { kin as K } from '@yuhshi/registers/kin';
-import { mayLandHard } from '@yuhshi/registers/video';
+import { hurtful } from '../kind-words';
+import { KindAsk } from './KindWords';
+import type { KindFlag } from '@yuhshi/registers/kind-words';
 import { parts, space } from '@yuhshi/tokens';
 import { Avatar, Button, Check, Choice, Composer, handleText, IconButton, ReadMore, RemovedAvatar, Skeleton, Text, ThreadItem, ThreadLine, ThreadToggle, threadHue, useInputKind, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
@@ -313,7 +315,7 @@ export function KinBar({ t }: { t: KinTalkState }) {
   const { colors } = useTheme();
   const [note, setNote] = useState<string | null>(null);
   const [emoji, setEmoji] = useState(false);
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useState<KindFlag | null>(null);
   const touch = !useInputKind().buttons;
   useWritingBar();
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
@@ -321,13 +323,14 @@ export function KinBar({ t }: { t: KinTalkState }) {
   const max = to ? K.replies.max : K.posts.max;
   const send = async (anyway = false) => {
     setEmoji(false);
-    // Kind Words: one gentle question before words that may land hard; it never blocks.
-    if (!anyway && mayLandHard(t.words, w.lang)) {
+    // Kind Words: names the rule once before words that may hurt; it never blocks.
+    const flag = anyway ? null : hurtful(t.words);
+    if (flag) {
       // The question takes the keyboard's room, so it and its two buttons show whole on small screens too.
       Keyboard.dismiss();
-      return setAsk(true);
+      return setAsk(flag);
     }
-    setAsk(false);
+    setAsk(null);
     setNote(await t.send());
   };
   return (
@@ -339,26 +342,17 @@ export function KinBar({ t }: { t: KinTalkState }) {
       hint={w.t('spaces.postHint', { n: max })}
       value={t.words}
       onChangeText={(x) => {
-        setAsk(false);
+        setAsk(null);
         t.setWords(x);
       }}
       link={linkWhileWriting(t.words, 'kin-post-link-writing')}
       replying={to ? { lead: w.t('comments.replyingLead'), name: nameOf(w, to.person), cancelLabel: w.t('common.cancel'), onCancel: t.cancel } : null}
       mentions={(h) => to?.person.username?.toLowerCase() === h}
       above={
-        ask ? (
-          <View style={{ gap: space.xs, padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary }} accessibilityLiveRegion="polite" testID="kin-kind">
-            <Text variant="body.secondary" style={{ fontWeight: '700' }}>{w.t('kind.title')}</Text>
-            <Text variant="meta.footnote" tone="secondary">{w.t('kind.body')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" variant="secondary" label={w.t('kind.edit')} onPress={() => {
-                setAsk(false);
-                t.bar.current?.focus();
-              }} testID="kin-kind-edit" />
-              <Button size="sm" variant="ghost" label={w.t('kind.post')} onPress={() => void send(true)} testID="kin-kind-post" />
-            </View>
-          </View>
-        ) : null
+        ask ? <KindAsk flag={ask} words={t.words.trim()} place="public" onChange={() => {
+          setAsk(null);
+          t.bar.current?.focus();
+        }} onAnyway={() => void send(true)} testID="kin-kind" /> : null
       }
       onSend={() => void send()}
       sendLabel={to ? w.t('video.send') : w.t('spaces.post')}

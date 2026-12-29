@@ -12,7 +12,7 @@
   "tables": [
     { "id": "reports", "title": "What people reported", "about": "By the reason they chose. One thing can be reported by several people.", "of": "reasons" },
     { "id": "outcomes", "title": "What we decided", "about": "Every report is decided by a person, never by a machine alone.", "of": "outcomes" },
-    { "id": "rules", "title": "Which rule was broken", "about": "Only where something was done: a reminder, something removed, or an account limited, paused or closed.", "of": "guidelines" },
+    { "id": "rules", "title": "Which rule was broken", "about": "Only where something was done: a reminder, a warning, something removed, or an account limited, paused or closed.", "of": "guidelines" },
     { "id": "speed", "title": "How soon we decided", "about": "From the report to the decision.", "names": { "1h": "Within an hour", "24h": "Within a day", "72h": "Within 3 days", "later": "Later" } },
     { "id": "appeals", "title": "Appeals", "about": "A different person looks again.", "names": { "asked": "People asked us to look again", "upheld": "The decision stayed", "overturned": "The decision was reversed" }, "sum": false },
     { "id": "videos", "title": "Videos taken down", "about": "By the rule they broke, whether our own checks or a report found them.", "of": "guidelines" },

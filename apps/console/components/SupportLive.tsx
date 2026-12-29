@@ -330,7 +330,7 @@ export function lineWords(e: Line, names: Names | null, topics: Record<string, s
   const team = e.team ? ` (${TEAMS[e.team] ?? e.team})` : '';
   const words: Record<string, string> = {
     looking: 'Finding a helper', queue: 'Waiting behind others', next: 'Next in line', joined: `${n} joined`, fresh: `${n} joined`, passing: `${n} is passing this on${team}`, moved: `${n} passed this to ${e.to ?? 'YuhSupport'}${team}`, specialist: `${n} joined as a specialist`, senior: `${n} joined as a senior helper`,
-    lost: `${n} lost connection`, left: `${n} left`, out: `${n} left`, stays: `${n} left; ${e.to ?? 'YuhSupport'} stays`, other: `They asked for someone else instead of ${n}`, leftQueue: 'They left the queue', nobody: 'Nobody was here', both: 'Translated both ways', quiet: 'Gone quiet; still open', reopened: 'They reopened it', closedBy: `${n} closed it`, closedYou: 'They closed it',
+    lost: `${n} lost connection`, left: `${n} left`, out: `${n} left`, stays: `${n} left; ${e.to ?? 'YuhSupport'} stays`, other: `They asked for someone else instead of ${n}`, leftQueue: 'They left the queue', nobody: 'Nobody was here', both: 'Translated both ways', quiet: 'Gone quiet; still open', reopened: 'They reopened it', closedBy: `${n} closed it`, closedYou: 'They closed it', unkind: `${n} ended the live chat because of hurtful words`, hurt: 'Hurtful words',
     assistTried: 'YuhAssist’s answer didn’t help them', assistSolved: 'YuhAssist’s answer solved it',
   };
   return words[e.kind] ?? e.kind;

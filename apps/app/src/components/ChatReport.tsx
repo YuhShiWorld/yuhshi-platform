@@ -16,10 +16,10 @@ import { needChoice } from '../needs';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
-export function ReportMessage({ messageId, userId, name, onClose }: { messageId: string; userId: string; name: string; onClose: (done: boolean) => void }) {
+export function ReportMessage({ start = null, messageId, userId, name, onClose }: { /** Kind Words already knows the rule: that reason is chosen, and can be changed. */ start?: string | null; messageId: string; userId: string; name: string; onClose: (done: boolean) => void }) {
   const { w, session, snap } = useApp();
   const once = useOnce();
-  const [reason, setReason] = useState<ReasonId | null>(null);
+  const [reason, setReason] = useState<ReasonId | null>(start as ReasonId | null);
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [done, setDone] = useState<'sent' | 'saved' | null>(null);
   const [full, setFull] = useState(false);

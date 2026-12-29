@@ -8,13 +8,15 @@ import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { chat as C } from '@yuhshi/registers/chat';
 import { brand, neutral, parts, radius, space, stage, touchTarget } from '@yuhshi/tokens';
-import { Bridge, Flag, Icon, IconButton, Text, useInputKind, useTheme } from '@yuhshi/ui';
+import { Bridge, Button, Flag, Icon, IconButton, Text, useInputKind, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { buzz } from '../haptics';
 import { signWords, type SignState } from '../chat-signs';
 import { clockTime, type ChatReaction, type Outgoing } from '../chat-store';
 import { openYarns } from '../yarns';
 import { AttachmentView, pendingLabel, type Attachment } from './Comments';
+import type { KindFlag } from '@yuhshi/registers/kind-words';
+import { Covered } from './KindWords';
 import { LinkPreviewFor } from './LinkPreview';
 import { MentionText } from './Mentions';
 import { CultureNotes } from './Phrases';
@@ -114,8 +116,17 @@ function YarnPicture({ about }: { about: NonNullable<ChatMessage['about']> }) {
   );
 }
 
-export function MessageView({ m, name, base, seen, hue, sign, onSign, onToggle, onRate, onMenu, onUndo, onRetry, onTakeBack }: {
+export function MessageView({ m, cover = null, quoteCovered = false, hurtful = null, onShow, onReport, onHelp, onTakeBackSent, name, base, seen, hue, sign, onSign, onToggle, onRate, onMenu, onUndo, onRetry, onTakeBack }: {
   m: ChatMessage;
+  /** Kind Words: covered until the reader chooses to see it; the same for the words it answers. */
+  cover?: KindFlag | null;
+  quoteCovered?: boolean;
+  /** Mine, and it arrives covered: said under it, with Take it back while that is possible. */
+  hurtful?: KindFlag | null;
+  onShow?: () => void;
+  onReport?: () => void;
+  onHelp?: () => void;
+  onTakeBackSent?: (() => void) | undefined;
   /** The other person's short name. */
   name: string;
   base: string;
@@ -155,7 +166,7 @@ export function MessageView({ m, name, base, seen, hue, sign, onSign, onToggle, 
         ? w.t(m.mine ? 'chat.youReacted' : 'chat.theyReacted', { name })
         : w.t(m.mine ? 'chat.yourYarn' : 'chat.theirYarn', { name })
     : m.about?.kind === 'video' ? w.t('chat.aboutVideo') : null;
-  const said = m.reaction ? whatWords(w, 'reaction') : words || (m.attachment ? whatWords(w, m.attachment.kind) : m.out?.body.attachment ? pendingLabel(w, m.out.body.attachment) : '');
+  const said = cover ? w.t('kw.coveredRow') : m.reaction ? whatWords(w, 'reaction') : words || (m.attachment ? whatWords(w, m.attachment.kind) : m.out?.body.attachment ? pendingLabel(w, m.out.body.attachment) : '');
   const menu = m.out ? undefined : () => {
     buzz(8);
     onMenu();
@@ -179,11 +190,11 @@ export function MessageView({ m, name, base, seen, hue, sign, onSign, onToggle, 
         >
           {m.replyTo ? (
             <View style={{ borderStartWidth: 3, borderStartColor: colors.brand.bright, paddingStart: space.sm, maxWidth: '100%' }} testID={`chat-quote-${m.id}`}>
-              <Text variant="meta.footnote" tone="secondary" numberOfLines={2}>{m.replyTo.removed ? w.t('chat.removed') : m.replyTo.words || whatWords(w, m.replyTo.what)}</Text>
+              <Text variant="meta.footnote" tone="secondary" numberOfLines={2}>{m.replyTo.removed ? w.t('chat.removed') : quoteCovered ? w.t('kw.coveredRow') : m.replyTo.words || whatWords(w, m.replyTo.what)}</Text>
             </View>
           ) : null}
           {m.reaction ? <ReactionArt reaction={m.reaction} /> : null}
-          {words ? (
+          {words && !cover ? (
             <View style={{ maxWidth: '100%', borderRadius: P.bubbleRadius, paddingHorizontal: P.bubbleInline, paddingVertical: P.bubbleBlock, backgroundColor: m.mine ? colors.selected.fill : colors.background.card, ...(m.mine ? {} : { borderWidth: 1, borderColor: colors.border.subtle }) }}>
               {t?.both && t.shown ? <Text variant="body.secondary" tone="secondary">{m.words}</Text> : null}
               <MentionText text={words} card={false} testID={`chat-words-${m.id}`} />
@@ -191,10 +202,17 @@ export function MessageView({ m, name, base, seen, hue, sign, onSign, onToggle, 
           ) : null}
         </Pressable>
       </View>
-      {m.words ? <LinkPreviewFor words={m.words} testID={`chat-link-${m.id}`} /> : null}
+      {cover ? <Covered flag={cover} onShow={() => onShow?.()} onReport={onReport} onHelp={onHelp} testID={`chat-covered-${m.id}`} /> : null}
+      {m.words && !cover ? <LinkPreviewFor words={m.words} testID={`chat-link-${m.id}`} /> : null}
       {m.attachment ? <View style={{ ...(m.attachment.kind === 'sticker' ? {} : { width: P.mediaMax }), maxWidth: '100%', alignItems: side }}><AttachmentView videoId={m.id} base={base} a={m.attachment} /></View> : null}
       {m.out?.body.attachment ? <Text variant="body.secondary" tone="secondary">{pendingLabel(w, m.out.body.attachment)}</Text> : null}
-      {t && m.lang ? (
+      {hurtful && !(m.out && m.out.state !== 'sent') ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: space.xs }} testID={`chat-hurt-${m.id}`}>
+          <Text variant="meta.footnote" tone="secondary">{w.t('kw.mine')}</Text>
+          {onTakeBackSent ? <Button size="sm" variant="ghost" label={w.t('kw.takeBack')} onPress={onTakeBackSent} testID={`chat-hurt-back-${m.id}`} /> : null}
+        </View>
+      ) : null}
+      {t && m.lang && !cover ? (
         <>
           <TranslatedLine from={m.lang} showingOriginal={!t.shown} improved={t.improved ?? false} onToggle={onToggle} onRate={onRate} testID={`chat-translated-${m.id}`} />
           {t.shown ? <CultureNotes words={m.words} testID={`chat-culture-${m.id}`} /> : null}

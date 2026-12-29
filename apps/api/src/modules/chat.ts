@@ -158,6 +158,7 @@ export function chatModule(ctx: AppContext) {
       const choices = await signChoices(ctx.db, [me, ...rows.map((r) => r.other)]);
       const asks = new Set((await ctx.db.query<{ from_id: string }>('SELECT from_id FROM first_messages WHERE to_id = $1 AND answered_at IS NULL AND no_at IS NULL', [me])).map((r) => r.from_id));
       const away = await awayFor(ctx.db, me);
+      const fine = new Set((await ctx.db.query<{ from_id: string }>('SELECT from_id FROM chat_kind_fine WHERE user_id = $1', [me])).map((r) => r.from_id));
       const chats = rows
         // Someone they don't want to be reminded of stands last, without a mark.
         .sort((a, b) => Number(away.has(a.other)) - Number(away.has(b.other)) || iso(b.at).localeCompare(iso(a.at)))
@@ -165,6 +166,7 @@ export function chatModule(ctx: AppContext) {
         .map((r) => ({
           person: who.get(r.other) ?? null,
           ...(asks.has(r.other) ? { first: true } : {}),
+          ...(fine.has(r.other) ? { fine: true } : {}),
           unread: r.fresh && !away.has(r.other),
           last: {
             id: r.id, mine: r.sender_id === me, at: iso(r.at), removed: !!r.removed_at, words: r.removed_at ? '' : saidTo(r, req.query.lang ?? null).slice(0, 200),
@@ -242,6 +244,23 @@ export function chatModule(ctx: AppContext) {
           };
         }),
       });
+    });
+
+    // Kind Words: my "fine between us" for them, theirs for me (so this phone doesn't ask), and a Warning a person at YuhShi gave.
+    app.get<{ Params: { userId: string } }>('/v1/chat/with/:userId/kind', async (req, reply) => {
+      const p = await both(req, reply);
+      if (!p) return reply;
+      const fine = (await ctx.db.query<{ user_id: string }>('SELECT user_id FROM chat_kind_fine WHERE (user_id = $1 AND from_id = $2) OR (user_id = $2 AND from_id = $1)', [p.me, p.other])).map((r) => r.user_id);
+      const warned = (await ctx.db.query<{ until: string | Date }>("SELECT until FROM decisions WHERE target_id = $1 AND outcome = 'warning' AND reversed_at IS NULL AND until > $2 ORDER BY until DESC LIMIT 1", [p.me, ctx.now().toISOString()]))[0];
+      return reply.send({ ok: true, fine: fine.includes(p.me), theirs: fine.includes(p.other), warned: warned ? iso(warned.until) : null });
+    });
+    // Only the person who gets the words can say they are fine; it can be taken back at any time and nobody is told.
+    app.post<{ Params: { userId: string }; Body: { fine?: unknown } }>('/v1/chat/with/:userId/kind', async (req, reply) => {
+      const p = await both(req, reply);
+      if (!p) return reply;
+      if (req.body?.fine === true) await ctx.db.query('INSERT INTO chat_kind_fine (user_id, from_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [p.me, p.other, ctx.now().toISOString()]);
+      else await ctx.db.query('DELETE FROM chat_kind_fine WHERE user_id = $1 AND from_id = $2', [p.me, p.other]);
+      return reply.send({ ok: true });
     });
 
     // Read up to now: the dot goes, and so do the notices about this person's messages. The writer sees Read only when both share it (signs).

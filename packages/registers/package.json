@@ -34,6 +34,7 @@
     "./world-days": "./src/world-days.ts",
     "./voices": "./src/voices.ts",
     "./chat": "./src/chat.ts",
+    "./kind-words": "./src/kind-words.ts",
     "./assist": "./src/assist.ts",
     "./assist-keep": "./src/assist-keep.ts",
     "./letter": "./src/letter.ts",

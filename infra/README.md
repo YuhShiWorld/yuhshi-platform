@@ -17,7 +17,7 @@ on any other company's server too.
 
    The first run builds YuhShi there, so it takes a while.
 3. **Cloudflare, names:** make an API token (My profile, API tokens, "Edit zone DNS", only yuhshi.com), then run
-   `bash /opt/yuhshi/infra/anywhere/names.sh`. It adds the seven names, leaves the email records alone and forgets the token.
+   `bash /opt/yuhshi/infra/anywhere/names.sh`. It adds the eight names, leaves the email records alone and forgets the token.
 4. **Cloudflare, files:** make an R2 bucket and an R2 key ("Object Read & Write", only that bucket), then run
    `bash /opt/yuhshi/infra/anywhere/settings.sh`. It also asks for the email company's details, for sign-in codes.
 5. Open https://app.staging.yuhshi.com with the password the set-up printed.
@@ -29,7 +29,7 @@ on any other company's server too.
 | `anywhere/setup.sh` | Everything, from an empty server; safe to run again. Keys are made once, in `/etc/yuhshi` |
 | `anywhere/update.sh` | Every ten minutes: the newest version of main whose checks all passed, or back to the one before |
 | `anywhere/backup.sh` | Every night: the database, seven kept |
-| `anywhere/names.sh` | The seven names in Cloudflare |
+| `anywhere/names.sh` | The eight names in Cloudflare |
 | `anywhere/settings.sh` | Cloudflare R2 and the email company, typed by the owner |
 | `anywhere/close.sh` | Closes YuhShi and opens it again when the API itself is off; otherwise use the Console, Maintenance |
 | `anywhere/check.sh` | Uses every part once and says what doesn't work |

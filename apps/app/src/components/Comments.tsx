@@ -16,7 +16,7 @@ import { PersonDoor } from './PersonDoor';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
-import { mayLandHard, mentionsIn, orderThreads, video, type CommentOrder } from '@yuhshi/registers/video';
+import { mentionsIn, orderThreads, video, type CommentOrder } from '@yuhshi/registers/video';
 import { findMatches } from '@yuhshi/registers/find';
 import { edits } from '@yuhshi/registers/edits';
 import { wordStrength } from '@yuhshi/registers/engagement';
@@ -25,6 +25,9 @@ import { timeOf } from '../video-ahead';
 import { Avatar, Bridge, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, SearchChips, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName, type SearchChip } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
+import type { KindFlag } from '@yuhshi/registers/kind-words';
+import { hurtful } from '../kind-words';
+import { KindAsk } from './KindWords';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
 import { LinkPreviewFor, linkWhileWriting } from './LinkPreview';
@@ -131,7 +134,7 @@ export function useComments(videoId: string, owner: boolean) {
       if (r.ok) setNever(Object.entries(r.data.choices).filter(([, v]) => v === 'never').map(([k]) => k));
     });
   }, [session]);
-  const [kindAsk, setKindAsk] = useState(false);
+  const [kindAsk, setKindAsk] = useState<KindFlag | null>(null);
   // @handles that will reach someone from this box (asked of the server as they are typed), per person replied to.
   const [reach, setReach] = useState<Record<string, boolean>>({});
   const bar = useRef<ComposerHandle>(null);
@@ -144,7 +147,7 @@ export function useComments(videoId: string, owner: boolean) {
   listRef.current = list;
   const setWords = useCallback((x: string | ((y: string) => string)) => {
     setWordsState(x);
-    setKindAsk(false);
+    setKindAsk(null);
   }, []);
   // The draft follows the words (a short pause, so typing never waits on storage).
   useEffect(() => {
@@ -288,9 +291,10 @@ export function useComments(videoId: string, owner: boolean) {
     const att = attachment;
     // A photo, video, sound file or sticker can go with no words (owner, 2026-12-11).
     if (!text && !att) return setNote(w.t('video.writeFirst'));
-    // Kind Words (improvement 7): asks once before words that may land hard; never blocks.
-    if (!anyway && text && mayLandHard(text, w.lang)) return setKindAsk(true);
-    setKindAsk(false);
+    // Kind Words: names the rule once before words that may hurt; never blocks.
+    const flag = !anyway && text ? hurtful(text) : null;
+    if (flag) return setKindAsk(flag);
+    setKindAsk(null);
     setWordsState('');
     setDraftKept(false);
     setAttachment(null);
@@ -737,20 +741,10 @@ export function CommentBar({ c, country = null, onPanel, onTyping, at = null }: 
           ))}
         </View>
       ) : null}
-      {c.kindAsk ? (
-        // Kind Words (improvement 7): one gentle question; Post anyway always works.
-        <View style={{ gap: space.xs, padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary }} accessibilityLiveRegion="polite" testID={`comment-kind-${id}`}>
-          <Text variant="body.secondary" style={{ fontWeight: '700' }}>{w.t('kind.title')}</Text>
-          <Text variant="meta.footnote" tone="secondary">{w.t('kind.body')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" variant="secondary" label={w.t('kind.edit')} onPress={() => {
-              c.setKindAsk(false);
-              c.bar.current?.focus();
-            }} testID={`comment-kind-edit-${id}`} />
-            <Button size="sm" variant="ghost" label={w.t('kind.post')} onPress={() => c.send(true)} testID={`comment-kind-post-${id}`} />
-          </View>
-        </View>
-      ) : null}
+      {c.kindAsk ? <KindAsk flag={c.kindAsk} words={c.words.trim()} place="public" onChange={() => {
+        c.setKindAsk(null);
+        c.bar.current?.focus();
+      }} onAnyway={() => c.send(true)} testID={`comment-kind-${id}`} /> : null}
     </>
   );
   return (
