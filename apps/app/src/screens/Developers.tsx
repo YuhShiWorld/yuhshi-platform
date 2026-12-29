@@ -2,7 +2,6 @@
  * YuhDev (registers/yuhdev.v1.json): keys for YuhAPI, what this month used, and the money added before. The guides are
  * public, at yuhshi.com/developers. Money is only on the screen of whoever pays.
  */
-import { need, needChoice, needOnline, needTick, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ecosystemNames, ecosystemPrices } from '@yuhshi/contracts';
@@ -23,6 +22,7 @@ import { isolate } from '../text-breaks';
 import { devProblem, type DevAccount, type DevKey, type Developers } from '../yuhdev';
 import { centsOf } from './MarketSell';
 import type { Navigate } from './Shell';
+import { need, needChoice, needOnline, needTick, needWords } from '../needs';
 
 const RULES = ['server', 'gone', 'people', 'resale', 'honest'] as const;
 const M = R.money;
@@ -140,7 +140,7 @@ function Account({ a, onKey, onMoney, onPro }: { a: DevAccount; onKey: () => voi
           </View>
         </Card>
       ) : null}
-      {a.off ? null : <Button fullWidth icon="add" label={w.t('dev.makeKey')} disabled={a.keys.length >= R.keys.max} onPress={onKey} testID="dev-make" />}
+      {a.off ? null : <Button fullWidth icon="add" label={w.t('dev.makeKey')} needs={[need(!(a.keys.length >= R.keys.max), w.t('need.full', { n: w.number(R.keys.max) }))]} onPress={onKey} testID="dev-make" />}
       <Card testID="dev-month">
         <View style={{ gap: space.md }}>
           <View style={{ gap: space.xxs }}>

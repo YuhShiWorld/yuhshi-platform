@@ -14,7 +14,7 @@ type Piece = { title: string; part: string; year: number | null; about: string; 
 type Reported = { id: string; owner: string | null; at: string; piece: Piece | null; words: { line: string; about: string } | null; reports: Array<{ reason: string; note: string | null }>; canAct: boolean };
 type Loaded = { pictures: Shot[]; reported: Reported[]; reasons: string[]; steps: Array<{ did: keyof typeof DID; reason: string | null; by: string | null; at: string }> };
 const DID = { keep: 'Reported, and fine', 'take-down': 'Taken down', 'show-picture': 'Picture shown', 'refuse-picture': 'Picture refused' } as const;
-const ON = { video: 'Their video', listing: 'On YuhMarket', app: 'On YuhStore', service: 'On YuhWork', course: 'A YuhCourse' } as const;
+const ON = { video: 'Their video', listing: 'On YuhMarket', app: 'On YuhStore', service: 'On YuhWork', course: 'A YuhShi Course' } as const;
 const REASON: Record<string, string> = {
   contact: 'Shares contact details, links or other apps', misleading: 'Isn’t true, or could mislead people', 'not-theirs': 'Uses someone else’s work, name or brand', unclear: 'We can’t tell what it is', unkind: 'Breaks the Community Guidelines',
 };

@@ -1,0 +1,52 @@
+# YuhShi's own server (infra/anywhere), set up from nothing on a clean machine whenever it changes, then used: pages,
+# keys, storage, the virus check, the room server and the relay.
+name: Own server
+on:
+  pull_request:
+    paths: ['infra/**', 'apps/api/Dockerfile', 'apps/edge/Dockerfile', 'apps/api/src/keep-keys.ts', 'apps/api/src/check-storage.ts', 'scripts/fetch-ffmpeg.sh', '.github/workflows/server.yml']
+  push:
+    branches: ['infra/**']
+permissions:
+  contents: read
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  server:
+    name: Own server
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Room on the machine's disk
+        run: |
+          sudo git config --system --add safe.directory "*"
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: A firewall like Vultr's
+        run: |
+          sudo ufw allow 22/tcp
+          sudo ufw --force enable
+      - name: Set up
+        run: sudo env YUHSHI_LOCAL=1 YUHSHI_REPO="$GITHUB_WORKSPACE" infra/anywhere/setup.sh
+      - name: Everything answers
+        run: sudo /opt/yuhshi/infra/anywhere/check.sh
+      - name: Again, and nothing is lost
+        run: |
+          sudo sha256sum /etc/yuhshi/yuhshi.env > /tmp/before
+          sudo env YUHSHI_LOCAL=1 YUHSHI_REPO="$GITHUB_WORKSPACE" infra/anywhere/setup.sh | tail -3
+          sudo sha256sum -c /tmp/before
+          sudo /opt/yuhshi/infra/anywhere/check.sh
+          sudo /opt/yuhshi/infra/anywhere/backup.sh
+      - name: Another company's files, typed as the owner types them
+        run: |
+          # The server's own storage stands in for R2, under a second bucket and from outside its usual address.
+          . <(sudo cat /etc/yuhshi/yuhshi.env | grep -E '^S3_(ACCESS|SECRET)')
+          echo "s3.bucket.create -name second" | sudo docker exec -i yuhshi-storage-1 weed shell -master=storage:9333
+          printf '%s\n' "http://storage:8333/second" second "$S3_ACCESS_KEY_ID" wrong | sudo env YUHSHI_LOCAL=1 bash /opt/yuhshi/infra/anywhere/settings.sh && exit 1
+          sudo grep -q '^S3_BUCKET=yuhshi-media$' /etc/yuhshi/yuhshi.env
+          printf '%s\n' "http://storage:8333/second" second "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY" mail.example.com ama secret | sudo env YUHSHI_LOCAL=1 bash /opt/yuhshi/infra/anywhere/settings.sh
+          sudo grep -q '^S3_BUCKET=second$' /etc/yuhshi/yuhshi.env
+          sudo /opt/yuhshi/infra/anywhere/check.sh
+      - name: What went wrong
+        if: failure()
+        run: sudo sh -c 'docker ps -a; for c in $(docker ps -aq); do echo "== $(docker inspect -f "{{.Name}}" $c)"; docker logs $c 2>&1 | grep -v "^\s\|^goroutine" | tail -30; done'

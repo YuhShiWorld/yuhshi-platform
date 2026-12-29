@@ -2,7 +2,6 @@
  * Welcome Circle (registers/welcome-circle.v1.json; Master Blueprint 20): what it is, asking to volunteer (the rules, the
  * questions, a person's yes), and for a volunteer the new people who would like a welcome. No counts, no ranking.
  */
-import { need, needChoice, needTick } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -13,6 +12,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import type { Navigate } from './Shell';
+import { need, needTick } from '../needs';
 
 type State = {
   state: 'none' | 'asked' | 'active' | 'paused' | 'declined' | 'stopped' | 'left'; held: boolean; reason: string | null; askAgainAt: string | null;
@@ -82,7 +82,7 @@ export function WelcomeCircle({ nav }: { nav: Navigate }) {
                       <Text variant="heading.card" style={{ flexShrink: 1 }}>{w.t('welcome.from', { country: x.country ? w.country(x.country) : w.t('welcome.somewhere') })}</Text>
                     </View>
                     {x.languages.length ? <Text variant="body.secondary" tone="secondary">{w.t('welcome.speaks', { languages: new Intl.ListFormat(w.lang, { type: 'conjunction' }).format(x.languages.map((l) => languageLabel(l, w.lang))) })}</Text> : null}
-                    <View style={{ flexDirection: 'row' }}><Button size="sm" variant="primary" label={w.t('welcome.hello')} disabled={data!.full} loading={busy === x.id} onPress={() => void welcome(x.id)} testID={`welcome-hello-${x.id}`} /></View>
+                    <View style={{ flexDirection: 'row' }}><Button size="sm" variant="primary" label={w.t('welcome.hello')} needs={[need(!(data!.full), w.t('need.soon'))]} loading={busy === x.id} onPress={() => void welcome(x.id)} testID={`welcome-hello-${x.id}`} /></View>
                   </View>
                 </Card>
               )) : <Text variant="body.secondary" tone="secondary" testID="welcome-nobody">{w.t('welcome.nobody')}</Text>}

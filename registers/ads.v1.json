@@ -905,7 +905,136 @@
    "cigarrillos",
    "apostas",
    "cigarro"
-  ]
+  ],
+  "fair": {
+   "rule": "Work and home ads (YA-27) never say who may answer by age, gender, family, belief, origin, looks or disability. Looked for only where the words are about a job or a home.",
+   "about": [
+    "job",
+    "jobs",
+    "hiring",
+    "vacancy",
+    "we are hiring",
+    "apply now",
+    "salary",
+    "full time",
+    "part time",
+    "recruiting",
+    "for rent",
+    "to rent",
+    "to let",
+    "apartment",
+    "tenant",
+    "tenants",
+    "house for sale",
+    "room available",
+    "landlord",
+    "وظيفة",
+    "وظائف",
+    "نوظف",
+    "راتب",
+    "للإيجار",
+    "شقة",
+    "مستأجر",
+    "غرفة للإيجار",
+    "emploi",
+    "recrutons",
+    "recrute",
+    "embauche",
+    "salaire",
+    "à louer",
+    "appartement",
+    "locataire",
+    "empleo",
+    "contratamos",
+    "vacante",
+    "salario",
+    "se alquila",
+    "en alquiler",
+    "inquilino",
+    "emprego",
+    "contratamos",
+    "vaga",
+    "salário",
+    "aluga-se",
+    "para alugar",
+    "apartamento",
+    "inquilino"
+   ],
+   "unfair": [
+    "men only",
+    "women only",
+    "male only",
+    "female only",
+    "males only",
+    "females only",
+    "only men",
+    "only women",
+    "ladies only",
+    "no women",
+    "no men",
+    "young only",
+    "young people only",
+    "no older",
+    "under 30 only",
+    "under 35 only",
+    "no over 40s",
+    "no children",
+    "no kids",
+    "no families",
+    "singles only",
+    "unmarried only",
+    "married only",
+    "no pregnant",
+    "christians only",
+    "muslims only",
+    "no muslims",
+    "no christians",
+    "believers only",
+    "locals only",
+    "natives only",
+    "native speakers only",
+    "no foreigners",
+    "no immigrants",
+    "whites only",
+    "no blacks",
+    "good looking",
+    "no disabled",
+    "able bodied",
+    "able-bodied",
+    "للرجال فقط",
+    "للنساء فقط",
+    "للذكور فقط",
+    "للإناث فقط",
+    "بدون أطفال",
+    "للعزاب فقط",
+    "للمسلمين فقط",
+    "للمسيحيين فقط",
+    "لا أجانب",
+    "للمواطنين فقط",
+    "حسنة المظهر",
+    "hommes uniquement",
+    "femmes uniquement",
+    "hommes seulement",
+    "femmes seulement",
+    "pas d'enfants",
+    "sans enfants",
+    "pas d'étrangers",
+    "jeunes uniquement",
+    "célibataires uniquement",
+    "solo hombres",
+    "solo mujeres",
+    "sin niños",
+    "no extranjeros",
+    "solo jóvenes",
+    "buena presencia",
+    "só homens",
+    "só mulheres",
+    "apenas homens",
+    "apenas mulheres",
+    "sem crianças",
+    "boa aparência"
+   ]
+  }
  },
  "waitsFor": [
   "The owner's payment accounts: until then money is in test mode",
@@ -941,7 +1070,7 @@
   "rule": "One person can run the ads of every business they hold a seat in, switching business at the top of YuhAds. A reseller earns YuhPartners Reseller's share of what businesses they bring spend on ads that were shown (registers/yuhpartners.v1.json)."
  },
  "house": {
-  "rule": "With no paid ad, a list place may show one of YuhShi's own: YuhPass Plus (no ads at all), YuhCourses, YuhExplore. Never between YuhHop matches or between sets, never to people on YuhPass Plus, and it says \"From YuhShi\", never \"Ad\".",
+  "rule": "With no paid ad, a list place may show one of YuhShi's own: YuhPass Plus (no ads at all), YuhShi Courses, YuhExplore. Never between YuhHop matches or between sets, never to people on YuhPass Plus, and it says \"From YuhShi\", never \"Ad\".",
   "places": [
    "market",
    "events",
@@ -962,7 +1091,7 @@
  },
  "decidedFacebook": "Owner, 2026-12-25: \"I want the entire advertising system of YuhShi to be that of Facebook ... unique to YuhShi\", then \"Approved\" (all five choices: ads between YuhYarns, in-stream ads in long videos with 55% to the creator, lead forms, paying per result, the public Ads Library) and \"All Ads formats from day 1\". Added to what was built, never replacing a rule that protects people.",
  "goals": {
-  "rule": "A campaign has one goal; it decides the kinds of ad offered first, what is counted as its result and what can be paid for. Nothing about a person is used for any goal.",
+  "rule": "A campaign has one goal; it decides the kinds of ad offered first, what is counted as its result and what can be paid for. Nothing about a person is used for any goal. There is never a goal for Keep ups, likes or buying followers.",
   "awareness": {
    "result": "reached",
    "pays": [
@@ -1066,6 +1195,65 @@
     "video",
     "search",
     "event"
+   ]
+  },
+  "watched": {
+   "result": "watched",
+   "pays": [
+    "views",
+    "clicks"
+   ],
+   "formats": [
+    "video",
+    "vista",
+    "glint",
+    "yarn",
+    "instream"
+   ]
+  },
+  "questions": {
+   "result": "messages",
+   "pays": [
+    "messages",
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "message",
+    "photo",
+    "service",
+    "listing",
+    "video",
+    "carousel"
+   ]
+  },
+  "tickets": {
+   "result": "places",
+   "pays": [
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "event",
+    "experience",
+    "photo",
+    "video",
+    "carousel",
+    "search"
+   ]
+  },
+  "courses": {
+   "result": "places",
+   "pays": [
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "lesson",
+    "photo",
+    "video",
+    "carousel",
+    "search"
    ]
   }
  },
@@ -1474,5 +1662,223 @@
   "rule": "Where and when can be saved under a name and used again by every ad of the business. Before a change to saved choices is made, it names the running ads it touches; those go through every check again. An ad changed by hand keeps its own.",
   "perBusiness": 30,
   "nameMax": 60
+ },
+ "watched": {
+  "rule": "A video ad counts as watched once it played to its end, or for this many seconds, whichever comes first; once for each time it is shown.",
+  "seconds": 15
+ },
+ "ways": {
+  "rule": "Three ways to pay (owner, 2026-12-26, YA-12), never under the lowest prices: most results (the price moves by itself, and one result never takes more than mostShare of the day's amount), a highest price, or a target cost for one result. When the target is for the very thing that is paid for, the average since it was set never goes over it; for any other result it is aimed at, and said so.",
+  "all": [
+   "most",
+   "cap",
+   "target"
+  ],
+  "mostShare": 0.1,
+  "targetRoom": 2,
+  "targetMaxCents": 100000,
+  "startUnits": 50
+ },
+ "learning": {
+  "rule": "Still learning: from the day an ad starts, or something big about it changes, until it has had this many views or this many days have gone. What people see, who sees it, what is paid for, or an amount or price changed by more than bigChange starts it again; that is said before.",
+  "views": 1000,
+  "days": 7,
+  "bigChange": 0.2
+ },
+ "gather": {
+  "rule": "A higher amount or price for a running ad waits and is applied once a day, when the day changes (UTC), so several small changes count as one; the business can say now, or take it back. A lower one always applies at once: nobody pays more because they waited.",
+  "keys": [
+   "dailyCents",
+   "bidCents",
+   "targetCents"
+  ]
+ },
+ "left": {
+  "rule": "What is left: the business may write what one result costs it and, for results that aren't sold in YuhShi, what one brings in. Left is what came in, less those costs, less what the ad used. Sales in YuhShi count what the seller really gets. Seen by the business's owner alone, from few results on, never who bought.",
+  "maxCents": 10000000
+ },
+ "moreWords": {
+  "rule": "Up to 5 headlines and 5 texts in one ad (YA-16). Every pair is checked before any of it shows. Each pair is shown alike until it has had pairViews views; from then the pair people tap most is shown most, and the others keep restShare of the views so that a change is noticed.",
+  "headlines": 5,
+  "texts": 5,
+  "pairViews": 200,
+  "restShare": 0.3
+ },
+ "versions": {
+  "rule": "One ad in several languages (YA-17): the business writes each itself, and a screen shows the one in the reader's language, else the first. Every language is checked like the first.",
+  "max": 20
+ },
+ "follow": {
+  "rule": "Cards and collections follow what they show (YA-18): title, price and places left are read at the moment the ad is shown, never kept with it. What is sold out, paused or gone leaves the ad by itself and comes back when it can be had again; with fewer than least left the ad waits.",
+  "least": 2
+ },
+ "cut": {
+  "rule": "A longer video is played as a part of it (YA-19): 6, 15 or 30 seconds from where the business says. The video itself is never changed or copied, so its checks, its captions and its sound stay what they are. A short video from photos is the slideshow.",
+  "seconds": [
+   6,
+   15,
+   30
+  ],
+  "longest": 180
+ },
+ "remind": {
+  "rule": "An ad that opens a free event has Remind me (YA-22). Nothing happens until the person presses it; then they are going, with the event's own reminders, and can stop it there."
+ },
+ "starts": {
+  "rule": "Ready starts (YA-23): a kind of business, with its goal, kind of ad, button and subject filled in. Everything can be changed.",
+  "list": [
+   {
+    "id": "shop",
+    "goal": "sales",
+    "format": "collection",
+    "button": "shopNow",
+    "subject": "clothes"
+   },
+   {
+    "id": "food",
+    "goal": "traffic",
+    "format": "photo",
+    "button": "seeMenu",
+    "subject": "food"
+   },
+   {
+    "id": "events",
+    "goal": "tickets",
+    "format": "event",
+    "button": null,
+    "subject": "events"
+   },
+   {
+    "id": "teaching",
+    "goal": "courses",
+    "format": "lesson",
+    "button": null,
+    "subject": "education"
+   },
+   {
+    "id": "services",
+    "goal": "questions",
+    "format": "message",
+    "button": "sendMessage",
+    "subject": "work"
+   },
+   {
+    "id": "travel",
+    "goal": "tickets",
+    "format": "experience",
+    "button": null,
+    "subject": "travel"
+   },
+   {
+    "id": "apps",
+    "goal": "installs",
+    "format": "app",
+    "button": null,
+    "subject": "software"
+   },
+   {
+    "id": "creator",
+    "goal": "watched",
+    "format": "video",
+    "button": "watchMore",
+    "subject": "art"
+   }
+  ]
+ },
+ "drafts": {
+  "rule": "Suggested words (YA-24) are written on the device from what the ad opens and YuhShi's own sentences, never by an outside service, and only fill the boxes: the person reads, changes and sends them. A picture made with AI is marked on the ad for everyone, and with a product, place or service of the business a person at YuhShi looks that it shows it as it is.",
+  "each": 2
+ },
+ "rights": {
+  "rule": "Who made each photo, video or song and until when it may be used (YA-25). The ad stops before that day has ended anywhere on Earth, and can be sent again once there is a new date.",
+  "whats": [
+   "photo",
+   "video",
+   "song"
+  ],
+  "max": 5,
+  "nameMax": 60,
+  "firstZoneHours": 14
+ },
+ "cover": {
+  "rule": "The preview shades what words and buttons cover on a full-screen ad and says what always shows (YA-26): Ad, who pays, and Skip.",
+  "top": 0.13,
+  "foot": 0.32
+ },
+ "extra": {
+  "rule": "One thing people can do or see in an ad (YA-20): a poll with the business's own answers, a question with ready answers, or a countdown to a real day. Answering is free for the business and never a must. Each person answers once. Only totals are kept, apart from the mark that someone answered, so nobody, YuhShi included, can tell who chose what; the business sees them from few answers on, and people who answered see no numbers. A poll never asks about anything private (where.searchPrivate).",
+  "formats": [
+   "photo",
+   "video",
+   "carousel",
+   "slideshow",
+   "vista",
+   "post"
+  ],
+  "kinds": [
+   "poll",
+   "question",
+   "countdown"
+  ],
+  "questionMax": 80,
+  "options": {
+   "min": 2,
+   "max": 4,
+   "textMax": 30
+  },
+  "ready": [
+   "yes",
+   "no",
+   "notSure"
+  ],
+  "countdowns": [
+   "starts",
+   "opens",
+   "ends"
+  ],
+  "countdownRule": "A countdown shows whole days, never seconds, and is gone when its day is over. With an event it follows the event's own day. An ad that says Ends stops with that day, and once it has run that day can't be moved to a later one, so it is never made up."
+ },
+ "creators": {
+  "rule": "A creator's video as an ad (YA-21): only a video made in a YuhCampaign, posted for everyone, and only while its creator's yes lasts. The business asks on the page both share, with a last day; the creator says yes, with that day or an earlier one, or no, which is never explained. The creator can take the yes back at any time: every ad with the video stops at once. The ad says Paid partnership and whose video it is, and never shows to someone the creator is in a block with.",
+  "maxDays": 365,
+  "defaultDays": 30
+ },
+ "running": {
+  "rule": "Looking after running ads (YA-29 to YA-36).",
+  "calendar": "Every ad by its days. A business's own ads that want the same area on the same days are named.",
+  "tired": {
+   "rule": "An ad is tired when its taps for each view fell by this share, its last days against its first ones, with enough views in both. A fresh version is suggested as a copy to test: the one that runs goes on.",
+   "days": 7,
+   "minViews": 1000,
+   "fall": 0.4
+  },
+  "stops": {
+   "rule": "A word or a product taken out of every ad at once: every ad that has it stops, now and later, until it is allowed again. A business does it for its own ads; one person from YuhShi for every business, and another allows it again. Each business is told why.",
+   "wordMin": 2,
+   "wordMax": 60,
+   "most": 50
+  },
+  "watch": {
+   "rule": "Someone who signed in somewhere new within newDeviceHours and raises all the ads together to timesUsual the most the business ever used in a day (30 days), or fromCents if that is more, stops the spending until the owner or a manager confirms it is them. A page that doesn't open is asked again every hour and stops its ad after pageLooks looks. Far more taps than an ad usually gets are said to the business.",
+   "newDeviceHours": 24,
+   "timesUsual": 3,
+   "fromCents": 5000,
+   "usualDays": 30,
+   "pageLooks": 3,
+   "tapsTimes": 5,
+   "tapsFrom": 50
+  },
+  "roles": {
+   "rule": "Who does what with a business's ads. The owner and the managers (admins) do everything; only the owner gets money back and sees what is left. Someone who makes ads prepares them, and the owner or a manager sends them. Someone who only looks changes nothing. Forms people sent and their questions are for the owner and managers.",
+   "member": [
+    "make",
+    "look"
+   ]
+  },
+  "byWords": "Where and when, said in a sentence, read on the device with fixed words (YuhAssist). It only fills choices; the person checks them. What wasn't understood is left alone.",
+  "practice": {
+   "rule": "A practice ad goes through the same checks, is never shown to anyone, never asks a person at YuhShi and never uses money. Its figures are made up and always marked as practice.",
+   "days": 7
+  }
  }
 }

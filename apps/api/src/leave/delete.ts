@@ -159,7 +159,7 @@ export async function remove(tx: Db, table: string, where: string, params: unkno
 }
 
 const EVIDENCE = "status = 'escalated'";
-/** Videos other people paid for: the lessons of a YuhCourse somebody else has. */
+/** Videos other people paid for: the lessons of a YuhShi Course somebody else has. */
 const PAID_LESSON = 'id IN (SELECT cl.lesson_id FROM learn_course_lessons cl JOIN learn_enrolments e ON e.course_id = cl.course_id WHERE e.user_id <> $1)';
 const IN_CHAT = 'id IN (SELECT attachment_id FROM chat_messages WHERE attachment_id IS NOT NULL)';
 

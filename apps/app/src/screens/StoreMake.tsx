@@ -3,7 +3,6 @@
  * app and every new version; what people already have keeps running while a change waits. A price needs YuhMarket's
  * seller checks; free apps need nothing more.
  */
-import { need, needTick, needWords } from '../needs';
 import type { TogetherWay } from '@yuhshi/registers/together';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -25,6 +24,7 @@ import { pickItemFile, pickPreviewPicture } from '../market-upload';
 import { appName, chosenMade, kindWords, openApp, openMade, runApp, storeProblem, useWords, type Developer, type MadeApp } from '../store';
 import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
+import { need, needTick, needWords } from '../needs';
 
 const L = S.listing;
 type Making = { developer: Developer; apps: MadeApp[] };
@@ -74,7 +74,7 @@ export function StoreMaking({ nav }: { nav: Navigate }) {
           ) : d ? (
             <>
               {d.paused !== null ? <Banner tone="warning" icon="pause" message={w.t('market.sellerPaused', { why: d.paused })} testID="store-dev-paused" /> : null}
-              <Button fullWidth icon="add" label={w.t('store.newApp')} disabled={d.paused !== null || data!.apps.length >= L.maxApps} onPress={() => openMade(nav, null)} testID="store-new" />
+              <Button fullWidth icon="add" label={w.t('store.newApp')} needs={[need(!(d.paused !== null), w.t('need.paused')), need(!(data!.apps.length >= L.maxApps), w.t('need.full', { n: w.number(L.maxApps) }))]} onPress={() => openMade(nav, null)} testID="store-new" />
             </>
           ) : null}
         </View>
@@ -262,7 +262,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                     ))}
                   </View>
                 ) : null}
-                <Button variant="secondary" fullWidth icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || (a?.pictures.length ?? 0) >= L.maxPictures} onPress={() => void picture('picture')} testID="store-edit-add-picture" />
+                <Button variant="secondary" fullWidth icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} needs={[need(!((a?.pictures.length ?? 0) >= L.maxPictures), w.t('need.full', { n: w.number(L.maxPictures) }))]} disabled={busy !== null} onPress={() => void picture('picture')} testID="store-edit-add-picture" />
                 {wrong('pictures')}
               </View>
               {f.kind === 'mini-app' ? (
@@ -349,7 +349,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="success" icon="check" message={note} testID="store-edit-note" /> : null}
           {f.kind ? (
             <View style={{ gap: space.sm }}>
-              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} disabled={busy !== null} needs={[need(a?.state !== 'waiting', w.t('need.beingChecked'))]} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
+              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} disabled={busy !== null} needs={[need(a?.state !== 'waiting', w.t('need.beingChecked')), needWords(w, f.name, { label: w.t('store.field.name'), field: 'store-edit-name' }, L.nameMin), needWords(w, f.line, { label: w.t('store.field.line'), field: 'store-edit-line' }, L.lineMin), needWords(w, f.about, { label: w.t('store.field.about'), field: 'store-edit-about' }, L.aboutMin), ...(a?.missing ?? []).filter((m) => m === 'icon' || m === 'code').map((m) => need(false, w.t('need.add', { what: w.t(`store.missing.${m}` as WordKey) }), m === 'icon' ? 'store-edit-icon' : 'store-edit-file'))]} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
               <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="store-edit-save" />
               <Text variant="meta.footnote" tone="secondary">{w.t('store.checkedBy')}</Text>
               {a?.hasLive ? <Button fullWidth variant="secondary" label={w.t('store.seePage')} onPress={() => openApp(nav, a.id)} testID="store-edit-page" /> : null}

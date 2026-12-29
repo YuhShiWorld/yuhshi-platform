@@ -1,7 +1,7 @@
 import { ORIGIN } from '@yuhshi/registers';
 import { publicFetch, type PublicItem } from './addresses';
 
-/** YuhLessons and YuhCourses on yuhshi.com (registers/learn.v1.json publicPages): never a count of people. */
+/** YuhLessons and YuhShi Courses on yuhshi.com (registers/learn.v1.json publicPages): never a count of people. */
 type Teacher = { username: string | null; displayName: string | null; country: string | null } | null;
 type Card = { code: string; title: string | null; language: string | null; seconds: number; subject: string; level: string; teacher: Teacher; rating: number | null; path: string };
 export type PublicLesson = Card & { steps: number; still: boolean };

@@ -2,7 +2,6 @@
  * YuhSupport, the Help centre and live help (registers/support.v1.json; build session M1): answers first, also without
  * a connection; then a person from YuhShi, now if somebody is there and later if not, always said plainly.
  */
-import { needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { View, type ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -30,6 +29,7 @@ import { useWritingBar } from '../typing';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 import { useOnce } from '../use-once';
+import { needChoice, needOnline, needWords } from '../needs';
 
 const P = parts.chat;
 type W = ReturnType<typeof useApp>['w'];

@@ -137,6 +137,9 @@ def handler(state):
                 'steps': [] if state == 'payouts-empty' else [{'id': 'pyo_01JD3Z8K7Q2M4N5P6R7S8TPYO9', 'did': 'stop', 'by': 'Amara Ngozi Adaeze Okafor-Eze', 'note': 'All sales to one buyer within an hour, from a new account.', 'at': '2026-12-23T09:00:00.000Z'}]})
         if '/internal/v1/ads' in url and url.endswith('/picture'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'checks', 'fixtures', 'ad-wide.jpg'), 'rb').read())
+        if '/internal/v1/ads/stops' in url:
+            stops = [{'id': 'ast_1', 'word': 'miracle cloth', 'thing': None, 'at': '2026-12-26T10:00:00.000Z', 'by': 'amara.ngozi.ada.okafor.eze', 'mayEnd': True}, {'id': 'ast_2', 'word': 'free gold', 'thing': None, 'at': '2026-12-25T10:00:00.000Z', 'by': 'kofi.b', 'mayEnd': False}]
+            return send(200, {'ok': True, 'count': 1284, 'touches': []} if route.request.method == 'POST' else {'ok': True, 'stops': stops})
         if url.endswith('/internal/v1/ads/areas'):
             return send(200, {'ok': True, 'days': 7, 'areas': [{'place': p, 'could': c, 'shown': n} for p, c, n in (('home', 210482, 18204), ('events', 48210, 9120), ('hop', 0, 0), ('yarns', 1, 1), ('instream', 96020, 31044))]})
         if '/internal/v1/ads' in url:
@@ -239,7 +242,7 @@ def switches(state):
     return {'ok': True, 'oneIsEnough': test, 'coming': reg['coming']['names'], 'features': rows}
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-message', 'message'), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('claims', 'claims'), ('claims-empty', 'claims-empty'), ('claims-missing', 'claims-missing'), ('claims-sure', 'claims-sure'), ('payments', 'payments'), ('payments-empty', 'payments-empty'), ('payments-missing', 'payments-missing'), ('payouts', 'payouts'), ('payouts-empty', 'payouts-empty'), ('payouts-missing', 'payouts-missing'), ('switches', 'switches'), ('switches-asked', 'switches-asked'), ('switches-off', 'switches-off'), ('switches-place', 'switches-place'), ('switches-missing', 'switches-missing'), ('ads', 'ads'), ('ads-empty', 'ads-empty'), ('ads-missing', 'ads-missing'), ('campaigns', 'campaigns'), ('campaigns-missing', 'campaigns-missing'), ('campaigns-empty', 'campaigns-empty'), ('surveys', 'surveys'), ('surveys-missing', 'surveys-missing'), ('surveys-answers', 'surveys-answers'), ('surveys-empty', 'surveys-empty'), ('rights', 'rights'), ('rights-empty', 'rights-empty'), ('console-letter', 'letter'), ('console-letter-empty', 'letter-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-message', 'message'), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('claims', 'claims'), ('claims-empty', 'claims-empty'), ('claims-missing', 'claims-missing'), ('claims-sure', 'claims-sure'), ('payments', 'payments'), ('payments-empty', 'payments-empty'), ('payments-missing', 'payments-missing'), ('payouts', 'payouts'), ('payouts-empty', 'payouts-empty'), ('payouts-missing', 'payouts-missing'), ('switches', 'switches'), ('switches-asked', 'switches-asked'), ('switches-off', 'switches-off'), ('switches-place', 'switches-place'), ('switches-missing', 'switches-missing'), ('ads', 'ads'), ('ads-empty', 'ads-empty'), ('ads-missing', 'ads-missing'), ('ads-stop', 'ads-stop'), ('campaigns', 'campaigns'), ('campaigns-missing', 'campaigns-missing'), ('campaigns-empty', 'campaigns-empty'), ('surveys', 'surveys'), ('surveys-missing', 'surveys-missing'), ('surveys-answers', 'surveys-answers'), ('surveys-empty', 'surveys-empty'), ('rights', 'rights'), ('rights-empty', 'rights-empty'), ('console-letter', 'letter'), ('console-letter-empty', 'letter-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -265,7 +268,7 @@ with sync_playwright() as p:
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
             if state in (None, 'message', 'empty', 'error', 'choose', 'missing'):
-                page.get_by_role('tab', name='Reports').click()
+                page.get_by_role('tab', name='Reports', exact=True).click()
                 page.wait_for_timeout(400)
             if state == 'message':
                 page.get_by_test_id('open-message-msg_1').click()
@@ -333,6 +336,11 @@ with sync_playwright() as p:
                     page.get_by_text('What happened').click()
                     page.get_by_text('How full each area is').click()
                     page.get_by_text('Inside long videos').wait_for()
+                if state == 'ads-stop':
+                    page.get_by_text('Take a word out of every ad').click()
+                    page.get_by_label('A word or a few').fill('miracle cloth')
+                    page.get_by_role('button', name='Find the ads').click()
+                    page.get_by_text('1,284 ads would stop.').scroll_into_view_if_needed()
                 if state == 'ads-missing':
                     page.get_by_role('button', name='Decline').first.click()
                     page.get_by_role('button', name='Decline').first.click()

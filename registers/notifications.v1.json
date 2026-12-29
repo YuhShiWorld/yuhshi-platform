@@ -65,7 +65,7 @@
   {
    "id": "class-reminder",
    "default": true,
-   "what": "A live class of a YuhCourse you are in is coming up (a day before and 10 minutes before), as set in Keep up settings for the course"
+   "what": "A live class of a YuhShi Course you are in is coming up (a day before and 10 minutes before), as set in Keep up settings for the course"
   },
   {
    "id": "class-live",
@@ -101,6 +101,16 @@
    "id": "invite-joined",
    "default": true,
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
+  },
+  {
+   "id": "keep-ask",
+   "default": true,
+   "what": "Someone asks to keep up with your private profile"
+  },
+  {
+   "id": "keep-yes",
+   "default": true,
+   "what": "Someone with a private profile said yes to you"
   },
   {
    "id": "card-asked",
@@ -182,10 +192,26 @@
    "default": true,
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
-  { "id": "service-trouble", "default": true, "what": "Something you use isn't working right now, said once in place of a notice for each thing it touches, and once more when it works again" },
-  { "id": "call-back", "default": true, "what": "You said you would call someone back, at the time you chose (with Call back)" },
-  { "id": "new-sign-in", "default": true, "what": "Someone signed in to your account on a new device; comes through quiet hours and can be softer, never silent in YuhShi" },
-  { "id": "account-recovered", "default": true, "what": "Your account was recovered; comes through quiet hours" },
+  {
+   "id": "service-trouble",
+   "default": true,
+   "what": "Something you use isn't working right now, said once in place of a notice for each thing it touches, and once more when it works again"
+  },
+  {
+   "id": "call-back",
+   "default": true,
+   "what": "You said you would call someone back, at the time you chose (with Call back)"
+  },
+  {
+   "id": "new-sign-in",
+   "default": true,
+   "what": "Someone signed in to your account on a new device; comes through quiet hours and can be softer, never silent in YuhShi"
+  },
+  {
+   "id": "account-recovered",
+   "default": true,
+   "what": "Your account was recovered; comes through quiet hours"
+  },
   {
    "id": "hop-open",
    "default": true,
@@ -275,6 +301,11 @@
    "id": "work-moved",
    "default": true,
    "what": "something new in your YuhWork: someone asks for a quote, a quote, words, a delivery, changes, a late date or a stop"
+  },
+  {
+   "id": "licence-moved",
+   "default": true,
+   "what": "a request for a licence of its own moved on: someone asks for one of your items, a price for you, bought, or not this time"
   },
   {
    "id": "feedback-moved",
@@ -397,6 +428,16 @@
    "what": "A bigger daily amount for your business's ads waits for a second person, or was answered"
   },
   {
+   "id": "ad-ready",
+   "default": true,
+   "what": "Someone in your business finished an ad and it waits for you to send it"
+  },
+  {
+   "id": "ad-held",
+   "default": true,
+   "what": "Your business's ads stopped using money, because a new sign-in raised what they use"
+  },
+  {
    "id": "campaign-answered",
    "default": true,
    "what": "A brief of your business was checked"
@@ -455,6 +496,16 @@
    "id": "shop-answered",
    "default": true,
    "what": "A person checked the words of your shop"
+  },
+  {
+   "id": "show-asked",
+   "default": true,
+   "what": "Someone would like to hang one of your works in their exhibition"
+  },
+  {
+   "id": "show-answered",
+   "default": true,
+   "what": "A person at YuhShi looked at your exhibition"
   },
   {
    "id": "portfolio-answered",
@@ -519,12 +570,12 @@
   {
    "id": "keep-up-week",
    "default": true,
-   "what": "This week from your Keep ups, only for who chose it: once a week, new YuhCourses, YuhEvents coming up and Lives missed"
+   "what": "This week from your Keep ups, only for who chose it: once a week, new YuhShi Courses, YuhEvents coming up and Lives missed"
   },
   {
    "id": "keep-up-thing",
    "default": true,
-   "what": "Something new in a YuhKin, a YuhSpace or a YuhCourse you are in, or from a shop, a place or a YuhBlog topic you keep up with; only what you chose to hear right away (a YuhSpace's live room at the start), one notice an hour for each at most, never a count"
+   "what": "Something new in a YuhKin, a YuhSpace or a YuhShi Course you are in, or from a shop, a place or a YuhBlog topic you keep up with; only what you chose to hear right away (a YuhSpace's live room at the start), one notice an hour for each at most, never a count"
   }
  ],
  "never": [
@@ -609,8 +660,8 @@
   "liveKinds": [
    "live",
    "rooms",
-    "live-classes"
-   ],
+   "live-classes"
+  ],
   "timing": [
    "now",
    "daily",
@@ -641,9 +692,9 @@
     "live",
     "rooms",
     "glints",
-     "live-classes",
+    "live-classes",
     "replies"
-    ],
+   ],
    "rest": "daily",
    "dailyAt": "18:00",
    "firstLineSeconds": 6,

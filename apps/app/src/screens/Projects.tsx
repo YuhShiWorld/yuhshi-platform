@@ -1,5 +1,4 @@
 /** YuhWork › Projects (registers/talent.v1.json): paid pieces of work from businesses, for people who offer services; and one project, with what someone answers. Never how many others did. */
-import { needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { talent as R } from '@yuhshi/registers/talent';
@@ -14,6 +13,7 @@ import { isolate } from '../text-breaks';
 import { kindWords, openWork } from '../work';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { needOnline, needWords } from '../needs';
 
 type Found = { items: Project[]; more: boolean; answers: MyAnswer[]; offers: boolean };
 

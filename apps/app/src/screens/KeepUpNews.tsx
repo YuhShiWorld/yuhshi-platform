@@ -3,7 +3,7 @@
  * what you may still see. Play all plays the videos as one set. "Change what you hear" says why it came and opens that
  * person's Keep up settings. No counts anywhere.
  */
-import { needOnline } from '../needs';
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -22,6 +22,7 @@ import { requestWatch } from '../viewer-bus';
 import { openYarns } from '../yarns';
 import { openEvent } from './Events';
 import type { Navigate } from './Shell';
+import { needOnline } from '../needs';
 
 type Thing = { what: 'video' | 'event' | 'listing' | 'list' | 'course' | 'missed'; id: string; format: string; title: string | null; wide: boolean; startsAt: string | null };
 type Group = { person: { userId: string; displayName: string | null; username: string | null } | null; things: Thing[] };
@@ -80,7 +81,7 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
         const name = p?.displayName ?? (p?.username ? handleText(p.username) : w.t('video.someone'));
         return (
           <Section key={p?.userId ?? 'someone'}>
-            <Row leading={<Avatar name={name} size={40} hue={threadHue(p?.userId)} />} title={name} detail={w.t('news.change', { name })} onPress={() => p && openKeepUpSettings({ target: 'person', targetId: p.userId, name, hide: () => void load(), restore: () => void load() })} testID={`news-person-${p?.userId}`} />
+            <Row leading={<PersonDoor person={p} inside><Avatar name={name} size={40} hue={threadHue(p?.userId)} /></PersonDoor>} title={name} detail={w.t('news.change', { name })} onPress={() => p && openKeepUpSettings({ target: 'person', targetId: p.userId, name, hide: () => void load(), restore: () => void load() })} testID={`news-person-${p?.userId}`} />
             {g.things.map((t) => (
               <Row
                 key={t.id}

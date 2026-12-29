@@ -46,9 +46,9 @@ export function unprotectTranslation(html: string): string {
 }
 
 /**
- * Google Cloud Translation (v3), the engine chosen with YuhShi's Google Cloud set-up (connector `google-cloud`, role
- * translation). It signs in as the service's own identity on Google Cloud (Cloud Run's metadata server): no key file.
- * Needs the Cloud Translation API switched on in the project and the role "Cloud Translation API User" for the service.
+ * Google Cloud Translation (v3), through the connector `google-cloud`: `token` comes from `googleToken` with the key
+ * pasted in the Console, wherever YuhShi runs. Without `token` it asks Google's own servers who it is (Cloud Run).
+ * Needs the Cloud Translation API switched on in the project and the role "Cloud Translation API User" for the key.
  */
 export function googleTranslator(o: { projectId: string; fetch: Fetch; token?: () => Promise<string> }): TextTranslator {
   let cached: { token: string; until: number } | null = null;

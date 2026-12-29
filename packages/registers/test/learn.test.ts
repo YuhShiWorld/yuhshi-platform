@@ -39,7 +39,7 @@ describe('YuhLearn', () => {
     expect(shownAverage([5, 5, 5, 5])).toBeNull();
     expect(shownAverage([5, 4, 4, 5, 4])).toBe(4.4);
   });
-  it('makes a YuhCourse from 3 or more YuhLessons of 5 minutes or more', () => {
+  it('makes a YuhShi Course from 3 or more YuhLessons of 5 minutes or more', () => {
     expect(courseReady([400, 400])).toBe('few');
     expect(courseReady([400, 400, 299])).toBe('short');
     expect(courseReady([300, 400, 500])).toBeNull();

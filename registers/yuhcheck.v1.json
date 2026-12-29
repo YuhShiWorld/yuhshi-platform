@@ -12,7 +12,7 @@
   { "id": "videos", "group": "things", "icon": "video", "decides": "machine-person", "where": "Every video before anyone sees it", "in": "registers/video.v1.json; apps/api/src/video.ts", "needs": null },
   { "id": "sound", "group": "things", "icon": "music", "decides": "machine-person", "where": "Sound in videos, YuhComments, YuhTurns and YuhPub replays", "in": "registers/rights.v1.json; apps/api/src/modules/rights.ts", "needs": null },
   { "id": "words", "group": "things", "icon": "edit", "decides": "you", "where": "Words people write to each other", "in": "packages/scan/src/text.ts and Kind Words", "needs": null },
-  { "id": "sale", "group": "things", "icon": "market", "decides": "person", "where": "YuhMarket items, YuhStore apps, YuhWork services, paid YuhCourses, YuhAds, YuhCampaign briefs and YuhSurvey", "in": "each service's desk in the Console", "needs": null },
+  { "id": "sale", "group": "things", "icon": "market", "decides": "person", "where": "YuhMarket items, YuhStore apps, YuhWork services, paid YuhShi Courses, YuhAds, YuhCampaign briefs and YuhSurvey", "in": "each service's desk in the Console", "needs": null },
   { "id": "check-ins", "group": "live", "icon": "safety", "decides": "you", "where": "YuhHop, YuhGo, G-YuhGo, and for the host in YuhPub, YuhEvents and YuhSpace rooms", "in": "registers/calls.v1.json yuhcheck", "needs": null },
   { "id": "calls", "group": "live", "icon": "camera", "decides": "machine", "where": "The picture in YuhHop, on your own phone", "in": "registers/now.v1.json", "needs": null },
   { "id": "age", "group": "people", "icon": "lock", "decides": "partner", "where": "Before meeting, writing to or calling someone", "in": "apps/api/src/modules/age.ts", "needs": "age" },
@@ -44,5 +44,5 @@
   "keptHours": 24
  },
  "never": ["used for ads, YuhInsights, matching or recommendations", "a score, badge or rank for a person", "shown to anyone but the person whose thing it is and YuhShi's safety team", "a promise that something is safe"],
- "waitsFor": ["The virus check's own server and the list of known harmful sites (google-web-risk): both come with the owner's Google Cloud account. Until then files and links say so.", "Real phones for YuhHop's picture check (claude/real-phone-checks.md)"]
+ "waitsFor": ["The virus check's own server and the list of known harmful sites (google-web-risk): the first comes with YuhShi's own server, the second with Google Web Risk's key in the Console. Until then files and links say so.", "Real phones for YuhHop's picture check (claude/real-phone-checks.md)"]
 }

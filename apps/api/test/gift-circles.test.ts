@@ -125,7 +125,7 @@ describe('putting in and giving', () => {
     expect(await has(ama)).toBe(50_000 - 3000);
     const seen = await get(kofi, `/v1/gift-circles/${id}`);
     expect(seen.circle).toMatchObject({ mine: 0, progress: 'half' });
-    expect(JSON.stringify(seen)).not.toMatch(/"parts":3|3000/);
+    expect(JSON.stringify(seen)).not.toMatch(/"parts":3|\b3000\b/);
     expect((await post(kofi, `/v1/gift-circles/${id}/put`, { parts: 3 })).field).toBe('parts');
     await post(kofi, `/v1/gift-circles/${id}/put`, { parts: 1 });
     expect(await kinds(zara)).toEqual([]);

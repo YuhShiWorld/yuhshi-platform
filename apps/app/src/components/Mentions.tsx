@@ -3,25 +3,15 @@
  * person; anyone who no longer exists or has blocked you stays plain words. An old handle from a recent rename opens
  * the right person. Words are isolated so a mention in another direction never jumps across them.
  */
-import { openYarns } from '../yarns';
-import { YarnCollections } from './YarnCollections';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
 import { linksIn } from '@yuhshi/registers/link-previews';
 import { LinkPreviewFor } from './LinkPreview';
 import { commentTimes, mentionsIn } from '@yuhshi/registers/video';
-import { space } from '@yuhshi/tokens';
-import { Avatar, Button, handleText, Text, useTheme } from '@yuhshi/ui';
+import { handleText, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { requestWatch } from '../viewer-bus';
-import { ListsSection } from './Lists';
-import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
+import { openPerson } from '../person';
 import { isolate } from '../text-breaks';
 import { openOutside } from '../outside';
-import { PortfolioButton } from './PortfolioParts';
-import { AppSheet } from './AppSheet';
-
-type Person = { userId: string; displayName: string | null; username: string | null; nameScript?: string | null; previousUsername?: string | null; changedName?: boolean };
 
 /**
  * While a video's own words are written (post screen, ＋, editing, translations): the reason an @name in them can't be
@@ -87,7 +77,6 @@ export function webParts(text: string): { text: string; url?: string }[] {
 export function MentionText({ text, links, variant = 'body.primary', color, tone, after, testID, lines, times, plain, card = true }: { text: string; links?: Record<string, string> | null; variant?: 'body.primary' | 'body.secondary'; color?: string; tone?: 'secondary'; after?: ReactNode; testID?: string; lines?: number; plain?: boolean; card?: boolean; times?: { seconds: number; onSeek: (at: number) => void; spoken: (time: string) => string } | null }) {
   const { w } = useApp();
   const { colors } = useTheme();
-  const [open, setOpen] = useState<string | null>(null);
   // `plain`: a hidden copy that only measures the words (Read more): no links, no test ids.
   const parts = plain ? [{ text: text.replace(/@[a-z0-9._]{2,30}/gi, (h) => handleText(h.slice(1))) }] : mentionParts(text, links ?? {});
   return (
@@ -102,7 +91,7 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
               color={colors.brand.text}
               accessibilityRole="link"
               accessibilityHint={w.t('mentions.opens')}
-              onPress={() => setOpen(p.username!)}
+              onPress={() => openPerson({ username: p.username! })}
               style={{ fontWeight: '600' }}
               testID={`mention-${p.username}`}
             >
@@ -140,101 +129,7 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
       </Text>
       {/* The first web address gets Facebook's preview card under the words (registers/link-previews.v1.json). */}
       {card && !plain ? <LinkPreviewFor words={text} testID={testID ? `${testID}-link` : 'link-preview'} /> : null}
-      {open ? <PersonSheet username={open} onClose={() => setOpen(null)} /> : null}
     </>
-  );
-}
-
-/** A person opened from an @mention: their names, Keep up, and their videos. Never their real name. */
-export function PersonSheet({ username, onClose }: { username: string; onClose: () => void }) {
-  const { w, session, snap } = useApp();
-  const [data, setData] = useState<{ person: Person; keepingUp: boolean; self: boolean } | null | false>(null);
-  const [keeping, setKeeping] = useState(false);
-  const keeper = useKeepUpToggle();
-  useEffect(() => {
-    void session.api.get<{ person: Person; keepingUp: boolean; self: boolean }>(`/v1/people/by-username/${encodeURIComponent(username)}`).then((r) => {
-      if (r.ok) {
-        setData(r.data);
-        setKeeping(r.data.keepingUp);
-      } else setData(false);
-    });
-  }, [session, username]);
-  const p = data ? data.person : null;
-  const name = p?.displayName ?? `@${username}`;
-  return (
-    <AppSheet open title={name} onClose={onClose} testID="person-sheet">
-      {data === false ? (
-        <Text variant="body.secondary" tone="secondary" testID="person-missing">{w.t('mentions.missing')}</Text>
-      ) : !p ? null : (
-        <View style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <Avatar name={name} size={56} />
-            <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-              <Text variant="heading.card">{name}{p.nameScript ? ` · ⁨${p.nameScript}⁩` : ''}</Text>
-              {p.username ? <Text variant="body.secondary" tone="secondary">{handleText(p.username)}{p.previousUsername ? ` · ${w.t('edits.wasUsername', { name: handleText(p.previousUsername) })}` : ''}</Text> : null}
-              {p.changedName ? <Text variant="meta.footnote" tone="secondary">{w.t('edits.changedName')}</Text> : null}
-            </View>
-          </View>
-          {data && !data.self ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button
-                size="sm"
-                variant="primary"
-                icon={keeping ? 'check' : 'add'}
-                selected={keeping}
-                label={keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
-                accessibilityLabel={keeping ? w.t('video.keepingUpName', { name }) : w.t('video.keepUpWith', { name })}
-                onPress={() => keeper.toggle(p.userId, name, !keeping, setKeeping)}
-                testID="person-keep-up"
-              />
-              {/* Their videos in Discover's two sections (NEW UPDATE, owner 2026-12-18): Glints and Videos, like YouTube's
-                  Shorts and Videos tabs. */}
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="video"
-                label={w.t('mentions.videos')}
-                onPress={() => {
-                  openYarns({ from: p.userId });
-                  onClose();
-                }}
-                testID="person-videos"
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="video"
-                label={w.t('discover.glints')}
-                onPress={() => {
-                  requestWatch({ kind: 'from', userId: p.userId, shape: 'vertical' });
-                  onClose();
-                }}
-                testID="person-glints"
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="full-screen"
-                label={w.t('profile.wideVideos')}
-                onPress={() => {
-                  requestWatch({ kind: 'from', userId: p.userId, shape: 'wide' });
-                  onClose();
-                }}
-                testID="person-wide-videos"
-              />
-              {/* Their best work, when they let this person see it (registers/portfolios.v1.json). */}
-              <PortfolioButton userId={p.userId} onOpen={onClose} />
-            </View>
-          ) : null}
-          <KeepUpUndo state={keeper} testID="person-keep-up-undo" />
-          {/* Their public lists (owner, 2026-12-17); never across a block, only videos you may see. */}
-          {/* Their YuhYarn collections (owner, 2026-12-23): pinned YuhYarns kept past 24 hours. */}
-          {data && !data.self ? <YarnCollections userId={p.userId} mine={false} onPlay={onClose} testID="person-yarn-collections" /> : null}
-          {data && !data.self ? <ListsSection userId={p.userId} mine={false} onPlay={onClose} testID="person-lists" /> : null}
-          <Text variant="meta.footnote" tone="secondary">{w.t('mentions.address', { address: `yuhshi.com/@${p.username ?? username}` })}</Text>
-        </View>
-      )}
-    </AppSheet>
   );
 }
 

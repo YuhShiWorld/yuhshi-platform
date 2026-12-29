@@ -1,5 +1,5 @@
 /**
- * What you hear from a YuhKin, a YuhSpace, a YuhCourse, a shop, a YuhTopic, a place or a YuhBlog topic (Keep up
+ * What you hear from a YuhKin, a YuhSpace, a YuhShi Course, a shop, a YuhTopic, a place or a YuhBlog topic (Keep up
  * settings, section 1, LOCKED; build session M1): inside the same sheet as for people, with only the choices and kinds
  * that mean something for it. One in which you are is left on its own page, so it has no Stop here.
  */
@@ -77,7 +77,7 @@ export function useThing(target: ThingTarget, id: string): { setting: KeepUpSett
 const nothing = () => undefined;
 export const openThingAlerts = (target: ThingTarget, id: string, name: string) => openKeepUpSettings({ target, targetId: id, name, hide: nothing, restore: nothing });
 
-/** On the page of a YuhKin, a YuhSpace or a YuhCourse someone is in: the way to what they hear from it. */
+/** On the page of a YuhKin, a YuhSpace or a YuhShi Course someone is in: the way to what they hear from it. */
 export function ThingAlertsButton({ target, id, name }: { target: ThingTarget; id: string; name: string }) {
   const { w } = useApp();
   return <Button size="sm" variant="secondary" icon="notifications" label={w.t('things.hear')} accessibilityLabel={w.t('keepUpAlerts.title', { name })} onPress={() => openThingAlerts(target, id, name)} testID={`thing-hear-${target}`} />;

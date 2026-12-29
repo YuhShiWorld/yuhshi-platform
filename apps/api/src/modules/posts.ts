@@ -1,3 +1,4 @@
+import { notHidden, partOpen, askToKeepUp, keptForKeepUps, meantForEveryone, modeOf, settleVideos } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
 import { dropSourceFor, keepCut } from './drops';
 import { DUET_SHOWN, canHaveDuets, duetAudience, duetFor, duetShownTo, duetWaits, firstsOf, keepDuet, type DuetWith } from './duets';
@@ -254,7 +255,7 @@ export async function keepUpsOnly(db: Db, viewerId: string, ownerId: string): Pr
   return mutual.length > 0 || areConnected(db, viewerId, ownerId);
 }
 
-export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'> & { except_ids?: string[] | null; duet_of?: string | null }): Promise<boolean> {
+export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'> & { id?: string; except_ids?: string[] | null; duet_of?: string | null }): Promise<boolean> {
   if (v.status === 'deleted' || v.status === 'escalated') return false;
   if (viewerId === v.owner_id) return true;
   if (v.status !== 'posted') return false;
@@ -264,7 +265,7 @@ export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' 
   // A YuhDuet shows two people: whoever may not see the first video doesn't see it here either.
   if (v.duet_of && !(await duetShownTo(db, viewerId, v.duet_of))) return false;
   if (v.visibility === 'everyone') return true;
-  if (v.visibility === 'connected') return keepUpsOnly(db, viewerId, v.owner_id);
+  if (v.visibility === 'connected') return (await keepUpsOnly(db, viewerId, v.owner_id)) || (!!v.id && keptForKeepUps(db, viewerId, v.id, v.owner_id));
   return false;
 }
 
@@ -391,6 +392,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
       const v = (await postFor(tx, subject))!;
       if (visibility === 'everyone' && (await reviewedPublic(tx, userId)) < video.publishing.firstPublicReviewedByPerson) await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [subject]);
       else await post(tx, v, now);
+      await settleVideos(tx, userId, subject);
       return { payload: { format, visibility, kind: 'text' } };
     }
     type Up = { id: string; format: string; copy: string; storage_key: string; content_type: VideoType; bytes: string | number; seconds: number; width: number; height: number; loudness: Loudness | null };
@@ -442,6 +444,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     await keepDuet(tx as unknown as Db, subject, userId, first, payload, now);
     if (format === 'yarns') await yarnExtras(tx, subject, userId, payload, now);
     if (track) await keepVideoTrack(tx as unknown as Db, subject, track, now);
+    await settleVideos(tx, userId, subject);
     return { payload: { format, visibility } };
   }
 
@@ -478,6 +481,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (v.status === 'removed') return no('forbidden', 'This video was removed. Ask for a person to look again first.');
     const waits = await duetAudience(tx as unknown as Db, v, visibility);
     if (waits) return no('forbidden', waits);
+    // On a private or hidden profile the choice is kept, and shows as far as the profile allows (profile-mode.ts).
+    await tx.query('DELETE FROM mode_videos WHERE video_id = $1', [v.id]);
     await tx.query('UPDATE video_posts SET visibility = $2 WHERE id = $1', [v.id, visibility]);
     if (payload.except !== undefined) {
       const except = exceptFrom(payload.except, userId);
@@ -488,6 +493,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (visibility === 'everyone' && v.status === 'posted' && !v.reviewed_by && (await reviewedPublic(tx, userId)) < video.publishing.firstPublicReviewedByPerson) {
       await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [v.id]);
     }
+    await settleVideos(tx, userId, v.id);
     return { payload: { visibility } };
   }
 
@@ -562,9 +568,17 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
   if (type === 'keep_up.started') {
     const exists = (await tx.query('SELECT 1 FROM users WHERE id = $1', [creator])).length > 0;
     if (!exists || (await blockedEitherWay(tx, userId, creator))) return no('notFound', 'This person isn’t available.');
+    // A hidden profile is not there; a private one is asked first (profile-mode.ts).
+    if ((await modeOf(tx, creator, now)).now === 'hidden') return no('notFound', 'This person isn’t available.');
+    const asked = await askToKeepUp(tx, userId, creator, now);
+    if (asked === 'many') return no('rateLimited', 'You asked a lot of people today. Ask more tomorrow.');
+    if (asked === 'new-ask') await notify(tx, { userId: creator, kind: 'keep-ask', subject: userId, actorId: userId, now });
+    if (asked !== 'keeps') return { payload: {} };
     await tx.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, creator, now.toISOString()]);
   } else {
     await tx.query('DELETE FROM keep_up WHERE user_id = $1 AND creator_id = $2', [userId, creator]);
+    // Taking back an ask. One that was answered with a no stays, so it can't be asked again at once.
+    if ((await tx.query('DELETE FROM keep_asks WHERE asker_id = $1 AND person_id = $2 AND no_at IS NULL RETURNING asker_id', [userId, creator])).length) await tx.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'keep-ask' AND actor_id = $2", [creator, userId]);
   }
   return { payload: {} };
 }
@@ -674,7 +688,7 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
     if (d.status === 'refused') return removeVideo(tx, v, now, d.rule, d.reason);
     if (d.status === 'held') return void (await tx.query("UPDATE video_posts SET status = 'held', rule = $2 WHERE id = $1", [v.id, d.rule]));
     // A person looks at a new account's first public videos before anyone else sees them.
-    if (v.visibility === 'everyone' && (await reviewedPublic(tx, v.owner_id)) < video.publishing.firstPublicReviewedByPerson) {
+    if ((await meantForEveryone(tx, v)) && (await reviewedPublic(tx, v.owner_id)) < video.publishing.firstPublicReviewedByPerson) {
       return void (await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [v.id]));
     }
     await post(tx, v, now);
@@ -1246,7 +1260,7 @@ export function postsModule(ctx: AppContext) {
         for (const v of list) {
           if (v.visibility === 'connected') {
             if (!connected.has(v.owner_id)) connected.set(v.owner_id, await keepUpsOnly(ctx.db, userId, v.owner_id));
-            if (!connected.get(v.owner_id)) continue;
+            if (!connected.get(v.owner_id) && !(await keptForKeepUps(ctx.db, userId, v.id, v.owner_id))) continue;
           }
           out.push(v);
         }
@@ -1367,7 +1381,7 @@ export function postsModule(ctx: AppContext) {
       for (const v of rows) {
         if (v.owner_id !== userId && v.visibility === 'connected') {
           if (!connected.has(v.owner_id)) connected.set(v.owner_id, await keepUpsOnly(ctx.db, userId, v.owner_id));
-          if (!connected.get(v.owner_id)) continue;
+          if (!connected.get(v.owner_id) && !(await keptForKeepUps(ctx.db, userId, v.id, v.owner_id))) continue;
         }
         may.push(v);
       }
@@ -1420,6 +1434,7 @@ export function postsModule(ctx: AppContext) {
       const owner = req.params.id === 'me' ? userId : req.params.id;
       if (!isId(owner, 'user')) return fail(reply, 'notFound', 'This profile isn’t available.');
       if (owner !== userId && (await ctx.db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [userId, owner])).length) return reply.send({ ok: true, collections: [] });
+      if (!(await partOpen(ctx.db, userId, owner, 'collections', ctx.now()))) return reply.send({ ok: true, collections: [] });
       const cols = await ctx.db.query<{ id: string; name: string }>('SELECT id, name FROM yarn_collections WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY created_at ASC', [owner]);
       const out = [];
       for (const c of cols) {
@@ -1606,6 +1621,7 @@ export function postsModule(ctx: AppContext) {
       // YuhSpotlight (MVP2): asked and waiting for the creator's answer, or in it now.
       const spot = new Map((await ctx.db.query<{ video_id: string; answer: string | null; removed_at: string | null }>('SELECT video_id, answer, removed_at FROM spotlight WHERE video_id = ANY($1)', [ids])).map((r) => [r.video_id, r.removed_at ? 'out' : (r.answer ?? 'asked')]));
       const from = (n: number | undefined) => (n !== undefined && n >= FROM ? n : null);
+      const chosen = new Map((await ctx.db.query<{ video_id: string; was: string }>('SELECT video_id, was FROM mode_videos WHERE video_id = ANY($1)', [rows.map((v) => v.id)])).map((r) => [r.video_id, r.was]));
       return reply.send({
         ok: true,
         items: (await withCodes(ctx.db, rows)).map((v) => {
@@ -1615,6 +1631,8 @@ export function postsModule(ctx: AppContext) {
             ...item(v, me.get(userId)),
             translations: translations.get(v.id) ?? {},
             visibility: v.visibility,
+            // What they chose, while a private or hidden profile holds it back.
+            ...(chosen.has(v.id) ? { chosen: chosen.get(v.id) } : {}),
             holdComments: v.hold_comments,
             ...ownerStatus(v),
             mayAskAgain: v.status === 'removed' && !v.appealed,
@@ -1924,7 +1942,7 @@ export function postsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const mine = await ctx.db.query<{ creator_id: string }>(
-        'SELECT k.creator_id FROM keep_up k WHERE k.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1)) ORDER BY k.at DESC',
+        `SELECT k.creator_id FROM keep_up k WHERE k.user_id = $1 AND ${notHidden('k.creator_id')} AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1)) ORDER BY k.at DESC`,
         [userId],
       );
       const away = req.query.all ? new Set<string>() : await awayFor(ctx.db, userId);

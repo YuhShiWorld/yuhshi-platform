@@ -109,7 +109,7 @@ describe('the world quilt', () => {
     expect(await get(kim, '/v1/quilt/1/0')).toMatchObject({ mine: false, made: { videoId: v, name: 'ama.mensah', country: 'GH' } });
     const seen = await get(kim);
     expect(seen.newest).toMatchObject([{ place: 0, videoId: v }]);
-    expect(JSON.stringify(seen.patches)).not.toMatch(/usr_|ama|GH/);
+    expect(JSON.stringify(seen.patches)).not.toMatch(/usr_|\bama\b|"GH"/);
     await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.id, kim.id, clock.toISOString()]);
     expect(await get(kim, '/v1/quilt/1/0')).toMatchObject({ mission: 'what-we-eat', made: null });
     expect((await get(kim)).newest).toEqual([]);

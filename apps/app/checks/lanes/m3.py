@@ -4,6 +4,7 @@ STATES: (name, path, signed in, setup), like l20.py's; names start with 'm3-'.
 answer(api, method, path, req): what the pretend server says, as (status, data), or None to leave it to l20.py.
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
+import json
 import re
 from urllib.parse import parse_qs, urlparse
 
@@ -29,6 +30,20 @@ STATES = [
     ('m3-item-month', '/market', True, 'm3-item-month'),
     ('m3-lists', '/profile', True, 'm3-lists'),
     ('m3-library', '/market/library', True, 'm3'),
+    ('m3-lic', '/market/licensing', True, 'm3-lic'),
+    ('m3-lic-only', '/market/licensing', True, 'm3-lic-only'),
+    ('m3-lic-none', '/market/licensing', True, 'm3-lic-none'),
+    ('m3-lic-offline', '/market/licensing', True, 'm3-lic-offline'),
+    ('m3-lic-wider', '/market', True, 'm3-lic-wider'),
+    ('m3-lic-mine', '/market/library', True, 'm3-lic-mine'),
+    ('m3-lic-one', '/market/library/licence?id=lic_1', True, 'm3-lic-one'),
+    ('m3-lic-own', '/market/library/licence?id=lic_2', True, 'm3-lic-own'),
+    ('m3-lic-ask', '/market/licensing/ask?id=lst_2', True, 'm3-lic-ask'),
+    ('m3-lic-waiting', '/market/library/request?id=lca_1', True, 'm3-lic-waiting'),
+    ('m3-lic-priced', '/market/library/request?id=lca_2', True, 'm3-lic-priced'),
+    ('m3-lic-paid', '/market/library/request?id=lca_4', True, 'm3-lic-paid'),
+    ('m3-lic-maker', '/market/library/request?id=lca_3', True, 'm3-lic-maker'),
+    ('m3-lic-side', '/market/selling', True, 'm3-lic-side'),
     ('m3-library-empty', '/market/library', True, 'm3-empty'),
     ('m3-orders', '/market/library', True, 'm3-orders'),
     ('m3-order', '/market/library', True, 'm3-order'),
@@ -57,6 +72,29 @@ STATES = [
     ('m3-together-needs', '/discover', True, 'group-m3-together-needs'),
     ('m3-together-ask', '/discover', True, 'group-m3-together-ask'),
     ('m3-together-joined', '/discover', True, 'group-m3-together-joined'),
+    # Profiles, their modes and first messages (owner, 2026-12-29).
+    ('m3-person', '/person?name=amara.ngozi', True, 'm3-person'),
+    ('m3-person-both', '/person?name=amara.ngozi', True, 'm3-person-both'),
+    ('m3-person-first', '/person?name=amara.ngozi', True, 'm3-person-first'),
+    ('m3-person-private', '/person?name=amara.ngozi', True, 'm3-person-private'),
+    ('m3-person-asks', '/person?name=amara.ngozi', True, 'm3-person-asks'),
+    ('m3-person-away', '/person?name=amara.ngozi', True, 'm3-person-away'),
+    ('m3-person-gone', '/person?name=amara.ngozi', True, 'm3-person-gone'),
+    ('m3-person-self', '/person?name=amara.ngozi', True, 'm3-person-self'),
+    ('m3-person-more', '/person?name=amara.ngozi', True, 'm3-person-more'),
+    ('m3-person-write', '/person?name=amara.ngozi', True, 'm3-person-write'),
+    ('m3-person-answer', '/person?name=amara.ngozi', True, 'm3-person-answer'),
+    ('m3-modes', '/settings/profile-and-availability', True, 'm3-modes'),
+    ('m3-modes-asks', '/settings/profile-and-availability', True, 'm3-modes-asks'),
+    ('m3-modes-private', '/settings/profile-and-availability', True, 'm3-modes-private'),
+    ('m3-modes-away', '/settings/profile-and-availability', True, 'm3-modes-away'),
+    ('m3-modes-day', '/settings/profile-and-availability', True, 'm3-modes-day'),
+    ('m3-modes-hide', '/settings/profile-and-availability', True, 'm3-modes-hide'),
+    ('m3-mine-private', '/discover/mine', True, 'm3-mine-private'),
+    ('m3-modes-week', '/settings/profile-and-availability', True, 'm3-modes-week'),
+    # Ready to send: a tap too early says what is missing, above a full button and under a small one.
+    ('m3-needs-work', '/work', True, 'm3-needs-work'),
+    ('m3-needs-new', '/market/selling', True, 'm3-needs-new'),
     ('m3-store-connected', '/settings/apps', True, 'm3-store'),
     # Settings › Basic phone (owner, 2026-12-25): nothing linked yet, the code, a linked phone, stopped and locked, no code here.
     ('m3-basic', '/settings/basic-phone', True, 'm3-basic'),
@@ -291,8 +329,103 @@ def work(setup, method, path, q):
     return 200, {'ok': True}
 
 
+AMARA = {'userId': 'usr_amara1', 'displayName': 'Amara Ngozi Adaeze Okafor', 'username': 'amara.ngozi', 'country': 'NG'}
+
+
+def answer_person(setup, method, path):
+    how = setup.replace('m3-person', '').strip('-')
+    if path.startswith('/v1/profiles/'):
+        if how == 'gone':
+            return 404, {'ok': False, 'code': 'notFound', 'message': 'This profile isn’t here.'}
+        p = {'ok': True, 'person': AMARA, 'self': False, 'private': False, 'closed': False, 'state': 'here', 'away': None, 'keepsUp': False, 'withYou': False, 'asked': False, 'asksYou': False, 'write': 'no', 'call': False, 'languages': ['en', 'ig', 'fr'], 'lists': True, 'collections': True, 'videos': True}
+        p.update({
+            'both': {'keepsUp': True, 'withYou': True, 'write': 'yes', 'call': True}, 'more': {'keepsUp': True, 'withYou': True, 'write': 'yes', 'call': True},
+            'first': {'withYou': True, 'write': 'first'}, 'write': {'withYou': True, 'write': 'first'}, 'answer': {'keepsUp': True, 'write': 'answer'},
+            'private': {'private': True, 'closed': True, 'videos': False, 'lists': False, 'collections': False, 'languages': [], 'person': {**AMARA, 'country': None}},
+            'asks': {'asksYou': True}, 'self': {'self': True},
+            'away': {'keepsUp': True, 'withYou': True, 'write': 'yes', 'state': 'away', 'away': {'until': '2027-01-08T17:00:00.000Z', 'reason': 'travelling'}},
+        }.get(how, {}))
+        return 200, p
+    if path == '/v1/videos/sets':
+        one = lambda n, t, wide: {'id': f'vid_p{n}', 'title': t, 'seconds': 42, 'format': 'glints', 'still': False, 'creator': AMARA, 'country': 'NG', 'hashtags': [], 'captions': None, 'comments': 'everyone'}
+        return 200, {'ok': True, 'set': {'items': [one(1, 'Jollof on an open fire, the way my grandmother taught us in Enugu', False), one(2, 'Morning market in Onitsha', False), one(3, None, False), one(4, 'How we tie a gele in two minutes', False)]}}
+    if path == '/v1/yarns':
+        return 200, {'ok': True, 'yarns': [{'id': 'vid_y1'}]}
+    if path.startswith('/v1/chat/with/') and method == 'GET':
+        msgs = [{'id': 'msg_01JD3Z8K7Q2M4N5P6R7S8T9V0W', 'mine': False, 'at': '2026-12-28T10:00:00.000Z', 'words': 'Hello, I saw your video about the night market in Kumasi. May I ask you something about the stalls?', 'edited': False}] if how == 'answer' else []
+        return 200, {'ok': True, 'person': AMARA, 'canWrite': how == 'answer', 'how': 'answer' if how == 'answer' else 'first', 'translates': False, 'more': False, 'messages': msgs}
+    return None
+
+
+def answer_modes(setup):
+    asks = [{'person': AMARA, 'at': '2026-12-28T09:00:00.000Z'}, {'person': {'userId': 'usr_k1', 'displayName': 'Kwame Asante', 'username': 'kwame', 'country': 'GH'}, 'at': '2026-12-27T09:00:00.000Z'}] if setup.endswith('asks') else []
+    week = {'from': 22, 'to': 7, 'days': ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']} if setup.endswith('week') else None
+    away = setup.endswith('asks')
+    return 200, {'ok': True, 'state': 'away' if away else 'here', 'asks': asks, 'reach': [AMARA] if away else [], 'mode': {'private': away, 'state': 'away' if away else 'here', 'until': '2027-01-08T17:00:00.000Z' if away else None, 'reason': 'travelling' if away else None, 'week': week, 'reach': [AMARA['userId']] if away else [], 'parts': {'country': 'everyone', 'languages': 'everyone', 'lists': 'keep-ups', 'collections': 'everyone'}}}
+
+
+LIC = lambda c: {k: c[k] for k in ('id', 'category', 'picture', 'preview', 'title', 'seller')}
+
+
+def licence(i, kind, c, **more):
+    return {'id': f'lic_{i}', 'number': ['YL-7KQ4-M2XD', 'YL-3HNB-W8RT', 'YL-9CFA-J5VE'][i - 1], 'kind': kind, 'item': LIC(c), 'what': None, 'place': None, 'length': None, 'only': False, 'videos': False, 'at': '2026-12-20T10:00:00.000Z', 'until': None,
+            'runs': True, 'shown': False, 'named': False, 'orderId': 'ord_1', **more}
+
+
+WANTS = 'The song under a short film about fishermen on the lagoon, for festivals and then online.'
+
+
+def licence_ask(i, state, role='asker', c=None, **more):
+    return {'id': f'lca_{i}', 'role': role, 'item': LIC(c or CARDS[1]), 'other': LONG if role == 'maker' else KOFI, 'what': WANTS, 'place': 'several', 'length': '3y', 'only': False, 'videos': True, 'state': state, 'why': None, 'price': None, 'currency': 'USD',
+            'gets': None, 'goodUntil': None, 'answerBy': '2027-01-04T10:00:00.000Z', 'licenceId': None, 'at': '2026-12-28T10:00:00.000Z', **more}
+
+
+def answer_licences(setup, method, path):
+    if path == '/v1/market/licensing':
+        if setup == 'm3-lic-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now. Try again in a moment.'}
+        own = setup == 'm3-lic-only'
+        rows = [] if setup == 'm3-lic-none' else [{**LIC(c), 'price': None if own else p, 'currency': 'USD'} for c, p in ((CARDS[1], 999), (CARDS[4], 2499), (CARDS[3], 14900))]
+        return 200, {'ok': True, 'groups': [] if not rows else ['music-audio', 'art-photos', 'design'], 'more': bool(rows) and not own, 'items': rows}
+    if path == '/v1/market/licences':
+        rows = [licence(1, 'commercial', CARDS[1], shown=setup == 'm3-lic-one', named=setup == 'm3-lic-one'), licence(2, 'own', CARDS[2], what=WANTS, place='several', length='3y', only=True, until='2029-12-20T10:00:00.000Z'), licence(3, 'personal', CARDS[3], runs=False)]
+        return 200, {'ok': True, 'licences': rows}
+    asks = [licence_ask(1, 'asked'), licence_ask(2, 'priced', price=45000, goodUntil='2027-01-05T10:00:00.000Z', c=CARDS[4], only=True), licence_ask(3, 'asked', 'maker', only=True), licence_ask(4, 'paid', licenceId='lic_2'), licence_ask(5, 'closed', why='maker-no', c=CARDS[2])]
+    if path == '/v1/market/licence-asks':
+        return 200, {'ok': True, 'asks': [asks[2], licence_ask(6, 'priced', 'maker', price=45000, gets=40500, goodUntil='2027-01-05T10:00:00.000Z')] if setup == 'm3-lic-side' else [a for a in asks if a['role'] == 'asker']}
+    if path.startswith('/v1/market/licence-asks/'):
+        return 200, {'ok': True, 'ask': next((a for a in asks if a['id'] == path.split('/')[4]), asks[0])}
+    if path.endswith('/licence-asks'):
+        return 200, {'ok': True, 'item': LIC(CARDS[1]), 'takes': True, 'sound': True, 'open': None}
+    if path.endswith('/licensing'):
+        return 200, {'ok': True, 'may': True, 'takes': True, 'only': {'until': '2029-12-20T10:00:00.000Z'} if setup == 'm3-lic-side' else None}
+    return None
+
+
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path.startswith('/v1/market/') and ('licen' in path):
+        said = answer_licences(setup, method, path)
+        if said:
+            return said
+    if setup.startswith('m3-person'):
+        said = answer_person(setup, method, path)
+        if said:
+            return said
+    if setup == 'group-people' and path == '/v1/go/people':
+        # Someone unavailable among them: writing instead of ringing.
+        return 200, {'ok': True, 'people': [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR', 'away': True}, {'userId': 'usr_go3', 'username': 'priya', 'displayName': 'Priya Nair', 'country': 'IN'}]}
+    if setup == 'm3-mine-private' and path == '/v1/me/videos':
+        mine = lambda i, title, was, now: {'id': 'vid_M' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-20T10:00:00.000Z', 'visibility': now, **({'chosen': was} if was else {}), 'holdComments': False, 'status': 'posted', 'stage': None, 'translations': {}, 'hashtags': [], 'waiting': 0}
+        return 200, {'ok': True, 'items': [mine('1', 'Akwaaba: how we welcome guests', 'everyone', 'connected'), mine('2', 'Our street on market day', None, 'only-me')]}
+    if path == '/v1/me/profile-mode/goes-on' and setup.startswith('m3-modes'):
+        return 200, {'ok': True, 'more': True, 'items': [
+            {'kind': 'work', 'id': 'wjb_1', 'title': 'A logo and a shop sign for a family bakery in Kumasi', 'with': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'at': None},
+            {'kind': 'order', 'id': 'ord_1', 'title': 'The night market of Onitsha', 'with': 'Kwame Asante', 'at': None},
+            {'kind': 'lesson', 'id': 'tls_1', 'title': None, 'with': 'Priya Nair', 'at': '2027-01-04T17:00:00.000Z'},
+            {'kind': 'event', 'id': 'evt_1', 'title': 'Tea with the world', 'with': None, 'at': '2027-01-08T17:00:00.000Z'}]}
+    if path == '/v1/me/profile-mode' and setup.startswith('m3-modes'):
+        return answer_modes(setup)
     if path.startswith('/v1/me/basic-phone') and setup.startswith('m3-basic'):
         if setup == 'm3-basic-offline':
             return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now. Try again in a moment.'}
@@ -351,8 +484,9 @@ def answer(api, method, path, req):
     m = re.match(r'^/v1/market/items/(lst_\d)$', path)
     if m:
         c = next(x for x in CARDS if x['id'] == m.group(1))
+        held = {'has': True, 'held': ['personal'], 'asks': True} if setup == 'm3-lic-wider' else {}
         more = {'clip': {'kind': 'audio', 'seconds': 30, 'width': None, 'height': None}, 'pictures': []} if c['preview'] == 'audio' else {'sample': 'Aa Bb Cc 123 Ẹ káàárọ̀'} if c['preview'] == 'sample' else {}
-        return 200, {'ok': True, 'item': item(c, **more)}
+        return 200, {'ok': True, 'item': item(c, **more, **held)}
     if path == '/v1/market/library':
         return 200, {'ok': True, 'items': [] if setup == 'm3-empty' else [
             {**CARDS[2], 'way': 'once', 'gotAt': '2026-12-20T10:00:00.000Z', 'until': None, 'orderId': 'ord_1', 'files': [{'id': 'fil_9', 'name': 'The night market of Onitsha, parts one to six.epub', 'bytes': 24000000, 'ext': 'epub', 'check': 'harmful'}], 'whatsNew': {'note': 'Part six is here.', 'at': '2026-12-22T10:00:00.000Z'}},
@@ -514,7 +648,101 @@ def prepare_call(page, setup):
     page.wait_for_timeout(500)
 
 
+def prepare_person(page, setup):
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    see('person-missing' if setup.endswith('gone') else 'person-self' if setup.endswith('self') else 'person-actions')
+    if setup in ('m3-person', 'm3-person-both'):
+        see('person-video-vid_p1')
+    if setup.endswith('more'):
+        page.get_by_test_id('person-more').click()
+        see('person-more-sheet')
+    if setup.endswith(('write', 'answer')):
+        # The chat's own answers belong to m1.py; here one with a first message.
+        page.route(re.compile(r'/v1/chat/with/usr_amara1(\?|$)'), lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(answer_person(setup, 'GET', '/v1/chat/with/usr_amara1')[1])))
+        page.get_by_test_id('person-write').click()
+        see('chat-first-line' if setup.endswith('write') else 'chat-first-ask')
+    page.wait_for_timeout(400)
+
+
+def prepare_modes(page, setup):
+    tap = lambda tid: page.get_by_test_id(tid).first.click()
+    page.get_by_test_id('pmode-now').wait_for()
+    if setup.endswith('private'):
+        tap('pmode-who-private')
+        tap('pmode-apply')
+        page.get_by_test_id('pmode-apply-needs-attention').wait_for()
+    if setup.endswith(('-away', '-day')):
+        tap('pmode-state-away')
+        if setup.endswith('-day'):
+            page.get_by_test_id('pmode-length-menu').click()
+            tap('pmode-length-day')
+        tap('pmode-apply')
+        page.get_by_test_id('pmode-length-error' if setup.endswith('-away') else 'pmode-apply-needs').wait_for()
+    if setup.endswith('-hide'):
+        tap('pmode-state-hidden')
+        page.get_by_test_id('pmode-goes-on').scroll_into_view_if_needed()
+    if setup.endswith('week'):
+        page.get_by_test_id('pmode-day-sunday').scroll_into_view_if_needed()
+    page.wait_for_timeout(400)
+
+
+def prepare_licences(page, setup):
+    tap = lambda tid: page.get_by_test_id(tid).first.click()
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+    if setup in ('m3-lic', 'm3-lic-only', 'm3-lic-none', 'm3-lic-offline'):
+        see({'m3-lic-none': 'licence-none', 'm3-lic-offline': 'licence-problem'}.get(setup, 'licence-items'))
+        if setup == 'm3-lic-only':
+            tap('licence-use-only')
+            page.wait_for_timeout(500)
+    if setup == 'm3-lic-wider':
+        tap('market-item-lst_4')
+        see('market-ways')
+        page.get_by_test_id('market-ask-licence').scroll_into_view_if_needed()
+    if setup == 'm3-lic-mine':
+        tap('market-library-tab-licences')
+        see('licence-lic_1')
+    if setup in ('m3-lic-one', 'm3-lic-own'):
+        see('licence-paper')
+        if setup == 'm3-lic-one':
+            page.get_by_test_id('licence-see').scroll_into_view_if_needed()
+    if setup == 'm3-lic-ask':
+        see('licence-send')
+        tap('licence-send')
+        see('licence-what-error')
+    if setup in ('m3-lic-waiting', 'm3-lic-priced', 'm3-lic-paid', 'm3-lic-maker'):
+        see('licence-asked')
+        if setup == 'm3-lic-maker':
+            page.get_by_test_id('licence-price').fill('450')
+    if setup == 'm3-lic-side':
+        tap('market-listing-lst_m2')
+        see('licence-side')
+        page.get_by_test_id('licence-side').scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if setup.startswith('m3-lic'):
+        return prepare_licences(page, setup)
+    if setup.startswith('m3-person'):
+        return prepare_person(page, setup)
+    if setup.startswith('m3-modes'):
+        return prepare_modes(page, setup)
+    if setup == 'm3-mine-private':
+        page.get_by_test_id('mine-manage-vid_M1').wait_for()
+        return page.wait_for_timeout(400)
+    if setup == 'm3-needs-new':
+        page.get_by_test_id('market-new').click()
+        page.get_by_test_id('market-edit-send').click()
+        # Only the category is missing, so its own box says it (rule "before-sending").
+        page.get_by_test_id('market-edit-category-error').wait_for()
+        page.get_by_test_id('market-edit-category-error').scroll_into_view_if_needed()
+        return page.wait_for_timeout(400)
+    if setup == 'm3-needs-work':
+        page.get_by_test_id('work-ask-wsv_1').first.click()
+        page.get_by_test_id('work-ask-send').click()
+        page.get_by_test_id('work-ask-brief-error').wait_for()
+        return page.wait_for_timeout(400)
     if setup.startswith('m3-basic'):
         page.get_by_test_id({'m3-basic-linked': 'basic-texts', 'm3-basic-locked': 'basic-stopped', 'm3-basic-offline': 'basic-problem'}.get(setup, 'basic-number')).wait_for()
         if setup == 'm3-basic-code':

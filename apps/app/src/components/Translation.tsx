@@ -1,4 +1,3 @@
-import { need, needChoice } from '../needs';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -9,6 +8,7 @@ import { Button, Check, Row, StarRating, Text, TextField, TranslatedText, useThe
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { TapAWord } from './Phrases';
+import { need } from '../needs';
 
 /** Language Settings, opened from the rating sheet anywhere; the shell gives the way there. */
 let toLanguage: (() => void) | null = null;

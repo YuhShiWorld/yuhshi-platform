@@ -104,7 +104,7 @@ export interface TranslationReport {
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 const MARKUP = /<\/?\w+[^>]*>|\[[^\]]+\]\([^)]+\)/g;
-const NAME = /\bG-YuhGo\b|\bYuh[A-Z][A-Za-z]*\b/g;
+const NAME = /\bG-YuhGo\b|\bYuhShi (?:Course|Tutor)s?\b|\bYuh[A-Z][A-Za-z]*\b/g;
 const ENDS = /[.!?؟。！？](?=\s|$)/g;
 const toDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 const sorted = (xs: Iterable<string>) => [...xs].sort();

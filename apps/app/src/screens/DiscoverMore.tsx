@@ -3,7 +3,6 @@
  * (registers/meet.v1.json). Nobody is shown in YuhMeet until they choose to be; nothing is counted or ranked for others;
  * missions have no streaks and no country rankings; YuhSpotlight plays only what creators said yes to.
  */
-import { needOnline } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -22,6 +21,7 @@ import { kinChosen, KinGroupPage, kinName, kinProposed, openKin, takeKinProposed
 import { meetFilterAsked, takeMeetFilter } from '../world-bus';
 import { useTaken } from '../use-taken';
 import type { Navigate } from './Shell';
+import { needOnline } from '../needs';
 
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null; languages: string[]; interests: string[]; intro: string | null };
 type MeetSettings = { visible: boolean; interests: string[]; intro: string };

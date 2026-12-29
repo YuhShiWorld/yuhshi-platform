@@ -24,7 +24,7 @@ export default async function CertificatesPage({ params }: Props) {
         <p className="lead">A certificate says what someone really finished on YuhShi, and anyone they give it to can check it.</p>
         <h2>What you can have one for</h2>
         <ul>
-          <li>A whole YuhCourse, once you have finished every lesson in it.</li>
+          <li>A whole course, once you have finished every lesson in it.</li>
           <li>{hours.slice(0, -1).join(', ')} or {hours.at(-1)} hours of YuhLessons that teach one language. A lesson counts once you have watched it to its end, and at most {w.number(R.milestones.dayHours)} hours count for one day.</li>
         </ul>
         <p>Finishing is free and shows in YuhLearn without a certificate. Nobody has to buy one.</p>

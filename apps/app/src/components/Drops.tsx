@@ -6,7 +6,6 @@
  * and muted until then; someone removed stays blurred, muted and nameless. The people in a drop find Remove me here,
  * and its starter Withdraw everywhere. Nothing is encoded anywhere: each picture is the file its own phone sent.
  */
-import { needChoice } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +24,7 @@ import { tileLayout } from '../calls/GroupStage';
 import { canCut, cutLengths, makeCut } from '../calls/drop-cut';
 import { editVideo } from '../create/video/host';
 import { preparePost, requestCreate } from '../viewer-bus';
+import { needChoice } from '../needs';
 
 type Listed = DropSummary & { live?: boolean; you?: { answer: string; starter: boolean } | null };
 export type PlanPerson = { userId: string | null; displayName: string | null; username: string | null; country: string | null; clear: boolean; heard: boolean; offsetMs: number; seconds: number | null; file: string };

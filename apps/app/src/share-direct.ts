@@ -48,9 +48,9 @@ export function useShareLinks(api: Api, open: boolean) {
  * Connect: a window is opened at once on the tap (browsers block one opened after waiting), then sent to the
  * platform's sign-in. Where no window can open, the sign-in opens in this tab and its page leads back.
  */
-export async function connectAccount(api: Api, account: string): Promise<ApiResult<{ url: string }>> {
+export async function connectAccount(api: Api, account: string, live = false): Promise<ApiResult<{ url: string }>> {
   const win = typeof window !== 'undefined' ? window.open('', 'yuhshi-connect', 'popup,width=520,height=720') : null;
-  const r = await api.post<{ url: string }>(`/v1/share/links/${account}`);
+  const r = await api.post<{ url: string }>(`/v1/share/links/${account}`, live ? { live: true } : undefined);
   if (!r.ok) {
     win?.close();
     return r;

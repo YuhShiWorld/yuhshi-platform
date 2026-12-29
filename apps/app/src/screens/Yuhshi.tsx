@@ -1,4 +1,3 @@
-import { need, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
@@ -32,6 +31,7 @@ import { TurnWing, type Wing } from '../components/TurnWing';
 import { usePassport } from '../passport';
 import { openMoment } from '../passport-bus';
 import type { Navigate } from './Shell';
+import { need, needOnline, needWords } from '../needs';
 
 /**
  * The YuhShi tab (Master Blueprint sections 7, 8, 9, 20; registers/exchanges.v1.json): ask for a YuhShi, take your

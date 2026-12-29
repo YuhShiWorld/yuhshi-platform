@@ -52,11 +52,12 @@ export function MarketTag({ label, free = false, testID }: { label: string; free
   );
 }
 
-export function MarketCardView({ card, onPress, width }: { card: MarketCard; onPress: () => void; width?: number }) {
+export function MarketCardView({ card, onPress, width, tag }: { card: MarketCard; onPress: () => void; width?: number | undefined; /** Said in place of the price. */ tag?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const { compact } = useSpacing();
-  const price = priceWords(w, useSay(), card);
+  const say = useSay();
+  const price = tag ?? priceWords(w, say, card);
   const from = card.seller.country ? w.country(card.seller.country) : null;
   return (
     <Pressable
@@ -81,7 +82,7 @@ export function MarketCardView({ card, onPress, width }: { card: MarketCard; onP
         {isolate(card.title)}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-        <MarketTag label={price} free={card.from === null} />
+        <MarketTag label={price} free={!tag && card.from === null} />
         {card.licence ? <MarketTag label={w.t('market.licence')} /> : null}
       </View>
       <Text variant="meta.footnote" tone="secondary">

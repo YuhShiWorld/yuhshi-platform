@@ -4,7 +4,6 @@
  * has one worldwide feed (the docked writing bar, rule 24), the YuhSpaces that link to it and public YuhEvents on its
  * interest. Members propose more groups; YuhShi's content team answers. No counts, no ranking.
  */
-import { needChoice, needWords } from '../needs';
 import { keepsThing, oneThing } from '../thing-address';
 import { ThingAlertsButton } from '../components/ThingAlerts';
 import { KinAnnouncements, KinBar, KinFeed, useKinTalk } from '../components/KinTalk';
@@ -22,6 +21,7 @@ import { requestWatch } from '../viewer-bus';
 import { eventWhen, openEvent } from './Events';
 import { openSpace } from './Spaces';
 import type { Navigate } from './Shell';
+import { needChoice, needWords } from '../needs';
 
 export type KinGroup = { id: string; interest: string; core: boolean; name: string | null; about: string | null; joined: boolean };
 type Linked = { spaces: { id: string; name: string; type: string; access: string }[]; events: { id: string; title: string; startsAt: string; live: boolean }[] };

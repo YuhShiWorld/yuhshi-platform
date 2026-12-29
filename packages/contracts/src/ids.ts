@@ -27,6 +27,9 @@ export const idPrefixes = {
   appeal: 'apl',
   consent: 'cns',
   listing: 'lst',
+  /** A YuhMarket licence, and a request for one of its own. */
+  licence: 'lic',
+  licenceAsk: 'lca',
   order: 'ord',
   payment: 'pay',
   /** A way to pay someone asked to keep (build session M5). */
@@ -50,6 +53,7 @@ export const idPrefixes = {
   adSet: 'ads',
   adCard: 'acd',
   adChoice: 'awc',
+  adStop: 'ast',
   adLead: 'ald',
   adLine: 'aln',
   /** YuhCampaign: a business's brief, one creator's place in it, and one line of its story. */
@@ -70,6 +74,8 @@ export const idPrefixes = {
   talentAnswer: 'tan',
   /** One piece in someone's portfolio. */
   portfolioPiece: 'pfp',
+  /** An exhibition of works from portfolios (registers/exhibitions.v1.json). */
+  exhibition: 'exb',
   /** What a tutor helps with, one-to-one. */
   tutorOffer: 'tut',
   /** One lesson with a tutor. */
@@ -129,7 +135,7 @@ export const idPrefixes = {
   giftSend: 'gsd',
   /** A held gift waiting for a person's review. */
   giftReview: 'grv',
-  /** A certificate of a finished YuhCourse or a language milestone. */
+  /** A certificate of a finished YuhShi Course or a language milestone. */
   certificate: 'crt',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
@@ -152,7 +158,7 @@ export const idPrefixes = {
   /** One line of live chat in a YuhPub. */
   pubChat: 'pch',
   // Build session M4 (YuhLearn and YuhExplore). A YuhLesson keeps its video's ID.
-  /** A YuhCourse. */
+  /** A YuhShi Course. */
   course: 'crs',
   /** A learner's question on a YuhLesson. */
   lessonQuestion: 'lqn',
@@ -160,7 +166,7 @@ export const idPrefixes = {
   experience: 'exp',
   /** One time an experience happens. */
   exploreSession: 'exs',
-  /** One live class of a YuhCourse. */
+  /** One live class of a YuhShi Course. */
   liveClass: 'lcl',
   /** An invitation to YuhShi: a blank passport with a note. */
   invite: 'inv',

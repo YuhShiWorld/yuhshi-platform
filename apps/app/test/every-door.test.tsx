@@ -79,11 +79,11 @@ describe('shared addresses open in the app', () => {
     expect(sharedLink('/@kofi/lists/abcd2345')).toEqual({ kind: 'list', code: 'abcd2345' });
     for (const p of ['/', '/home', '/market/abcd2345', '/fr/glint/abcd2345', '/glint/short', '/@', '/@a b', '/settings/emails']) expect(sharedLink(p), p).toBeNull();
   });
-  it('someone shared opens over YuhHome, never "not found"', async () => {
+  it('someone shared opens their profile, never "not found"', async () => {
     const { device } = start('/@kofi.boateng', () => null);
-    expect(await screen.findByTestId('person-sheet')).toBeTruthy();
+    expect(await screen.findByTestId('screen-discover.person')).toBeTruthy();
     expect(screen.queryByTestId('not-found')).toBeNull();
-    await waitFor(() => expect(device.pathNow).toBe('/home'));
+    await waitFor(() => expect(device.pathNow).toContain('/person'));
   });
   it('one that is gone says so, and one that could not be reached offers Try again', async () => {
     start('/glint/abcd2345', () => null);

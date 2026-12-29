@@ -2,7 +2,7 @@
  * Group YuhShi (registers/group-yuhshi.v1.json; Master Blueprint L23): 3 to 6 people from different countries who asked
  * for it play one round. The host card says what happens now; clues show together, then everyone guesses. No score.
  */
-import { needChoice } from '../needs';
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -18,6 +18,7 @@ import { Clue, Guess, answerWords, dealt, emptyDraft, type Draft } from '../comp
 import { WingPick, WingShown, type Wing } from '../components/TurnWing';
 import { TurnPhoto } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
+import { need, needChoice } from '../needs';
 
 type Person = { userId: string; displayName: string | null; username: string | null; country: string; isYou: boolean; ready: boolean };
 type ClueView = { of: string; words: string | null; photo: { id: string; status: 'shown' | 'checking' | 'refused' } | null; choices: string[] | null; guess: string | null; answer: string | null; guesses: { by: string; guess: string }[]; /** Yours on their clue; on your own, what each of them gave you. */ wing: Wing | null; wings: { by: string; wing: Wing }[] };
@@ -67,7 +68,7 @@ export function GroupYuhshi({ nav }: { nav: Navigate }) {
   const unchecked = Boolean(snap.me && !snap.me.ageChecked);
   const now = data?.groups[0] ?? null;
   const playing = now?.status === 'clues' || now?.status === 'guesses';
-  const join = <Button fullWidth icon="friends" label={w.t(now ? 'round.new' : 'round.join')} disabled={unchecked || !data} loading={busy === 'join'} onPress={() => void act('join', () => session.api.post<Groups>('/v1/groups/join'))} testID="group-join" />;
+  const join = <Button fullWidth icon="friends" label={w.t(now ? 'round.new' : 'round.join')} needs={[{ ...need(!(unchecked), w.t('need.age')), go: { label: w.t('now.checkAge'), onPress: () => nav.open('settings.age-check') } }]} disabled={!data} loading={busy === 'join'} onPress={() => void act('join', () => session.api.post<Groups>('/v1/groups/join'))} testID="group-join" />;
   return (
     <Page testID="screen-world.group">
       {playing && !unchecked && !said && !problem ? null : <Padded>
@@ -198,7 +199,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
           return (
             <Row
               key={p.userId}
-              leading={<Avatar name={name} size={40} hue={threadHue(p.userId)} />}
+              leading={<PersonDoor person={p} inside><Avatar name={name} size={40} hue={threadHue(p.userId)} /></PersonDoor>}
               title={p.isYou ? w.t('round.you') : name}
               detail={[w.country(p.country), g.status === 'clues' || g.status === 'guesses' ? w.t(p.ready ? 'round.ready' : 'round.still') : null].filter(Boolean).join(' · ')}
               trailing={p.isYou ? undefined : (

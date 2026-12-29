@@ -1,11 +1,11 @@
 /** The parts of making an ad (approved boards, 2026-12-08): the six steps, the choices as cards, and where the ad will show. */
 import { Platform, Pressable, View } from 'react-native';
-import { menuSort } from '@yuhshi/registers/menu-order';
-import type { AdFormat, AdPlace } from '@yuhshi/registers/ads';
-import { borderWidth, iconSize, parts, radius, space, touchTarget } from '@yuhshi/tokens';
+import { ads as R, type AdFormat, type AdPlace } from '@yuhshi/registers/ads';
+import { borderWidth, iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
+import { PictureImage } from './Still';
 import { useApp } from '../context';
 import type { AdThing } from '@yuhshi/registers/ads';
-import { Button, Icon, OnVideo, PassThroughScrims, Text, useCinema, useTheme } from '@yuhshi/ui';
+import { Choice, Button, Icon, OnVideo, PassThroughScrims, Text, useCinema, useTheme } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { isolate } from '../text-breaks';
 import { AdMark } from './AdSlot';
@@ -37,27 +37,8 @@ export function Steps<T extends string>({ label, steps, value, done, reach, onCh
 
 /** One choice out of a few, each on a card of its own, A to Z in the reader's language. */
 export function PickCards<T extends string>({ label, options, value, onChange, testID }: { label: string; options: ReadonlyArray<{ value: T; label: string; hint: string }>; value: T | null; onChange: (v: T) => void; testID: string }) {
-  const { w } = useApp();
-  const { colors } = useTheme();
-  return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: parts.business.gap }} testID={testID}>
-      {menuSort(options, (o) => o.label, w.lang).map((o) => {
-        const on = o.value === value;
-        return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`${o.label}. ${o.hint}`} onPress={() => onChange(o.value)} testID={`${testID}-${o.value}`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: parts.row.minHeight, padding: parts.business.tilePadding, borderRadius: parts.card.radius, borderWidth: A.pickLine, borderColor: on ? colors.brand.fill : colors.border.subtle, backgroundColor: pressed ? colors.background.secondary : colors.background.card })}>
-            <View style={{ width: iconSize.md, height: iconSize.md, borderRadius: radius.full, borderWidth: A.pickLine, borderColor: on ? colors.brand.fill : colors.border.control, alignItems: 'center', justifyContent: 'center' }}>
-              {on ? <View style={{ width: iconSize.md / 2, height: iconSize.md / 2, borderRadius: radius.full, backgroundColor: colors.brand.fill }} /> : null}
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-              <Text variant="body.primary" style={{ fontWeight: '700' }}>{o.label}</Text>
-              <Text variant="body.secondary" tone="secondary">{o.hint}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  // Up to four short ones are one row with the chosen one's hint; more are one line that opens (owner, 2026-12-29: "Minimal things and make them easy to use").
+  return <Choice<T> flush label={label} options={options} value={value} onChange={onChange} layout={options.length >= parts.choice.menuFrom ? 'menu' : 'auto'} testID={testID} />;
 }
 
 /** Where the ad will show, drawn in plain blocks: the place's own layout with the ad's box marked. */
@@ -110,12 +91,26 @@ export function PlacePreview({ place, format }: { place: AdPlace; format: AdForm
 }
 
 /** A sponsored YuhGlint as people will see it: the video's still, the mark, the words and its one button. */
-export function GlintPreview({ video, by, headline, words, open }: { video: string | null; by: string; headline: string; words: string; open: AdThing }) {
+export function GlintPreview({ video, picture = null, by, headline, words, open }: { video: string | null; picture?: string | null; by: string; headline: string; words: string; open: AdThing }) {
   const { w } = useApp();
   return (
-    <View style={{ width: '100%', maxWidth: A.glintPreview, aspectRatio: 9 / 16, alignSelf: 'center', borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: A.mark }} testID="ad-glint-preview">
-      {video ? <StillImage id={video} cover /> : null}
-      <OnVideo><PassThroughScrims /><GlintWords by={by} headline={headline || w.t('ads.f.headline')} words={words || w.t('ads.f.words')} open={open} /></OnVideo>
+    <View style={{ gap: space.sm }}>
+      <View style={{ width: '100%', maxWidth: A.glintPreview, aspectRatio: 9 / 16, alignSelf: 'center', borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: A.mark }} testID="ad-glint-preview">
+        {video ? <StillImage id={video} cover /> : picture ? <PictureImage path={picture} /> : null}
+          <Covered />
+        <OnVideo><PassThroughScrims /><GlintWords by={by} headline={headline || w.t('ads.f.headline')} words={words || w.t('ads.f.words')} open={open} /></OnVideo>
+      </View>
+      <Text variant="meta.footnote" tone="secondary" align="center" testID="ad-cover-says">{w.t('ads.cover')}</Text>
+    </View>
+  );
+}
+/** What words and buttons cover on a full-screen ad, shaded (registers/ads.v1.json cover). */
+function Covered() {
+  const band = { position: 'absolute' as const, start: 0, end: 0, backgroundColor: A.footTint, borderColor: A.markLine, borderStyle: 'dashed' as const };
+  return (
+    <View pointerEvents="none" aria-hidden style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0 }} testID="ad-covered">
+      <View style={{ ...band, top: 0, height: `${R.cover.top * 100}%`, borderBottomWidth: borderWidth.hairline }} />
+      <View style={{ ...band, bottom: 0, height: `${R.cover.foot * 100}%`, borderTopWidth: borderWidth.hairline }} />
     </View>
   );
 }

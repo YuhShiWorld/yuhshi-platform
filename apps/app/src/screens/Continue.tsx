@@ -4,7 +4,6 @@
  * app.yuhshi.com/developers/continue. A company gets only what the person switched on, and never anything on YuhStore's
  * never-reachable list.
  */
-import { need, needWords } from '../needs';
 import { createElement, Fragment, useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { continueRules as R } from '@yuhshi/registers/continue';
@@ -19,6 +18,7 @@ import { continueAsk, deviceCode, forgetContinueAsk, type AskView, type Company,
 import { breakable, isolate } from '../text-breaks';
 import type { ApiResult } from '../api';
 import type { Navigate } from './Shell';
+import { need, needWords } from '../needs';
 
 type W = ReturnType<typeof useApp>['w'];
 /** An email or web address that breaks only after @, a full stop or a slash, never mid-word, and keeps its direction. */

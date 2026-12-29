@@ -21,7 +21,7 @@ import { watchPub, type PubLive } from '../calls/pub';
 import { MeetSomeoneNow } from '../calls/MeetNow';
 import { needOnline } from '../needs';
 
-export type KeptPerson = { userId: string; displayName: string | null; username: string | null; country?: string | null };
+export type KeptPerson = { userId: string; displayName: string | null; username: string | null; country?: string | null; /** Unavailable now and not letting this person through (only in /v1/go/people). */ away?: boolean };
 
 /** What waits to be built, said plainly with its icon. */
 function Soon({ icon, words, testID }: { icon: IconName; words: string; testID: string }) {

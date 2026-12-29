@@ -88,7 +88,7 @@ describe('what counts', () => {
   });
 });
 
-describe('a certificate of a YuhCourse', () => {
+describe('a certificate of a YuhShi Course', () => {
   it('is made only after the whole course, for its learner, at the approved price; then anyone with the address can check it', async () => {
     const [ama, lena, joao] = [await member('ama', 'GH'), await member('lena'), await member('joao', 'BR')];
     await db.query("UPDATE users SET display_name = 'Ama Mensah' WHERE id = $1", [ama.userId]);

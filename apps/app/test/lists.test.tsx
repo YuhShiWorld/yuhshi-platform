@@ -68,10 +68,10 @@ describe('YuhSave and buttons', () => {
     expect(buttonHeight.sm + 2 * buttonReach.sm).toBeGreaterThanOrEqual(44);
     expect(selectedColors(lightTheme)).toEqual({ background: lightTheme.selected.fill, text: lightTheme.brand.text, border: lightTheme.brand.text });
     expect(selectedColors(lightTheme).background).not.toBe(lightTheme.background.canvas);
-    for (const f of ['components/VideoDetails.tsx', 'components/Mentions.tsx']) {
+    for (const f of ['components/VideoDetails.tsx', 'screens/Person.tsx']) {
       const s = src(f);
       // Keep up is the main button and is marked on once tapped, so it turns quiet like YouTube's Subscribed.
-      expect(s).toMatch(/variant="primary"[\s\S]{0,400}selected=\{(p\.keeping|keeping)\}/);
+      expect(s).toMatch(/'?"?primary["'][\s\S]{0,400}selected=\{(p\.keeping|keeping|p\.keepsUp)\}/);
     }
   });
 });

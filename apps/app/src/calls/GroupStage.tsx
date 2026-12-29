@@ -6,7 +6,6 @@
  * picture the same size (equal presence), a ring round whoever is speaking, and YuhCheck above the pictures, never over
  * Leave, Mic, Camera, Sound, Report or Block. Grid or Overlay is each person's own choice for their own screen.
  */
-import { needChoice } from '../needs';
 import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
@@ -40,10 +39,12 @@ import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { SCREEN_TOPIC, screenAllowed, useScreenShare } from './screen-share';
 import { ScreenLine, ScreenSheet, ScreenTile } from './ScreenShare';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
-import { heldGroupFloats } from './held';
+import { heldGroupFloats, leftOut } from './held';
+import { useMove } from './move';
 import { openStoreKind } from '../market';
 import { openApp } from '../store';
 import type { Navigate } from '../screens/Shell';
+import { needChoice } from '../needs';
 
 export type RoomPerson = {
   userId: string;
@@ -61,6 +62,8 @@ export type RoomView = {
   startedAt: string | null;
   youAreHost: boolean;
   yourState: RoomPerson['state'] | null;
+  /** It goes on on another device of yours. */
+  movedAway?: boolean;
   answeredAt: string | null;
   youJoinedAt: string | null;
   youBreak: boolean;
@@ -72,7 +75,7 @@ export type RoomView = {
   gifts?: Array<{ sendId: string; gift: string; from: string; to: string[]; room: boolean; at: string }>;
 };
 /** How a group call ended for you, for the line ＋ shows afterwards. */
-export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block';
+export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block' | 'moved';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps' | 'lens' | 'screen';
@@ -133,7 +136,7 @@ export function captionTuck(count: number, width: number, height: number, gap: n
   return most;
 }
 
-export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { room: RoomView; /** Answered with sound only: the camera stays shut until it is turned on. */ camera?: boolean; onDone: (how: RoomEnd) => void; nav?: Navigate }) {
+export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: withMic = true }: { room: RoomView; /** Moved here with the microphone off. */ mic?: boolean; /** Answered with sound only: the camera stays shut until it is turned on. */ camera?: boolean; onDone: (how: RoomEnd) => void; nav?: Navigate }) {
   const { w, session, snap, prefs } = useApp();
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
@@ -160,7 +163,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
   const localNow = useRef(outgoing);
   localNow.current = outgoing;
   const sender = useRef<ReturnType<typeof roomSender> | null>(null);
-  const [micOn, setMicOn] = useState(true);
+  const [micOn, setMicOn] = useState(withMic);
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
   const floatSince = useRef(Date.now()).current;
@@ -198,6 +201,13 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
   const [giftTo, setGiftTo] = useState<string>('room');
   const [giftPicked, setGiftPicked] = useState<Gift | null>(null);
   const [giftCue, setGiftCue] = useState<PromptCue | null>(null);
+  const [startedAs] = useState(room.id);
+  useEffect(() => {
+    const names = leftOut(startedAs);
+    if (names.length) setGiftCue({ key: Date.now(), text: w.t('group.leftOut', { names: new Intl.ListFormat(w.lang, { type: 'conjunction' }).format(names) }), icon: 'timer' });
+    // Once, as the call opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startedAs]);
   // Who was speaking when Send YuhGift opened: the split said in the sheet and the one sent are the same person.
   const [giftSpeaker, setGiftSpeaker] = useState<string | null>(null);
   const giftsSeen = useRef<Set<string>>(new Set());
@@ -260,6 +270,9 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
   const { recording } = lens;
   useEffect(() => recording(rec.on), [recording, rec.on]);
   const canRecord = view.youAreHost && !rec.stopped && !alone;
+  // It can go on on another device of yours (registers/calls.v1.json incoming.move); the others see you stay.
+  const canMove = !alone && !rec.on;
+  const { moving, toggle: move } = useMove({ api: session.api, path: `/v1/go/rooms/${room.id}`, can: canMove, camera: camOn, mic: micOn });
   const recPill = rec.on ? <PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /> : null;
   useEffect(() => {
     if (since === null && !alone) setSince(Date.now());
@@ -280,6 +293,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
       if (r.ok && r.data.room) {
         const v = r.data.room;
         if (v.ended) return finish(v.ended.reason === 'no-answer' ? 'no-answer' : 'ended');
+        if (v.movedAway) return finish('moved');
         if (v.yourState !== 'in') return finish('left');
         setView(v);
       } else if (!r.ok && r.status === 404) return finish('ended');
@@ -454,7 +468,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
     lines: CALLS.liveCaptions.groupLines,
     preview: PREVIEW && firstOther ? { text: 'Bonjour à tous, ça va ?', lang: 'fr', from: firstOther.userId } : null,
   });
-  const middleBusy = onBreak || alone || videoOut || Boolean(view.wrapUntil) || checkShown;
+  const middleBusy = onBreak || alone || videoOut || Boolean(view.wrapUntil) || moving || checkShown;
   const stripSide = Math.round(Math.min(110, Math.max(64, Math.min(width, height) * 0.2)));
 
   const tile = (p: RoomPerson, style: object, small = false) => {
@@ -580,6 +594,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
                 {/* Ringing: one line; each picture still being rung says so itself. */}
                 {alone && !onBreak ? <PassThroughPill icon="video" label={w.tn('group.calling', ringingPeople.length)} accessibilityLabel={`${w.tn('group.calling', ringingPeople.length)} ${w.t('go.callingLine')}`} testID="group-ringing" /> : null}
                 {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                {moving ? <PassThroughPill icon="synced" label={w.t('call.moveOpen')} onPress={() => void move()} accessibilityLabel={`${w.t('call.moveOpen')}. ${w.t('common.cancel')}`} testID="call-moving" /> : null}
                 {recPill}
                 {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                 <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
@@ -626,6 +641,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
                 {fold ? null : <PassThroughTile icon="link" label={w.t('store.call.title')} onPress={() => setSheet('apps')} compactIcon testID="group-apps" />}
                 {fold ? null : <LensTile lens={lens} onPress={() => setSheet('lens')} />}
+                {fold || !canMove ? null : <PassThroughTile icon="synced" label={w.t('call.move')} accessibilityLabel={w.t('call.moveLabel')} onPress={() => void move()} compactIcon testID="call-move" />}
                 {fold ? null : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />}
                 {fold || !screen.can ? null : <ScreenTile sharing={screen.sharing} onPress={() => (screen.sharing ? screen.stop() : setSheet('screen'))} />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
@@ -728,6 +744,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { r
             <Row icon="split" title={w.t('group.layout')} detail={w.t('group.layoutLabel', { layout: w.t(layout === 'grid' ? 'group.overlay' : 'group.grid') })} onPress={() => { setSheet(null); setLayout((l) => (l === 'grid' ? 'overlay' : 'grid')); }} testID="group-layout" />
             <LensRow lens={lens} onPress={() => setSheet('lens')} />
             <Row icon="link" title={w.t('store.call.title')} detail={w.t('store.call.private')} onPress={() => setSheet('apps')} testID="group-apps" />
+            {canMove ? <Row icon="synced" title={w.t('call.move')} detail={w.t('call.moveLabel')} onPress={() => { setSheet(null); void move(); }} testID="call-move" /> : null}
             {/* Record sorts before Small player, Stop recording after it. */}
             {canRecord && !rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
             {/* Show screen sorts before Small player (rule 42). */}

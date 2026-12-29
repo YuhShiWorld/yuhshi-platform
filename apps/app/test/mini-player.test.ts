@@ -142,7 +142,7 @@ describe('calls and Live in the floating player', () => {
     const host = src('calls/Incoming.tsx');
     expect(host).toContain('onDone={endHeldHop}');
     expect(host).toContain('onDone={endHeldRoom}');
-    expect(host).toContain('onDone={endHeldGroup}');
+    expect(host).toContain('endHeldGroup(how)');
     // A G-YuhGo started in ＋ is handed to the app too, so it goes on once ＋ steps aside.
     expect(src('create/camera/Create.tsx')).toContain('holdGroup(');
     expect(src('create/camera/Create.tsx')).not.toContain('<GroupStage');

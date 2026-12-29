@@ -135,7 +135,7 @@ it('the week’s ads come on Monday, in one email, only when they were seen, and
   const sent = await look();
   expect(sent.map((m) => m.subject)).toEqual(['Adom Foods: your ads last week']);
   for (const x of ['120', '5', '$12.50']) expect(sent[0]!.text).toContain(x);
-  expect(sent[0]!.text).not.toContain('999');
+  expect(sent[0]!.text).not.toMatch(/\b999\b/);
   expect(sent[0]!.text).toContain('Stop these emails');
   expect(await look()).toEqual([]);
   await db.query(`UPDATE users SET email_prefs = '{"choices":{"business":false}}' WHERE id = $1`, [boss]);

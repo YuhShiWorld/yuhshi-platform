@@ -2,7 +2,6 @@
  * YuhPartners (registers/yuhpartners.v1.json): what each way of working together gives, asking for it, the link, and what
  * it brought. Never who came or what anyone bought: how many pay is said from five on, and money is one sum a month.
  */
-import { needOnline, needTick, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -21,6 +20,7 @@ import { partnersProblem, programmeName, type PartnerPlace, type Partners } from
 import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { needOnline, needTick, needWords } from '../needs';
 
 const ICON = { waiting: 'pending', in: 'check', declined: 'failed', paused: 'pause', ended: 'block' } as const satisfies Record<PartnerPlace['state'], IconName>;
 const TONE = { waiting: 'info', in: 'success', declined: 'warning', paused: 'warning', ended: 'info' } as const;

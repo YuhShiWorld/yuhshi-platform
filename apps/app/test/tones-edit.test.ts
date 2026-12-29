@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { measure } from '@yuhshi/loudness';
 import { notice } from '@yuhshi/registers/notice';
-import { alike, applyTonePreset, beats, cutTo, newTone, renderTone, shape, soundsAlike, TONE_PRESETS, tonePresetOf, wav, wave } from '../src/tones/edit';
+import { alike, applyTonePreset, beats, cutTo, newTone, joinSounds, renderTone, shape, soundsAlike, TONE_PRESETS, tonePresetOf, wav, wave } from '../src/tones/edit';
 
 const SR = 44100;
 const tone = (seconds: number, hz: number, level = 0.3, f: (t: number) => number = () => 1) => [Float32Array.from({ length: Math.round(seconds * SR) }, (_, i) => Math.sin((2 * Math.PI * hz * i) / SR) * level * f(i / SR))];
@@ -84,6 +84,22 @@ describe('making it ring well', () => {
       expect(out[0]!.every((v) => Number.isFinite(v))).toBe(true);
       expect(out[0]!.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('joining two', () => {
+  it('puts them one after the other, equally loud, without a click or a change to either', () => {
+    const [quiet, loud] = [tone(2, 440, 0.02), tone(1, 880, 0.9)];
+    const was = [quiet[0]!.slice(), loud[0]!.slice()];
+    const [out] = joinSounds(quiet, loud, SR);
+    expect(out!.length).toBe(3 * SR);
+    const [a, b] = [rms(out!, SR / 2, SR), rms(out!, 2.25 * SR, 2.75 * SR)];
+    expect(a / b).toBeGreaterThan(0.6);
+    expect(a / b).toBeLessThan(1.7);
+    const seam = Math.max(...Array.from({ length: 40 }, (_, i) => Math.abs(out![2 * SR - 20 + i]!)));
+    expect(seam).toBeLessThan(0.05);
+    expect(quiet[0]).toEqual(was[0]);
+    expect(loud[0]).toEqual(was[1]);
   });
 });
 

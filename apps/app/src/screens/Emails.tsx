@@ -2,7 +2,6 @@
  * Settings › Emails (registers/emails.v1.json; Master Blueprint L39, the approved boards; build session M1): where
  * emails go, the safety word, what a person chooses, summaries, a pause, and everything that was sent to them.
  */
-import { needChange, needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { chooseableLanguages, type WordKey } from '@yuhshi/i18n';
@@ -16,6 +15,7 @@ import { breakable, isolate } from '../text-breaks';
 import { screenForPath } from '../nav';
 import { PREVIEW } from '../settings';
 import type { Navigate } from './Shell';
+import { needChange, needWords } from '../needs';
 
 interface Mine { email: string | null; stopped: boolean; word: string | null; summaries: 'daily' | 'weekly' | 'never'; pausedUntil: string | null; choices: Record<string, boolean> }
 interface Sent { id: string; subject: string; at: string }

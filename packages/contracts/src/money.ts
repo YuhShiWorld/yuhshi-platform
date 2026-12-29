@@ -160,7 +160,7 @@ export function liveHoursFor(tier: keyof typeof planAllowances, band: keyof type
  * than 90% ... can be less based on service offered", then "Prices accepted"). 90% is the ceiling everywhere; where
  * YuhShi does more for the sale, the person keeps less. Payment fees are shown separately and never come out of these.
  * - YuhMarket: digital files 90%; YuhLearn lessons and courses through the teacher's own link 90%; monthly packs 88%;
- *   YuhLessons and YuhCourses found through YuhShi 85%; YuhStudio licences 85%.
+ *   YuhLessons and YuhShi Courses found through YuhShi 85%; YuhStudio licences 85%.
  * - YuhWork: by the seller's YuhPass tier, Free 87%, Plus 88%, Pro 89%, Max 90% (Fam, Life and a YuhOrg seat as Max).
  * - YuhExplore 85%; YuhEvents paid tickets 90%; YuhStore app developers 90% from the first sale.
  * Gifts follow their own shares (registers/points.v1.json gifts.receiverShare), all within the same ceiling.

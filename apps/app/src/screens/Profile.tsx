@@ -29,6 +29,7 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="photo" title={w.t('picture.row')} detail={w.t('picture.hint')} onPress={() => nav.open('profile.picture')} testID="open-picture" />
         <Row icon="sunrise" title={w.t('cover.row')} detail={w.t('cover.hint')} onPress={() => nav.open('profile.cover')} testID="open-cover" />
         <Row icon="profile" title={w.t('profile.namesRow')} detail={w.t('profile.namesHint')} onPress={() => nav.open('profile.names')} testID="open-names" />
+        <Row icon="lock" title={w.t('pmode.title')} detail={w.t('pmode.row')} onPress={() => nav.open('settings.profile-mode')} testID="open-profile-mode" />
         <Row icon="edit" title={w.t('profile.usernameRow')} detail={me?.username ? handleText(me.username) : w.t('profile.noUsername')} onPress={() => nav.open('profile.username')} testID="open-username" />
         {/* Light or dark is one tap from Profile (owner 2026-12-03: "I cannot find where to switch"). */}
         {/* Your videos, now that Watch is the viewer itself (owner, 2026-12-03). */}

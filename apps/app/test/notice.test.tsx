@@ -14,7 +14,7 @@ vi.mock('expo-audio', () => ({ createAudioPlayer: (source: unknown) => {
 } }));
 vi.mock('../src/alert-sounds', () => ({ SOUND_FILES: Object.fromEntries(['live', 'video', 'event', 'message', 'tine', 'breath', 'bell', 'drum'].map((k) => [k, () => k])), stopSound: () => undefined }));
 const { ringFor, stopTone } = await import('../src/tones/play');
-const { forgetSounds, keepChoices, keepSound, listSounds, readChoices, readDiary, removeSound } = await import('../src/tones/store');
+const { forgetSounds, keepChoices, keepFavourites, keepSound, readFavourites, listSounds, readChoices, readDiary, removeSound } = await import('../src/tones/store');
 const { newTone } = await import('../src/tones/edit');
 
 beforeEach(() => {
@@ -94,6 +94,27 @@ describe('what rings', () => {
   });
 });
 
+describe('a sound for one kind', () => {
+  it('rings before its group’s, stands in the diary by its own name, and gives way again', async () => {
+    await keepChoices('usr_3', { messages: { tone: 'bell' }, 'kind:chat': { tone: 'tine' }, 'kind:mention': { tone: 'device' } });
+    expect(await ringFor('usr_3', 'messages', { sounds: true, kind: 'chat' })).toBe(true);
+    expect(await ringFor('usr_3', 'messages', { sounds: true, kind: 'reply' })).toBe(true);
+    // Its own choice is the device's sound: the device plays it, though the group has a bell.
+    expect(await ringFor('usr_3', 'messages', { sounds: true, kind: 'mention' })).toBe(false);
+    expect(heard.map((h) => h.source)).toEqual(['tine', 'bell']);
+    await vi.waitFor(async () => expect((await readDiary('usr_3')).some((d) => d.kind === 'chat')).toBe(true));
+    expect((await readDiary('usr_3')).some((d) => d.kind === 'reply')).toBe(false);
+  });
+  it('favourites go with the sound, and at sign-out', async () => {
+    await keepSound(own('snd_f', 'usr_3'), false);
+    await keepFavourites('usr_3', ['bell', 'own:snd_f']);
+    await removeSound('usr_3', 'snd_f');
+    expect(await readFavourites('usr_3')).toEqual(['bell']);
+    await forgetSounds('usr_3');
+    expect(await readFavourites('usr_3')).toEqual([]);
+  });
+});
+
 /** public/alerts.js in a pretend browser. */
 function worker(pages: { visibilityState: string; focused: boolean; answers?: boolean }[]) {
   const shown: { title: string; o: Record<string, unknown> & { data: Record<string, unknown> } }[] = [];
@@ -119,6 +140,11 @@ function worker(pages: { visibilityState: string; focused: boolean; answers?: bo
 const RING = { id: 'ring:cal_1', title: 'Kofi is calling', tag: 'missed-call:cal_1', url: '/', ring: 'on', group: 'calls', actions: [{ id: 'answer', title: 'Answer' }, { id: 'decline', title: 'Decline' }] };
 
 describe('alerts.js', () => {
+  it('asks for the sound of the kind', async () => {
+    const w = worker([{ visibilityState: 'hidden', focused: false, answers: true }]);
+    await w.push({ id: 'n', title: 'x', tag: 't', url: '/', group: 'messages', kind: 'chat' });
+    expect(w.posted).toContainEqual({ yuhshi: 'ring', group: 'messages', kind: 'chat' });
+  });
   it('is quiet only when YuhShi says it was heard', async () => {
     for (const [answers, silent] of [[true, true], [false, undefined], [undefined, undefined]] as const) {
       const w = worker([{ visibilityState: 'hidden', focused: false, ...(answers === undefined ? {} : { answers }) }]);

@@ -516,6 +516,8 @@ class FakeApi:
                 {'id': 'wv_2', 'savedAt': '2026-12-08T18:30:00.000Z', 'words': {'title': 'Kelewele with my cousins', 'description': None, 'topic': 'Street Food', 'hashtags': ['kelewele']}},
                 {'id': 'wv_1', 'savedAt': '2026-12-02T08:00:00.000Z', 'words': {'title': 'Friday night kelewele in Kumasi, the way my auntie taught us', 'description': None, 'topic': None, 'hashtags': []}},
             ]})
+        if path.startswith('/v1/profiles/') and not (self.setup or '').startswith('m3-person'):
+            return body(200, {'ok': True, 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}, 'self': False, 'private': False, 'closed': False, 'state': 'here', 'away': None, 'keepsUp': False, 'withYou': False, 'asked': False, 'asksYou': False, 'write': 'no', 'call': False, 'languages': ['en'], 'lists': True, 'collections': True, 'videos': True})
         if path.startswith('/v1/people/by-username/'):
             return body(200, {'ok': True, 'keepingUp': False, 'self': False, 'person': {'userId': 'usr_x1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'previousUsername': 'kofi.boat', 'changedName': True}})
         if path == '/v1/go/people':

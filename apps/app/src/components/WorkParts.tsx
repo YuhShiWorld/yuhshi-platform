@@ -1,4 +1,5 @@
 /** YuhWork's own parts: a service as a card (approved layout, 2026-12-08), a file that opens on the phone, and a message. */
+import { PersonDoor } from './PersonDoor';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
@@ -16,7 +17,7 @@ export function PersonLine({ person, detail, size = parts.work.avatar }: { perso
   const name = personName(w, person);
   return (
     <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <Avatar name={person?.displayName ?? person?.username ?? '?'} size={size as never} hue={threadHue(person?.userId)} />
+      <PersonDoor person={person} inside><Avatar name={person?.displayName ?? person?.username ?? '?'} size={size as never} hue={threadHue(person?.userId)} /></PersonDoor>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="body.primary" style={{ fontWeight: '700' }}>{name}</Text>
         <Text variant="body.secondary" tone="secondary">{detail}</Text>

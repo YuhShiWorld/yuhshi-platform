@@ -3,7 +3,6 @@
  * with what changed in new versions; what you saved; and your orders. An order's page shows its number and steps, Received,
  * and Report a problem while its review time runs; the seller's side answers there too.
  */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -26,9 +25,11 @@ import { writeToSupport } from '../support';
 import { breakable } from '../text-breaks';
 import { openPlace } from '../campaign';
 import { openWork } from '../work';
+import { LicencesList } from './Licensing';
 import type { Navigate } from './Shell';
+import { needWords } from '../needs';
 
-type Tab = 'items' | 'saved' | 'orders';
+type Tab = 'items' | 'licences' | 'saved' | 'orders';
 let keptTab: Tab = 'items';
 const day = (w: Words, at: string) => w.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
 /** What an order's state means for the person looking at it. */
@@ -53,6 +54,8 @@ export function MarketLibrary({ nav }: { nav: Navigate }) {
   keptTab = tab;
   const load = useCallback(async () => {
     setProblem(null);
+    // The licences read themselves (Licensing.tsx).
+    if (tab === 'licences') return;
     const r = tab === 'items' ? await session.api.get<{ items: LibraryItem[] }>('/v1/market/library') : tab === 'saved' ? await session.api.get<{ items: MarketCard[] }>('/v1/market/saved') : await session.api.get<{ orders: OrderView[] }>('/v1/market/orders');
     if (!r.ok) return setProblem(problemWords(w, r));
     if (tab === 'items') setItems((r.data as { items: LibraryItem[] }).items);
@@ -71,10 +74,10 @@ export function MarketLibrary({ nav }: { nav: Navigate }) {
     <Page testID="screen-discover.market-library">
       <Padded>
         <View style={{ gap: space.md, paddingTop: space.sm }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
-          <ChipTabs label={w.t('market.library')} value={tab} onChange={(t) => setTab(t ?? 'items')} tabs={[{ value: 'items', label: w.t('market.library.tab') }, { value: 'saved', label: w.t('market.savedTab') }, { value: 'orders', label: w.t('market.ordersTab') }]} testID="market-library-tab" />
+          <ChipTabs label={w.t('market.library')} value={tab} onChange={(t) => setTab(t ?? 'items')} tabs={[{ value: 'items', label: w.t('market.library.tab') }, { value: 'licences', label: w.t('market.lic.tab') }, { value: 'saved', label: w.t('market.savedTab') }, { value: 'orders', label: w.t('market.ordersTab') }]} testID="market-library-tab" />
           {note ? <Banner tone="success" icon="download" message={note} testID="market-library-note" /> : null}
           {problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="market-library-problem" /> : null}
-          {!now && !problem ? <Skeleton shape="list" rows={3} /> : null}
+          {!now && !problem && tab !== 'licences' ? <Skeleton shape="list" rows={3} /> : null}
         </View>
       </Padded>
       {tab === 'items' && items ? (
@@ -112,6 +115,7 @@ export function MarketLibrary({ nav }: { nav: Navigate }) {
           </Padded>
         ) : empty('download', 'library')
       ) : null}
+      {tab === 'licences' ? <LicencesList nav={nav} /> : null}
       {tab === 'saved' && saved ? (
         saved.length ? (
           <Padded>

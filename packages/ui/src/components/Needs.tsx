@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { Pressable, View } from 'react-native';
 import { byLevel } from '@yuhshi/registers/checks';
 import { parts, space, touchTarget } from '@yuhshi/tokens';
@@ -11,7 +12,7 @@ import { Text } from './Text';
  * What a button still needs, said just above it (rule "before-sending"): put right (it can't be sent), look first (a yes is
  * enough) or good to know. Each has its own words, icon and edge, never colour alone, and each box is one tap away.
  */
-export function Needs({ needs, seen, onSeen, loud, testID }: { needs: readonly Need[]; seen: readonly string[]; onSeen: (words: string[]) => void; loud: boolean; testID?: string }) {
+export function Needs({ needs, seen, onSeen, loud, button: Go, testID }: { /** The button for what has to come first; given by `Button`, which draws this note. */ button: ComponentType<{ label: string; onPress: () => void; testID?: string }>; needs: readonly Need[]; seen: readonly string[]; onSeen: (words: string[]) => void; loud: boolean; testID?: string }) {
   const { colors, needWords } = useTheme();
   // One box says it itself, and the person is already there: no list for one thing.
   if (!needs.length || (needs.length === 1 && needs[0]!.field && saysItself(needs[0]!.field) && (needs[0]!.level ?? 'error') === 'error')) return null;
@@ -44,7 +45,10 @@ export function Needs({ needs, seen, onSeen, loud, testID }: { needs: readonly N
                 <Check flush label={needWords?.seen ?? 'I’ve seen this, go on'} checked={seen.includes(n.words)} onChange={(on) => onSeen(on ? [...seen, n.words] : seen.filter((x) => x !== n.words))} testID={testID ? `${testID}-seen` : undefined} />
               </View>
             ) : (
-              <Text key={n.id} variant="body.secondary">{n.words}</Text>
+              <View key={n.id} style={{ gap: space.xs }}>
+                <Text variant="body.secondary">{n.words}</Text>
+                {n.go ? <Go label={n.go.label} onPress={n.go.onPress} testID={testID ? `${testID}-go` : undefined} /> : null}
+              </View>
             ),
           )}
         </View>

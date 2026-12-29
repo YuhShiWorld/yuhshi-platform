@@ -12,7 +12,7 @@ import { borderWidth, radius, space } from '@yuhshi/tokens';
 import { Button, Check, Choice, Icon, Skeleton, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { hearTone, stopTone } from '../tones/play';
-import { readChoices, type Choice as ToneChoice } from '../tones/store';
+import { choiceFor, readChoices, type Choice as ToneChoice } from '../tones/store';
 import { useOnce } from '../use-once';
 import { AppSheet } from './AppSheet';
 import type { usePush } from './PushSettings';
@@ -83,7 +83,7 @@ export function TryOut({ push, onClose, onOn }: { push: ReturnType<typeof usePus
   const when = (i: Item) => w.date(i.at, { weekday: 'short', dateStyle: undefined, timeStyle: undefined, hour: 'numeric', minute: '2-digit' });
   const why = (i: Item) => `${when(i)} · ${w.t(`try.why.${ends.get(i.id) as Exclude<Ends, 'comes'>}` as WordKey)}`;
   const hear = async () => {
-    const c = (await readChoices(me))[groupOf(example.kind)] ?? { tone: 'device' as const };
+    const c = choiceFor(await readChoices(me), groupOf(example.kind), example.kind);
     setTone(c);
     await hearTone(me, c).then(() => setHeard(true), () => setHeard(false));
   };

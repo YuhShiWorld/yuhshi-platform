@@ -3,7 +3,6 @@
  * draws nothing when there is none. Every ad says "Ad"; tapping that says why it is shown, with Hide and Report. On YuhShi
  * Lite and with less data nothing is asked for. A view counts once half of it was on the screen for a second.
  */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -25,6 +24,7 @@ import { eventWhen, openEvent, type EventView } from '../event-bus';
 import type { Navigate } from '../screens/Shell';
 import { isolate } from '../text-breaks';
 import { requestCreate, requestWatch } from '../viewer-bus';
+import { AdCreator, AdExtraPart } from './AdExtra';
 import { AdBy, AdHead } from './AdHead';
 import { AdVideo } from './AdVideo';
 import { AdTalk, BoostAd, CarouselAd, CollectionAd, LeadSheet, PhotoAd, ShopAd, SlideshowAd, VideoAd } from './AdKinds';
@@ -32,6 +32,7 @@ import { AppSheet } from './AppSheet';
 import { LearnCard, LessonCard, stillPath } from './LessonCard';
 import { MarketCardView } from './ListingCard';
 import { PictureImage, StillImage } from './Still';
+import { needWords } from '../needs';
 
 const A = parts.ads;
 type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null; /** The title of what it stands beside, for ads about a town; compared and not kept. */ near?: string | null; /** A YuhSpace feed: the space (its owner switches ads on). */ space?: string | null; /** In-stream: the long video it comes in. */ video?: string | null; /** An ad already here (saved ads): shown as it is, nothing asked. */ given?: ShownAd | null };
@@ -249,7 +250,7 @@ function WindowVideo({ ad }: { ad: ShownAd }) {
   const v = ad.video!;
   return (
     <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="ad-video">
-      {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} /> : (
+      {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} show={ad.show} cut={v} /> : (
         <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.playVideo', { seconds: Math.round(v.seconds) })} onPress={() => setGo(true)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="ad-video-play">
           <StillImage id={v.id} cover />
           <View style={{ width: touchTarget.min, height: touchTarget.min, borderRadius: touchTarget.min, backgroundColor: A.mark, borderWidth: borderWidth.hairline, borderColor: A.markLine, alignItems: 'center', justifyContent: 'center' }}><Icon name="play" color={A.markText} /></View>
@@ -382,14 +383,40 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
     <View ref={ref} collapsable={false} style={listing ? { flexDirection: 'row', ...(width ? { width } : { flexGrow: 1 }) } : frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-${ask.place}`}>
       {/* Over a picture the mark sits on it; in a list it shares its line with the business. */}
       {over ? <><MarkButton over onPress={() => setWhy(true)} />{inside}</> : <AdHead mark={<MarkButton onPress={() => setWhy(true)} />} by={ad.format === 'shop' ? null : ad.by}>{inside}</AdHead>}
+      <AdCreator ad={ad} />
+      <AdExtraPart key={ad.show} ad={ad} />
+      {ad.ai ? <Text variant="meta.footnote" tone="secondary" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
       {/* Ask the business: the words reach it, never who asked; its answer comes back as a notice. */}
-      {ad.format !== 'mission' && ad.format !== 'break' && ad.format !== 'message' && ad.format !== 'lead' && !listing ? (
-        <Button size="sm" variant="secondary" icon="reply" label={w.t('ads.ask')} onPress={() => setAsking(true)} testID="ad-ask" />
-      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {ad.remind ? <RemindMe ad={ad} /> : null}
+        {ad.format !== 'mission' && ad.format !== 'break' && ad.format !== 'message' && ad.format !== 'lead' && !listing ? (
+          <Button size="sm" variant="secondary" icon="reply" label={w.t('ads.ask')} onPress={() => setAsking(true)} testID="ad-ask" />
+        ) : null}
+      </View>
       {footer}
       <WhySheet ad={ad} place={ask.place} country={ask.country ?? null} open={why} onClose={() => setWhy(false)} onHide={hide} nav={nav} />
       <AskSheet ad={ad} open={asking} onClose={() => setAsking(false)} />
       {ad.form ? <LeadSheet ad={ad} open={leading} onClose={() => setLeading(false)} /> : null}
+    </View>
+  );
+}
+
+/** Remind me (registers/ads.v1.json remind): only on the person's own tap are they going, with the event's own reminders. */
+function RemindMe({ ad }: { ad: ShownAd }) {
+  const { w, session } = useApp();
+  const [on, setOn] = useState<'no' | 'asking' | 'yes'>('no');
+  const [problem, setProblem] = useState<string | null>(null);
+  const press = async () => {
+    setOn('asking');
+    await session.api.post(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
+    const r = await session.api.post(`/v1/events/${ad.thing.id}/going`, { on: true });
+    setOn(r.ok ? 'yes' : 'no');
+    setProblem(r.ok ? null : r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
+  };
+  return (
+    <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
+      <Button size="sm" variant="secondary" icon={on === 'yes' ? 'check' : 'notifications'} label={w.t(on === 'yes' ? 'home.reminded' : 'home.remind')} loading={on === 'asking'} disabled={on === 'yes'} onPress={() => void press()} testID="ad-remind" />
+      {problem ? <Text variant="meta.footnote" accessibilityRole="alert" testID="ad-remind-problem">{problem}</Text> : null}
     </View>
   );
 }
@@ -433,7 +460,7 @@ export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; on
 }
 
 /**
- * YuhShi's own card, where a list place has no paid ad (registers/ads.v1.json house): YuhPass Plus, YuhCourses or
+ * YuhShi's own card, where a list place has no paid ad (registers/ads.v1.json house): YuhPass Plus, YuhShi Courses or
  * YuhExplore. It says "From YuhShi", never "Ad", and is never paid for.
  */
 function HouseSlot({ card, nav, place, frame }: { card: HouseCard; nav: Navigate; place: AdPlace; frame: boolean }) {

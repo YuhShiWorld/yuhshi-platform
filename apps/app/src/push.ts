@@ -5,6 +5,7 @@
 import type { WordKey } from '@yuhshi/i18n';
 import type { Coming } from '@yuhshi/registers/notice';
 import { comingUrl } from './coming';
+import { NoAlertService } from './no-service';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
@@ -39,6 +40,8 @@ const bytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, '+').repla
 
 /** Asks the browser (only ever from a tap) and gives this device's address, or null when it was not allowed. */
 export async function pushOn(key: string): Promise<PushAddress | null> {
+  // The screen checks: allowed, and nothing brings them.
+  if (preview && (globalThis as { __yuhNoService?: boolean }).__yuhNoService) throw new NoAlertService();
   if (preview || !able() || (await Notification.requestPermission()) !== 'granted') return null;
   const r = await navigator.serviceWorker.register(WORKER, { scope: '/' });
   await navigator.serviceWorker.ready;
@@ -68,11 +71,11 @@ export async function preparePush(_say: (key: WordKey, vars?: Record<string, str
  * A notice came while YuhShi is open in some tab: alerts.js asks whether YuhShi rings it itself, and keeps the
  * browser's own sound when the answer is no or doesn't come. A call that stopped ringing stops here too.
  */
-export function onRing(ring: (group: string) => Promise<boolean>, over: () => void): () => void {
+export function onRing(ring: (group: string, kind?: string) => Promise<boolean>, over: () => void): () => void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
   const hear = (e: MessageEvent) => {
-    const d = e.data as { yuhshi?: string; group?: string } | null;
-    if (d?.yuhshi === 'ring' && d.group) void ring(d.group).then((heard) => e.ports[0]?.postMessage({ heard }), () => e.ports[0]?.postMessage({ heard: false }));
+    const d = e.data as { yuhshi?: string; group?: string; kind?: string } | null;
+    if (d?.yuhshi === 'ring' && d.group) void ring(d.group, d.kind).then((heard) => e.ports[0]?.postMessage({ heard }), () => e.ports[0]?.postMessage({ heard: false }));
     if (d?.yuhshi === 'ring-over') over();
   };
   navigator.serviceWorker.addEventListener('message', hear);

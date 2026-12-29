@@ -38,7 +38,7 @@ export const isAdId = (id: string) => /^adv_[0-9A-HJKMNP-TV-Z]{26}$/.test(id);
 
 const FORMAT: Record<string, string> = {
   photo: 'Photo', video: 'Video', carousel: 'Carousel', collection: 'Collection', slideshow: 'Slideshow', boost: 'Boosted YuhGlint', shop: 'Shop', lead: 'Form', message: 'Conversation', yarn: 'Between YuhYarns', instream: 'In a long video',
-  glint: 'Sponsored YuhGlint', vista: 'Wide video', listing: 'YuhMarket listing', event: 'YuhEvent', lesson: 'YuhLesson or YuhCourse', app: 'YuhStore app', service: 'YuhWork service', experience: 'YuhExplore experience',
+  glint: 'Sponsored YuhGlint', vista: 'Wide video', listing: 'YuhMarket listing', event: 'YuhEvent', lesson: 'YuhLesson or YuhShi Course', app: 'YuhStore app', service: 'YuhWork service', experience: 'YuhExplore experience',
   post: 'Post', window: 'Country window', search: 'Search', break: 'Between matches', mission: 'Mission', today: 'Phrase of the day sponsor', letter: 'YuhLetter sponsor',
 };
 const PLACE: Record<string, string> = {

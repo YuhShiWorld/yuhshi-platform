@@ -1,4 +1,5 @@
 /** A business's own briefs, and for one of them the creators who applied and those making something. */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { contacts } from '@yuhshi/registers';
@@ -106,7 +107,7 @@ export function CampaignCreators({ nav }: { nav: Navigate }) {
       </Padded>
       {groups.map(([k, all]) => all.length ? (
         <Section key={k} title={w.t(`camp.group.${k}`)}>
-          {all.map((c) => <Row key={c.id} leading={<Avatar name={c.person?.displayName ?? c.person?.username ?? '?'} size={40} hue={threadHue(c.person?.userId)} />} title={personName(w, c.person)} detail={`${c.isNew ? `${w.t('work.new')} · ` : ''}${[c.person?.country ? w.country(c.person.country) : null, placeState(w, c, 'brand')].filter(Boolean).join(' · ')}${k === 'applied' ? `\n${isolate(c.line)}` : ''}`} onPress={() => openPlace(nav, c.id)} testID={`creator-${c.id}`} />)}
+          {all.map((c) => <Row key={c.id} leading={<PersonDoor person={c.person} inside><Avatar name={c.person?.displayName ?? c.person?.username ?? '?'} size={40} hue={threadHue(c.person?.userId)} /></PersonDoor>} title={personName(w, c.person)} detail={`${c.isNew ? `${w.t('work.new')} · ` : ''}${[c.person?.country ? w.country(c.person.country) : null, placeState(w, c, 'brand')].filter(Boolean).join(' · ')}${k === 'applied' ? `\n${isolate(c.line)}` : ''}`} onPress={() => openPlace(nav, c.id)} testID={`creator-${c.id}`} />)}
         </Section>
       ) : null)}
       <Section>

@@ -4,7 +4,6 @@
  * looking after it happen in one sheet each. Never a number: a poll ends in words, for the host too. YuhAssist can host a
  * light game when the host asks (`LiveGames.tsx`).
  */
-import { need, needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -21,6 +20,7 @@ import { isolate } from '../text-breaks';
 import type { Copies } from '../video-data';
 import { AppSheet } from './AppSheet';
 import { gameAsks, GameClues, optionIn } from './LiveGames';
+import { need, needChoice, needWords } from '../needs';
 
 export type Said = { id: string; words: string; meaning: string | null; lang: string | null; by: { userId: string; name: string | null; country: string | null } };
 export type AskView = { id: string; kind: AskKind; words: string | null; options: string[]; mine: { choice: number | null; words: string | null; meaning: string | null; lang: string | null } | null; outcome: Outcome | null; game: GameView | null; shown: Said | null; answers: Said[] | null; ready: boolean | null };

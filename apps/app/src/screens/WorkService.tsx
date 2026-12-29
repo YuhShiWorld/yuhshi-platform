@@ -1,5 +1,4 @@
 /** One service in YuhWork: who offers it, what people get, examples, and how asking and paying work before anyone asks. */
-import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -20,6 +19,7 @@ import { languageLabel } from '../lists';
 import { isolate, money, useSay } from '../market';
 import { askFor, chosenService, openOffer, openWork, personName, underName, workProblem, type WorkService as Service } from '../work';
 import type { Navigate } from './Shell';
+import { needChoice } from '../needs';
 
 export type ReasonId = (typeof safety.reasons)[number]['id'];
 /** Why something is reported: the shared reasons, for a service and for the person in a piece of work. */

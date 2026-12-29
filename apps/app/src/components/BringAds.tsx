@@ -3,7 +3,6 @@
  * daily amount (second). The ad is one line of numbers with one amount; its formats are one tap away, each with its own
  * answer from the checks.
  */
-import { need } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ads as R } from '@yuhshi/registers/ads';
@@ -18,6 +17,7 @@ import { centsOf } from '../screens/MarketSell';
 import type { Navigate } from '../screens/Shell';
 import { AppSheet } from './AppSheet';
 import { Padded, Section } from './Chrome';
+import { need } from '../needs';
 
 /** What one ad's formats say together: what needs its maker first, then the best news. */
 const together = (all: readonly AdView[]): AdState => (['fix', 'declined', 'running', 'team', 'checking', 'draft', 'ended'] as const).find((s) => all.some((a) => a.state === s)) ?? 'ended';

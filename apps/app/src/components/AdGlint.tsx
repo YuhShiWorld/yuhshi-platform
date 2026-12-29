@@ -17,6 +17,8 @@ import { Timed, usePlayerState, type Handle } from '../screens/watch-tools';
 import { allowSound } from '../sound-first';
 import { isolate } from '../text-breaks';
 import { playPlan } from '../video-data';
+import { useCut, useWatched } from './ad-watched';
+import { AdCreator } from './AdExtra';
 import { MarkButton, useOpenAd, useSeen, WhySheet } from './AdSlot';
 import { BarVideo, useBarOverVideo } from './Chrome';
 
@@ -63,6 +65,8 @@ export function AdGlint({ ad, nav, active, onDone }: { ad: ShownAd; nav: Navigat
   }, [bar, active]);
   const plan = useMemo(() => playPlan(v.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }), [v, prefs.videoQuality, platform, lite]);
   const item = useMemo(() => ({ id: v.id, format: 'glints', seconds: v.seconds, aspect: v.aspect, title: ad.headline, copies: v.copies, still: { bytes: 1 }, loudness: null }) as unknown as Item, [v, ad.headline]);
+  useCut(handle?.player ?? null, v, () => (reader ? setStopped(true) : done.current()));
+  useWatched(handle?.player ?? null, ad.show, v);
   const state = usePlayerState(handle, { time: false });
   const done = useRef(onDone);
   done.current = onDone;
@@ -114,7 +118,7 @@ export function AdGlint({ ad, nav, active, onDone }: { ad: ShownAd; nav: Navigat
         <View style={fill} {...pan.panHandlers} accessible={false} testID="ad-glint-surface" {...(Platform.OS === 'web' ? ({ style: [fill, { touchAction: 'none', userSelect: 'none' }] } as object) : {})} />
         <PlayResting on={stopped && !why} />
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: side, right: side, paddingTop: insets.top + space.md, paddingHorizontal: space.md, gap: space.xs }}>
-          <Timed handle={handle}>{(t) => <YarnProgress count={1} at={0} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} paused={rest || !state.playing} label={label} testID="ad-glint-progress" />}</Timed>
+          <Timed handle={handle}>{(t) => <YarnProgress count={1} at={0} share={v.from !== undefined ? Math.max(0, Math.min(1, (t.time - v.from) / v.seconds)) : t.length > 0 ? Math.min(1, t.time / t.length) : 0} paused={rest || !state.playing} label={label} testID="ad-glint-progress" />}</Timed>
           <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
             <MarkButton onPress={() => setWhy(true)} />
             <PassThroughPill label={w.t('ads.skip')} onPress={onDone} testID="ad-glint-skip" />
@@ -134,11 +138,15 @@ export function AdGlint({ ad, nav, active, onDone }: { ad: ShownAd; nav: Navigat
 /** Who pays, the headline and the text, white on the picture; two lines of text where room is little (all of it is read aloud). */
 function Words({ ad, short }: { ad: ShownAd; short: boolean }) {
   const cinema = useCinema();
+  const { w } = useApp();
   return (
-    <View pointerEvents="none" style={{ gap: space.xxs }}>
-      <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]} {...({ dir: 'auto' } as object)}>{isolate(ad.by)}</Text>
+    <View pointerEvents="none" style={{ gap: space.xxs }} testID="ad-glint-words">
+      {/* The paid label under a creator's video already names the business. */}
+      {ad.paidLabel ? null : <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]} {...({ dir: 'auto' } as object)}>{isolate(ad.by)}</Text>}
       <Text variant="heading.card" color={cinema.ink} style={parts.rail.textShadow} accessibilityRole="header" {...({ dir: 'auto' } as object)}>{ad.headline}</Text>
-      <Text variant="body.secondary" color={cinema.ink} style={parts.rail.textShadow} accessibilityLabel={ad.words} {...({ dir: 'auto' } as object)}>{short && (ad.words ?? '').length > 40 ? `${(ad.words ?? '').slice(0, 40).replace(/\s+\S*$/, '')}…` : ad.words}</Text>
+      {short && ad.paidLabel ? null : <Text variant="body.secondary" color={cinema.ink} style={parts.rail.textShadow} accessibilityLabel={ad.words} {...({ dir: 'auto' } as object)}>{short && (ad.words ?? '').length > 40 ? `${(ad.words ?? '').slice(0, 40).replace(/\s+\S*$/, '')}…` : ad.words}</Text>}
+      <AdCreator ad={ad} color={cinema.ink} style={parts.rail.textShadow} />
+      {ad.ai ? <Text variant="meta.footnote" color={cinema.ink} style={parts.rail.textShadow} testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
     </View>
   );
 }

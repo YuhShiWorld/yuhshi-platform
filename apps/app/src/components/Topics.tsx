@@ -3,13 +3,13 @@
  * (made Title Case; the same words in any capitalisation are one topic). Rising YuhTopics carry a small ↗ and the
  * word Rising for screen readers: never a number, a position or a ranking of people.
  */
-import { needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { topicKey, topicName, topics } from '@yuhshi/registers/topics';
 import { parts, space, touchTarget } from '@yuhshi/tokens';
 import { Button, Icon, Text, TextField, useTheme, useMenuSort } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { needWords } from '../needs';
 
 /** Rising YuhTopics, fetched when a picker opens (none offline: the starters are always there). */
 export function useRisingTopics(): string[] {

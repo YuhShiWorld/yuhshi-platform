@@ -114,7 +114,7 @@ def course(paid=False, mine=False, joined=False):
 
 
 def live_classes(st):
-    """A YuhCourse's live classes: the next one, one that is on, one that was cancelled, with a long title among them."""
+    """A YuhShi Course's live classes: the next one, one that is on, one that was cancelled, with a long title among them."""
     def one(i, title, day, **more):
         return {'id': f'lcl_{i}', 'title': title, 'about': 'Bring three prices from a market near you, and we bargain together.', 'minutes': 60, 'startsAt': f'2027-01-{day:02d}T18:00:00.000Z', 'live': False, 'canOpen': False, 'cancelled': False, 'removed': False, **more}
     mine = st in ('m4-class-mine', 'm4-class-mine-sheet', 'm4-class-plan', 'm4-class-cancel')

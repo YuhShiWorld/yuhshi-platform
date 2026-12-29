@@ -1,6 +1,7 @@
 /** Starts the API. DATABASE_URL selects PostgreSQL; without it a temporary in-memory database is used (laptop only). */
+import { connectedTranslator } from './google';
 import { migrate, pgliteDb, postgresDb } from '@yuhshi/db';
-import { CloudStorageFileStore, googleTranslator, MemoryVault, SecretManagerVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { CloudStorageFileStore, MemoryVault, SecretManagerVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { partnerPayments } from './pay-partners';
 import { partnerIdentityCheck, partnerTextMessages } from './partners';
 import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
@@ -32,7 +33,7 @@ const environment: 'test' | 'live' = process.env.YUHSHI_PARTNER_ENV === 'live' ?
 // Hosting is the owner's choice (registers/hosting.v1.json providers; owner, 2026-12-18: "I can also use a different
 // service for this and not only google cloud"). One vault for the keys pasted on the Connections page, the room
 // server's and relay's keys, and the partners that use them:
-//   YUHSHI_VAULT=google  Google Secret Manager (GOOGLE_CLOUD_PROJECT; set by infra/gcloud/deploy.sh)
+//   YUHSHI_VAULT=google  Google Secret Manager (GOOGLE_CLOUD_PROJECT; set by infra/anywhere/update.sh)
 //   YUHSHI_VAULT=sealed  any provider: sealed in the database under YUHSHI_VAULT_KEY (32 bytes, base64)
 //   unset                memory, on a laptop only
 const project = process.env.GOOGLE_CLOUD_PROJECT;
@@ -51,6 +52,8 @@ const vault = vaultKind === 'google' ? new SecretManagerVault({ projectId: proje
 // Text messages and the ID check go through the partners switched on per country when YUHSHI_PARTNERS=on (L21);
 // otherwise, on a laptop, through the test partners.
 const partners = process.env.YUHSHI_PARTNERS === 'on' ? { db, vault, environment, fetch: (u: string, i?: RequestInit) => fetch(u, i), siteOrigin } : null;
+const translation = connectedTranslator({ db, vault, environment, fetch: (u, i) => fetch(u, i) });
+await translation.look().catch(() => undefined);
 const app = await buildServer({
   db,
   vault,
@@ -64,9 +67,10 @@ const app = await buildServer({
     textMessages: partners ? partnerTextMessages(partners) : new TestTextMessageProvider(),
     identityCheck: partners ? partnerIdentityCheck(partners) : new TestIdentityCheckProvider(),
     imageScan,
-    // "See in English" on YuhComments: Google Cloud Translation on Cloud Run (GOOGLE_CLOUD_PROJECT is set there);
-    // without it the button is not offered.
-    ...(project ? { translate: googleTranslator({ projectId: project, fetch: (u, i) => fetch(u, i) }) } : {}),
+    // "See in English" and every other translation: Google, once its key is in the Console; without it nothing offers it.
+    get translate() {
+      return translation.engine;
+    },
   },
   siteOrigin,
   environment,
@@ -108,6 +112,8 @@ setInterval(() => void quiet('sweepQuietRooms', app.jobs.sweepQuietRooms).catch(
 // YuhPass monthly bonus points (and YuhPass Life's welcome) once each calendar month, checked every hour.
 setInterval(() => void quiet('sweepPlanPoints', app.jobs.sweepPlanPoints).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 setInterval(() => void quiet('sweepNowEvidence', app.jobs.sweepNowEvidence).catch((err) => app.log.error(err)), 24 * 60 * 60 * 1000).unref();
+// Google's key and its switch, looked at even while YuhShi is closed: it changes nothing of anyone's.
+setInterval(() => void translation.look().catch((err) => app.log.error(err)), 60 * 1000).unref();
 // The build sessions' own timed work (src/lanes).
 for (const j of app.laneJobs) setInterval(() => void quiet(j.name, j.run).catch((err) => app.log.error(err)), j.every).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

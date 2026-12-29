@@ -10,7 +10,7 @@ import { people } from './modules/posts';
 import { roomPass, roomServer, tellRoomServer } from './modules/rooms';
 
 /**
- * The one room behind everything live at a planned time that isn't a YuhEvent: a YuhExplore session, a YuhCourse's
+ * The one room behind everything live at a planned time that isn't a YuhEvent: a YuhExplore session, a YuhShi Course's
  * live class (build session M4) and a lesson with a tutor (M5). The app draws all of them with the YuhEvent's stage. The host opens it from 15 minutes
  * before; the others watch and listen, raise a hand, and are seen and heard only after the host asks and they say yes.
  * Report and Block are always one tap away. Each keeps its own tables with the same columns.

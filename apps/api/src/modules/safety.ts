@@ -4,6 +4,7 @@ import { isId, newId, type AppealFiledPayload, type BlockPayload, type DecisionA
 import { appendToStream, type Db } from '@yuhshi/db';
 import { reportReason, safety, safetyOutcome } from '@yuhshi/registers';
 import { requireUser } from '../auth';
+import { stopLivesFor } from './pub';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { award } from './points';
@@ -305,8 +306,9 @@ export function safetyModule(ctx: AppContext) {
       // The rule is chosen from the register, never typed, so every person reads it in their own language.
       const rule = String(req.body?.rule ?? '');
       if (!safety.guidelines.some((g) => g.id === rule)) return fail(reply, 'invalid', 'Choose the Community Guidelines rule.', { field: 'rule' });
-      return ctx.db.transaction(async (tx) => {
-        const r = (await tx.query<{ id: string; status: string; reporter_id: string; target_id: string | null }>('SELECT id, status, reporter_id, target_id FROM reports WHERE id = $1 FOR UPDATE', [req.params.id]))[0];
+      let live: Parameters<typeof stopLivesFor>[1] | null = null;
+      const sent = await ctx.db.transaction(async (tx) => {
+        const r = (await tx.query<{ id: string; status: string; reporter_id: string; target_id: string | null; subject_kind: string; subject_id: string }>('SELECT id, status, reporter_id, target_id, subject_kind, subject_id FROM reports WHERE id = $1 FOR UPDATE', [req.params.id]))[0];
         if (!r) return fail(reply, 'notFound', 'There is no such report.');
         if (r.reporter_id === me || r.target_id === me) return fail(reply, 'forbidden', 'Someone else must decide a report about you or from you.');
         if (r.status !== 'open') return fail(reply, 'conflict', 'This report is already decided.');
@@ -326,8 +328,14 @@ export function safetyModule(ctx: AppContext) {
           subject: r.id,
           payload: { decisionId: id, outcome: outcome.id, rule, until },
         });
-        return reply.send({ ok: true, decisionId: id, until });
+        live = { outcome: outcome.id, targetId: r.target_id, subjectKind: r.subject_kind, subjectId: r.subject_id };
+        return { ok: true as const, decisionId: id, until };
       });
+      // Refused above: the reply is already sent.
+      if (!('ok' in sent)) return sent;
+      // What is live stops at the same moment, here and everywhere it goes out.
+      if (live) await stopLivesFor(ctx, live);
+      return reply.send(sent);
     });
 
     // Staff: open appeals, oldest first; each shows only to reviewers who did not make the decision.

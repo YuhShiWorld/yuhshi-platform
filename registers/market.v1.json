@@ -120,7 +120,7 @@
   {
    "id": "courses",
    "label": { "en": "Courses" },
-   "description": "YuhCourses of 3 or more YuhLessons, sold here and opened in YuhLearn",
+   "description": "YuhShi Courses of 3 or more YuhLessons, sold here and opened in YuhLearn",
    "opensIn": "YuhLearn",
    "categories": [
     { "id": "courses", "label": { "en": "Courses" }, "kinds": ["file", "subscription"], "preview": "video", "minLessons": 3 }
@@ -150,8 +150,8 @@
  ],
  "licenceTypes": [
   { "id": "personal", "label": { "en": "Personal" }, "allows": "Use for yourself, not for anything you sell or are paid for." },
-  { "id": "commercial", "label": { "en": "Commercial" }, "allows": "Use in work you are paid for or sell, but not resold or given away on its own." },
-  { "id": "extended", "label": { "en": "Extended" }, "allows": "Commercial use in products made for sale in large numbers, as the seller's terms describe." }
+  { "id": "commercial", "label": { "en": "Commercial" }, "allows": "Use in work you are paid for or sell, and on up to 5,000 copies of a product. Not resold or given away on its own." },
+  { "id": "extended", "label": { "en": "Extended" }, "allows": "Commercial use on more than 5,000 copies of a product, and in apps, games and templates made for sale. Not resold or given away on its own." }
  ],
  "listingShows": ["preview", "file-type", "size", "works-offline", "languages", "licence", "price-with-tax", "seller", "country"],
  "previews": {
@@ -203,7 +203,7 @@
  "sellersFirst": "Free items need the age check and the seller rules read. Items with a price also need the seller checks of registers/orders.v1.json before they show.",
  "keeps": { "file": "digitalFiles", "licence": "digitalFiles", "subscription": "monthlyPacks", "from": "creatorShares.market in @yuhshi/contracts" },
  "placePrices": "A seller sets one price in US dollars. Each buyer sees and pays it at their own place's price band (registers/places.v1.json, geo pricing, LOCKED 2026-12-10; owner, 2026-12-23), and the seller keeps the same share of what was really paid.",
- "waitsFor": ["the payment, identity and payout partners' accounts (test mode until then)", "the virus check's own server (made with the others by infra/gcloud/deploy.sh; files say they are not checked until then, and a person opens each one before it is on sale)", "a test of the screenshot block on a real Android phone (apps/app/modules/yuh-no-screenshots)"],
+ "waitsFor": ["the payment, identity and payout partners' accounts (test mode until then)", "the virus check's own server (made with the others by infra/anywhere/setup.sh; files say they are not checked until then, and a person opens each one before it is on sale)", "a test of the screenshot block on a real Android phone (apps/app/modules/yuh-no-screenshots)"],
  "neverSold": [
   "physical goods",
   "nfts or crypto",
@@ -216,6 +216,19 @@
   "malware or hacking tools",
   "anything resold without the rights to it"
  ],
+ "licensing": {
+  "source": "Owner, 2026-12-29, 11:30: \"Go\" to claude/patches/build-brief-2026-12-29-licensing.md, with commercial up to 5,000 copies, a licence of its own from US$5 to US$2,000 with 90% for its maker, and being the only one from the start.",
+  "rule": "People say what they will use something for and see which licence they need. Every licence has a number. Its proof page is off until its holder turns it on, says only what the licence is, and names its holder only if they choose. A maker can let people ask for a licence of its own, and names the price; nothing is agreed before it is paid in the one checkout.",
+  "number": {"prefix": "YL", "letters": 8},
+  "copies": 5000,
+  "uses": [{"id": "myself", "needs": "personal"}, {"id": "channel", "needs": "commercial"}, {"id": "client", "needs": "commercial"}, {"id": "advert", "needs": "commercial"}, {"id": "product", "needs": "commercial"}, {"id": "many", "needs": "extended"}, {"id": "film", "needs": "own"}, {"id": "only", "needs": "own"}],
+  "says": {"personal": {"line": "Use it for yourself.", "yes": ["Your phone, home and gifts you make", "School work and private projects"], "no": ["Anything you sell or are paid for"]}, "commercial": {"line": "Use it in work you are paid for or sell.", "yes": ["Your channel or website, also with ads", "Work for clients", "Adverts and packaging", "Up to 5,000 copies of a product"], "no": ["Selling or giving away the item on its own", "More than 5,000 copies of a product"]}, "extended": {"line": "Put it on products made in large numbers.", "yes": ["Everything a commercial licence allows", "More than 5,000 copies of a product", "Apps, games and templates you sell"], "no": ["Selling or giving away the item on its own", "Being the only one who may use it"]}},
+  "own": {"whatMin": 20, "whatMax": 600, "places": ["one", "several", "all"], "times": {"1y": 1, "3y": 3, "5y": 5, "good": null}, "minCents": 500, "maxCents": 200000, "share": "creatorShares.market.digitalFiles", "placePrices": "A price for one person, so it is that person's price as it stands, as in YuhWork.", "answerDays": 7, "quoteDays": 7, "openAsks": 10, "refuses": ["contact details", "outside links", "payment details"]},
+  "only": "Nobody else gets the item from the moment it is paid, for as long as the licence runs. Those who have it keep it. It is paused in YuhMarket and its maker can put it back when the licence ends.",
+  "proof": {"path": "/licence/{number}", "shows": ["which licence", "the item and who made it", "since when, and until when", "for what, for a licence of its own", "that nobody else can get it", "its holder's public name, only if they chose it"], "never": ["price", "username", "picture", "country", "anything else about its holder"], "search": "Never in search, in no list, no referrer.", "same": "Off, ended, taken down or not real: the page says the same words."},
+  "sound": "A song someone registered never stops their own videos or their own items. A commercial, extended or fitting licence of its own for that song from the person who registered it clears it in its holder's videos and sound files. Songs from a copyright notice are never cleared this way.",
+  "never": ["a number of licences sold or of people asking", "a countdown", "who else asked", "a licence that starts before it is paid"]
+ },
  "publicPages": {
   "source": "The web address system (owner, 2026-12-09: improvements 3, 4, 12 and 15) and the YuhShi Address Framework, for everything session M3 built: YuhMarket items, YuhStore apps and YuhWork services",
   "where": "yuhshi.com/{lang}/market (with /market/{group} and /market/{group}/{category}), /apps and /work (lists, by kind), and /market, /apps and /work/{name}-{code}",

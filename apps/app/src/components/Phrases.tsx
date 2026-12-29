@@ -1,4 +1,3 @@
-import { needWords } from '../needs';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -10,6 +9,7 @@ import { Button, Check, Icon, Row, Skeleton, Text, TextField, useTheme } from '@
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { Padded } from './Chrome';
+import { needWords } from '../needs';
 
 /**
  * RATING (owner, 2026-12-17, LOCKED), the rest: tap a word, culture notes, My phrases and the writer's own choices.

@@ -1,9 +1,8 @@
 /**
  * What a teacher adds to a YuhLesson (its subject, what people will learn, chapters, and the YuhSteps' titles and
- * cuts), and making or changing a YuhCourse. The video itself, its words, captions and who sees it are changed in Your
+ * cuts), and making or changing a YuhShi Course. The video itself, its words, captions and who sees it are changed in Your
  * videos, like every video.
  */
-import { needChoice, needWords } from '../needs';
 import { BeingChanged } from '../components/BeingChanged';
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -18,6 +17,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions } from '../lists';
 import { chosenLesson, courseChanging, openCourse, type CourseView, type LessonCardView, type LessonView } from '../learn-bus';
 import type { Navigate } from './Shell';
+import { needChoice, needWords } from '../needs';
 
 const NONE = '__none';
 type Problem = { field?: string; message: string } | null;

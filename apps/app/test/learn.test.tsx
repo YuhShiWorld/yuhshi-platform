@@ -120,7 +120,7 @@ describe('YuhLearn', () => {
     expect(asked.filter((a) => a.method === 'POST' && a.path.endsWith('/questions')).at(-1)?.body).toMatchObject({ words: 'How do I greet a chief?', step: 0 });
   });
 
-  it('a free YuhCourse is joined in one tap; a paid one has Buy, Add to YuhCart and its free preview', async () => {
+  it('a free YuhShi Course is joined in one tap; a paid one has Buy, Add to YuhCart and its free preview', async () => {
     let c = course();
     const says = (m: string, p: string): Said => {
       if (p.split('?')[0] === '/v1/learn/courses') return [200, { courses: [c] }];
@@ -143,7 +143,7 @@ describe('YuhLearn', () => {
     expect(screen.getByTestId('course-preview')).toBeTruthy();
     expect(screen.getByTestId('course-cart').textContent).toContain('Add to YuhCart');
     // Locked lessons say who they are for and don't open.
-    expect(screen.getByTestId('lesson-vid_l2').textContent).toContain('For people who have this YuhCourse');
+    expect(screen.getByTestId('lesson-vid_l2').textContent).toContain('For people who have this course');
     expect(screen.getByTestId('lesson-vid_l2').getAttribute('aria-disabled')).toBe('true');
     // Buy opens the one checkout.
     fireEvent.click(screen.getByTestId('course-buy'));
@@ -160,7 +160,7 @@ describe('YuhLearn', () => {
     expect(screen.queryByTestId('course-buy')).toBeNull();
   });
 
-  it('makes a YuhCourse: short lessons can’t go in, the order is the teacher’s, and the price goes in cents', async () => {
+  it('makes a YuhShi Course: short lessons can’t go in, the order is the teacher’s, and the price goes in cents', async () => {
     const mine = [card({ youTeach: true }), card({ id: 'vid_l2', title: 'Market words', youTeach: true }), card({ id: 'vid_s', title: 'One word', seconds: 90, youTeach: true })];
     await learn((m, p) => {
       if (p.split('?')[0] === '/v1/learn/lessons') return [200, { lessons: mine }];

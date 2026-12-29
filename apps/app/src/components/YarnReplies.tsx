@@ -9,7 +9,6 @@
  * - `GotSheet`, `WhoSheet`, `AskSheet`: the creator's own: who sent something (never who watched), who can reply, the
  *   sticker.
  */
-import { need, needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -26,6 +25,7 @@ import { clockTime, type ChatAttachment, type ChatReaction } from '../chat-store
 import { ChatBar } from './ChatBar';
 import { ReactionArt } from './ChatMessage';
 import { chatName } from './ChatRows';
+import { need, needChoice, needWords } from '../needs';
 
 const R = parts.yarnReply;
 // The Ask sticker is a white card on any picture, in both themes.

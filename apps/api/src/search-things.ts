@@ -1,5 +1,5 @@
 /**
- * What Search finds in YuhShi's services beside people, videos and apps: YuhCourses, YuhEvents, experiences, things for
+ * What Search finds in YuhShi's services beside people, videos and apps: YuhShi Courses, YuhEvents, experiences, things for
  * sale, YuhWork services, shops and YuhSpaces. Each kind says where its words are and asks its own service who may see it,
  * so Search can never show more than the service itself does; nobody blocked either way, nothing from a service that is off
  * where the person lives.

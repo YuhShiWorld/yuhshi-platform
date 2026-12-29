@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { radius, space, parts } from '@yuhshi/tokens';
+import { control, parts, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -37,7 +37,8 @@ export function Banner({ tone, icon, message, action, testID }: BannerProps) {
       <Icon name={icon} size={20} color={c.text} />
       <View style={{ flex: 1, gap: space.sm }}>
         <Text variant="body.secondary">{message}</Text>
-        {action ? <Button label={action.label} onPress={action.onPress} variant="ghost" size="sm" /> : null}
+        {/* The words of the button start where the message starts, so a long word keeps its room on small screens. */}
+        {action ? <View style={{ marginHorizontal: -control.buttonPaddingInlineSmall }}><Button label={action.label} onPress={action.onPress} variant="ghost" size="sm" /></View> : null}
       </View>
     </View>
   );

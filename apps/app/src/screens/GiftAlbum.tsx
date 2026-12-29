@@ -2,7 +2,6 @@
  * The album of thanks (registers/gift-circles.v1.json): the gifts someone was given, by country, with their thank-you, and
  * the thank-yous they were written. Private, with no amounts and no totals.
  */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -19,6 +18,7 @@ import { albumSide, albumTaken, circleProblem, nameOf, reasonWords, wordsMax, ty
 import { isolate } from '../text-breaks';
 import { useTaken } from '../use-taken';
 import { ReportSheet } from './WorkService';
+import { needWords } from '../needs';
 
 type Side = 'gifts' | 'thanks';
 const TOGETHER = '+';

@@ -49,3 +49,17 @@ Public pages for YuhMarket, YuhStore and YuhWork (`src/modules/shop-public.ts`, 
 | The YuhMarket row on YuhHome pushes people to buy, favours a seller, or learns from what someone looks at | One row, late on the page, newest first, one item from each seller; never paid for, no counts or sales. The server is asked only for the topic chip chosen. Not interested and Don’t show stay on the device. Never for someone new, where YuhMarket is off, or across a block | `apps/api/test/market.test.ts`, `apps/app/test/home.test.tsx` |
 
 No counts, ratings or bestseller lists are shown to anyone (rule 31).
+
+## Licences (2026-12-29)
+
+Every licence bought gets a number (`src/market/licences.ts`, `src/modules/licences.ts`; rules in `registers/market.v1.json` `licensing`). A maker can let people ask for a licence of its own: the maker names a price, and it exists only once it is paid in the one checkout.
+
+| Risk | What stops it | What is left |
+| --- | --- | --- |
+| Someone is found, or their dealings are shown, through a licence | The proof page is off until its holder turns it on, never in search, and shows the holder's public name only if they choose. Off, ended, taken down and not real read the same. Numbers have 8 random letters | Whoever is given the number can pass it on until the holder turns the page off |
+| A false proof | The page comes only from YuhShi's own record, and ends when the money goes back, the time ends or YuhShi takes the item down | A printed page can be old or altered; the number says what is true now |
+| People are taken off YuhShi, or pressed, in a request | Contact details, links and payment details are refused; one open request for an item, 10 in all, 7 days to answer; blocks close it both ways; no messages back and forth, no counts, no countdown | |
+| A maker loses the item without meaning to | Being the only one is asked for in plain words, said again to the maker before they name a price, and happens only once it is paid; it ends with the licence | "For good" can't be undone by the maker; Help can look at it |
+| Two people pay to be the only one at once | The item's row is locked while it is paid; the second payment goes back by itself | |
+| A song is cleared for someone who may not use it | Only a commercial, extended or fitting licence of its own from the very person who registered the song clears it, only for its holder, never for a song from a copyright notice, and not after the item is taken down | A video already posted stays when the licence ends later |
+| Someone sells rights they don't have | The person's check, seller rules, reports, copyright notices; a take-down ends the proof | Nobody can check every right. The wording waits for counsel |

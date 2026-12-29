@@ -2,7 +2,6 @@
  * YuhCheck (registers/yuhcheck.v1.json; owner, 2026-12-24): what YuhShi checks, honestly on or not running yet; a link or
  * a file someone checks themselves; and their own things that are waiting or were stopped, each leading to its place.
  */
-import { needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -17,6 +16,7 @@ import { useApp } from '../context';
 import { pickItemFile } from '../market-upload';
 import { openWork } from '../work';
 import type { Navigate } from './Shell';
+import { needOnline, needWords } from '../needs';
 
 type Mine = { kind: 'market' | 'work' | 'app' | 'library' | 'video' | 'picture'; id: string; name: string | null; state: 'waiting' | 'unsure' | 'stopped' };
 type State = { running: Record<CheckId, boolean>; mine: Mine[] };

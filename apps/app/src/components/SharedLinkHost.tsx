@@ -6,7 +6,7 @@ import { onShared, sharedDone, sharedWaiting, type SharedLink } from '../shared-
 import { requestWatch } from '../viewer-bus';
 import { openYarns } from '../yarns';
 import { CouldntLoad } from './CouldntLoad';
-import { PersonSheet } from './Mentions';
+import { openPerson } from '../person';
 import { AppSheet } from './AppSheet';
 
 export function SharedLinkHost() {
@@ -33,8 +33,14 @@ export function SharedLinkHost() {
     return () => void (live = false);
   }, [link, session, close]);
   useEffect(open, [open]);
-  if (!link) return null;
-  if (link.kind === 'person') return <PersonSheet username={link.username} onClose={close} />;
+  // A person's address is their profile page.
+  useEffect(() => {
+    if (link?.kind !== 'person') return;
+    const { username } = link;
+    close();
+    openPerson({ username });
+  }, [link, close]);
+  if (!link || link.kind === 'person') return null;
   return (
     <AppSheet open title={w.t(state === 'gone' ? 'shared.gone' : state === 'failed' ? 'home.couldntLoad' : 'shared.opening')} onClose={close} testID="shared-link">
       {state === 'gone' ? (

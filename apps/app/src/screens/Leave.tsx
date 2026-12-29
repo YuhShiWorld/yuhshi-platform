@@ -2,7 +2,6 @@
  * Delete my account and Download my data (registers/leave.v1.json; owner approved, 2026-12-23; build session M1):
  * plainly what goes, what stays and for how long, a copy first for those who want one, and thirty days to change one's mind.
  */
-import { needTick } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -16,6 +15,7 @@ import { useApp } from '../context';
 import { asPrice } from '../price-words';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from './Shell';
+import { needTick } from '../needs';
 
 interface Part { name: string; bytes: number; kind: 'data' | 'video' }
 interface State { first: Array<'orders' | 'explore' | 'live' | 'payout' | 'staff'>; lose?: { usdMinor: number; gifts: number; refundable: number }; download: { id: string; status: 'making' | 'ready'; until: string | null; again: boolean; parts: Part[] } | null }

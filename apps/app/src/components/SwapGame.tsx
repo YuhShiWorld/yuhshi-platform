@@ -3,7 +3,6 @@
  * is the clue, the try is the guess. Nobody has to play, nothing is scored, and the answer comes from YuhShi's server only
  * once the other person has taken their try.
  */
-import { need, needChoice, needOnline } from '../needs';
 import { useRef, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -21,6 +20,7 @@ import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 import { DrawPad } from './DrawPad';
 import { PhotoButton, SoundFileButton, VideoButton, type AssetRef } from './TurnMedia';
+import { need, needChoice, needOnline } from '../needs';
 
 export type SwapRound = { by: 'me' | 'them'; game: string; choices: string[] | null; answer: string | null; guess: string | null; tried: boolean };
 type Swap = { id: string; length: string; games?: SwapRound[] };

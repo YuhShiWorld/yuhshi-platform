@@ -100,7 +100,7 @@ export function ComingHost({ me }: { me: string }) {
       for (const c of due) {
         said.add(c.id);
         if (AppState.currentState === 'active') setCue({ key: now, text: c.title });
-        else if (!RINGS_CLOSED) void ringFor(me, 'events', { sounds: soundsOn() }).then((heard) => showComing(outside(c), heard, prefs.discreet));
+        else if (!RINGS_CLOSED) void ringFor(me, 'events', { sounds: soundsOn(), kind: c.kind }).then((heard) => showComing(outside(c), heard, prefs.discreet));
       }
     }, 5000);
     return () => clearInterval(t);

@@ -1,5 +1,4 @@
 /** One kept report, a survey's results, and YuhInsights Trends (registers/insights.v1.json). */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { countriesAlphabetical } from '@yuhshi/geo';
@@ -19,6 +18,7 @@ import { buy } from '../pay';
 import { saveFile } from '../save/save-file';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { needWords } from '../needs';
 
 /** The team of a business, for sharing. */
 function useTeam(orgId: string | null | undefined, on: boolean): Mate[] {

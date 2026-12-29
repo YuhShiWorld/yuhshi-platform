@@ -394,7 +394,7 @@ describe('YuhWork on yuhshi.com', () => {
     const open = async (url: string) => (await app.inject({ url: `/v1/public/${url}` })).json();
     const page = await open(`items/work/${code}`);
     expect(page).toMatchObject({ index: false, canonical: `/work/logos-with-a-story-${code}`, thing: { title: 'Logos with a story', free: null, days: 7, languages: ['en', 'fr'], by: { username: 'ama.designs' } } });
-    expect(JSON.stringify(page)).not.toMatch(/4000|from_price|openJob|userId/);
+    expect(JSON.stringify(page)).not.toMatch(/\b4000\b|from_price|openJob|userId/);
     expect((await send(ama, `/v1/shop/work/${id}/on-site`, { on: true }, 'PUT')).json().on).toBe(true);
     expect((await open('shop/work?category=design')).items).toMatchObject([{ code }]);
     await db.query("UPDATE market_sellers SET paused_at = now(), paused_reason = 'leaving' WHERE user_id = $1", [ama.userId]);

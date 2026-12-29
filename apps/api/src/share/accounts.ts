@@ -44,7 +44,7 @@ export const accountRule = (a: AccountId) => (platforms as unknown as { accounts
 /** The app's keys for one platform, from the vault. */
 export type Keys = { clientId: string; clientSecret: string };
 /** What a connection keeps, sealed. */
-export type Tokens = { access: string; refresh?: string | null; expiresAt?: string | null; pageId?: string | null; pageToken?: string | null };
+export type Tokens = { access: string; refresh?: string | null; expiresAt?: string | null; pageId?: string | null; pageToken?: string | null; /** What the platform said YuhShi may do, where it says so. */ scope?: string | null };
 export type Who = { id: string; handle: string | null; pageId?: string | null; pageToken?: string | null };
 
 /** One step of a post: done, still on the platform's side, or stopped with plain words. */
@@ -85,9 +85,9 @@ export function pkcePair(): { verifier: string; challenge: string } {
   return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
 }
 
-export function authorizeUrl(a: AccountId, keys: Keys, redirect: string, state: string, challenge: string): string {
+export function authorizeUrl(a: AccountId, keys: Keys, redirect: string, state: string, challenge: string, more: readonly string[] = []): string {
   const r = accountRule(a);
-  const q = new URLSearchParams({ [r.clientIdParam ?? 'client_id']: keys.clientId, redirect_uri: redirect, response_type: 'code', scope: r.scopes.join(r.scopeJoin), state, ...(r.extra ?? {}) });
+  const q = new URLSearchParams({ [r.clientIdParam ?? 'client_id']: keys.clientId, redirect_uri: redirect, response_type: 'code', scope: [...r.scopes, ...more].join(r.scopeJoin), state, ...(r.extra ?? {}) });
   if (r.pkce) {
     q.set('code_challenge', challenge);
     q.set('code_challenge_method', 'S256');
@@ -96,14 +96,14 @@ export function authorizeUrl(a: AccountId, keys: Keys, redirect: string, state: 
 }
 
 // ---- small helpers ----
-const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
-const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
-const JSON_ = { 'content-type': 'application/json; charset=UTF-8' };
-const bearer = (t: string) => ({ authorization: `Bearer ${t}` });
+export const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
+export const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
+export const JSON_ = { 'content-type': 'application/json; charset=UTF-8' };
+export const bearer = (t: string) => ({ authorization: `Bearer ${t}` });
 const raw = (b: Uint8Array) => b as unknown as BodyInit;
 const inSeconds = (now: Date, s: unknown) => (typeof s === 'number' && s > 0 ? new Date(now.getTime() + s * 1000).toISOString() : null);
 
-async function read(res: Response): Promise<Record<string, unknown>> {
+export async function read(res: Response): Promise<Record<string, unknown>> {
   const text = await res.text();
   let body: Record<string, unknown> = {};
   try {
@@ -125,8 +125,8 @@ function said(b: Record<string, unknown>): string | null {
   const d = b.detail ?? b.message ?? (Array.isArray(b.errors) ? (b.errors[0] as { message?: string })?.message : undefined);
   return typeof d === 'string' ? d : null;
 }
-const obj = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
-const str = (x: unknown) => (typeof x === 'string' ? x : x == null ? '' : String(x));
+export const obj = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
+export const str = (x: unknown) => (typeof x === 'string' ? x : x == null ? '' : String(x));
 
 // ---- signing in ----
 export async function exchange(a: AccountId, http: Http, keys: Keys, code: string, redirect: string, verifier: string, now: Date): Promise<Tokens> {
@@ -155,7 +155,7 @@ export async function exchange(a: AccountId, http: Http, keys: Keys, code: strin
   }
   // YouTube (Google) and LinkedIn: the standard form.
   const b = await read(await http(r.token, { method: 'POST', headers: FORM, body: form({ code, client_id: keys.clientId, client_secret: keys.clientSecret, redirect_uri: redirect, grant_type: 'authorization_code', ...(r.pkce ? { code_verifier: verifier } : {}) }) }));
-  return { access: str(b.access_token), refresh: str(b.refresh_token) || null, expiresAt: inSeconds(now, b.expires_in) };
+  return { access: str(b.access_token), refresh: str(b.refresh_token) || null, expiresAt: inSeconds(now, b.expires_in), ...(b.scope ? { scope: str(b.scope) } : {}) };
 }
 
 /** A fresh access token before it runs out; the platforms without refresh tokens extend the long one instead. */

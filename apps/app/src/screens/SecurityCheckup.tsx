@@ -4,7 +4,6 @@
  * another device or a QR code, recoveries in progress (stop one), recent sign-ins for 90 days, and "Someone else got
  * into my account". Sensitive changes go through "Confirm it's you"; stopping a recovery and pausing never do.
  */
-import { need, needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -16,6 +15,7 @@ import { useCopyCodes } from '../components/CopySecret';
 import { useApp } from '../context';
 import { Padded, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
+import { need, needWords } from '../needs';
 
 export interface SecurityState {
   email: { masked: string } | null;

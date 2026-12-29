@@ -125,7 +125,7 @@ describe('YuhShi Day', () => {
     expect((await app.inject({ url: '/v1/public/day' })).json()).toEqual({ ok: true, recap: { year: 2027, countries: ['GH'] } });
   });
 
-  it('opens a teacher’s chosen lesson of a paid YuhCourse for the day only, and staff can pause a part but never move the day', async () => {
+  it('opens a teacher’s chosen lesson of a paid YuhShi Course for the day only, and staff can pause a part but never move the day', async () => {
     const [ama, esi] = [await member('ama', 'GH'), await member('esi', 'GH')];
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) {

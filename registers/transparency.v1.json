@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "what": "What YuhShi removed and why, twice a year, at yuhshi.com/transparency.",
+  "decided": "Owner: Kind Words (2026-12-08), \"a twice-yearly transparency report\"; YuhShi Address Framework (2026-12-09).",
+  "rule": "The figures come only from totals of a day, counted by the clock once the day is over (UTC) and never changed afterwards: never who, where or what. A number from 1 to 4 reads \"fewer than 5\"; its table then shows no total and holds back a second line, so it isn't found by taking away. A report covers January to June or July to December. One person writes the words round it, a second one approves; the figures can't be changed by anyone. A correction is a new version with its day and its reason.",
+  "role": "safety",
+  "half": { "months": 6, "showWithinDays": 60 },
+  "hideUnder": 5,
+  "count": { "lookBackDays": 400, "daysAtOnce": 40 },
+  "words": { "min": 40, "max": 6000, "why": { "min": 10, "max": 300 } },
+  "cacheSeconds": 300,
+  "tables": [
+    { "id": "reports", "title": "What people reported", "about": "By the reason they chose. One thing can be reported by several people.", "of": "reasons" },
+    { "id": "outcomes", "title": "What we decided", "about": "Every report is decided by a person, never by a machine alone.", "of": "outcomes" },
+    { "id": "rules", "title": "Which rule was broken", "about": "Only where something was done: a reminder, something removed, or an account limited, paused or closed.", "of": "guidelines" },
+    { "id": "speed", "title": "How soon we decided", "about": "From the report to the decision.", "names": { "1h": "Within an hour", "24h": "Within a day", "72h": "Within 3 days", "later": "Later" } },
+    { "id": "appeals", "title": "Appeals", "about": "A different person looks again.", "names": { "asked": "People asked us to look again", "upheld": "The decision stayed", "overturned": "The decision was reversed" }, "sum": false },
+    { "id": "videos", "title": "Videos taken down", "about": "By the rule they broke, whether our own checks or a report found them.", "of": "guidelines" },
+    { "id": "pictures", "title": "Pictures stopped before anyone saw them", "about": "Every picture is checked on YuhShi's own servers first.", "of": "guidelines" },
+    { "id": "authorities", "title": "Requests from authorities", "about": "We give out what we know about someone only with a valid legal order, or when a life is in danger. A second person looks at every one.", "names": { "asked": "Requests received", "disclosed-with-valid-process": "Given, with a valid legal order", "emergency-disclosure": "Given, because a life was in danger", "asked-for-valid-process": "We asked for a valid legal order", "refused": "Refused" }, "sum": false },
+    { "id": "copyright", "title": "Copyright and trademark notices", "about": "Sent by the people who own the work or the mark.", "names": { "asked": "Notices received", "removed": "Something was removed or a name was held", "no-breach": "Nothing was wrong", "incomplete": "The notice was not complete" }, "sum": false }
+  ]
+}

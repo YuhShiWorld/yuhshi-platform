@@ -1,4 +1,7 @@
+import { stateNow } from '@yuhshi/registers/profile-modes';
+import { modeOf, modesOf, waitsWhileAway } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
+import { googleKey, vaultName } from '@yuhshi/providers';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { LANGUAGES, words } from '@yuhshi/i18n';
@@ -8,7 +11,7 @@ import { knownTimeZone } from '@yuhshi/registers/letter';
 import { groupOf, hiddenOutside, holds, levelOf, mayAlert, notice as N, NOTICE_GROUPS, stormNow, toneFor, tones, type NoticeGroup, type Tones } from '@yuhshi/registers/notice';
 import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, type PushDeviceKind } from '@yuhshi/registers/push';
 import { requireSession } from '../auth';
-import { apns, fcm, said, type Alert, type ApnsKey, type FcmKey, type Sent } from '../push/phones';
+import { apns, fcm, said, type Alert, type ApnsKey, type Sent } from '../push/phones';
 import { sealed, vapid, webKeys } from '../push/web';
 import { fail, type AppContext } from '../server';
 import { actionsFor, actionWords } from './notice-actions';
@@ -36,8 +39,10 @@ const phonesOf = new WeakMap<object, Phones>();
 async function phones(ctx: AppContext): Promise<Phones> {
   const kept = phonesOf.get(ctx.vault);
   if (kept) return kept;
-  const [a, i] = await Promise.all([ctx.vault.get('push/fcm'), ctx.vault.get('push/apns')]);
-  const made: Phones = { ...(a ? { android: fcm(JSON.parse(a) as FcmKey, ctx.httpFetch, ctx.now) } : {}), ...(i ? { ios: apns(JSON.parse(i) as ApnsKey, ctx.now) } : {}) };
+  // Firebase's own key, or the one Google key pasted in the Console: the same project gives both.
+  const [own, google, i] = await Promise.all([ctx.vault.get('push/fcm'), ctx.vault.get(vaultName('google-cloud', ctx.environment, 'serviceAccount')), ctx.vault.get('push/apns')]);
+  const a = googleKey(own) ?? googleKey(google);
+  const made: Phones = { ...(a ? { android: fcm(a, ctx.httpFetch, ctx.now) } : {}), ...(i ? { ios: apns(JSON.parse(i) as ApnsKey, ctx.now) } : {}) };
   // Looked for again until a key is there, so nothing needs restarting when one is added.
   if (a || i) phonesOf.set(ctx.vault, made);
   return made;
@@ -45,9 +50,9 @@ async function phones(ctx: AppContext): Promise<Phones> {
 
 /** The devices of these people where alerts are on and they are still signed in. */
 export const devicesOf = (db: Db, users: string[], now: Date): Promise<Device[]> => db.query<Device>(`${DEVICES} AND d.user_id = ANY($1)`, [[...new Set(users)], now.toISOString()]);
-/** What rings on this device for a group: its own choice, or the device's own sound. Alerts without sound stay without. */
-export function soundTo(d: Pick<Device, 'tones'>, group: NoticeGroup, sounds: boolean): NonNullable<Alert['sound']> | null {
-  const t = toneFor(tones(d.tones), group);
+/** What rings on this device for a kind of notice: its own choice, its group's, or the device's own sound. Alerts without sound stay without. */
+export function soundTo(d: Pick<Device, 'tones'>, group: NoticeGroup, sounds: boolean, kind?: string): NonNullable<Alert['sound']> | null {
+  const t = toneFor(tones(d.tones), group, kind);
   return !sounds || t === 'silent' ? null : t === 'own' ? `own:${group}` : t;
 }
 
@@ -78,14 +83,14 @@ async function handOver(ctx: AppContext, d: Device, a: Alert & { group?: NoticeG
     // It stopped ringing: the plain line already there stays true, and a second one would say too much.
     if (a.ring === 'off') return 'ok';
     // Discreet mode: one plain line for everything, in one place, with no name, button, picture or sound of YuhShi's own.
-    const { actions: _a, group: _g, ring: _r, ...rest } = a;
+    const { actions: _a, group: _g, kind: _k, ring: _r, ...rest } = a;
     a = { ...rest, title: words(a.lang).t('notice.plain' as never), tag: 'new', plain: true, sound: a.sound === null || a.sound === 'vibrate' ? a.sound : 'device' };
   }
   try {
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group, ...(a.kind ? { kind: a.kind } : {}) } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
       headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.keep ?? (a.live ? P.keepSeconds.live : P.keepSeconds.other)), urgency: a.live ? 'high' : 'normal' },
@@ -154,6 +159,7 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     storm.set(userId, made);
     return made;
   };
+  const modes = await modesOf(db, [...users.keys()], now);
   let sent = 0;
   for (const n of newest.values()) {
     // Whoever has just signed in there knows it: the other devices are told.
@@ -166,6 +172,8 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     const own = n.kind === 'pub-live' && n.actor_id ? (await db.query<{ setting: KeepUpSetting & { sound?: unknown } }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [n.user_id, n.actor_id]))[0]?.setting : undefined;
     // "Fewer like this": it stays in the list and doesn't alert.
     if (prefs.calm.includes(n.kind)) continue;
+    // Unavailable or hidden now: it waits in the list, except from the people chosen, safety, money and orders (profile-mode.ts).
+    if (waitsWhileAway(modes.get(n.user_id) ?? { now: 'here', reach: [] }, n.kind, n.actor_id)) continue;
     // "Let Live through quiet hours", for the at most 5 people chosen.
     const quiet = isQuiet(prefs, clockIn(u.push_zone, now));
     if (!mayAlert(n.kind, { mode: prefs.mode, quiet, chosen: own?.liveThroughQuiet === true, today: levelOf(n.kind) === 'urgent' ? 0 : await alertsToday(db, n.user_id, u.push_zone, now) })) continue;
@@ -207,8 +215,9 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
         url: `/notifications?open=${encodeURIComponent(several ? SEVERAL : n.id)}`,
         lang: d.lang,
         live: LIVE.includes(n.kind),
-        sound: prefs.sounds && theirs ? theirs : soundTo(d, group, prefs.sounds),
+        sound: prefs.sounds && theirs ? theirs : soundTo(d, group, prefs.sounds, n.kind),
         group,
+        kind: n.kind,
         gone,
         actions: actions.map((id) => ({ id, title: actionWords(d.lang, id, prefs.names ? name : null) })),
       });
@@ -342,10 +351,13 @@ export function pushModule(ctx: AppContext) {
          ORDER BY n.at DESC, n.id DESC LIMIT ${N.tryOut.most}`,
         [s.userId, new Date(now.getTime() - N.tryOut.days * 86_400_000).toISOString(), STILL],
       );
+      // The hours every week when they are unavailable hold alerts back too.
+      const { week, reach } = await modeOf(db, s.userId, now);
+      const held = (r: Waiting) => waitsWhileAway({ now: stateNow({ state: 'here', until: null, week }, new Date(r.at), clockIn(u?.push_zone, new Date(r.at))), reach }, r.kind, r.actor_id);
       const who = await people(db, [...new Set(rows.map((r) => r.actor_id).filter((x): x is string => !!x))], now);
       return reply.send({ ok: true, zone: u?.push_zone ?? null, items: rows.map((r) => {
         const p = r.actor_id ? who.get(r.actor_id) : null;
-        return { id: r.id, kind: r.kind, at: new Date(r.at).toISOString(), chosen: r.chosen === true, title: line(lang, r, p?.displayName ?? (p?.username ? `@${p.username}` : null), !hiddenOutside(r.kind)) };
+        return { id: r.id, kind: r.kind, at: new Date(r.at).toISOString(), chosen: r.chosen === true, ...(held(r) ? { held: true } : {}), title: line(lang, r, p?.displayName ?? (p?.username ? `@${p.username}` : null), !hiddenOutside(r.kind)) };
       }) });
     });
 

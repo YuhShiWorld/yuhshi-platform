@@ -4,12 +4,11 @@
  * about how many chances a day it has to be seen, worked out here at once from the totals the server gave, before it is
  * made; and the whole can be saved under a name and used again.
  */
-import { needChoice, needTick, needWords } from '../needs';
+import { words, type WordKey } from '@yuhshi/i18n';
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
-import type { WordKey } from '@yuhshi/i18n';
-import { ads as R, adDevices, chancesOf, chanceWord, placesOf, readPasted, topicsOf, viewsWanted, wherePart, widen, type AdFormat, type ChanceTable, type WhereChoice, type WhereKey } from '@yuhshi/registers/ads';
+import { ads as R, adDevices, chancesOf, chanceWord, placesOf, readPasted, readWhere, topicsOf, viewsWanted, wherePart, widen, type AdFormat, type ChanceTable, type WhereChoice, type WhereKey, type WhereName, type WhereWords } from '@yuhshi/registers/ads';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { adProblem, type AdView } from '../ads';
@@ -19,6 +18,7 @@ import { groupName } from '../market';
 import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
+import { need, needChoice, needTick, needWords } from '../needs';
 
 const EVERY = '*';
 
@@ -159,6 +159,38 @@ function Saved({ ad, onAd }: { ad: AdView; onAd: (a: AdView) => void }) {
 }
 
 /** A list of countries pasted in: found by name or code, shown in or left out; what isn't known is said back. */
+const SAID = ['not', 'and', 'to', 'morning', 'afternoon', 'evening', 'night', 'work', 'weekdays', 'weekends', 'phone', 'tablet', 'computer'] as const;
+/** Said in a sentence: read on this device with fixed words, shown back as choices, and only then used (registers/ads.v1.json running.byWords). */
+function Said({ ad, onClose, onUse }: { ad: AdView; onClose: () => void; onUse: (c: Partial<WhereChoice>) => void }) {
+  const { w } = useApp();
+  const [text, setText] = useState('');
+  const names = useMemo<WhereName[]>(() => {
+    const english = (type: 'region' | 'language', code: string) => new Intl.DisplayNames('en', { type }).of(code) ?? '';
+    return [
+      ...placeOptions(w, w.lang).map((o) => ({ kind: 'country' as const, value: o.value, names: [o.label, o.keywords ?? '', english('region', o.value)] })),
+      ...languageOptions(w.lang).map((o) => ({ kind: 'language' as const, value: o.value, names: [languageLabel(o.value, w.lang), english('language', o.value)] })),
+      ...[...new Set(topicsOf(ad.format))].map((t) => ({ kind: 'topic' as const, value: t, names: [topicWords(w, ad.format, t)] })),
+    ];
+  }, [w, ad.format]);
+  const fixed = useMemo<WhereWords[]>(() => [w, words('en')].map((x) => Object.fromEntries(SAID.map((k) => [k, x.t(`ads.sw.${k}`)])) as WhereWords), [w]);
+  const got = useMemo(() => (text.trim() ? readWhere(text, names, fixed) : null), [text, names, fixed]);
+  const name = (k: WhereKey, v: string | number): string => (k === 'countries' || k === 'countriesOut' ? w.country(String(v)) : k === 'languages' ? languageLabel(String(v), w.lang) : k === 'devices' ? w.t(`ads.device.${v}` as WordKey) : k === 'days' ? w.date(`2026-01-${String(4 + Number(v)).padStart(2, '0')}T12:00:00.000Z`, { weekday: 'long', timeZone: 'UTC' }) : topicWords(w, ad.format, String(v)));
+  const lines = got ? (Object.keys(got) as WhereKey[]).map((k) => ({ k, says: k === 'hours' ? w.t('ads.say.hours', { from: hourWords(w, got.hours![0]!), to: hourWords(w, got.hours![1]!) }) : (got[k] as Array<string | number>).map((v) => name(k, v)).join(', ') })) : [];
+  return (
+    <AppSheet open title={w.t('ads.run.say')} onClose={onClose} testID="ad-said-sheet" footer={
+      <Button fullWidth label={w.t('ads.run.sayUse')} needs={[need(!!got, w.t('ads.run.sayNone'), 'ad-said-text')]} onPress={() => { onUse(got!); onClose(); }} testID="ad-said-use" />
+    }>
+      <View style={{ gap: space.md }}>
+        <TextField label={w.t('ads.run.sayLabel')} {...(text ? {} : { hint: w.t('ads.run.sayHint') })} value={text} onChangeText={setText} maxLength={300} testID="ad-said-text" />
+        <View accessibilityLiveRegion="polite" testID="ad-said-got">
+          {lines.map((l) => <Text key={l.k} variant="body.primary"><Text variant="body.primary" style={{ fontWeight: '700' }}>{`${w.t(NAME[l.k])}: `}</Text>{l.says}</Text>)}
+          {text.trim() && !got ? <Text variant="body.secondary" tone="secondary" testID="ad-said-none">{w.t('ads.run.sayNone')}</Text> : null}
+        </View>
+      </View>
+    </AppSheet>
+  );
+}
+
 function Paste({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (codes: string[], out: boolean) => void }) {
   const { w } = useApp();
   const [text, setText] = useState('');
@@ -193,6 +225,7 @@ export function AdWhere({ ad: saved, over, onChange, onAd, error }: { ad: AdView
   const { data: table, failed, again } = useLoaded(useCallback(() => session.api.get<{ table: ChanceTable }>(`/v1/ads/${saved.id}/estimate`), [session, saved.id]), (d) => d.table);
   const [more, setMore] = useState(() => LESS.some((k) => (wherePart(saved as Partial<WhereChoice>)[k] as unknown[]).length > 0) || (saved.cap ?? R.limits.perPersonADay) !== R.limits.perPersonADay);
   const [pasting, setPasting] = useState(false);
+  const [saying, setSaying] = useState(false);
   const [topic, setTopic] = useState('');
   const [town, setTown] = useState('');
   const [ownDays, setOwnDays] = useState(() => keyOf(DAYS, where.days) === null);
@@ -214,6 +247,7 @@ export function AdWhere({ ad: saved, over, onChange, onAd, error }: { ad: AdView
   return (
     <View style={{ gap: space.lg }} testID="ad-where-when">
       <Text variant="body.primary">{w.t('ads.whoSeesBody')}</Text>
+      <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="yuh-assist" label={w.t('ads.run.say')} onPress={() => setSaying(true)} testID="ad-said" /></View>
       <Saved ad={saved} onAd={onAd} />
       <Chances ad={ad} where={where} table={table} failed={failed} again={again} onChange={onChange} />
       <View style={{ gap: space.sm }}>
@@ -278,6 +312,12 @@ export function AdWhere({ ad: saved, over, onChange, onAd, error }: { ad: AdView
         </View>
       ) : null}
       {error ? <Banner tone="warning" icon="failed" message={error} testID="ad-audience-problem" /> : null}
+      {saying ? <Said ad={ad} onClose={() => setSaying(false)} onUse={(c) => {
+        if (LESS.some((k) => c[k]?.length)) setMore(true);
+        if (c.days) setOwnDays(keyOf(DAYS, c.days) === null);
+        if (c.hours) setOwnHours(keyOf(HOURS, c.hours) === null);
+        onChange(c as Partial<AdView>);
+      }} /> : null}
       <Paste open={pasting} onClose={() => setPasting(false)} onAdd={(codes, out) => {
         if (out) setMore(true);
         onChange(out ? { countriesOut: [...new Set([...where.countriesOut, ...codes])] } : { countries: [...new Set([...where.countries, ...codes])] });

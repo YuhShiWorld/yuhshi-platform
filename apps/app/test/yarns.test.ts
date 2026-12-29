@@ -16,7 +16,7 @@ describe('the YuhYarn player (owner, 2026-12-23; rule "yarn-player")', () => {
     const discover = src('screens', 'Discover.tsx');
     expect(discover).not.toMatch(/load\('keep-up', \{ creator: [^}]*format: 'yarns'/);
     expect(discover).toContain("else if (r.kind === 'yarns') openYarns({ user: r.userId });");
-    for (const f of [['screens', 'Home.tsx'], ['screens', 'KeepUps.tsx'], ['components', 'Mentions.tsx']]) {
+    for (const f of [['screens', 'Home.tsx'], ['screens', 'KeepUps.tsx'], ['screens', 'Person.tsx']]) {
       expect(src(...f)).toContain('openYarns({ from:');
       expect(src(...f)).not.toContain("requestWatch({ kind: 'yarns'");
     }

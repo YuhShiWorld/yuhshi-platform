@@ -17,8 +17,10 @@ export const picturesOf = async (db: Db, pieceIds: string[]) => (pieceIds.length
 
 /** Whether this person may open it. Blocks are asked by the caller, which knows them already. Null viewer: someone on yuhshi.com. */
 export async function mayOpen(db: Db, p: Portfolio, viewerId: string | null): Promise<boolean> {
-  if (viewerId === null) return p.audience === 'everyone' && p.on_site;
+  // On yuhshi.com a private profile is closed, and its portfolio with it.
+  if (viewerId === null) return p.audience === 'everyone' && p.on_site && !(await db.query("SELECT 1 FROM profile_modes WHERE user_id = $1 AND (private OR state = 'hidden')", [p.user_id])).length;
   if (viewerId === p.user_id) return true;
+  if ((await db.query("SELECT 1 FROM profile_modes WHERE user_id = $1 AND state = 'hidden'", [p.user_id])).length) return false;
   return mayLook(p.audience, { owner: false, connected: p.audience === 'connected' && (await mutualsOf(db, p.user_id)).includes(viewerId) });
 }
 

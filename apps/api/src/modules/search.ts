@@ -3,6 +3,7 @@ import type { Db } from '@yuhshi/db';
 import { findMatches, foldForSearch, SEARCH_WORDS_FROM } from '@yuhshi/registers/find';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { keptForKeepUps, notHidden } from '../profile-mode';
 import { keepUpsOnly, people, type Post } from './posts';
 import { findPosts } from './blog';
 import { linkable } from './links';
@@ -100,7 +101,7 @@ export function searchModule(ctx: AppContext) {
         `SELECT u.id, EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $1 AND k.creator_id = u.id) AS keep
            FROM users u JOIN usernames n ON n.owner_id = u.id AND n.status = 'current'
           WHERE u.id IN (SELECT id FROM search_terms WHERE kind = 'person' AND term LIKE $2)
-            AND u.id <> $1 AND u.age_checked_at IS NOT NULL AND u.findable
+            AND u.id <> $1 AND u.age_checked_at IS NOT NULL AND u.findable AND ${notHidden('u.id')}
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))
           ORDER BY keep DESC, lower(coalesce(u.display_name, n.name)), u.id LIMIT ${READ}`,
         [me, start],
@@ -130,7 +131,7 @@ export function searchModule(ctx: AppContext) {
       for (const v of rows) {
         if (v.visibility === 'connected') {
           if (!close.has(v.owner_id)) close.set(v.owner_id, await keepUpsOnly(db, me, v.owner_id));
-          if (!close.get(v.owner_id)) continue;
+          if (!close.get(v.owner_id) && !(await keptForKeepUps(db, me, v.id, v.owner_id))) continue;
         }
         mayWatch.push(v);
       }

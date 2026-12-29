@@ -45,6 +45,7 @@ export const NEXT_WORDS: Record<NextStep, string> = {
 };
 
 export const ROLE_WORDS: Record<string, string> = {
+  alerts: 'Alerts to Android phones',
   'age-check': 'Age check',
   'seller-check': 'Seller check',
   'identity-check': 'ID check to get back in',

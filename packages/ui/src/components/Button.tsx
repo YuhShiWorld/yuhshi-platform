@@ -45,6 +45,9 @@ export function Button({ needs, ...rest }: ButtonProps) {
   return needs ? <NeedingButton {...rest} needs={needs.filter((n): n is Need => !!n)} /> : <PlainButton {...rest} />;
 }
 
+/** The button that does what has to come first (Need `go`), inside the note. */
+const GoButton = (go: { label: string; onPress: () => void; testID?: string }) => <PlainButton size="sm" variant="secondary" {...go} />;
+
 function NeedingButton({ needs, onPress, ...rest }: Omit<ButtonProps, 'needs'> & { needs: Need[] }) {
   const owner = useRef({}).current;
   const [tried, setTried] = useState(false);
@@ -60,7 +63,7 @@ function NeedingButton({ needs, onPress, ...rest }: Omit<ButtonProps, 'needs'> &
   useEffect(() => () => markNeeds(owner, []), [owner]);
   const both = (
     <>
-      <Needs needs={shown} seen={seen} onSeen={setSeen} loud={tried} testID={rest.testID ? `${rest.testID}-needs` : undefined} />
+      <Needs needs={shown} button={GoButton} seen={seen} onSeen={setSeen} loud={tried} testID={rest.testID ? `${rest.testID}-needs` : undefined} />
       <PlainButton
         {...rest}
         onPress={() => {

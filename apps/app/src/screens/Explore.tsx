@@ -3,7 +3,7 @@
  * coming up, what you booked and what you host; one page per experience with its times. Every time is in the reader's
  * own time zone. No public numbers: a full time says so in words; only the host sees who booked.
  */
-import { needChoice } from '../needs';
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -36,6 +36,7 @@ import { buy } from '../pay';
 import { watchChooser } from '../pick-file';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { needChoice } from '../needs';
 
 const ANY = '__any';
 const AUTO = { dir: 'auto' } as object;
@@ -131,6 +132,7 @@ export function ExploreHome({ nav }: { nav: Navigate }) {
             {chosen ? <Button size="sm" variant="ghost" icon="close" label={w.t('learn.filterClear')} onPress={() => setFilters(NO_FILTER)} testID="explore-filter-clear" /> : null}
           </View>
         ) : null}
+        {view === 'open' ? <Row flush icon="photo" title={w.t('exb.title')} detail={w.t('exb.short')} onPress={() => nav.open('explore.exhibitions')} testID="open-exhibitions" /> : null}
         {view === 'hosting' ? (
           <>
             {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="explore-age" /> : null}
@@ -312,7 +314,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         <Text variant="heading.section" accessibilityRole="header" {...AUTO} testID="experience-title">{x.title}</Text>
         <Text variant="body.secondary" tone="secondary" testID="experience-facts">{facts([w.t(`explore.kind.${x.kind}` as WordKey), x.language ? languageName(x.language, w.lang) : null, w.t('learn.minutes', { n: w.number(x.minutes) }), w.t('explore.group', { count: w.number(x.groupSize) }), x.priceCents ? w.t('explore.perPlace', { price: price(x.priceCents, own) }) : w.t('learn.free')])}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Avatar name={name} size={parts.thread.avatar} hue={threadHue(x.host?.userId)} />
+          <PersonDoor person={x.host}><Avatar name={name} size={parts.thread.avatar} hue={threadHue(x.host?.userId)} /></PersonDoor>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="body.primary" style={{ fontWeight: '600' }} testID="experience-host">{name}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
@@ -402,7 +404,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
               <Text variant="heading.card" accessibilityRole="header">{w.t('explore.whoBooked')}</Text>
               <Text variant="meta.footnote" tone="secondary">{w.t(s.guests?.length ? 'explore.onlyYou' : 'explore.nobody')}</Text>
             </View>
-            {s.guests?.map((g) => <Row key={g.userId} leading={<Avatar name={teacherName(w, g)} size={parts.thread.avatar} hue={threadHue(g.userId)} />} title={teacherName(w, g)} detail={g.username ? isolate(`@${g.username}`) : undefined} trailing={g.country ? <Flag code={g.country} size={20} /> : undefined} testID={`guest-${g.userId}`} />)}
+            {s.guests?.map((g) => <Row key={g.userId} leading={<PersonDoor person={g} inside><Avatar name={teacherName(w, g)} size={parts.thread.avatar} hue={threadHue(g.userId)} /></PersonDoor>} title={teacherName(w, g)} detail={g.username ? isolate(`@${g.username}`) : undefined} trailing={g.country ? <Flag code={g.country} size={20} /> : undefined} testID={`guest-${g.userId}`} />)}
             {s.live ? null : (
               <>
                 <Button fullWidth variant="secondary" icon="events" label={w.t('explore.changeTime')} onPress={() => askTime(s)} testID="hosted-change" />

@@ -1,5 +1,4 @@
 /** Ask for a quote: what is needed, when, and a budget if there is one. Free, and only the person asked sees it. */
-import { needOnline, needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { work as W } from '@yuhshi/registers/work';
@@ -12,6 +11,7 @@ import { isolate } from '../market';
 import { chosenService, openWork, personName, underName, workProblem, type WorkService } from '../work';
 import { centsOf } from './MarketSell';
 import type { Navigate } from './Shell';
+import { needOnline, needWords } from '../needs';
 
 /** What was typed stays while the person looks at the service again. */
 const kept = new Map<string, { brief: string; days: string; budget: string }>();

@@ -18,7 +18,7 @@ export default async function CoursesHome({ params, searchParams }: { params: Pr
   const subject = L.subjects.find((s) => s === asked);
   const r = await courseList(subject);
   return (
-    <PublicPage pageId="courses" className={PAGE} lang={lang} title="YuhCourses">
+    <PublicPage pageId="courses" className={PAGE} lang={lang} title="YuhShi Course">
       <LearnList lang={lang} kind="courses" subject={subject} list={r?.data?.courses ?? null} />
     </PublicPage>
   );

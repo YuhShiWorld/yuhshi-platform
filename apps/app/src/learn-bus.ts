@@ -1,5 +1,5 @@
 /**
- * What YuhLearn's screens tell each other: which YuhLesson or YuhCourse is open (one at a time, like an event), and
+ * What YuhLearn's screens tell each other: which YuhLesson or YuhShi Course is open (one at a time, like an event), and
  * where someone is in a lesson, kept on the phone until YuhShi has it, so learning goes on with no connection.
  */
 import { changes, keepsThing, oneThing } from './thing-address';

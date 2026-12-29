@@ -3,6 +3,7 @@
  * themselves; a member sees who else is there and never what the plan costs. Prices come from the server, and no plan is
  * pushed: both buttons look the same, nothing counts down and nothing is ticked beforehand.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { Keyboard, Linking, View } from 'react-native';
 import { ecosystemNames, liveRules, planNames } from '@yuhshi/contracts';
@@ -123,7 +124,7 @@ export function BusinessTeam({ nav }: { nav: Navigate }) {
         {org.people.map((p) => (
           <Row
             key={p.userId}
-            leading={<Avatar name={p.displayName ?? p.username ?? '?'} hue={threadHue(p.userId)} />}
+            leading={<PersonDoor person={p} inside><Avatar name={p.displayName ?? p.username ?? '?'} hue={threadHue(p.userId)} /></PersonDoor>}
             title={orgPersonName(w, p)}
             detail={p.state === 'invited' ? w.t('plans.asked') : w.t(`biz.role.${p.role}` as WordKey)}
             {...(mayTouch(p) ? { action: true, onPress: () => setSheet({ kind: p.state === 'invited' ? 'out' : 'person', person: p }), accessibilityHint: w.t('biz.personHint') } : {})}
@@ -307,7 +308,7 @@ function AskSheet({ open, taken, onClose, onAsk }: { open: boolean; taken: Reado
         {problem ? <Banner tone="info" icon="offline" message={problem} testID="team-ask-problem" /> : !left ? <Skeleton shape="list" /> : left.length ? (
           <View>
             {left.map((p) => (
-              <Row key={p.userId} leading={<Avatar name={p.displayName ?? p.username ?? '?'} hue={threadHue(p.userId)} />} title={orgPersonName(w, p)} {...(p.username ? { detail: isolate(`@${breakable(p.username)}`) } : {})} action onPress={() => onAsk(p)} testID={`team-ask-${p.userId}`} />
+              <Row key={p.userId} leading={<PersonDoor person={p} inside><Avatar name={p.displayName ?? p.username ?? '?'} hue={threadHue(p.userId)} /></PersonDoor>} title={orgPersonName(w, p)} {...(p.username ? { detail: isolate(`@${breakable(p.username)}`) } : {})} action onPress={() => onAsk(p)} testID={`team-ask-${p.userId}`} />
             ))}
           </View>
         ) : <Text variant="body.primary" testID="team-ask-none">{w.t('plans.askNone')}</Text>}

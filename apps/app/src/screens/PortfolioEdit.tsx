@@ -2,7 +2,6 @@
  * Your portfolio (registers/portfolios.v1.json): the pieces and their order, a few words, and who can see it. Only you, until
  * you say otherwise. What was typed is kept on the device, also with no connection, until it is saved.
  */
-import { needChange, needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { PORTFOLIO_AUDIENCES, portfolios as R, type PortfolioAudience, type PortfolioThing } from '@yuhshi/registers/portfolios';
@@ -22,6 +21,7 @@ import { isolate } from '../text-breaks';
 import { kindWords } from '../work';
 import { Many } from './AdEdit';
 import type { Navigate } from './Shell';
+import { needChange, needOnline, needWords } from '../needs';
 
 const KEPT = 'portfolio';
 type Problem = { field?: string | undefined; message: string } | null;
@@ -274,12 +274,12 @@ export function PieceEdit({ nav }: { nav: Navigate }) {
                       <PictureImage path={`/v1/portfolios/${me}/pictures/${x.id}`} />
                     </View>
                     {x.shown ? null : <Text variant="meta.footnote" tone="secondary">{w.t('market.pictureChecking')}</Text>}
-                    <Button size="sm" variant="secondary" label={w.t('common.remove')} accessibilityLabel={w.t('market.removePicture', { n: w.number(i + 1) })} disabled={busy !== null || offline} onPress={() => void run('drop', () => session.api.put<MyPortfolio>(`/v1/portfolios/pieces/${p.id}`, { pictures: p.pictures.filter((y) => y.id !== x.id).map((y) => y.id) }))} testID={`piece-shot-${x.id}-remove`} />
+                    <Button size="sm" variant="secondary" label={w.t('common.remove')} accessibilityLabel={w.t('market.removePicture', { n: w.number(i + 1) })} needs={[needOnline(w, offline ? 'offline' : 'online')]} disabled={busy !== null} onPress={() => void run('drop', () => session.api.put<MyPortfolio>(`/v1/portfolios/pieces/${p.id}`, { pictures: p.pictures.filter((y) => y.id !== x.id).map((y) => y.id) }))} testID={`piece-shot-${x.id}-remove`} />
                   </View>
                 ))}
               </View>
             ) : null}
-            <Button fullWidth variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || offline || (p?.pictures.length ?? 0) >= R.picturesMax} onPress={() => void addPicture()} testID="piece-add-picture" />
+            <Button fullWidth variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} needs={[needOnline(w, offline ? 'offline' : 'online')]} disabled={busy !== null || (p?.pictures.length ?? 0) >= R.picturesMax} onPress={() => void addPicture()} testID="piece-add-picture" />
             {problem?.field === 'pictures' ? <Text variant="meta.footnote" color={colors.state.error.text}>{problem.message}</Text> : null}
           </View>
           <View style={{ gap: space.sm }}>

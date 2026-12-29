@@ -489,7 +489,8 @@ export class FramePainter {
     ctx.restore();
   }
 
-  private drawMark(t: number, mark: MarkDraw, images: LogoImages) {
+  /** The moving mark over what is already drawn; also over a live picture that goes out elsewhere (live-out). */
+  drawMark(t: number, mark: MarkDraw, images: LogoImages) {
     const { ctx, width: w, height: h } = this;
     // Under the logo: the @username; on a YuhShi, the two flags (asker first) joined by a small bridge, never letters
     // (owner, 2026-12-03). A video that is only the creator's carries only the @username.

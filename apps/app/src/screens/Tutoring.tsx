@@ -3,7 +3,6 @@
  * teach; one page for each tutor with the times they are free, and one for each lesson. Every time is on this device's own
  * clock. No stars, counts or rankings: whoever is free soonest comes first.
  */
-import { need, needChange, needChoice, needOnline } from '../needs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -15,6 +14,7 @@ import { tutoring as T } from '@yuhshi/registers/tutoring';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, EmptyState, Flag, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { HeldRoom } from '../calls/held';
+import { DayField, dayHere, TimeField } from '../components/DayField';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { facts, usePrice } from '../components/LessonCard';
@@ -32,6 +32,7 @@ import { byDay, chosenLesson, chosenTutor, editOffer, keepTutorTab, lessonWhen, 
 import { breakable } from '../text-breaks';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { need, needChange, needOnline } from '../needs';
 
 const ANY = '__any';
 const AUTO = { dir: 'auto' } as object;
@@ -183,10 +184,12 @@ function PickTime({ times, value, onChange }: { times: readonly string[]; value:
   const days = useMemo(() => byDay(times), [times]);
   const [day, setDay] = useState<string | null>(null);
   const here = day && days.has(day) ? day : ([...days.keys()][0] ?? null);
+  const free = here ? days.get(here)! : [];
+  const clockOf = (t: string) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   return (
     <View style={{ gap: space.md }}>
-      <Choice order={{ fixed: 'dates' }} label={w.t('events.field.day')} value={here} onChange={(d) => { setDay(d); onChange(null); }} options={[...days].map(([k, t]) => ({ value: k, label: w.date(t[0]!, { weekday: 'long', day: 'numeric', month: 'long' }) }))} layout="menu" flush testID="tutor-day" />
-      <Choice order={{ fixed: 'dates' }} label={w.t('events.field.time')} value={value} onChange={onChange} options={(here ? days.get(here)! : []).map((t) => ({ value: t, label: w.date(t, { hour: 'numeric', minute: '2-digit' }) }))} layout="menu" flush testID="tutor-time" />
+      <DayField fields={[{ label: w.t('events.field.day'), value: here, onChange: (d) => { setDay(d); onChange(null); }, min: [...days.keys()][0] ?? dayHere(), max: [...days.keys()].at(-1) ?? dayHere(), only: new Set(days.keys()), testID: 'tutor-day' }]} />
+      <TimeField label={w.t('events.field.time')} value={value ? clockOf(value) : null} onChange={(t) => onChange(free.find((x) => clockOf(x) === t) ?? null)} times={[...new Set(free.map(clockOf))]} testID="tutor-time" />
       <Text variant="meta.footnote" tone="secondary">{w.t('explore.timesZone', { zone: zoneName() })}</Text>
     </View>
   );

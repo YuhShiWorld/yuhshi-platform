@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@yuhshi/ui';
 import { App } from '../src/App';
+import { endHeldGroup } from '../src/calls/held';
 import { IncomingFull } from '../src/calls/IncomingFull';
 import type { Coming } from '../src/calls/IncomingParts';
 import { AppProvider } from '../src/context';
@@ -15,6 +16,8 @@ import { CALL_WAIT, fakeApi, fakeDevice } from './fakes';
 beforeEach(freshVisit);
 afterEach(() => {
   cleanup();
+  // A G-YuhGo is held by the app, not by the screen: none is left for the next test.
+  endHeldGroup('left');
   delete (navigator as { connection?: unknown }).connection;
 });
 const kofi = { userId: 'usr_x1', displayName: 'Kofi Boateng', username: 'kofi.b', country: 'GH', languages: ['ak', 'en'] };
@@ -112,6 +115,36 @@ describe('two calls and two devices', () => {
     fireEvent.click(await screen.findByTestId('go-here', undefined, { timeout: 6000 }));
     await waitFor(() => expect(sent(api, '/nwc_3/take')).toHaveLength(1));
   }, 15_000);
+});
+
+describe('a G-YuhGo on two devices', () => {
+  const seat = (id: string, name: string, more = {}) => ({ userId: id, username: name.toLowerCase(), displayName: name, country: 'GH', state: 'in', onBreak: false, isHost: false, isYou: false, ...more });
+  const room = (more = {}) => ({ id: 'rom_1', kind: 'group', startedAt: '2026-12-29T10:00:00.000Z', youAreHost: false, yourState: 'in', movedAway: false, answeredAt: '2026-12-29T10:00:05.000Z', youJoinedAt: '2026-12-29T10:00:05.000Z', youBreak: false, wrapUntil: null, videoSecondsLeft: 3600, people: [seat('usr_me', 'Ama', { isYou: true }), seat('usr_x1', 'Kofi', { isHost: true })], ended: null, gifts: [], ...more });
+  it('goes on here as it was: camera off and muted stay so', async () => {
+    const api = open((a) => { a.movingRoom = { roomId: 'rom_1' }; a.room = room(); a.takenAs = { camera: false, mic: false }; });
+    expect((await screen.findByTestId('go-moving')).textContent).toContain('Your G\u2011YuhGo');
+    fireEvent.click(screen.getByTestId('go-here'));
+    await screen.findByTestId('group-call', undefined, CALL_WAIT);
+    expect(sent(api, '/rom_1/take')).toHaveLength(1);
+    expect(screen.getByTestId('call-camera').getAttribute('aria-label')).toBe('Turn your camera on');
+    expect(screen.getByTestId('call-mic').getAttribute('aria-label')).toMatch(/on/);
+  }, 15_000);
+  it('is offered from the call with the camera as it is, and closes here once it went on elsewhere', async () => {
+    const api = open((a) => { a.roomInvite = { roomId: 'rom_1', host: kofi, others: 1 }; a.room = room(); });
+    fireEvent.click(await screen.findByTestId('go-answer'));
+    await screen.findByTestId('group-call', undefined, CALL_WAIT);
+    api.roomInvite = null;
+    if (!screen.queryByTestId('call-move')) fireEvent.click(screen.getByTestId('group-more'));
+    fireEvent.click(await screen.findByTestId('call-move'));
+    await screen.findByTestId('call-moving');
+    expect(sent(api, '/rom_1/move')[0]!.body).toEqual({ on: true, camera: true, mic: true });
+    fireEvent.click(screen.getByTestId('call-mic'));
+    await waitFor(() => expect(sent(api, '/rom_1/move').at(-1)!.body).toEqual({ on: true, camera: true, mic: false }));
+    api.room = room({ movedAway: true });
+    expect((await screen.findByTestId('go-said', undefined, { timeout: 8000 })).textContent).toBe('Your call goes on on your other device.');
+    expect(screen.queryByTestId('group-call')).toBeNull();
+    expect(sent(api, '/rom_1/leave')).toEqual([]);
+  }, 20_000);
 });
 
 describe('the full screen', () => {

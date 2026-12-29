@@ -87,11 +87,11 @@ export function onCreateRequest(l: ((m: CreateMode) => void) | null): void {
  * camera lets go of it once it is on screen.
  */
 /** `replyTo`: a YuhYarn being answered with a YuhYarn; it shows as a small card in the new one. */
-type CreateStart = { topic: string | null; people: 'go' | null; replyTo?: string | null; post?: boolean };
+type CreateStart = { topic: string | null; people: 'go' | null; replyTo?: string | null; post?: boolean; /** Ring this person: the question before a YuhGo opens on them. */ call?: string };
 let createStart: CreateStart = { topic: null, people: null };
 /** `post`: a video is already prepared (`preparePost`, a cut from a YuhDrop): ＋ goes straight on to YuhStudio's screen. */
-export function requestCreate(m: CreateMode, topic: string | null = null, people: 'go' | null = null, more: { replyTo?: string; post?: boolean } = {}): void {
-  createStart = { topic, people, replyTo: more.replyTo ?? null, ...(more.post ? { post: true } : {}) };
+export function requestCreate(m: CreateMode, topic: string | null = null, people: 'go' | null = null, more: { replyTo?: string; post?: boolean; call?: string } = {}): void {
+  createStart = { topic, people, replyTo: more.replyTo ?? null, ...(more.post ? { post: true } : {}), ...(more.call ? { call: more.call } : {}) };
   createListener?.(m);
 }
 export function peekCreateStart(): CreateStart {

@@ -24,6 +24,7 @@ import { onEmailSettings } from './LetterNote';
 import { openCourse } from '../learn-bus';
 import { openShop } from '../shop';
 import { onPortfolio, openPortfolio } from '../portfolio';
+import { onPerson } from '../person';
 import { onOpenThing } from '../things';
 import { requestWatch } from '../viewer-bus';
 import { openBlog } from '../blog-link';
@@ -75,6 +76,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
       nav.switchTo('discover');
     }
   }), [nav, lang]);
+  useEffect(() => onPerson(() => nav.open('discover.person')), [nav]);
   useEffect(() => onPortfolio((id) => openPortfolio(nav, id)), [nav]);
   useEffect(() => onEmailSettings(() => nav.open('settings.emails')), [nav]);
   // The phone's names for each sound, and the words on the buttons, in the app's language.
@@ -90,7 +92,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
     was.current = me;
   }, [me, snap.status]);
   // What was chosen rings here while YuhShi is open in any tab; otherwise the device does it.
-  useEffect(() => (me ? onRing((group) => ringFor(me, group as NoticeGroup, { sounds: soundsOn() }), stopTone) : undefined), [me]);
+  useEffect(() => (me ? onRing((group, kind) => ringFor(me, group as NoticeGroup, { sounds: soundsOn(), kind }), stopTone) : undefined), [me]);
   useEffect(() => {
     if (!me) return;
     return onAlerts(

@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
@@ -361,6 +362,41 @@ export function recoveryModule(ctx: AppContext) {
       const used = await ctx.db.query<{ id: string }>("UPDATE device_approvals SET status = 'used' WHERE id = $1 AND status = 'approved' RETURNING id", [row.id]);
       if (!used[0]) return fail(reply, 'notFound', 'That request has ended. Start again.');
       return signedIn(ctx, req, reply, { userId: row.user_id, method: row.approved_by === 'qr' ? 'qr' : 'other-device' });
+    });
+
+    // YuhShi on an iPhone's Home Screen starts signed out (NOTICE 116): a code made here signs in there. It stands in the
+    // same table as an approval that was already given, with the session it came from, and only its hash is kept.
+    app.post('/v1/me/home-code', async (req, reply) => {
+      const session = await requireSession(ctx.db, ctx.now(), req, reply);
+      if (!session) return reply;
+      const now = ctx.now();
+      const here = (await ctx.db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [session.sessionId]))[0];
+      if (!here || here.shared) return fail(reply, 'forbidden', 'A shared device can\'t let another one in.');
+      // Letting a new device in is a sensitive change: Confirm it's you first.
+      if (!(await requireConfirmed(ctx.db, now, session.sessionId, reply))) return reply;
+      const h = SECURITY.homeCode;
+      const code = Array.from({ length: h.length }, () => h.letters[randomInt(h.letters.length)]).join('');
+      const until = new Date(now.getTime() + h.minutes * 60_000).toISOString();
+      await ctx.db.query("UPDATE device_approvals SET status = 'declined' WHERE user_id = $1 AND status = 'approved' AND approved_by LIKE 'home:%'", [session.userId]);
+      await ctx.db.query("INSERT INTO device_approvals (id, user_id, code_hash, poll_hash, device_name, status, approved_by, created_at, expires_at) VALUES ($1, $2, $3, $4, NULL, 'approved', $5, $6, $7)", [
+        newId('approval', now.getTime()), session.userId, codeHash(code), hashToken(randomToken()), `home:${session.sessionId}`, now.toISOString(), until,
+      ]);
+      return reply.send({ ok: true, code, until });
+    });
+
+    app.post<{ Body: { code?: unknown; deviceName?: unknown; cookie?: unknown } }>('/v1/auth/home-code', async (req, reply) => {
+      const now = ctx.now();
+      const code = cleanCode(req.body?.code);
+      // Once only, and only while the device it was made on is still signed in.
+      const row = code.length !== SECURITY.homeCode.length ? undefined : (await ctx.db.query<{ user_id: string }>(
+        `UPDATE device_approvals a SET status = 'used' WHERE a.code_hash = $1 AND a.status = 'approved' AND a.approved_by LIKE 'home:%' AND a.expires_at > $2
+           AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.frozen_at IS NULL)
+           AND EXISTS (SELECT 1 FROM sessions s WHERE 'home:' || s.id = a.approved_by AND s.user_id = a.user_id AND s.revoked_at IS NULL AND s.expires_at > $2)
+         RETURNING a.user_id`,
+        [codeHash(code), now.toISOString()],
+      ))[0];
+      if (!row) return fail(reply, 'invalid', "That code isn't right, or it has ended. Make a new one.", { field: 'code' });
+      return signedIn(ctx, req, reply, { userId: row.user_id, method: 'home-code', shared: false });
     });
 
     // On the signed-in device: requests waiting for this account (from "Approve on another device").

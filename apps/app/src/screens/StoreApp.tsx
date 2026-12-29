@@ -4,7 +4,6 @@
  * where a connected app asks to sign someone in. Buying is the one checkout (`pay.ts`); an app bought once can wait in
  * YuhCart, a monthly one is bought on its own, and a trial never charges.
  */
-import { need, needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -31,6 +30,7 @@ import type { Navigate } from './Shell';
 import { TeamAppSheet } from './StoreTeam';
 import { ContinueCompanies } from './Continue';
 import { openOutside } from '../outside';
+import { need, needChoice, needOnline, needWords } from '../needs';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 const outside = (url: string) => openOutside(url);

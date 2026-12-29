@@ -14,7 +14,9 @@ import { useApp } from '../context';
 import { pickEveryShape, pickPicture, shapeUse } from '../pick-picture';
 import { saveFile } from '../save/save-file';
 import { isolate } from '../text-breaks';
+import { AdCreator, AdExtraPart } from './AdExtra';
 import { CarouselAd, CollectionAd, PhotoAd, SlideshowAd, VideoAd } from './AdKinds';
+import { GlintPreview } from './AdParts';
 import type { Navigate } from '../screens/Shell';
 
 type Thing = { kind: string; id: string; title: string };
@@ -62,6 +64,7 @@ export function CardsEditor({ ad, things, onAd }: { ad: AdView; things: Thing[] 
           {f.cards ? <TextField label={w.t('ads.cardHeadline')} value={heads[c.id] ?? c.headline} onChangeText={(t) => setHeads((h) => ({ ...h, [c.id]: t }))} onBlur={() => heads[c.id] !== undefined && heads[c.id] !== c.headline && void took(session.api.put<{ ad: AdView }>(`/v1/ads/${ad.id}/cards/${c.id}`, { headline: heads[c.id] }))} maxLength={f.cards.headline} counter testID={`ad-card-headline-${i}`} /> : (
             <Text variant="body.secondary">{c.headline || w.t(`ads.thing.${c.thing?.kind ?? 'link'}` as WordKey)}</Text>
           )}
+          {c.here === false ? <Text variant="meta.footnote" tone="secondary" testID={`ad-card-away-${i}`}>{w.t('ads.cardAway')}</Text> : null}
           {f.cards ? (
             <Choice flush label={w.t('ads.cardOpens')} layout="menu" value={c.link ? 'link|' : c.thing ? `${c.thing.kind}|${c.thing.id}` : null} onChange={(v) => {
               if (v === 'link|') return;
@@ -167,9 +170,10 @@ export function PlacesPreview({ ad, business, words, nav }: { ad: AdView; busine
     why: { country: false, language: false, topic: null, search: false }, picture: pic ? `/v1/ads/${ad.id}/picture?shape=${encodeURIComponent(pic)}&v=${ad.shapes?.[pic] ?? ''}` : ad.picture ? `/v1/ads/${ad.id}/picture?v=${ad.picture}` : null, shape: pic ?? shape,
     cards: (ad.cards ?? []).map((c) => ({ id: c.id, headline: c.headline, thing: { kind: c.thing?.kind ?? null, id: c.thing?.id ?? null }, host: c.link ? c.link.replace(/^https:\/\/(www\.)?/, '').split('/')[0]! : null, picture: c.picture ? `/v1/ads/${ad.id}/cards/${c.id}/picture` : null })),
     ...(ad.button ? { button: ad.button } : {}), ...(ad.video ? { video: { id: ad.video.id, seconds: ad.video.seconds, aspect: 16 / 9, copies: { main: null, small: null } as never } } : {}),
+    ...(ad.video?.by ? { creator: ad.video.by, paidLabel: business } : {}), ...(ad.extra ? { extra: (ad.extra.kind === 'countdown' ? { ...ad.extra, at: null } : { ...ad.extra, done: false }) as never } : {}),
   };
   const none = () => undefined;
-  const face = ad.format === 'carousel' ? <CarouselAd ad={shown} openCard={none} /> : ad.format === 'collection' ? <CollectionAd ad={shown} nav={nav} open={none} /> : ad.format === 'slideshow' ? <SlideshowAd ad={shown} open={none} /> : ad.format === 'video' && ad.video ? <VideoAd ad={shown} open={none} /> : <PhotoAd ad={shown} open={none} />;
+  const face = ad.format === 'yarn' ? <GlintPreview video={ad.video?.id ?? null} picture={shown.picture ? `${shown.picture}&w=720` : null} by={business} headline={words.headline} words={words.words} open={ad.thing?.kind ?? 'link'} /> : ad.format === 'carousel' ? <CarouselAd ad={shown} openCard={none} /> : ad.format === 'collection' ? <CollectionAd ad={shown} nav={nav} open={none} /> : ad.format === 'slideshow' ? <SlideshowAd ad={shown} open={none} /> : ad.format === 'video' && ad.video ? <VideoAd ad={shown} open={none} /> : <PhotoAd ad={shown} open={none} />;
   return (
     <View style={{ gap: space.sm }} testID="ad-places-preview">
       {places.length > 1 ? <Choice flush label={w.t('ads.previewIn')} layout="menu" value={place} onChange={(p) => setPlace(p as AdPlace)} options={places.map((p) => ({ value: p, label: w.t(`ads.place.${p}` as WordKey) }))} testID="ad-preview-place" /> : null}
@@ -177,6 +181,8 @@ export function PlacesPreview({ ad, business, words, nav }: { ad: AdView; busine
         <View style={{ gap: space.sm }}>
           <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '700' }}>{`${w.t('ads.mark')} · ${w.t(`ads.place.${place}` as WordKey)}`}</Text>
           {face}
+          <AdCreator ad={shown} />
+          <AdExtraPart ad={shown} />
         </View>
       </Card>
     </View>

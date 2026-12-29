@@ -2,7 +2,6 @@
  * One word, fifty voices (registers/voices.v1.json; Master Blueprint D4): one word in up to fifty languages, watched as one
  * film. Say it in your language, then put it in with your own tap; take it out at any time.
  */
-import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -14,6 +13,7 @@ import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { requestCreate, requestWatch } from '../viewer-bus';
 import type { Navigate } from './Shell';
+import { needChoice } from '../needs';
 
 type Film = { id: VoiceWord; topic: string; whole: boolean; plays: boolean; languages: string[]; mine: Array<{ videoId: string; lang: string }>; free: string[]; ready: Array<{ videoId: string; title: string | null }> };
 type Data = { films: Film[] };

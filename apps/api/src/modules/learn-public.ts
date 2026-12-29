@@ -8,7 +8,7 @@ import { ownedBy, shopAsked } from '../shops';
 import { people, type Post } from './posts';
 
 /**
- * YuhLessons and YuhCourses on yuhshi.com (registers/learn.v1.json publicPages): what anyone may read without an
+ * YuhLessons and YuhShi Courses on yuhshi.com (registers/learn.v1.json publicPages): what anyone may read without an
  * account. A lesson has a page only while it is posted to Everyone, so a paid course's lessons never have one: their
  * link leads to the course, which says how many there are and names none but the free preview. Nothing here counts
  * people. The public lists and search engines get only what its teacher chose to put there.

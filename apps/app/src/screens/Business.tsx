@@ -3,7 +3,7 @@
  * what this person can open in it, and what needs its owner. Only things that are built have a tile. Selling, orders and
  * payments are the owner's own, so nobody else in the team sees them.
  */
-import { needChoice, needWords } from '../needs';
+import { PersonDoor } from '../components/PersonDoor';
 import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { planNames } from '@yuhshi/contracts';
@@ -27,6 +27,7 @@ import { pickPicture } from '../pick-picture';
 import { isolate } from '../text-breaks';
 import { openWork } from '../work';
 import type { Navigate } from './Shell';
+import { needChoice, needWords } from '../needs';
 
 const B = parts.business;
 const L = R.limits;
@@ -117,7 +118,7 @@ export function Business({ nav }: { nav: Navigate }) {
                 {s ? <Tile icon="edit" title={w.t('shop.yours')} line={w.t('shop.tileLine')} onPress={() => nav.open('discover.shop-edit')} testID="biz-shop" /> : null}
                 {org.role !== 'member' ? <Tile icon="yuh-store" title={w.t('store.team.title')} line="YuhStore" onPress={() => { chooseOrg(org.id); nav.open('business.apps'); }} testID="biz-apps" /> : null}
                 <Tile icon="friends" title={w.t('biz.team')} line={org.role === 'owner' ? (org.plan ? w.t('biz.seatsUsed', { used: w.number(org.used), n: w.number(org.plan.seats) }) : w.t('biz.seatsLine')) : w.tn('biz.peopleN', org.people.length, { count: w.number(org.people.length) })} onPress={() => openTeam(nav, org.id)} testID="biz-team" />
-                {org.role !== 'member' ? <Tile icon="yuh-ads" title={w.t('biz.ads')} line={w.t('biz.adsLine')} onPress={() => openAds(nav, org.id)} testID="biz-ads" /> : null}
+                {org.role !== 'member' || org.ads ? <Tile icon="yuh-ads" title={w.t('biz.ads')} line={w.t('biz.adsLine')} onPress={() => openAds(nav, org.id)} testID="biz-ads" /> : null}
                 {org.role === 'owner' ? <Tile icon="yuh-partners" title="YuhPartners" line={w.t('places.partners.home')} onPress={() => nav.open('partners.home')} testID="biz-partners" /> : null}
                 {org.role !== 'member' ? <Tile icon="yuh-campaign" title={w.t('biz.campaigns')} line={w.t('biz.campaignsLine')} onPress={() => openBrand(nav, org.id)} testID="biz-campaigns" /> : null}
                 <Tile icon="yuh-insights" title={w.t('biz.insights')} line={w.t('biz.insightsLine')} onPress={() => openInsights(nav, org.id)} testID="biz-insights" />
@@ -263,7 +264,7 @@ function NeedRow({ need, nav }: { need: OrgNeed; nav: Navigate }) {
   const label = w.t(need.kind === 'ask' ? 'biz.reply' : 'biz.open');
   return (
     <Row
-      leading={<Avatar name={name} hue={threadHue(need.buyer?.userId ?? '')} />}
+      leading={<PersonDoor person={need.buyer} inside><Avatar name={name} hue={threadHue(need.buyer?.userId ?? '')} /></PersonDoor>}
       title={isolate(need.title)}
       detail={`${w.t(`biz.need.${need.kind}` as WordKey)}\n${who}`}
       trailing={<Button size="sm" variant="secondary" label={label} accessibilityLabel={`${label}: ${need.title}`} onPress={go} testID={`biz-need-${need.id}`} />}

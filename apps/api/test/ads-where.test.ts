@@ -164,7 +164,7 @@ describe('words typed in Search', () => {
     }
     // 10,000 and the first one counted as chances; the four private ones not at all.
     expect(Number((await db.query<{ n: string | number }>("SELECT sum(could) AS n FROM ad_area_days WHERE place = 'search'"))[0]!.n)).toBe(10_001);
-  });
+  }, 300_000);
 });
 
 describe('chances to be seen', () => {

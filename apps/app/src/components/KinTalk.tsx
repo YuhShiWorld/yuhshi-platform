@@ -3,7 +3,7 @@
  * the one thread design (rule 24) and written in the one docked bar. A tap on YuhReply writes to that person; the
  * bar goes back to a new post with Cancel. Everything is read in the reader's own language (rule 40).
  */
-import { needChoice } from '../needs';
+import { PersonDoor } from './PersonDoor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -22,10 +22,12 @@ import { AdSlot } from './AdSlot';
 import { AppSheet } from './AppSheet';
 import { Padded, Section } from './Chrome';
 import { LinkPreviewFor, linkWhileWriting } from './LinkPreview';
-import { MentionText, PersonSheet } from './Mentions';
+import { openPerson } from '../person';
+import { MentionText } from './Mentions';
 import { Picker } from './Picker';
 import { SupportFace } from './SupportFace';
 import { useShopWords, type ShopWords } from './ShopWords';
+import { needChoice } from '../needs';
 
 type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };
 export type KinPost = { id: string; author: Person | null; body: string; at: string; yours: boolean; removed?: boolean; replies?: number };
@@ -153,7 +155,6 @@ export function KinAnnouncements({ t }: { t: KinTalkState }) {
 export function KinFeed({ nav, t, joined, interest }: { nav: Navigate; t: KinTalkState; joined: boolean; interest: string }) {
   const { w } = useApp();
   const said = useShopWords(t.group && t.posts?.length ? `/v1/kin/${t.group}` : null, (t.posts ?? []).map((p) => p.id).join());
-  const [person, setPerson] = useState<string | null>(null);
   if (t.posts === null)
     return (
       <Padded>
@@ -175,7 +176,7 @@ export function KinFeed({ nav, t, joined, interest }: { nav: Navigate; t: KinTal
     );
   const lead = t.first ? t.posts.filter((p) => p.id === t.first) : [];
   const rest = t.posts.filter((p) => !lead.includes(p));
-  const one = (p: KinPost) => <PostThread key={p.id} t={t} p={p} joined={joined} said={said} onPerson={setPerson} />;
+  const one = (p: KinPost) => <PostThread key={p.id} t={t} p={p} joined={joined} said={said} onPerson={(username) => openPerson({ username })} />;
   return (
     <>
       {lead.length ? <Section title={w.t('kinTalk.answered')}><Padded>{lead.map(one)}</Padded></Section> : null}
@@ -193,7 +194,6 @@ export function KinFeed({ nav, t, joined, interest }: { nav: Navigate; t: KinTal
         </Section>
       ) : null}
       {said.sheet((id) => t.posts?.find((p) => p.id === id)?.body ?? '')}
-      {person ? <PersonSheet username={person} onClose={() => setPerson(null)} /> : null}
       <ItemSheet t={t} />
     </>
   );
@@ -258,7 +258,7 @@ function One({ joined, said, links, onPerson, id, author, replyTo, body, at, you
       lineBelow={lineBelow}
       onSwipeReply={canReply ? onReply : undefined}
       testID={testID}
-      avatar={<Avatar name={author.displayName ?? author.username ?? ''} size={(reply ? parts.thread.replyAvatar : parts.thread.avatar) as never} hue={threadHue(author.userId)} />}
+      avatar={<PersonDoor person={author}><Avatar name={author.displayName ?? author.username ?? ''} size={(reply ? parts.thread.replyAvatar : parts.thread.avatar) as never} hue={threadHue(author.userId)} /></PersonDoor>}
       meta={
         <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${ago.spoken}`} accessibilityHint={w.t('mentions.opens')} disabled={!author.username || yours} onPress={() => author.username && onPerson(author.username)} hitSlop={space.sm} style={{ alignSelf: 'flex-start', maxWidth: '100%' }} testID={`kin-person-${id}`}>
           <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '500' }}>{`${isolate(name)} · ${ago.short}`}</Text>

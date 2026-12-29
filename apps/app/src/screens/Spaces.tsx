@@ -6,7 +6,6 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
-import { needChoice, needTick, needWords } from '../needs';
 import { BeingChanged } from '../components/BeingChanged';
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { changes, keepsThing, oneThing } from '../thing-address';
@@ -34,6 +33,7 @@ import { eventWhen, hostInSpace, openEvent } from './Events';
 import { kinName, openKin, type KinGroup } from './Kin';
 import type { Navigate } from './Shell';
 import { reportedKey } from '../calls/keep-safety';
+import { needChoice, needTick, needWords } from '../needs';
 
 const NO_KIN = '__none';
 

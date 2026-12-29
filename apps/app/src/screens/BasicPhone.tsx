@@ -2,7 +2,6 @@
  * Settings › Basic phone (registers/basic-phone.v1.json; owner approved, 2026-12-25): the code or number to dial, text or
  * call where someone lives, one phone linked to the account, its own phone code, and what may be texted to it.
  */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { BASIC_WANTS, basicPhone as R, type BasicWant } from '@yuhshi/registers/basic-phone';
@@ -12,6 +11,7 @@ import { Padded, Page } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
+import { needWords } from '../needs';
 
 type Want = BasicWant | 'names';
 type Way = { number: string; cost: 'free' | 'usual' } | null;

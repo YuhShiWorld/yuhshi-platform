@@ -2,7 +2,6 @@
  * YuhSurvey for the people who answer (registers/insights.v1.json taking): the surveys they can choose, everything about
  * one before they start, the questions, and what happened with their answers and their pay.
  */
-import { needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -20,6 +19,7 @@ import { openOutside } from '../outside';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { needOnline, needWords } from '../needs';
 
 const T = R.taking;
 /** What a user test says in words of its own. */

@@ -1,4 +1,5 @@
 /** YuhInsights' own parts (approved boards, 2026-12-08): the four numbers, orders over time, by country, a survey question's answers, and who a report is shared with. */
+import { PersonDoor } from './PersonDoor';
 import { useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { taskAnswers, insights as R, type Question, type Total } from '@yuhshi/registers/insights';
@@ -215,7 +216,7 @@ export function ShareSheet({ open, id, team, value, onClose, onSaved }: { open: 
       <View style={{ gap: space.sm }}>
         <Text variant="body.secondary" tone="secondary">{w.t(team.length ? 'ins.shareHint' : 'ins.shareNobody')}</Text>
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID="ins-share-problem" /> : null}
-        {team.map((p) => <Row key={p.userId} leading={<Avatar name={p.displayName ?? p.username ?? '?'} hue={threadHue(p.userId)} size={40} />} title={orgPersonName(w, p)} detail={w.t(`biz.role.${p.role}`)} checked={on.includes(p.userId)} onPress={() => setPicked(on.includes(p.userId) ? on.filter((x) => x !== p.userId) : [...on, p.userId])} testID={`ins-share-${p.userId}`} />)}
+        {team.map((p) => <Row key={p.userId} leading={<PersonDoor person={p} inside><Avatar name={p.displayName ?? p.username ?? '?'} hue={threadHue(p.userId)} size={40} /></PersonDoor>} title={orgPersonName(w, p)} detail={w.t(`biz.role.${p.role}`)} checked={on.includes(p.userId)} onPress={() => setPicked(on.includes(p.userId) ? on.filter((x) => x !== p.userId) : [...on, p.userId])} testID={`ins-share-${p.userId}`} />)}
       </View>
     </AppSheet>
   );

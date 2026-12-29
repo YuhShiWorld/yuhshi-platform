@@ -58,7 +58,7 @@
   },
   {
    "id": "courses",
-   "what": "YuhCourses",
+   "what": "YuhShi Courses",
    "filters": {
     "subject": "a YuhLearn subject"
    },
@@ -327,6 +327,6 @@
  "waitsFor": [
   "Counsel's word on the YuhDev terms (Business Terms): until then the switch stays off in the live system",
   "The payment accounts: until then money is in test mode",
-  "The translation partner (Google Cloud): until then translation answers that it is not available"
+  "The translation partner (Google's key in the Console): until then translation answers that it is not available"
  ]
 }

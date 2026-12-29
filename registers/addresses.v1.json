@@ -106,7 +106,7 @@
   {
    "id": "licensing",
    "path": "/licensing",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -220,7 +220,7 @@
   {
    "id": "exhibitions",
    "path": "/exhibitions",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -304,7 +304,7 @@
   {
    "id": "transparency",
    "path": "/transparency",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {

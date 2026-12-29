@@ -208,7 +208,7 @@
   {
    "id": "yuhlearn",
    "name": "YuhLearn",
-   "what": "Making, joining and buying YuhCourses, lessons with a tutor, and certificates. Off: people keep the YuhCourses and certificates they have, and booked lessons happen.",
+   "what": "Making, joining and buying YuhShi Courses, lessons with a tutor, and certificates. Off: people keep the YuhShi Courses and certificates they have, and booked lessons happen.",
    "places": true,
    "on": true,
    "screens": [
@@ -244,12 +244,16 @@
    "screens": [
     "discover.market",
     "discover.market-selling",
-    "discover.market-edit"
+    "discover.market-edit",
+    "discover.market-licensing",
+    "discover.market-licence-ask"
    ],
    "stops": [
     "POST /v1/market/listings",
     "POST /v1/market/listings/:id/send",
-    "POST /v1/market/items/:id/get"
+    "POST /v1/market/items/:id/get",
+    "POST /v1/market/items/:id/licence-asks",
+    "POST /v1/market/licence-asks/:id/price"
    ],
    "kinds": [
     "listing"
@@ -417,7 +421,8 @@
    "on": true,
    "screens": [],
    "stops": [
-    "POST /v1/pub"
+    "POST /v1/pub",
+    "POST /v1/pub/:id/outside"
    ],
    "kinds": [
     "hours"

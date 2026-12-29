@@ -4,7 +4,6 @@
  * restored for 30 days; the creator fixes their own translations per language; and several videos' YuhTopic or
  * hashtags change together.
  */
-import { need, needChange } from '../needs';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -17,6 +16,7 @@ import { AppSheet } from '../components/AppSheet';
 import { addTags, HashtagNotice, HashtagsField, topicTag, withTopic, type Tag } from '../components/Hashtags';
 import { useMentionProblem } from '../components/Mentions';
 import { TopicPicker } from '../components/Topics';
+import { need, needChange } from '../needs';
 
 type Words = { title: string | null; description: string | null; topic: string | null; hashtags: string[] };
 export type EditableVideo = Words & { id: string; translations?: Record<string, { title: string | null; description: string | null; by: 'creator' }> };

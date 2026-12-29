@@ -3,7 +3,6 @@
  * in every format that fits, with one amount a day. It says what it may cost and where it shows before anything is made,
  * and nothing is made until they send it. Mounted once in the shell.
  */
-import { need } from '../needs';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, View } from 'react-native';
 import { adMoneyId, ads as R, shapesOf, type AdPlace } from '@yuhshi/registers/ads';
@@ -19,6 +18,7 @@ import { isolate } from '../text-breaks';
 import { centsOf } from '../screens/MarketSell';
 import type { Navigate } from '../screens/Shell';
 import { AppSheet } from './AppSheet';
+import { need } from '../needs';
 
 /** The button itself, the same on everything someone made. */
 export function BringButton({ kind, id, title, onBefore }: BringAsk & { /** Closes the sheet it stands in first. */ onBefore?: () => void }) {

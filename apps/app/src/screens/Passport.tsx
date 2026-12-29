@@ -4,7 +4,6 @@
  * the milestones you have reached, and Your Sky with the Fusion Moment of every finished YuhShi. Only you see it. It opens
  * without a connection from what this device kept.
  */
-import { needChange, needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg';
@@ -27,6 +26,7 @@ import type { Navigate } from './Shell';
 import { CountryState } from './TabHome';
 import { openPlace } from './WorldSections';
 import { canMeet } from './Yuhshi';
+import { needChange, needWords } from '../needs';
 
 const S = parts.passportPage;
 const SHOWN = 6;

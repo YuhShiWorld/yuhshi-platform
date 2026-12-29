@@ -1,4 +1,4 @@
-/** Live classes in YuhCourses on the server (build session M4; registers/learn.v1.json classes). */
+/** Live classes in YuhShi Courses on the server (build session M4; registers/learn.v1.json classes). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
@@ -93,7 +93,7 @@ const del = (t: string, url: string) => app.inject({ method: 'DELETE', url, head
 const block = (a: string, b: string) => db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, now())', [a, b]);
 type Who = Awaited<ReturnType<typeof member>>;
 const at = (hours: number) => new Date(Date.parse('2026-12-01T10:00:00.000Z') + hours * 3_600_000).toISOString();
-/** A YuhCourse that is open, with these people in it. */
+/** A YuhShi Course that is open, with these people in it. */
 async function course(teacher: Who, learners: Who[], o: { status?: string; price?: number } = {}) {
   const id = newId('course');
   await db.query("INSERT INTO learn_courses (id, code, teacher_id, title, subject, status, price_cents, opened_at, created_at, updated_at) VALUES ($1, $1, $2, 'Everyday Twi', 'languages', $3, $4, $5, $5, $5)", [id, teacher.userId, o.status ?? 'open', o.price ?? null, clock.toISOString()]);
@@ -105,7 +105,7 @@ const classes = async (t: Who, c: string) => (await get(t.sessionToken, `/v1/lea
 const notices = async (t: Who) => (await db.query<{ kind: string }>("SELECT kind FROM notifications WHERE user_id = $1 AND kind LIKE 'class-%' ORDER BY at, id", [t.userId])).map((n) => n.kind);
 const ctx = () => ({ db, files, now: () => clock }) as never;
 
-describe('live classes in a YuhCourse', () => {
+describe('live classes in a YuhShi Course', () => {
   it('the teacher plans one or a row of weekly ones; people who see the course see when, and only people in it may come in', async () => {
     const [ama, ana, joao] = [await member('ama@example.com', 'ama.mensah'), await member('ana@example.com', 'ana.souza'), await member('joao@example.com', 'joao.lima')];
     const c = await course(ama, [ana]);

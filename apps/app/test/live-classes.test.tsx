@@ -1,4 +1,4 @@
-/** Live classes in YuhCourses, in the app (build session M4; registers/learn.v1.json classes). */
+/** Live classes in YuhShi Courses, in the app (build session M4; registers/learn.v1.json classes). */
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { classTimeAllowed, everyWeek } from '@yuhshi/registers/learn';
@@ -39,6 +39,16 @@ const open = async () => {
   await screen.findByTestId('course-title');
 };
 
+/** Tomorrow in the open calendar, on the next page when the month ends today. */
+async function tomorrow(id: string) {
+  const d = new Date();
+  d.setDate(d.getDate() + 3);
+  const cell = `${id}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  fireEvent.click(screen.getByTestId(`${id}-menu`));
+  if (!screen.queryByTestId(cell)) fireEvent.click(screen.getByTestId(`${id}-next`));
+  fireEvent.click(await screen.findByTestId(cell));
+}
+
 describe('live classes', () => {
   it('shows when they are, with no counts, and Join only once the teacher has opened the room', async () => {
     await openTheCourse(course(), () => [one('lcl_1'), one('lcl_2', { cancelled: true })]);
@@ -57,7 +67,7 @@ describe('live classes', () => {
     await openTheCourse(course({ joined: false }), () => [one('lcl_1', { live: true })], false);
     await open();
     fireEvent.click(await screen.findByTestId('class-lcl_1'));
-    expect((await screen.findByTestId('class-join-first')).textContent).toContain('Join this YuhCourse');
+    expect((await screen.findByTestId('class-join-first')).textContent).toContain('Join this course');
     expect(screen.queryByTestId('class-now-lcl_1')).toBeNull();
     cleanup();
     await openTheCourse(course(), () => [one('lcl_1', { live: true })]);
@@ -79,8 +89,10 @@ describe('live classes', () => {
       });
       fireEvent.click(all[k]!);
     };
-    await pick('when-day', 3);
-    await pick('when-time', 40);
+    await tomorrow('when-day');
+    fireEvent.click(screen.getByTestId('when-time-menu'));
+    fireEvent.click(screen.getByTestId('when-time-h-10'));
+    fireEvent.click(screen.getByTestId('when-time-10:00'));
     await pick('class-weeks', 2);
     list = [one('lcl_1')];
     fireEvent.click(screen.getByTestId('class-save'));

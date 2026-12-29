@@ -3,15 +3,23 @@ import { lazy } from 'react';
 import type { LaneScreens } from './index';
 // Reads what an outside app asked for before any screen changes the address (Sign in with YuhShi).
 import '../store';
+// Which profile an address names.
+import '../person';
 
 const MarketHome = lazy(() => import('../screens/MarketHome').then((m) => ({ default: m.MarketHome })));
 const MarketLibrary = lazy(() => import('../screens/MarketLibrary').then((m) => ({ default: m.MarketLibrary })));
 const MarketOrder = lazy(() => import('../screens/MarketLibrary').then((m) => ({ default: m.MarketOrder })));
+const Licensing = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.Licensing })));
+const LicencePage = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.LicencePage })));
+const LicenceAskPage = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.LicenceAskPage })));
+const LicenceRequest = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.LicenceRequest })));
 const MarketSelling = lazy(() => import('../screens/MarketSell').then((m) => ({ default: m.MarketSelling })));
 const MarketEdit = lazy(() => import('../screens/MarketSell').then((m) => ({ default: m.MarketEdit })));
 const StoreAppPage = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.StoreAppPage })));
 const ConnectedApps = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.ConnectedApps })));
 const BasicPhone = lazy(() => import('../screens/BasicPhone').then((m) => ({ default: m.BasicPhone })));
+const Person = lazy(() => import('../screens/Person').then((m) => ({ default: m.Person })));
+const ProfileModes = lazy(() => import('../screens/ProfileModes').then((m) => ({ default: m.ProfileModes })));
 const BusinessApps = lazy(() => import('../screens/StoreTeam').then((m) => ({ default: m.BusinessApps })));
 const StoreAllow = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.StoreAllow })));
 const StoreRun = lazy(() => import('../screens/StoreRun').then((m) => ({ default: m.StoreRun })));
@@ -30,6 +38,10 @@ export const m3: LaneScreens = {
   'discover.market': { title: 'discover.market', show: (nav) => <MarketHome nav={nav} /> },
   'discover.market-library': { title: 'market.library', show: (nav) => <MarketLibrary nav={nav} /> },
   'discover.market-order': { title: 'market.orderTitle', show: (nav) => <MarketOrder nav={nav} /> },
+  'discover.market-licensing': { title: 'market.lic.title', show: (nav) => <Licensing nav={nav} /> },
+  'discover.market-licence-ask': { title: 'market.lic.askTitle', show: (nav) => <LicenceAskPage nav={nav} /> },
+  'discover.market-licence': { title: 'market.lic.oneTitle', show: (nav) => <LicencePage nav={nav} /> },
+  'discover.market-licence-request': { title: 'market.lic.requestTitle', show: (nav) => <LicenceRequest nav={nav} /> },
   'discover.market-selling': { title: 'market.sellingTitle', show: (nav) => <MarketSelling nav={nav} /> },
   'discover.market-edit': { title: 'market.editTitle', show: (nav) => <MarketEdit nav={nav} /> },
   'discover.store-app': { title: 'store.appTitle', show: (nav) => <StoreAppPage nav={nav} /> },
@@ -38,6 +50,8 @@ export const m3: LaneScreens = {
   'discover.store-making': { title: 'store.makingTitle', show: (nav) => <StoreMaking nav={nav} /> },
   'discover.store-edit': { title: 'store.editTitle', show: (nav) => <StoreEdit nav={nav} /> },
   'discover.store-allow': { title: 'store.allowTitle', show: (nav) => <StoreAllow nav={nav} /> },
+  'discover.person': { title: 'person.title', show: (nav) => <Person nav={nav} /> },
+  'settings.profile-mode': { title: 'pmode.title', show: (nav) => <ProfileModes nav={nav} /> },
   'business.apps': { title: 'store.team.title', show: (nav) => <BusinessApps nav={nav} /> },
   'settings.basic-phone': { title: 'basicPhone.title', show: () => <BasicPhone /> },
   'settings.apps': { title: 'store.connected', show: (nav) => <ConnectedApps nav={nav} /> },

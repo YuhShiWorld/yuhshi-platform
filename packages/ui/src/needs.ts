@@ -17,6 +17,8 @@ export interface Need {
   short?: string;
   /** The box it is about: its test name. */
   field?: string;
+  /** For something outside the form that comes first (the age check): the button that does it. */
+  go?: { label: string; onPress: () => void };
   /** `error` when left out; `attention` can be gone past after a yes; `warning` is only said. */
   level?: CheckLevel;
 }

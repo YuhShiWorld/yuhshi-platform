@@ -4,7 +4,7 @@
   "checks": "Every package YuhShi's apps and servers depend on at run time (pnpm licenses list --prod), across the whole repository, plus the phone app's own tree on its own.",
   "allowed": {
     "what": "Permissive licences: MIT, Apache 2.0, BSD and licences that allow the same (owner, 2026-12-02).",
-    "licences": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "ISC", "BlueOak-1.0.0", "Unlicense", "CC0-1.0", "Python-2.0", "Zlib"]
+    "licences": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "ISC", "BlueOak-1.0.0", "Unlicense", "CC0-1.0", "Python-2.0", "PostgreSQL", "Zlib"]
   },
   "allowedForDataAndFonts": {
     "what": "Open licences for data and fonts, not code: browser data (caniuse-lite) and the Figtree font.",

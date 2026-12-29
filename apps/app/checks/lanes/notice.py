@@ -7,7 +7,7 @@ import wave
 
 SOUNDS = '/settings/notifications/sounds'
 P = 'notice-'
-STATES = [(P + n, SOUNDS, True, P + n) for n in ('sounds', 'sheet', 'choose', 'editor', 'tools', 'made', 'bad-file')]
+STATES = [(P + n, SOUNDS, True, P + n) for n in ('sounds', 'sheet', 'choose', 'editor', 'tools', 'made', 'bad-file', 'sets', 'set-on', 'favourite', 'kinds', 'kind', 'kind-end', 'join', 'joined', 'take', 'first-tap')]
 STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('mode', 'quiet')]
 STATES += [(P + 'install' + n, '/settings', True, P + 'install' + n) for n in ('', '-little', '-iphone', '-steps', '-none', '-here')]
 STATES += [(P + 'top' + n, '/notifications', True, P + 'top' + n) for n in ('', '-group', '-waiting', '-waiting-end', '-coming', '-offline')]
@@ -21,7 +21,14 @@ STATES += [(P + 'discreet' + n, '/settings/safety', True, P + 'discreet' + n) fo
 STATES += [(P + 'cause' + n, '/notifications', True, P + 'cause' + n) for n in ('', '-sheet', '-calls', '-back')]
 STATES += [(P + 'try' + n, '/settings/notifications', True, P + 'try' + n) for n in ('', '-quiet', '-waits', '-none', '-missing')]
 STATES += [(P + 'try-' + n, '/notifications', True, P + 'try-' + n) for n in ('card', 'first')]
-WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
+STATES += [(P + 'install' + n, '/settings', True, P + 'install' + n) for n in ('-inside', '-home-code')]
+STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('push-inside', 'phones-tecno', 'phones-xiaomi', 'phones-other', 'phones-ask')]
+STATES += [(P + 'signin' + n, '/signin', False, P + 'signin' + n) for n in ('-inside', '-inside-sheet', '-home', '-code', '-code-wrong')]
+STATES += [(P + 'install-' + n, '/settings', True, P + 'install-' + n) for n in ('phone-none', 'phone-lite')]
+STATES += [(P + 'no-service' + n, '/settings/notifications', True, P + 'no-service' + n) for n in ('', '-on', '-no-email', '-check', '-found')]
+STATES += [(P + 'push-which', '/settings/notifications', True, P + 'push-which')]
+STATES += [(P + 'start-' + n, '/signin', False, P + 'start-' + n) for n in ('mini', 'cant', 'slow')]
+WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
 def rain(seconds=6, rate=22050):
@@ -81,6 +88,13 @@ def answer(api, method, path, req):
         chat = lambda name: say(f'{name} wrote to you in YuhChat', f'كتب لك {name} في YuhChat')
         items = [one(1, 'chat', '24T12:10', chat(long)), one(2, 'chat', '24T23:30', chat('Kofi Boateng')), one(3, 'order-moved', '23T14:00', say('Something new in YuhShi', 'جديد في YuhShi')), one(4, 'stamp', '23T10:00', say('You have a new stamp', 'لديك ختم جديد')), one(5, 'chat', '22T18:20', chat('Efe Adeyemi')), one(6, 'missed-call', '22T09:00', say('You missed a call from Kofi Boateng', 'فاتتك مكالمة من Kofi Boateng')), one(7, 'chat', '21T16:00', chat('Lina Haddad')), one(8, 'chat', '20T11:00', chat('Kofi Boateng')), one(9, 'chat', '20T08:00', chat(long))]
         return 200, {'ok': True, 'zone': 'Africa/Douala', 'items': [] if setup.endswith('-none') else items}
+    if path == '/v1/me/home-code':
+        return 200, {'ok': True, 'code': 'KMP7QXW4RT', 'until': (datetime.now(timezone.utc) + timedelta(minutes=10)).strftime('%Y-%m-%dT%H:%M:%S.000Z')}
+    if path == '/v1/auth/home-code':
+        return 422, {'ok': False, 'code': 'invalid', 'field': 'code', 'message': 'no'}
+    if path == '/v1/me/emails' and 'no-service' in setup:
+        on = setup.endswith('-on') or method == 'POST'
+        return 200, {'ok': True, 'email': None if setup.endswith('-no-email') else 'amara.okafor@example.com', 'stopped': False, 'word': 'mango', 'summaries': 'daily' if on else 'weekly', 'pausedUntil': None, 'choices': {'keep-ups': True}}
     if path == '/v1/me/push/health':
         if setup.endswith('-offline'):
             return 503, {'ok': False}
@@ -126,6 +140,58 @@ def prepare(page, setup):
         page.wait_for_function('!!window.__yuhActed')
         page.evaluate("window.__yuhActed('ntf_f1', 'watch-later')")
         tid('undo-line-undo').wait_for()
+    elif n.startswith('signin'):
+        page.add_init_script("window.__yuhInside = 'instagram';" if 'inside' in n else 'window.__yuhAppleHome = true;')
+        page.reload()
+        tid('signin-inside' if 'inside' in n else 'signin-home-code-first').wait_for()
+        if n == 'signin-inside-sheet':
+            tid('signin-inside').get_by_role('button').click()
+            tid('inside-steps').wait_for()
+        if n.startswith('signin-code'):
+            tid('signin-home-code-first').get_by_role('button').click()
+            tid('home-code-field').wait_for()
+        if n == 'signin-code-wrong':
+            tid('home-code-field').last.click()
+            page.keyboard.type('kmp7q xw4rt')
+            tid('home-code-go').click()
+            page.wait_for_timeout(500)
+    elif n.startswith('no-service'):
+        page.add_init_script("window.__yuhPush = 'off'; localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), alerts: { noService: true }, pushAsked: true }))")
+        page.reload()
+        if n == 'no-service-found':
+            page.add_init_script("window.__yuhNoService = true; localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), alerts: {} }))")
+            page.reload()
+            tid('push-turn-on').click()
+        tid({'no-service-on': 'no-service-email-on', 'no-service-no-email': 'no-service-email-not'}.get(n, 'no-service-email')).wait_for()
+        if n == 'no-service-check':
+            tid('no-service-email').click()
+            tid('no-service-email-on').wait_for()
+    elif n == 'push-which':
+        page.add_init_script("window.__yuhPush = 'unsupported'; window.__yuhInstall = 'elsewhere';")
+        page.reload()
+        tid('push-which').wait_for()
+    elif n.startswith('start'):
+        # The app's own files come empty, so only the page that says so is left; its seconds go fast.
+        page.route('**/_expo/**', lambda r: r.fulfill(status=200, content_type='text/javascript', body=''))
+        page.add_init_script("const every = window.setInterval; window.setInterval = (f, t, ...a) => every(f, t === 1000 ? 20 : t, ...a);" + ("window.operamini = { [Symbol.toStringTag]: 'OperaMini' };" if n == 'start-mini' else ''))
+        page.reload()
+        page.locator('#root').wait_for(state='attached')
+        if n == 'start-cant':
+            page.evaluate("window.onerror('Unexpected token', location.origin + '/_expo/x.js')")
+        page.locator('#start h1').wait_for()
+    elif n == 'push-inside':
+        page.add_init_script("window.__yuhInside = 'tiktok'; window.__yuhPush = 'unsupported';")
+        page.reload()
+        tid('push-inside').wait_for()
+    elif n.startswith('phones'):
+        who = {'phones-tecno': "'tecno'", 'phones-xiaomi': "'xiaomi'"}.get(n, 'null')
+        page.add_init_script(f"window.__yuhPush = 'on'; window.__yuhFix = {{ blocked: 'chrome-android', notSeen: 'android' }}; window.__yuhPhone = {{ android: true, maker: {who}, app: 'Chrome' }}; window.__yuhSaving = {'false' if n == 'phones-ask' else 'true'};")
+        page.reload()
+        tid('push-health').click()
+        tid('alert-health').first.wait_for()
+        last = tid('phones-ask' if n == 'phones-ask' else n)
+        last.wait_for()
+        last.scroll_into_view_if_needed()
     elif n.startswith('health') or n == 'stopped':
         state = 'blocked' if n in ('health-blocked', 'health-samsung', 'health-iphone') else 'off' if n in ('health-off', 'stopped') else 'on'
         way = {'health-samsung': ('samsung', 'android'), 'health-iphone': ('ios', 'ios')}.get(n, ('edge', 'windows'))
@@ -220,21 +286,73 @@ def prepare(page, setup):
             page.wait_for_timeout(600)
     elif n.startswith('install'):
         way = WAYS.get(n[7:])
-        page.add_init_script(f"window.__yuhDevice = {'{ memoryGb: 2 }' if n.endswith('little') else '{ memoryGb: 8 }'};" + (f"window.__yuhInstall = '{way}';" if way else "window.__yuhInstall = 'button';"))
+        page.add_init_script(f"window.__yuhDevice = {'{ memoryGb: 2 }' if n.endswith(('little', 'lite')) else '{ memoryGb: 8 }'};" + (f"window.__yuhInstall = '{way}';" if way else "window.__yuhInstall = 'button';"))
+        if n == 'install-inside':
+            page.add_init_script("window.__yuhInstall = 'inside'; window.__yuhInside = 'facebook';")
+        if n == 'install-phone-lite':
+            page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), lite: 'off' }))")
         page.reload()
         tid('open-install').click()
+        if n == 'install-inside':
+            tid('inside-steps').wait_for()
+            return
         tid('install-sheet').first.wait_for()
-        if n.endswith('steps') or n.endswith('iphone'):
+        if n == 'install-phone-lite':
+            tid('install-lite-on').wait_for()
+        if n.endswith('steps') or n.endswith('iphone') or n.endswith('home-code'):
             tid('install-go').click()
             tid('install-steps').wait_for()
+        if n.endswith('home-code'):
+            tid('home-code-make').click()
+            tid('home-code-code').wait_for()
+            tid('home-code-copy').scroll_into_view_if_needed()
     else:
         tid('tones-calls').wait_for()
+        if n == 'first-tap':
+            # A finger that comes down and lifts a moment later: nothing may move under it, or the tap is lost.
+            tid('tones-messages').scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            b = tid('tones-messages').bounding_box()
+            page.mouse.move(b['x'] + 60, b['y'] + 12)
+            page.mouse.down()
+            page.wait_for_timeout(150)
+            page.mouse.up()
+            tid('tones-sheet').first.wait_for()
+        if n in ('sets', 'set-on'):
+            tid('tones-sets').click()
+            tid('tones-set').wait_for()
+        if n == 'set-on':
+            tid('tones-set-friends').click()
+            tid('tones-put-back').wait_for()
+        if n in ('kinds', 'kind', 'kind-end', 'favourite'):
+            tid('tones-messages').click()
+            tid('tones-ours').wait_for()
+            tid('tones-ours-bell').click()
+            tid('tones-like').click()
+            tid('tones-favourites').wait_for()
+        if n in ('kinds', 'kind', 'kind-end'):
+            tid('tones-inside').click()
+            tid('tones-kind-chat').wait_for()
+        if n in ('kind', 'kind-end'):
+            tid('tones-kind-chat').click()
+            tid('tones-basic').wait_for()
+        if n == 'kind-end':
+            # Back out: the kind has its own sound, the group says so. Not too fast: Escape twice is Quick hide.
+            tid('tones-ours-tine').click()
+            page.keyboard.press('Escape')
+            tid('tones-kind-chat').wait_for()
+            page.wait_for_timeout(1100)
+            page.keyboard.press('Escape')
+            tid('tones-inside').wait_for()
+            page.wait_for_timeout(1100)
+            page.keyboard.press('Escape')
+            tid('tones-sheet').first.wait_for(state='hidden')
         if n in ('sheet', 'choose', 'made'):
             tid('tones-calls').click()
             tid('tones-basic').wait_for()
         if n == 'choose':
             tid('tones-ours').get_by_text('Bell').or_(tid('tones-ours').get_by_text('جرس')).first.click()
-        if n in ('editor', 'tools', 'made', 'bad-file'):
+        if n in ('editor', 'tools', 'made', 'bad-file', 'join', 'joined', 'take'):
             with page.expect_file_chooser() as chosen:
                 tid('tones-pick').last.click()
             chosen.value.set_files({'name': 'rain on the roof.wav', 'mimeType': 'audio/wav', 'buffer': b'nothing' if n == 'bad-file' else rain()})
@@ -247,6 +365,16 @@ def prepare(page, setup):
                 tid('tone-more').click()
                 tid('tone-name').wait_for()
                 tid('tone-bass').scroll_into_view_if_needed()
+            if n in ('join', 'joined', 'take'):
+                tid('tone-more').click()
+                tid('tone-join').wait_for()
+                tid('tone-take' if n == 'take' else 'tone-join-pick').scroll_into_view_if_needed()
+            if n == 'joined':
+                with page.expect_file_chooser() as second:
+                    tid('tone-join-pick').click()
+                second.value.set_files({'name': 'bell.wav', 'mimeType': 'audio/wav', 'buffer': rain()})
+                tid('tone-said').wait_for()
+                tid('tone-said').scroll_into_view_if_needed()
             if n == 'made':
                 tid('tone-save').click()
                 tid('tones-mine').wait_for()
@@ -256,6 +384,12 @@ def prepare(page, setup):
 
 def check(page, name):
     out = []
+    if name == P + 'kind-end':
+        said = page.get_by_test_id('tones-messages').inner_text()
+        if not any(x in said for x in ('Bell, and others', 'جرس، وغيره')):
+            out.append(f'the group does not say that one kind inside is different: {said!r}')
+    if name == P + 'set-on' and not page.get_by_test_id('tones-note').count():
+        out.append('nothing says which set is on')
     if name == P + 'made' and not page.get_by_test_id('tones-note').count():
         out.append('nothing says that the sound was saved')
     if name.startswith(P + 'top') and '-coming' not in name and '-waiting' not in name:
