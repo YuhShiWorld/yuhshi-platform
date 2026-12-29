@@ -24,10 +24,11 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 # Redis 7.0 from Debian 12 (BSD-3-Clause) links the room server and its recorder; Docker runs the recorder.
-apt-get update -qq && apt-get install -y -qq caddy curl ca-certificates redis-server docker.io >/dev/null
+apt-get update -qq && apt-get install -y -qq caddy curl git ca-certificates redis-server docker.io >/dev/null
 # The newest LiveKit release (rule 15: always current), checked against its published checksums.
 arch=amd64
-tag=$(curl -fsS https://api.github.com/repos/livekit/livekit/releases/latest | python3 -c "import json,sys; print(json.load(sys.stdin)['tag_name'])")
+# From git, not GitHub's API, which refuses a server that shares its address with others (2026-12-29).
+tag=$(git ls-remote --tags --refs https://github.com/livekit/livekit.git 'v*' | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | sed -n '$p')
 ver=${tag#v}
 cd /tmp
 curl -fsSLO "https://github.com/livekit/livekit/releases/download/$tag/livekit_${ver}_linux_${arch}.tar.gz"
