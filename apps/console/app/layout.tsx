@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { darkTheme, lightTheme } from '@yuhshi/tokens';
 import '@yuhshi/tokens/tokens.css';
+import { FormChecks } from '../components/FormChecks';
 import './globals.css';
 
 const figtree = localFont({
@@ -33,7 +34,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" dir="ltr" className={figtree.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <FormChecks />
+      </body>
     </html>
   );
 }

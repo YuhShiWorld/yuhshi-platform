@@ -37,6 +37,8 @@ export function usePopUp(id: PopUpId, wants: boolean): boolean {
   }, [id, wants]);
   return useSyncExternalStore(listen, () => showing === id, () => false) && wants;
 }
+/** A call or a payment is under way: even the maintenance page waits for it. */
+export const useInTheMiddle = (): boolean => useSyncExternalStore(listen, () => busy.has('call') || busy.has('payment'), () => false);
 export const isBusy = (): boolean => busy.size > 0;
 /** Something is going on that nothing may cover. */
 export function useBusy(what: string, on: boolean): void {
@@ -44,9 +46,11 @@ export function useBusy(what: string, on: boolean): void {
     if (!on) return;
     busy.add(what);
     settle();
+    heard.forEach((f) => f());
     return () => {
       busy.delete(what);
       settle();
+      heard.forEach((f) => f());
     };
   }, [what, on]);
 }

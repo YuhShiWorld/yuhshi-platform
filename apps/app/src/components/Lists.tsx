@@ -6,6 +6,7 @@
  * public list needs the age check. Saving never tells the creator. Public lists show on the person's profile and in
  * their person card; others see only the videos in them they may see (the server decides).
  */
+import { need, needChange, needWords } from '../needs';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
@@ -14,6 +15,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { video } from '@yuhshi/registers/video';
 import { space } from '@yuhshi/tokens';
 import { Button, IconButton, Row, Segmented, Skeleton, Text, TextField, useTheme, type IconName } from '@yuhshi/ui';
+import { CopyLink } from './CopySecret';
 import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
 import { nudgeLaterOffline } from '../later-offline';
@@ -21,7 +23,6 @@ import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from '../screens/Shell';
-import { LinkWords } from './MarketLink';
 
 // YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
 const MarketItemSheet = lazy(() => import('./MarketItemSheet').then((m) => ({ default: m.MarketItemSheet })));
@@ -155,7 +156,7 @@ function NewList({ onMade, onCancel, testID }: { onMade: (l: ListView) => void; 
         testID={`${testID}-name`}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button label={w.t('lists.make')} disabled={!clean || tooLong} onPress={() => void make()} testID={`${testID}-make`} />
+        <Button label={w.t('lists.make')} needs={[needWords(w, clean, { label: w.t('lists.name'), field: `${testID}-name` }), need(!tooLong, w.t('lists.nameTooLong', { n: L.nameMaxChars }), `${testID}-name`)]} onPress={() => void make()} testID={`${testID}-make`} />
         <Button variant="ghost" label={w.t('common.cancel')} onPress={onCancel} testID={`${testID}-cancel`} />
       </View>
     </View>
@@ -334,7 +335,7 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
               size="sm"
               variant="secondary"
               label={w.t('lists.rename')}
-              disabled={!clean || tooLong || clean === list.name}
+              needs={[needWords(w, clean, { label: w.t('lists.name'), field: 'list-settings-name' }), need(!tooLong, w.t('lists.nameTooLong', { n: L.nameMaxChars }), 'list-settings-name'), !!clean && needChange(w, clean !== list.name)]}
               onPress={() => {
                 void change('list.changed', { list: list.id, name: clean });
                 onChanged({ ...list, name: clean });
@@ -380,7 +381,9 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
         ) : null}
         {list.visibility === 'public' && inside?.link ? (
           <View style={{ gap: space.xs }}>
-            <Text variant="meta.footnote" tone="secondary" selectable testID="list-settings-link"><LinkWords link={inside.link} /></Text>
+            <CopyLink link={inside.link} linkID="list-settings-link" testID="list-settings-copy" />
+            {/* On the web the copy icon does it; phones have their own share sheet. */}
+            {Platform.OS === 'web' ? null : (
             <Button
               size="sm"
               variant="secondary"
@@ -388,16 +391,14 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
               label={copied ?? w.t('lists.shareLink')}
               onPress={async () => {
                 try {
-                  if (Platform.OS === 'web') {
-                    await navigator.clipboard.writeText(inside.link!);
-                    setCopied(w.t('video.more.copied'));
-                  } else await Share.share({ message: inside.link! });
+                  await Share.share({ message: inside.link! });
                 } catch {
                   setCopied(w.t('links.cantCopy'));
                 }
               }}
               testID="list-settings-share"
             />
+            )}
           </View>
         ) : null}
         {inside && inside.items.length > 1 ? (

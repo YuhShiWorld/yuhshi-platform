@@ -559,9 +559,10 @@ export type FieldRef = { readonly current: unknown };
 export interface FieldReveal {
   /**
    * `group`: the field's `KeyboardGroup` (the field and its suggestions), kept in view with it. `label`: the words above
-   * its box, kept in view with it wherever they, the box and the button right after it fit together.
+   * its box, kept in view with it wherever they, the box and the button right after it fit together. `note`: what is wrong,
+   * said under the box, in view with it wherever both fit (rule "before-sending").
    */
-  focus: (field: FieldRef, group?: FieldRef | null, label?: FieldRef | null) => void;
+  focus: (field: FieldRef, group?: FieldRef | null, label?: FieldRef | null, note?: FieldRef | null) => void;
   blur: (field: FieldRef) => void;
 }
 
@@ -663,10 +664,10 @@ export function useFieldReveal(): FieldReveal {
   );
   return useMemo<FieldReveal>(
     () => ({
-      focus: (field, group, label) => {
+      focus: (field, group, label, note) => {
         mine.current = field;
         setTyping(field);
-        reveal.focus(field, group, label);
+        reveal.focus(field, group, label, note);
       },
       blur: (field) => {
         reveal.blur(field);
@@ -723,7 +724,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(ref, () => scroll.current as ComponentRef<typeof ScrollView>);
   const y = useRef(0);
-  const field = useRef<{ field: FieldRef; group: FieldRef | null; label: FieldRef | null } | null>(null);
+  const field = useRef<{ field: FieldRef; group: FieldRef | null; label: FieldRef | null; note: FieldRef | null } | null>(null);
   const top = useKeyboardTop();
   const [room, setRoom] = useState(0);
   const actions = useMemo<Actions>(() => new Set(), []);
@@ -734,7 +735,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   };
   const run = useCallback(async () => {
     const f = field.current;
-    const [area, box, group, label] = await Promise.all([measure(scroll.current), f ? measure(f.field.current) : Promise.resolve(null), f?.group ? measure(f.group.current) : Promise.resolve(null), f?.label ? measure(f.label.current) : Promise.resolve(null)]);
+    const [area, box, group, label, note] = await Promise.all([measure(scroll.current), f ? measure(f.field.current) : Promise.resolve(null), f?.group ? measure(f.group.current) : Promise.resolve(null), f?.label ? measure(f.label.current) : Promise.resolve(null), f?.note?.current ? measure(f.note.current) : Promise.resolve(null)]);
     if (!area) return;
     // Room at the end for an area that reaches under the keyboard (one that the layout could not make shorter).
     const under = keyboardOverlap(area.y + area.height, top);
@@ -751,7 +752,9 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
     // The button right after it (Add this YuhTopic, Send, Continue) comes up with it.
     const act = await nextAction(actions, box, fieldEnd);
     if (field.current !== f) return;
-    const end = act ? Math.max(fieldEnd, act.y + act.height) : fieldEnd;
+    // What is wrong with it, under the box, is read with it wherever both fit.
+    const noteEnd = note?.height && note.y + note.height - start <= bottom - Math.max(area.y, v.top) - 2 * K.gap ? note.y + note.height : fieldEnd;
+    const end = Math.max(fieldEnd, noteEnd, act ? act.y + act.height : 0);
     // Its label stays above the box wherever everything fits; in less room the box and its button come first.
     const above = Math.max(area.y, v.top);
     // Where only the space round them is short, that space gives way, so the label is never cut in half.
@@ -808,8 +811,8 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
 
   const ctx = useMemo<FieldReveal>(
     () => ({
-      focus: (f, group, label) => {
-        field.current = { field: f, group: group ?? null, label: label ?? null };
+      focus: (f, group, label, note) => {
+        field.current = { field: f, group: group ?? null, label: label ?? null, note: note ?? null };
         reveal();
       },
       blur: (f) => {

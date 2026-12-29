@@ -2,6 +2,7 @@
  * Inviting friends (registers/invites.v1.json; Master Blueprint: a blank passport with a personal note). The person
  * shares it themselves; YuhShi reads no contacts and writes to nobody. Nothing here is counted or shown to anyone else.
  */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';

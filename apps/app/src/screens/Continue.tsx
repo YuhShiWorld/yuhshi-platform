@@ -4,15 +4,16 @@
  * app.yuhshi.com/developers/continue. A company gets only what the person switched on, and never anything on YuhStore's
  * never-reachable list.
  */
+import { need, needWords } from '../needs';
 import { createElement, Fragment, useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { continueRules as R } from '@yuhshi/registers/continue';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, HiddenDetails, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, CopyLine, HiddenDetails, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
-import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { continueAsk, deviceCode, forgetContinueAsk, type AskView, type Company, type DevApp } from '../continue-ask';
 import { breakable, isolate } from '../text-breaks';
@@ -82,7 +83,7 @@ function ReportSheet({ app, open, onClose }: { app: { id: string; name: string }
     if (r.ok) setWhy('');
   };
   return (
-    <AppSheet open={open} title={w.t('continue.reportTitle', { name: isolate(app.name) })} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continue.reportSend')} loading={busy} disabled={!why.trim()} onPress={() => void send()} testID="continue-report-send" />} testID="continue-report-sheet">
+    <AppSheet open={open} title={w.t('continue.reportTitle', { name: isolate(app.name) })} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continue.reportSend')} loading={busy} needs={[needWords(w, why, { label: w.t('continue.reportWhy'), field: 'continue-report-why' })]} onPress={() => void send()} testID="continue-report-send" />} testID="continue-report-sheet">
       <View style={{ gap: space.md }}>
         <TextField label={w.t('continue.reportWhy')} hint={w.t('continue.reportHint')} value={why} onChangeText={setWhy} multiline maxLength={1000} testID="continue-report-why" />
         {note ? <Banner tone={note.good ? 'success' : 'warning'} icon={note.good ? 'check' : 'failed'} message={note.words} testID="continue-report-note" /> : null}
@@ -200,7 +201,7 @@ export function ContinueDevice({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.md }}>
               <Text variant="body.primary">{w.t('continue.deviceIntro')}</Text>
               <TextField label={w.t('continue.deviceCode')} hint={w.t('continue.deviceCodeHint')} value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={9} testID="continue-device-code" />
-              <Button fullWidth label={w.t('continue.deviceFind')} loading={busy} disabled={code.replace(/[^A-Za-z]/g, '').length !== 8} onPress={() => void find(code)} testID="continue-device-find" />
+              <Button fullWidth label={w.t('continue.deviceFind')} loading={busy} needs={[need(code.replace(/[^A-Za-z]/g, '').length === 8, w.t('need.code8'))]} onPress={() => void find(code)} testID="continue-device-find" />
             </View>
           ) : null}
           {v && !done ? <Consent v={v} onAnswer={answer} /> : null}
@@ -361,18 +362,16 @@ export function Developers({ nav }: { nav: Navigate }) {
 
 function SecretCard({ value, onDone }: { value: string; onDone: () => void }) {
   const { w } = useApp();
-  const c = useCopy(value);
+  const copyOf = useCopyOf();
   return (
     <Card testID="dev-secret">
       <View style={{ gap: space.sm }}>
         <Text variant="heading.card" accessibilityRole="header">{w.t('continueDev.secret')}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('continueDev.secretOnce')}</Text>
-        <HiddenDetails what={w.t('continueDev.secret')} groups={[{ values: [value], testID: 'dev-secret-value' }]} testID="dev-secret-shown" />
+        <HiddenDetails what={w.t('continueDev.secret')} groups={[{ values: [value], testID: 'dev-secret-value' }]} copy={copyOf(w.t('continueDev.secret'), value, 'dev-secret-copy')} testID="dev-secret-shown" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Button size="sm" label={c.label} onPress={c.copyNow} testID="dev-secret-copy" />
           <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onDone} testID="dev-secret-done" />
         </View>
-        {c.byHand}
       </View>
     </Card>
   );
@@ -407,7 +406,7 @@ function MakeSheet({ onClose, onMade }: { onClose: () => void; onMade: (name: st
     await onMade(r.data.app.name, r.data.secret);
   };
   return (
-    <AppSheet open title={w.t('continueDev.new')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.make')} loading={busy} disabled={!name.trim() || !lines(returns).length} onPress={() => void make()} testID="dev-make" />} testID="dev-make-sheet">
+    <AppSheet open title={w.t('continueDev.new')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.make')} loading={busy} needs={[needWords(w, name, { label: w.t('continueDev.name') }), need(lines(returns).length > 0, w.t('need.address'))]} onPress={() => void make()} testID="dev-make" />} testID="dev-make-sheet">
       <View style={{ gap: space.md }}>
         <TextField label={w.t('continueDev.name')} hint={w.t('continueDev.nameHint')} value={name} onChangeText={setName} maxLength={60} testID="dev-name" />
         <TextField label={w.t('continueDev.site')} hint={w.t('continueDev.siteHint')} value={site} onChangeText={setSite} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-site" />
@@ -481,17 +480,6 @@ function DevAppCard({ a, onChanged, onSecret, onNote }: { a: DevApp; onChanged: 
   );
 }
 
-/** What copying said: the word on the button, and below it how to copy by hand where the browser refuses. */
-function useCopy(value: string) {
-  const { w } = useApp();
-  const [said, setSaid] = useState<boolean | null>(null);
-  return {
-    label: w.t(said ? 'continueDev.copied' : 'continueDev.copy'),
-    copyNow: () => void copyText(value).then(setSaid),
-    byHand: <View accessibilityLiveRegion="polite" style={{ width: '100%' }}>{said === false ? <Text variant="meta.footnote" tone="secondary">{w.t('dev.cantCopy')}</Text> : null}</View>,
-  };
-}
-
 /**
  * A value as it is, with the places it may break. The break is the browser's own mark, never an invisible letter: a
  * record or a client ID copied by hand must be exact.
@@ -505,17 +493,12 @@ function Exact({ value }: { value: string }) {
 
 /** A value a developer copies (client ID, discovery address, a domain's record). */
 function Fact({ label, value, testID }: { label: string; value: string; testID?: string }) {
-  const { w } = useApp();
-  const c = useCopy(value);
+  const copyOf = useCopyOf();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xxs }}>
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 }}>
-        <Text variant="meta.footnote" tone="secondary">{label}</Text>
-        <Text variant="body.secondary" {...({ dir: 'ltr' } as object)} selectable style={{ flexShrink: 1 }} testID={testID}><Exact value={value} /></Text>
-      </View>
-      <Button size="sm" variant="ghost" label={c.label} accessibilityLabel={`${w.t('continueDev.copy')}: ${label}`} onPress={c.copyNow} testID={testID ? `${testID}-copy` : undefined} />
-      {c.byHand}
-    </View>
+    <CopyLine copy={copyOf(label, value, testID ? `${testID}-copy` : 'dev-copy')}>
+      <Text variant="meta.footnote" tone="secondary">{label}</Text>
+      <Text variant="body.secondary" {...({ dir: 'ltr' } as object)} selectable style={{ flexShrink: 1 }} testID={testID}><Exact value={value} /></Text>
+    </CopyLine>
   );
 }
 
@@ -576,7 +559,7 @@ function DomainsSheet({ a, onClose, onChanged }: { a: DevApp; onClose: () => voi
     }
   };
   return (
-    <AppSheet open title={w.t('continueDev.domains')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.domainCheck')} loading={busy} disabled={!domain.trim()} onPress={() => void check()} testID="dev-domain-check" />} testID="dev-domains-sheet">
+    <AppSheet open title={w.t('continueDev.domains')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.domainCheck')} loading={busy} needs={[needWords(w, domain, { label: w.t('continueDev.domain'), field: 'dev-domain' })]} onPress={() => void check()} testID="dev-domain-check" />} testID="dev-domains-sheet">
       <View style={{ gap: space.md }}>
         <Text variant="body.secondary" tone="secondary">{w.t('continueDev.domainsHint')}</Text>
         {a.domains.length ? <Text variant="body.secondary" {...({ dir: 'ltr' } as object)}>{a.domains.map(address).join(', ')}</Text> : null}
@@ -585,7 +568,7 @@ function DomainsSheet({ a, onClose, onChanged }: { a: DevApp; onClose: () => voi
           setRecord(null);
         }} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-domain" />
         <View style={{ alignItems: 'flex-start' }}>
-          <Button size="sm" variant="secondary" label={w.t('continueDev.domainShow')} disabled={!domain.trim()} onPress={() => void show()} testID="dev-domain-show" />
+          <Button size="sm" variant="secondary" label={w.t('continueDev.domainShow')} needs={[needWords(w, domain, { label: w.t('continueDev.domain'), field: 'dev-domain' })]} onPress={() => void show()} testID="dev-domain-show" />
         </View>
         {record ? (
           <View style={{ gap: space.sm }} testID="dev-domain-record">

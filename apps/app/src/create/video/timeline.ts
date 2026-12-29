@@ -1,6 +1,7 @@
 import { create } from '@yuhshi/registers';
 import type { LensPick } from '@yuhshi/registers/lenses';
 import { NO_LIGHT, type FilterId, type Light } from '../color';
+import type { DrawnLine } from '../draw';
 import type { TextItem } from '../edits';
 
 /**
@@ -73,6 +74,8 @@ export interface VideoEdit {
   /** YuhShi Day's frame of that year (create/day-studio.ts), offered only while it is the Day; left out means none. */
   dayFrame?: number | null;
   texts: TextItem[];
+  /** Lines drawn on the video, each with the time it shows (create/draw.ts); left out means none. */
+  lines?: DrawnLine[];
   /** False when muted (Mute, one tap). */
   sound: boolean;
   /** The video's own sound, 0 to 2 (100% is 1). */
@@ -220,7 +223,7 @@ export function outputTime(e: VideoEdit, index: number, t: number): number | nul
 /** Whether the edit changes anything, so an untouched video can be sent as chosen. */
 export function isUntouched(e: VideoEdit, seconds: number): boolean {
   const p = e.parts[0];
-  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && !e.lens && !e.dayFrame && !e.turn && !e.flip && !e.quiet?.length && Object.values(e.light).every((v) => v === 0);
+  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && !e.lines?.length && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && !e.lens && !e.dayFrame && !e.turn && !e.flip && !e.quiet?.length && Object.values(e.light).every((v) => v === 0);
 }
 
 export interface VideoHistory {

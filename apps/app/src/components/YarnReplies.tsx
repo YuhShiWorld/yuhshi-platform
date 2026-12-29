@@ -9,6 +9,7 @@
  * - `GotSheet`, `WhoSheet`, `AskSheet`: the creator's own: who sent something (never who watched), who can reply, the
  *   sticker.
  */
+import { need, needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -364,7 +365,7 @@ export function WhoSheet({ videoId, setting, onSaved }: { videoId: string | null
           <KeyboardGroup style={{ gap: space.sm }}>
             {people.length > C.searchFrom ? <TextField label={w.t('yarnReply.whoSearch')} value={query} onChangeText={setQuery} testID="yarn-who-search" /> : null}
             {shown.map((p) => <Check key={p.userId} flush label={chatName(w, p)} checked={chosen.includes(p.userId)} onChange={(on) => setChosen((c) => (on ? [...c, p.userId] : c.filter((x) => x !== p.userId)))} testID={`yarn-who-${p.userId}`} />)}
-            <Button fullWidth label={w.t('yarnReply.whoSave')} disabled={!chosen.length} loading={busy} onPress={() => void save('chosen', chosen)} testID="yarn-who-save" />
+            <Button fullWidth label={w.t('yarnReply.whoSave')} needs={[needChoice(w, chosen.length)]} loading={busy} onPress={() => void save('chosen', chosen)} testID="yarn-who-save" />
           </KeyboardGroup>
         ) : <Text variant="body.secondary" tone="secondary">{w.t('yarnReply.whoEmpty')}</Text>
       ) : null}
@@ -395,7 +396,6 @@ export function AskSheet({ videoId, ask, onSaved }: { videoId: string | null; as
     onSaved(r.data.ask);
   };
   const filled = options.map((o) => o.trim()).filter(Boolean);
-  const ready = kind === 'word' || (question.trim().length > 0 && (kind !== 'poll' || filled.length >= C.asks.optionsMin));
   return (
     <View style={{ gap: space.md }} testID="yarn-ask-sheet">
       <Choice
@@ -421,7 +421,7 @@ export function AskSheet({ videoId, ask, onSaved }: { videoId: string | null; as
       {err && err.field !== 'question' ? <Banner tone="info" icon="failed" message={err.message} testID="yarn-ask-problem" /> : null}
       <Text variant="meta.footnote" tone="secondary">{w.t('yarnReply.askNote')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button label={w.t('yarnReply.askSave')} disabled={!ready} loading={busy} onPress={() => void put({ kind, question: kind === 'word' ? w.t('yarnReply.askWord') : question, ...(kind === 'poll' ? { options: filled } : {}) })} testID="yarn-ask-save" />
+        <Button label={w.t('yarnReply.askSave')} needs={[kind !== 'word' && needWords(w, question, { label: w.t('yarnReply.askQuestion'), field: 'yarn-ask-question' }), kind === 'poll' && need(filled.length >= C.asks.optionsMin, w.t('need.options', { n: w.number(C.asks.optionsMin) }))]} loading={busy} onPress={() => void put({ kind, question: kind === 'word' ? w.t('yarnReply.askWord') : question, ...(kind === 'poll' ? { options: filled } : {}) })} testID="yarn-ask-save" />
         {ask ? <Button variant="secondary" label={w.t('yarnReply.askRemove')} onPress={() => void put(null)} testID="yarn-ask-remove" /> : null}
       </View>
     </View>

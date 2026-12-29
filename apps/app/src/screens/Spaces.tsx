@@ -6,6 +6,7 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
+import { needChoice, needTick, needWords } from '../needs';
 import { BeingChanged } from '../components/BeingChanged';
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { changes, keepsThing, oneThing } from '../thing-address';
@@ -408,7 +409,7 @@ export function SpacePage({ nav }: { nav: Navigate }) {
             <Text key={i} variant="body.primary" {...AUTO_DIR}>{`${w.number(i + 1)}. ${r}`}</Text>
           ))}
           <Check label={w.t('spaces.agree')} checked={agree} onChange={setAgree} testID="space-agree" flush />
-          <Button fullWidth icon="friends" label={w.t(sp.access === 'approval' ? 'spaces.ask' : 'spaces.join')} disabled={!agree} loading={busy === 'join'} onPress={() => void join()} testID="space-join-yes" />
+          <Button fullWidth icon="friends" label={w.t(sp.access === 'approval' ? 'spaces.ask' : 'spaces.join')} needs={[needTick(w, agree, { label: w.t('spaces.agree'), field: 'space-agree' })]} loading={busy === 'join'} onPress={() => void join()} testID="space-join-yes" />
         </View>
       </AppSheet>
     </Page>
@@ -662,7 +663,7 @@ function ItemActions({
               testID="space-item-reason"
               flush
             />
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy === 'report'} onPress={() => void report()} testID="space-item-report" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'space-item-reason' })]} loading={busy === 'report'} onPress={() => void report()} testID="space-item-report" />
           </>
         )}
       </View>
@@ -791,7 +792,7 @@ function DiscussionsSection({ sp, nav, say }: Body) {
             testID="space-discussion-body"
           />
           {err && !err.field ? <Banner tone="info" icon="offline" message={err.message} testID="space-discussion-problem" /> : null}
-          <Button fullWidth icon="send" label={w.t('spaces.post')} disabled={title.trim().length < 3 || !body.trim()} loading={busy} onPress={() => void start()} testID="space-discussion-send" />
+          <Button fullWidth icon="send" label={w.t('spaces.post')} needs={[needWords(w, title, { label: w.t('spaces.field.title'), field: 'space-discussion-title' }, 3), needWords(w, body, { label: w.t('spaces.field.body'), field: 'space-discussion-body' })]} loading={busy} onPress={() => void start()} testID="space-discussion-send" />
         </View>
       </AppSheet>
     </>
@@ -882,7 +883,7 @@ function LibrarySection({ sp, say }: Body) {
             error={err?.field === 'note' ? err.message : undefined}
             testID="space-library-note"
           />
-          <Button fullWidth icon="add" label={w.t('spaces.add')} disabled={title.trim().length < 3 || !note.trim()} loading={busy} onPress={() => void add()} testID="space-library-send" />
+          <Button fullWidth icon="add" label={w.t('spaces.add')} needs={[needWords(w, title, { label: w.t('spaces.field.title'), field: 'space-discussion-title' }, 3), needWords(w, note, { label: w.t('spaces.field.note'), field: 'space-library-note' })]} loading={busy} onPress={() => void add()} testID="space-library-send" />
         </View>
       </AppSheet>
       <AppSheet open={item !== null} title={item?.title ?? ''} onClose={() => setItem(null)} testID="space-library-item">
@@ -1053,7 +1054,7 @@ function ContactSection({ sp, say }: Body) {
           {w.t('spaces.contactLead')}
         </Text>
         <TextField label={w.t('spaces.field.message')} value={body} onChangeText={setBody} maxLength={S.limits.contactMax} multiline counter testID="space-contact-body" />
-        <Button fullWidth icon="send" label={w.t('spaces.send')} disabled={!body.trim()} loading={busy} onPress={() => void send()} testID="space-contact-send" />
+        <Button fullWidth icon="send" label={w.t('spaces.send')} needs={[needWords(w, body, { label: w.t('spaces.field.body'), field: 'space-discussion-body' })]} loading={busy} onPress={() => void send()} testID="space-contact-send" />
       </View>
     </Padded>
   );
@@ -1141,7 +1142,7 @@ function ReportSection({ sp, say }: Body) {
           testID="space-report-reason"
           flush
         />
-        <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={busy} onPress={() => void send()} testID="space-report-send" />
+        <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'space-item-reason' })]} loading={busy} onPress={() => void send()} testID="space-report-send" />
       </View>
     </Padded>
   );
@@ -1535,7 +1536,7 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
           {channels.list.length - 1 < S.chat.channelsMax ? (
             <>
               <TextField label={w.t('spaces.chat.newName')} value={name} onChangeText={setName} maxLength={S.chat.channelNameMax} counter error={err ?? undefined} testID="space-channel-name" />
-              <Button fullWidth icon="add" label={w.t('spaces.chat.add')} disabled={name.trim().length < 2} loading={busy} onPress={() => void add()} testID="space-channel-add" />
+              <Button fullWidth icon="add" label={w.t('spaces.chat.add')} needs={[needWords(w, name, { label: w.t('spaces.chat.newName'), field: 'space-channel-name' }, 2)]} loading={busy} onPress={() => void add()} testID="space-channel-add" />
             </>
           ) : (
             <Text variant="meta.footnote" tone="secondary">{w.t('spaces.chat.full', { n: S.chat.channelsMax })}</Text>
@@ -1656,7 +1657,7 @@ function RoomsSection({ sp, say }: Body) {
           <TextField label={w.t('spaces.room.name')} value={title} onChangeText={setTitle} maxLength={S.rooms.titleMax} counter error={err?.field === 'title' ? err.message : undefined} testID="space-room-title" />
           <Text variant="meta.footnote" tone="secondary">{w.t('spaces.room.openNote', { n: S.rooms.stageMax })}</Text>
           {err && !err.field ? <Banner tone="info" icon="offline" message={err.message} testID="space-room-problem" /> : null}
-          <Button fullWidth icon="live" label={w.t('spaces.room.openYes')} disabled={title.trim().length < 3} loading={busy === 'open'} onPress={() => void open()} testID="space-room-open" />
+          <Button fullWidth icon="live" label={w.t('spaces.room.openYes')} needs={[needWords(w, title, { label: w.t('spaces.field.title'), field: 'space-discussion-title' }, 3)]} loading={busy === 'open'} onPress={() => void open()} testID="space-room-open" />
         </View>
       </AppSheet>
       {inside ? (
@@ -2025,7 +2026,7 @@ function SpaceForm({ nav, was }: { nav: Navigate; was: SpaceView | null }) {
             fullWidth
             icon="friends"
             label={w.t(was ? 'spaces.save' : 'spaces.createYes')}
-            disabled={name.trim().length < S.limits.nameMin || !type}
+            needs={[needWords(w, name, { label: w.t('spaces.chat.newName'), field: 'space-channel-name' }, S.limits.nameMin), needChoice(w, type, { label: w.t('spaces.kind'), field: 'new-space-type' })]}
             loading={busy}
             onPress={() => void send()}
             testID="new-space-send"

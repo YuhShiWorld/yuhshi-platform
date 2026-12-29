@@ -1,4 +1,5 @@
 /** Ask for a quote: what is needed, when, and a budget if there is one. Free, and only the person asked sees it. */
+import { needOnline, needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { work as W } from '@yuhshi/registers/work';
@@ -58,7 +59,7 @@ export function WorkAsk({ nav }: { nav: Navigate }) {
           <TextField label={w.t('work.budget')} hint={w.t('work.budgetHint')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" maxLength={10} error={err('budget')} testID="work-ask-budget" />
           {problem && !['brief', 'budget'].includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} {...(problem.age ? { action: { label: w.t('market.checkAge'), onPress: () => nav.open('settings.age-check') } } : {})} testID="work-ask-problem" /> : null}
           <View style={{ gap: space.sm }}>
-            <Button fullWidth icon="send" label={w.t('work.askSend')} disabled={brief.trim().length < W.ask.briefMin || snap.connection === 'offline'} loading={busy} onPress={() => void send()} testID="work-ask-send" />
+            <Button fullWidth icon="send" label={w.t('work.askSend')} needs={[needWords(w, brief, { label: w.t('work.brief'), field: 'work-ask-brief' }, W.ask.briefMin), needOnline(w, snap.connection)]} loading={busy} onPress={() => void send()} testID="work-ask-send" />
             <Text variant="meta.footnote" tone="secondary">{`${w.t('work.askNote', { name: personName(w, s.person) })} ${w.t('work.askFiles')}`}</Text>
           </View>
         </View>

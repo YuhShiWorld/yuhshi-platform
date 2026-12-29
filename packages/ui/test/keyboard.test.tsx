@@ -668,7 +668,7 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('text is typed only in TextField, HandleField and the docked Composer, and each keeps itself in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/Composer.tsx', 'packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/OnPictureField.tsx', 'packages/ui/src/components/TextField.tsx']);
-    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group(, name)?\)[\s\S]*reveal\.blur\(box\)/);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group(, name(, note)?)?\)[\s\S]*reveal\.blur\(box\)/);
   });
 
   it('the watch on the window\'s own height stops when its page is gone, so it never fails after a page is taken down', () => {
@@ -683,14 +683,14 @@ describe('rule "keyboard" across the ecosystem', () => {
     expect(k).toMatch(/if \(!moved\.current \|\| keyboardJustPutAway\(\)\)/);
     expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,160}moved\.current = true/);
     // The field's own focus tells the areas first, so the place kept is the one before any move.
-    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group, label\);/);
+    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group, label, note\);/);
     expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
   });
 
   it('gives the section back exactly as it was: the resting bar is one line even with unsent words, and typing is never "keyboard use" (owner, 2026-12-23)', () => {
     const c = read('packages/ui/src/components/Composer.tsx');
     // At rest: no tools row, no label above, the words on one line with the Draft note beside them.
-    expect(c).toMatch(/const resting = !!collapsible && !focused && !lingering && !open && !active && !replying;\s*const started = !resting;/);
+    expect(c).toMatch(/const resting = !!collapsible && !focused && !lingering && !open && !active && !replying && !speakingNow;\s*const started = !resting;/);
     expect(c).not.toMatch(/const started = [^;]*value\.length > 0/);
     expect(c).toMatch(/maxHeight: lineHeight \* \(resting \|\| \(open && where === 'inside'\) \? 1 : C\.maxLines\)/);
     // An open panel (emoji, stickers, GIFs) shows whole: the sheet's title folds first, then the panel gets shorter.

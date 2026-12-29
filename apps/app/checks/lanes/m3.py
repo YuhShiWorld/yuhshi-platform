@@ -436,7 +436,7 @@ def prepare_store(page, setup):
             tap('store-edit-secret-make')
             see('store-edit-secret-shown')
             tap('store-edit-secret-copy')
-            see('store-edit-secret-copied')
+            see('store-edit-secret-copy-said')
             page.evaluate("document.querySelector('[data-testid=store-edit-secret]').scrollIntoView({ block: 'center' })")
     page.wait_for_timeout(400)
 
@@ -604,7 +604,7 @@ def prepare(page, setup):
         tap('market-new' if setup == 'm3-edit-new' else 'market-listing-lst_m1')
         page.get_by_test_id('market-edit-title').wait_for()
         if setup == 'm3-edit-site':
-            page.get_by_test_id('on-site-share').scroll_into_view_if_needed()
+            page.get_by_test_id('on-site-copy').scroll_into_view_if_needed()
     page.wait_for_timeout(400)
 
 

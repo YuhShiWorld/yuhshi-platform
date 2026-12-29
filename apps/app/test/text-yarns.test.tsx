@@ -51,8 +51,9 @@ describe('writing and posting a text YuhYarn', () => {
     key('2');
     fireEvent.click(await screen.findByTestId('create-text-nocamera'));
     const next = await screen.findByTestId('create-text-next');
-    // Nothing written yet: Next waits.
-    expect(next.getAttribute('aria-disabled')).toBe('true');
+    // Nothing written yet: Next says what is missing.
+    fireEvent.click(next);
+    expect(await screen.findByTestId('text-yarn-words-error')).toBeTruthy();
     const words = 'Harmattan morning: the street smells of fresh kosai.';
     fireEvent.change(screen.getByTestId('text-yarn-words'), { target: { value: words } });
     fireEvent.click(screen.getByTestId('text-yarn-colour-human'));

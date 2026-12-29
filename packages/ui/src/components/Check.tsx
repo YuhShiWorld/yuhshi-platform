@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { borderWidth, iconSize, parts, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
+import { useNeeded } from '../needs';
 import { Text } from './Text';
 import { Icon } from './Icon';
 
@@ -18,7 +19,9 @@ export interface CheckProps {
 }
 
 /** A statement the person ticks (checkbox): a row like a choice, a square box with a tick, words never colour alone. */
-export function Check({ label, hint, checked, onChange, testID, flush = false, error }: CheckProps) {
+export function Check({ label, hint, checked, onChange, testID, flush = false, error: given }: CheckProps) {
+  const needed = useNeeded(testID);
+  const error = given ?? needed;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
   return (

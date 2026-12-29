@@ -3,6 +3,7 @@
  * in every format that fits, with one amount a day. It says what it may cost and where it shows before anything is made,
  * and nothing is made until they send it. Mounted once in the shell.
  */
+import { need } from '../needs';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, View } from 'react-native';
 import { adMoneyId, ads as R, shapesOf, type AdPlace } from '@yuhshi/registers/ads';
@@ -130,7 +131,7 @@ function BringSheet({ ask, nav, onClose }: { ask: BringAsk; nav: Navigate; onClo
       <Button fullWidth variant={noMoney ? 'secondary' : 'primary'} label={w.t('bring.openAds')} onPress={toAds} testID="bring-open" />
     </View>
   ) : plan?.going ? <Button fullWidth label={w.t('bring.openAds')} onPress={toAds} testID="bring-open" />
-    : plan ? <Button fullWidth label={w.t('bring.send')} loading={busy === 'send'} disabled={busy !== null || !cents || !!wrong || (!!photo && (!headline.trim() || !words.trim()))} onPress={() => void send()} testID="bring-send" />
+    : plan ? <Button fullWidth label={w.t('bring.send')} loading={busy === 'send'} disabled={busy !== null} needs={[need(!!cents && !wrong, wrong || w.t('need.amount')), !!photo && need(!!headline.trim() && !!words.trim(), w.t('need.adWords'))]} onPress={() => void send()} testID="bring-send" />
       : orgs && !orgs.length ? <Button fullWidth label={w.t('biz.make')} onPress={() => { onClose(); nav.open('business.home'); }} testID="bring-business-make" /> : undefined;
 
   return (

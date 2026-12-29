@@ -2,6 +2,7 @@
  * YuhAds (registers/ads.v1.json; the approved boards): a business's ads. What was spent and what it brought in the last
  * 30 days, the ads as a list (a table where there is room), the money for them, and who sees them, said plainly.
  */
+import { need, needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -225,7 +226,7 @@ function MoneySheet({ data, open, onClose, onChanged }: { data: AdsHome; open: b
           <Button fullWidth variant="ghost" label={w.t('common.cancel')} onPress={() => setSure(false)} testID="ads-back-no" />
         </View>
       ) : (
-        <Button fullWidth label={w.t('ads.addMoney')} disabled={!cents || !!wrong} onPress={() => {
+        <Button fullWidth label={w.t('ads.addMoney')} needs={[need(!!cents && !wrong, wrong || w.t('need.amount'), other ? 'ads-amount' : undefined)]} onPress={() => {
           close();
           void buy({ kind: 'ads', id: adMoneyId(data.orgId, cents!) }).then(onChanged);
         }} testID="ads-add" />
@@ -290,7 +291,7 @@ function CampaignSheet({ data, camp, open, onClose, onDone }: { data: AdsHome; c
           <Button fullWidth variant="destructive" loading={busy === 'delete'} label={w.t('ads.campaignDelete')} onPress={() => void act(null)} testID="ads-campaign-delete-yes" />
           <Button fullWidth variant="ghost" label={w.t('common.cancel')} onPress={() => setSure(false)} testID="ads-campaign-delete-no" />
         </View>
-      ) : <Button fullWidth label={w.t(camp ? 'ads.campaignSave' : 'ads.campaignMake')} disabled={!camp && !goal} loading={busy === 'save'} onPress={() => void go()} testID="ads-campaign-save" />}>
+      ) : <Button fullWidth label={w.t(camp ? 'ads.campaignSave' : 'ads.campaignMake')} needs={[need(!!camp || !!goal, w.t('need.goal'))]} loading={busy === 'save'} onPress={() => void go()} testID="ads-campaign-save" />}>
       {sure ? <Text variant="body.primary">{w.t(camp?.bring ? 'bring.deleteSure' : 'ads.campaignDeleteSure')}</Text> : (
         <View style={{ gap: space.md }}>
           {camp ? <Text variant="body.secondary" tone="secondary">{w.t(`ads.goal.${camp.goal}` as WordKey)}</Text> : <PickCards<AdGoal> label={w.t('ads.goalTitle')} value={goal} onChange={setGoal} options={adGoals.map((g) => ({ value: g, label: w.t(`ads.goal.${g}` as WordKey), hint: w.t(`ads.goalHint.${g}` as WordKey) }))} testID="ads-campaign-goal" />}

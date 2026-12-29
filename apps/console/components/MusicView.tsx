@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { music } from '@yuhshi/registers/music';
 import { call } from '../lib/api';
+import { Go } from './Go';
 
 /**
  * Music from partners (registers/music.v1.json): Pixabay tracks, picked one by one because Pixabay has no API for music.
@@ -112,7 +113,7 @@ function AddTrack({ onAdded }: { onAdded: (words: string) => void }) {
       </div>
       {problem ? <p className="message attention" role="alert">{problem}</p> : null}
       <div className="row">
-        <button type="submit" className="button primary" disabled={busy || !f.page || !f.file || !f.title || !f.artists || !f.mood}>{busy ? 'Checking the file' : 'Add'}</button>
+        <Go busy={busy} needs={[[!!f.page, 'Paste the address of the track’s page.', ids.page], [!!f.file, 'Paste the address of the sound file.', ids.file], [!!f.title, 'Write the title.', ids.title], [!!f.artists, 'Write who made it.', ids.artists], [!!f.mood, 'Choose a mood.', ids.mood]]} type="submit">{busy ? 'Checking the file' : 'Add'}</Go>
       </div>
     </form>
   );
@@ -137,7 +138,7 @@ function TrackCard({ t, onDecide }: { t: Track; onDecide: (key: string, decision
           </div>
           <div className="row">
             {t.state === 'waiting' && !t.yours ? <button type="button" className="button primary" onClick={() => onDecide(t.key, 'approve')}>Approve</button> : null}
-            <button type="button" className="button secondary" disabled={!why.trim()} onClick={() => onDecide(t.key, 'down', why)}>Take down</button>
+            <Go look="secondary" needs={[[!!why.trim(), 'Write why first.', whyId]]} onClick={() => onDecide(t.key, 'down', why)}>Take down</Go>
           </div>
         </>
       ) : null}

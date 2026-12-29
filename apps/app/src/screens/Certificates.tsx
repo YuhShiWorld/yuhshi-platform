@@ -2,6 +2,7 @@
  * Certificates (registers/certificates.v1.json; YuhAddon Certificate): what someone finished in YuhLearn, what a
  * certificate can be made of, and the ones they have. Finishing is what counts; nothing here pushes anyone to buy.
  */
+import { needChange, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
@@ -11,8 +12,8 @@ import { Banner, Button, Card, Check, Logo, Row, Skeleton, Text, TextField, useT
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
-import { LinkWords } from '../components/MarketLink';
 import { factWords, hourWords, lengthWords, saysWords, wantedItem, wantedTaken, whatLine, whatWords, type Certificate, type Certificates as Data, type Finished, type Ready } from '../certificates';
+import { CopyLink } from '../components/CopySecret';
 import { useApp } from '../context';
 import { shareInvite } from '../invite';
 import { openOutside } from '../outside';
@@ -131,7 +132,7 @@ function Make({ of, name: first, price, onClose, onMade }: { of: Ready; name: st
     if ((await buy({ kind: 'certificate', id: r.data.id })) === 'paid') onMade();
   };
   return (
-    <AppSheet open title={w.t('cert.make')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('cert.buy', { price: asPrice(price) })} disabled={!name.trim()} loading={busy} onPress={() => void go()} testID="cert-go" />} testID="cert-make">
+    <AppSheet open title={w.t('cert.make')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('cert.buy', { price: asPrice(price) })} needs={[needWords(w, name, { label: w.t('cert.nameLabel'), field: 'cert-name' })]} loading={busy} onPress={() => void go()} testID="cert-go" />} testID="cert-make">
       <View style={{ gap: space.md }}>
         <TextField label={w.t('cert.nameLabel')} hint={w.t('cert.nameHint')} value={name} onChangeText={(t) => { setName(t); setProblem(null); }} maxLength={R.name.max} error={problem ?? undefined} testID="cert-name" />
         <Paper f={of} name={name.trim() || '…'} />
@@ -195,13 +196,13 @@ function One({ c, onClose, onChanged }: { c: Certificate; onClose: () => void; o
           {c.shown ? <Button size="sm" variant="secondary" icon="link" label={w.t('cert.open')} onPress={() => openOutside(c.link, 'page')} testID="cert-open" /> : null}
         </View>
         <Check flush label={w.t('cert.shown')} hint={w.t('cert.shownHint')} checked={c.shown} onChange={(shown) => void change({ shown })} testID="cert-shown" />
-        {c.shown ? <Text variant="meta.footnote" tone="secondary" selectable testID="cert-link"><LinkWords link={c.link} /></Text> : null}
+        {c.shown ? <CopyLink link={c.link} linkID="cert-link" testID="cert-link-copy" /> : null}
         {!c.canFix ? null : fixing === null ? (
           <View style={{ alignItems: 'flex-start', marginStart: -space.lg }}><Button size="sm" variant="ghost" icon="edit" label={w.t('cert.fix')} onPress={() => setFixing(c.name)} testID="cert-fix" /></View>
         ) : (
           <>
             <TextField label={w.t('cert.nameLabel')} hint={w.t('cert.fixHint', { days: w.number(R.name.fixDays) })} value={fixing} onChangeText={setFixing} maxLength={R.name.max} testID="cert-fix-name" />
-            <Button fullWidth label={w.t('cert.fixSave')} loading={busy} disabled={!fixing.trim() || fixing.trim() === c.name} onPress={() => void change({ name: fixing })} testID="cert-fix-save" />
+            <Button fullWidth label={w.t('cert.fixSave')} loading={busy} needs={[needChange(w, !!fixing.trim() && fixing.trim() !== c.name)]} onPress={() => void change({ name: fixing })} testID="cert-fix-save" />
           </>
         )}
       </View>

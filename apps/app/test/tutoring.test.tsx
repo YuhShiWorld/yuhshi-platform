@@ -36,7 +36,8 @@ describe('tutoring', () => {
     openTutor(nowhere, 'tut_1');
     const { asked } = start('/home/lessons/tutoring/tutor', { 'GET /v1/tutoring/offers/tut_1': { offer: OFFER, times: [T1], paused: false, lessons: [] }, 'POST /v1/tutoring/offers/tut_1/lessons': { lesson: { ...LESSON, paid: false } }, 'GET /v1/tutoring/lessons/tls_1': { lesson: { ...LESSON, paid: false } } });
     expect((await screen.findByTestId('tutor-cost')).textContent).toContain('first lesson with this tutor is free');
-    expect(screen.getByTestId('tutor-take').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByTestId('tutor-take'));
+    expect(await screen.findByTestId('tutor-take-needs')).toBeTruthy();
     fireEvent.click(screen.getByTestId('tutor-time-menu'));
     fireEvent.click(await screen.findByTestId(`tutor-time-${T1}`));
     typeIn(screen.getByTestId('tutor-wish'), 'Greetings');

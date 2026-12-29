@@ -3,6 +3,7 @@
  * YuhYarns to their profile, kept past 24 hours. Everything else goes to the private archive as before. Others see
  * only collections with YuhYarns they may see; never across a block. They open in the YuhYarn player.
  */
+import { needWords } from '../needs';
 import { CouldntLoad } from './CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -73,7 +74,7 @@ export function YarnCollections({ userId, mine, onPlay, testID = 'yarn-collectio
         <View style={{ gap: space.sm }}>
           <TextField label={w.t('yarn.collectionName')} value={name} onChangeText={setName} maxLength={RULES.nameMaxChars} error={problem ?? undefined} testID={`${testID}-name`} />
           <View style={{ alignSelf: 'flex-start' }}>
-            <Button size="sm" label={w.t('yarn.collectionNew')} disabled={!name.trim()} onPress={() => void make()} testID={`${testID}-new`} />
+            <Button size="sm" label={w.t('yarn.collectionNew')} needs={[needWords(w, name, { label: w.t('yarn.collectionName'), field: `${testID}-name` })]} onPress={() => void make()} testID={`${testID}-new`} />
           </View>
         </View>
       ) : null}

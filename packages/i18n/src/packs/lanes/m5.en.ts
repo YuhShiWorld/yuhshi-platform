@@ -1800,7 +1800,6 @@ export const m5En = {
   'dev.liveHint': "Answers with what is really there, and counts.",
   'dev.yourKey': "Your key",
   'dev.once': "This is the only time you see it. Keep it on your server; anyone who has it can use your account’s calls.",
-  'dev.copy': "Copy",
   'dev.copied': "Copied.",
   'dev.cantCopy': "Choose the key above and copy it.",
   'dev.moneyHow': "Used only after the month’s free part. What you don’t use can go back within {days} days.",

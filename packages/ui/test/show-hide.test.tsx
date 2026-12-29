@@ -1,5 +1,6 @@
 /** Show and hide (rule "show-hide"; owner, 2026-12-25): the one eye and its dots. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { icons } from '@yuhshi/icons';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HIDDEN_DOTS, HiddenDetails, hideShown, TextField, ThemeProvider } from '../src';
 
@@ -41,6 +42,18 @@ describe('the eye', () => {
     rerender(<ThemeProvider><TextField label="Your real name" secret="kept" error="Too short" value="A" onChangeText={typed} testID="n" /></ThemeProvider>);
     expect(box('n').value).toBe('A');
   });
+  it('the eye is the YuhViews eye, and copying is its own icon beside it that copies without showing', async () => {
+    const run = vi.fn(async () => true);
+    render(<ThemeProvider><HiddenDetails what="Codes" copy={{ label: 'Copy: Codes', run, copied: 'Copied', cant: 'Copy it by hand', testID: 'cp' }} groups={[{ values: ['AB12'] }]} testID="c" /></ThemeProvider>);
+    const paths = (n: 'show' | 'yuh-views') => icons[n].svg.replace(/^.*?<\/title>/, '');
+    expect(paths('show')).toBe(paths('yuh-views'));
+    const copy = screen.getByRole('button', { name: 'Copy: Codes' });
+    expect(copy.textContent).toBe('');
+    fireEvent.click(copy);
+    expect(await screen.findByText('Copied')).toBeTruthy();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).not.toContain('AB12');
+  });
   it('codes show together with one eye and say Hidden to a screen reader', () => {
     render(<ThemeProvider><HiddenDetails what="Codes" groups={[{ label: 'Recovery code', values: ['AB12'] }, { label: 'Backup codes', values: ['C3', 'D4'] }]} testID="c" /></ThemeProvider>);
     expect(screen.getAllByLabelText('Hidden')).toHaveLength(2);
@@ -53,5 +66,7 @@ describe('the eye', () => {
     fireEvent.click(screen.getByTestId('c-eye'));
     expect(screen.getByTestId('v').textContent).toBe('KQ7MP-4XN2R-3CVJD');
     expect([...screen.getByTestId('v').children].map((e) => e.textContent)).toEqual(['KQ7MP-', '4XN2R-', '3CVJD']);
+    // In Arabic each group is still read left to right, so its dash stays at its end.
+    expect([...screen.getByTestId('v').children].every((e) => e.getAttribute('dir') === 'ltr')).toBe(true);
   });
 });

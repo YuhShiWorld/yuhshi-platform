@@ -35,6 +35,7 @@ import { video } from '@yuhshi/registers/video';
 import { cinemaFor, iconSize, motion, neutral, parts, promptMs, radius, space, stage, touchTarget } from '@yuhshi/tokens';
 import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { useReducedMotion } from '../reduced-motion';
 import { PaidLabel } from '../components/PaidLabel';
 import { CardFill, TextCardWords } from '../components/TextCard';
@@ -569,14 +570,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const copyLink = async () => {
     setSheet(null);
     if (!item?.link) return say(w.t('links.cantCopy'));
-    try {
-      if (Platform.OS === 'web') {
-        await navigator.clipboard.writeText(item.link);
-        say(w.t('video.more.copied'), { icon: 'rail-share' });
-      } else await Share.share({ message: item.link });
-    } catch {
-      say(w.t('links.cantCopy'));
-    }
+    if (await copyText(item.link)) say(w.t('video.more.copied'), { icon: 'copy' });
+    else say(w.t('links.cantCopy'));
   };
   const share = () => (item?.card ? void copyLink() : item && (item.saveable || mine) ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }));
 
@@ -1106,7 +1101,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           {mine ? <YarnCollectionPicks videoId={item.id} testID="yarn-collections" /> : null}
           <RowGroup testID="yarn-more-rows">
             {item.card ? null : <Row icon="captions" title={w.t('captions.short')} onPress={() => setSheet('captions')} testID="yarn-row-captions" />}
-            <Row icon="share" title={w.t('yarn.copyLink')} onPress={() => void copyLink()} testID="yarn-row-link" />
+            <Row icon="copy" title={w.t('yarn.copyLink')} onPress={() => void copyLink()} testID="yarn-row-link" />
             {!mine && item.mine?.keepingUp && item.creator ? <Row icon="settings" title={w.t('yarn.keepUpSettings')} onPress={() => { setSheet(null); openKeepUpSettings({ target: 'person', targetId: item.creator!.userId, name: who, hide: () => undefined, restore: () => undefined }); }} testID="yarn-row-keepup" /> : null}
             {!mine && item.creator ? <Row icon="pause" title={w.t(paused.includes(item.creator.userId) ? 'yarn.resume' : 'yarn.pause', { name: first })} detail={w.t('yarn.pauseHint')} onPress={() => void pausePerson()} testID="yarn-row-pause" /> : null}
             {mine ? <Row icon="text" title={w.t('yarnReply.ask')} detail={w.t('yarnReply.askHint')} onPress={() => setSheet('ask')} testID="yarn-row-ask" /> : null}

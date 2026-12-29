@@ -872,10 +872,22 @@
    "note": "When words show on a video, from the whole video to shorter stretches (text on video, B11, 2026-12-24)"
   },
   {
+   "id": "draw-when",
+   "where": "app: create/DrawTools.tsx",
+   "reason": "scale",
+   "note": "When a drawn line shows on a video, from the whole video to shorter stretches"
+  },
+  {
+   "id": "blur-when",
+   "where": "app: create/BlurTools.tsx",
+   "reason": "scale",
+   "note": "When a blurred area shows on a video, from the whole video to shorter stretches"
+  },
+  {
    "id": "text-colours",
-   "where": "app: create/TextTools.tsx",
+   "where": "app: create/ColourDots.tsx",
    "reason": "locked",
-   "note": "The colour dots for words on a picture: white and deep navy, then YuhShi's colours in the brand's order (B11)",
+   "note": "The colour dots for words, shapes and lines on a picture: white and deep navy, then YuhShi's colours in the brand's order (B11)",
    "drawn": "by hand"
   },
   {

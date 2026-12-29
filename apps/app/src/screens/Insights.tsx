@@ -2,6 +2,7 @@
  * YuhInsights (registers/insights.v1.json; the approved boards): what a business sells and to where, over the last 7, 30
  * or 90 days or chosen ones, and its reports and surveys. Only the owner sees sales; others see what was shared with them.
  */
+import { needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { ecosystemNames } from '@yuhshi/contracts';
@@ -186,7 +187,7 @@ function KeepSheet({ open, data, period, onClose, onKept }: { open: boolean; dat
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <AppSheet open={open} title={w.t('ins.keepReport')} onClose={onClose} testID="ins-keep-sheet" footer={<Button fullWidth label={w.t('ins.keep')} loading={busy} disabled={!name.trim()} onPress={() => {
+    <AppSheet open={open} title={w.t('ins.keepReport')} onClose={onClose} testID="ins-keep-sheet" footer={<Button fullWidth label={w.t('ins.keep')} loading={busy} needs={[needWords(w, name, { label: w.t('ins.reportName'), field: 'ins-keep-name' })]} onPress={() => {
       setBusy(true);
       void session.api.post<{ report: Report }>('/v1/insights/reports', { org: data.orgId, name, ...period }).then((r) => {
         setBusy(false);

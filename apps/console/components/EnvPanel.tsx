@@ -5,6 +5,7 @@ import { call } from '../lib/api';
 import { envSummary, type Connector, type Env } from '../lib/model';
 import { namesOf } from '../lib/places';
 import { CountryPicker } from './CountryPicker';
+import { Go } from './Go';
 
 type Message = { tone: 'good' | 'attention' | 'progress'; words: string } | null;
 
@@ -161,9 +162,9 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
               </div>
             );
           })}
-          <button type="submit" className="button primary" disabled={busy !== null || !keysPasted} aria-busy={busy === 'keys'}>
+          <Go busy={busy !== null} working={busy === 'keys'} needs={[[keysPasted, 'Paste at least one key first.']]} type="submit">
             {busy === 'keys' ? 'Working' : 'Save to the vault'}
-          </button>
+          </Go>
         </form>
       ) : null}
 
@@ -184,15 +185,9 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
             <span>I checked these keys in the {c.name} dashboard and they work.</span>
           </label>
         ) : null}
-        <button
-          type="button"
-          className="button secondary"
-          onClick={() => void runTest()}
-          disabled={busy !== null || !allKeys || (!c.automaticTest && !confirmed)}
-          aria-busy={busy === 'test'}
-        >
+        <Go look="secondary" busy={busy !== null} working={busy === 'test'} needs={[[allKeys, 'Paste every key above and save them first.'], [c.automaticTest || confirmed, 'Tick that you tested it yourself.']]} onClick={() => void runTest()}>
           {busy === 'test' ? 'Working' : c.automaticTest ? 'Run the test' : 'Mark as working'}
-        </button>
+        </Go>
       </div>
 
       <div className="stack-sm">
@@ -204,9 +199,9 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
         {editing ? (
           <CountryPicker connector={c} env={env} initial={state.countriesOn} busy={busy === 'countries'} onSave={(w) => void saveCountries(w)} onCancel={() => setEditing(false)} />
         ) : (
-          <button type="button" className="button secondary" onClick={() => setEditing(true)} disabled={busy !== null || (!state.lastTest?.ok && !state.countriesOn.length)}>
+          <Go look="secondary" busy={busy !== null} needs={[[!!state.lastTest?.ok || !!state.countriesOn.length, 'Test the connection first. It opens once the test works.']]} onClick={() => setEditing(true)}>
             Choose countries
-          </button>
+          </Go>
         )}
       </div>
 
@@ -278,9 +273,9 @@ export function EnvPanel({ connector: c, env, me, refresh, announce }: { connect
                   </p>
                 ) : null}
               </div>
-              <button type="submit" className="button secondary" disabled={busy !== null || !contract.reference.trim() || !contract.signedOn} aria-busy={busy === 'contract'}>
+              <Go look="secondary" busy={busy !== null} working={busy === 'contract'} needs={[[!!contract.reference.trim(), 'Write the contract’s number, or where the copy is filed.', `${uid}-ref`], [!!contract.signedOn, 'Choose the day it was signed.', `${uid}-date`]]} type="submit">
                 {busy === 'contract' ? 'Working' : 'File the contract'}
-              </button>
+              </Go>
             </form>
           )}
         </div>

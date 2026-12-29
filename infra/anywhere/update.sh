@@ -37,9 +37,11 @@ print(json.dumps({
   'scan/test/url': 'http://scan:8080', 'scan/test/secret': e['SCAN_SECRET']}))
 PY
 compose "$sha" up -d --remove-orphans
+# 503 is YuhShi closed for maintenance: it runs, so an update then is not taken back.
 answers() {
   for i in $(seq 1 90); do
-    [ "$(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8080/v1/me)" = 401 ] && curl -fsS -o /dev/null 127.0.0.1:8081/health && curl -fsS -o /dev/null 127.0.0.1:8082/health && return 0
+    case "$(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8080/v1/me)" in 401|503) ;; *) sleep 2; continue;; esac
+    curl -fsS -o /dev/null 127.0.0.1:8081/health && curl -fsS -o /dev/null 127.0.0.1:8082/health && return 0
     sleep 2
   done
   return 1

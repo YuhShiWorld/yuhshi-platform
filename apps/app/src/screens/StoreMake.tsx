@@ -3,6 +3,7 @@
  * app and every new version; what people already have keeps running while a change waits. A price needs YuhMarket's
  * seller checks; free apps need nothing more.
  */
+import { need, needTick, needWords } from '../needs';
 import type { TogetherWay } from '@yuhshi/registers/together';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -10,14 +11,14 @@ import type { WordKey, Words } from '@yuhshi/i18n';
 import { appKept, openKinds, store as S, usesFor, type AppKind, type AppPrice, type AppUse, type AppWay } from '@yuhshi/registers/store';
 import { priceIn } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, EmptyState, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { CopyLine, Banner, Button, Card, Check, Choice, EmptyState, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { FileCheckLine } from '../components/MarketFileCheck';
 import { OnSite } from '../components/OnSite';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
 import { AppIcon } from '../components/StoreParts';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
-import { copyText } from '../copy-text';
 import { languageLabel, languageOptions } from '../lists';
 import { isolate, money } from '../market';
 import { pickItemFile, pickPreviewPicture } from '../market-upload';
@@ -67,7 +68,7 @@ export function StoreMaking({ nav }: { nav: Navigate }) {
                 {(['ask', 'data', 'honest', 'pay', 'everyone', 'check'] as const).map((k) => <Text key={k} variant="body.primary">{w.t(`store.rule.${k}` as WordKey)}</Text>)}
                 <TextField label={w.t('store.devName')} value={name} onChangeText={setName} maxLength={60} error={nameProblem ?? undefined} testID="store-dev-name" />
                 <Check flush label={w.t('store.rulesRead')} checked={read} onChange={setRead} testID="store-rules-read" />
-                <Button fullWidth label={w.t('store.start')} disabled={!read || name.trim().length < 2} loading={busy} onPress={() => void start()} testID="store-rules-go" />
+                <Button fullWidth label={w.t('store.start')} needs={[needTick(w, read, { label: w.t('store.rulesRead'), field: 'store-rules-read' }), needWords(w, name, { label: w.t('store.devName'), field: 'store-dev-name' }, 2)]} loading={busy} onPress={() => void start()} testID="store-rules-go" />
               </View>
             </Card>
           ) : d ? (
@@ -110,10 +111,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
   const [problem, setProblem] = useState<{ field?: string | undefined; message: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
-  const copySecret = async () => {
-    setCopied(w.t((await copyText(secret!)) ? 'store.secretCopied' : 'store.secretCantCopy'));
-  };
+  const copyOf = useCopyOf();
   const [busy, setBusy] = useState<string | null>(null);
   const set = (more: Partial<Form>) => setF((x) => ({ ...x, ...more }));
   const fill = useCallback((x: MadeApp) => {
@@ -182,7 +180,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
       if (!r.ok) return setProblem({ field: r.field && SHOWN.includes(r.field) && r.field !== 'data' ? r.field : r.field === 'data' ? field : r.field, message: storeProblem(w, r)! });
       setProblem(null);
       setMade(r.data.app);
-      if (r.data.secret) { setSecret(r.data.secret); setCopied(null); }
+      if (r.data.secret) { setSecret(r.data.secret); }
       if (said) setNote(said);
     });
   const picture = (as: 'icon' | 'picture') =>
@@ -284,17 +282,15 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                     <View style={{ gap: space.sm }}>
                       {head('store.secret', w.t('store.secretHint'))}
                       {/* The ID alone on its line: chosen by hand, nothing invisible comes with it. */}
-                      <View>
+                      <CopyLine copy={copyOf(w.t('store.appId'), a.id, 'store-edit-app-id-copy')}>
                         <Text variant="body.secondary" tone="secondary">{w.t('store.appId')}</Text>
                         <Text variant="body.primary" selectable style={{ writingDirection: 'ltr', alignSelf: 'flex-start' }} testID="store-edit-app-id">{a.id}</Text>
-                      </View>
+                      </CopyLine>
                       {secret ? (
                         <Card testID="store-edit-secret">
                           <View style={{ gap: space.sm }}>
                             {/* A field, so the whole secret can be chosen and copied as it is on every device. */}
-                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" testID="store-edit-secret-shown" />
-                            <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('store.secretCopy')} onPress={() => void copySecret()} testID="store-edit-secret-copy" /></View>
-                            <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="store-edit-secret-copied">{copied}</Text> : null}</View>
+                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" copy={copyOf(w.t('store.secretYours'), secret, 'store-edit-secret-copy', { copied: w.t('store.secretCopied'), cant: w.t('store.secretCantCopy') })} testID="store-edit-secret-shown" />
                           </View>
                         </Card>
                       ) : null}
@@ -353,7 +349,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="success" icon="check" message={note} testID="store-edit-note" /> : null}
           {f.kind ? (
             <View style={{ gap: space.sm }}>
-              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} disabled={busy !== null || a?.state === 'waiting'} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
+              <Button fullWidth icon="send" label={w.t('store.sendCheck')} loading={busy === 'send'} disabled={busy !== null} needs={[need(a?.state !== 'waiting', w.t('need.beingChecked'))]} onPress={() => void after('send', 'checks', async (mine) => ({ path: `/v1/store/making/apps/${mine.id}/send` }), w.t('store.sent'))} testID="store-edit-send" />
               <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={busy !== null} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.draftSaved')); })} testID="store-edit-save" />
               <Text variant="meta.footnote" tone="secondary">{w.t('store.checkedBy')}</Text>
               {a?.hasLive ? <Button fullWidth variant="secondary" label={w.t('store.seePage')} onPress={() => openApp(nav, a.id)} testID="store-edit-page" /> : null}

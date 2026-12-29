@@ -3,6 +3,7 @@
  * (made Title Case; the same words in any capitalisation are one topic). Rising YuhTopics carry a small ↗ and the
  * word Rising for screen readers: never a number, a position or a ranking of people.
  */
+import { needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { topicKey, topicName, topics } from '@yuhshi/registers/topics';
@@ -103,7 +104,7 @@ export function TopicPicker({ value, onChange, testID = 'topic' }: { value: stri
         <View style={{ gap: space.sm }}>
           <TextField label={w.t('topics.yours')} hint={w.t('topics.yoursHint')} value={words} onChangeText={setWords} onSubmitEditing={add} maxLength={topics.topic.maxLength} autoFocus testID={`${testID}-words`} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" label={w.t('topics.addThis')} disabled={!topicName(words)} onPress={add} testID={`${testID}-add-this`} />
+            <Button size="sm" label={w.t('topics.addThis')} needs={[needWords(w, topicName(words) ? words : '')]} onPress={add} testID={`${testID}-add-this`} />
             <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => setAdding(false)} />
           </View>
         </View>

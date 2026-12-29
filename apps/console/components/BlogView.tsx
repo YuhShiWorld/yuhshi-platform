@@ -5,6 +5,7 @@ import { blog, L, postChecks, type Check } from '@yuhshi/registers/blog';
 import { switches } from '@yuhshi/registers/switches';
 import { call } from '../lib/api';
 import { timesAround } from '../lib/blog';
+import { Go } from './Go';
 
 /**
  * YuhBlog (B25; owner 2026-12-17): staff with the Blog role write, and a second staff member approves every post before
@@ -301,9 +302,9 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
             Make a preview link
           </button>
           {post.status === 'draft' || (post.live && post.status === 'published') ? (
-            <button type="button" className="button primary" disabled={blocking.length > 0} onClick={() => void act('submit')}>
+            <Go needs={[...blocking.map((c) => [false, c.words] as const)]} onClick={() => void act('submit')}>
               Send for review
-            </button>
+            </Go>
           ) : null}
         </div>
         {preview ? (
@@ -334,9 +335,9 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
               </>
             ) : null}
             <div className="row">
-              <button type="button" className="button primary" disabled={blocking.length > 0} onClick={() => void act('approve', { publishAt: at?.toISOString(), embargoUntil: embargo ? new Date(embargo).toISOString() : undefined })}>
+              <Go needs={[...blocking.map((c) => [false, c.words] as const)]} onClick={() => void act('approve', { publishAt: at?.toISOString(), embargoUntil: embargo ? new Date(embargo).toISOString() : undefined })}>
                 Approve
-              </button>
+              </Go>
               <button type="button" className="button secondary" onClick={() => void act('return', { note })}>
                 Send back
               </button>

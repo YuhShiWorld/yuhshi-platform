@@ -39,6 +39,7 @@ account is set up. What runs where: `registers/hosting.v1.json`.
 | --- | --- |
 | `bootstrap.sh` | The owner's one-time set-up: projects, billing, Google services, budget alerts, keyless GitHub sign-in |
 | `deploy.sh` | Makes or updates everything in one project; safe to run again |
+| `close.sh` | Closes both addresses for maintenance without the API or the database, and opens them again. The Console's Maintenance switch is the usual way; the next deploy opens what this closed |
 | `settings.sh` | The owner's own settings: the private test address's password and the email company, typed once, never shown |
 | `../servers/rooms-startup.sh` | The room server (LiveKit with Caddy for its certificate), set up at each boot |
 | `../servers/relay-startup.sh` | The relay (coturn with a Let's Encrypt certificate), set up at each boot; never relays into private networks |

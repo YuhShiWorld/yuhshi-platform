@@ -51,7 +51,7 @@ export function PledgeForm({ countries }: Props) {
 
   const err = status.kind === 'error' ? status : null;
   return (
-    <form className="pledge" onSubmit={onSubmit} noValidate aria-describedby={`${id}-status`}>
+    <form className="pledge" onSubmit={onSubmit} aria-describedby={`${id}-status`}>
       <div className="field">
         <label htmlFor={`${id}-country`}>Your country</label>
         <div className={chosen ? 'select-flag chosen' : 'select-flag'}>

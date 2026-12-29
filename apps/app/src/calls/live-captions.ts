@@ -10,7 +10,7 @@ import { calls } from '@yuhshi/registers/calls';
  */
 const C = calls.liveCaptions;
 
-type Recognition = {
+export type Recognition = {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
@@ -30,7 +30,7 @@ type TranslatorApi = {
   create(o: { sourceLanguage: string; targetLanguage: string }): Promise<{ translate(text: string): Promise<string> }>;
 };
 
-const recognitionClass = (): RecognitionClass | null => {
+export const recognitionClass = (): RecognitionClass | null => {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
   const w = window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;

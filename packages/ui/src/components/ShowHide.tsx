@@ -5,10 +5,11 @@
  * Everything shown is hidden again with `hideShown()`, which the app calls on every new screen, on Quick hide and when
  * YuhShi leaves the screen.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import { iconSize, parts, radius, space, typography } from '@yuhshi/tokens';
+import { iconSize, parts, promptMs, radius, space, typography } from '@yuhshi/tokens';
 import { pressStyle, useReducedMotion } from '../motion';
+import { useSpacing } from '../spacing';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -74,12 +75,92 @@ export function EyeButton({ shown, onPress, what, disabled = false, testID }: Ey
   );
 }
 
+export interface CopyAction {
+  /** What the icon does, read aloud ("Copy: Client ID"). */
+  label: string;
+  /** Copies; false when the device refuses. */
+  run: () => Promise<boolean>;
+  /** Said when it is done, and when it can't be. */
+  copied: string;
+  cant: string;
+  testID?: string;
+}
+
+/**
+ * Copying is YuhShi's own copy icon, never a word button (owner, 2026-12-26: "the copy should not be a botton but rather
+ * the copy icon"): it stands beside the eye, or at the end of what it copies. It turns into a tick when done, and `note`
+ * says what happened in words, for the line below. Copying never shows what is hidden.
+ */
+export function useCopyIcon(copy: CopyAction | undefined): { button: ReactNode; note: ReactNode } {
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const [said, setSaid] = useState<boolean | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  if (!copy) return { button: null, note: null };
+  const press = () => void copy.run().then((ok) => {
+    if (timer.current) clearTimeout(timer.current);
+    setSaid(ok);
+    // How to copy by hand stays until the next try; the tick goes by itself.
+    timer.current = ok ? setTimeout(() => setSaid(null), promptMs) : null;
+  });
+  return {
+    button: (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copy.label}
+        onPress={press}
+        testID={copy.testID}
+        style={({ pressed }) => ({
+          width: parts.showHide.touch,
+          height: parts.showHide.touch,
+          borderRadius: radius.full,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: pressed ? colors.background.secondary : 'transparent',
+          ...pressStyle(pressed, reduced, true),
+        })}
+      >
+        <Icon name={said ? 'check' : 'copy'} size={iconSize.md} color={said ? colors.brand.text : colors.text.secondary} />
+      </Pressable>
+    ),
+    note: (
+      <View accessibilityLiveRegion="polite">
+        {said === null ? null : <Text variant="meta.footnote" tone="secondary" testID={copy.testID ? `${copy.testID}-said` : undefined}>{said ? copy.copied : copy.cant}</Text>}
+      </View>
+    ),
+  };
+}
+
+/** The copy icon alone, among other actions; `run` says what happened where the screen says such things. */
+export function CopyIcon({ copy }: { copy: CopyAction }) {
+  return useCopyIcon(copy).button;
+}
+
+/** The copy icon at the end of a row, with its words below: for a link, an ID or a record that isn't hidden. */
+export function CopyLine({ copy, children, testID }: { copy: CopyAction; children: ReactNode; testID?: string }) {
+  const c = useCopyIcon(copy);
+  const { compact } = useSpacing();
+  return (
+    <View style={{ gap: space.xxs }} testID={testID}>
+      {/* On small phones and with very large text the words keep the whole width and the icon stands under their end. */}
+      <View style={compact ? { alignItems: 'flex-end' } : { flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <View style={compact ? { width: '100%' } : { flex: 1, minWidth: 0 }}>{children}</View>
+        {c.button}
+      </View>
+      {c.note}
+    </View>
+  );
+}
+
 export interface HiddenDetailsProps {
   /** What it all is, read aloud with the eye. */
   what: string;
   /** Each label with its values; one eye shows them all. */
   groups: Array<{ label?: string; values: string[]; testID?: string }>;
   variant?: keyof typeof typography;
+  /** The copy icon beside the eye. */
+  copy?: CopyAction;
   testID?: string;
 }
 
@@ -89,15 +170,18 @@ export interface HiddenDetailsProps {
  */
 function codeGroups(value: string, variant: keyof typeof typography) {
   if (Platform.OS !== 'web' || !value.includes('-')) return value;
-  return (value.match(/[^-]+-?/g) ?? [value]).map((part, i) => <Text key={i} variant={variant} style={{ display: 'inline-block' } as object}>{part}</Text>);
+  return (value.match(/[^-]+-?/g) ?? [value]).map((part, i) => <Text key={i} variant={variant} {...({ dir: 'ltr' } as object)} style={{ display: 'inline-block', writingDirection: 'ltr' } as object}>{part}</Text>);
 }
 
 /** Codes and keys shown once: hidden until the eye is tapped, always read left to right. */
-export function HiddenDetails({ what, groups, variant = 'data.value', testID }: HiddenDetailsProps) {
+export function HiddenDetails({ what, groups, variant = 'data.value', copy, testID }: HiddenDetailsProps) {
+  const c = useCopyIcon(copy);
+  const { compact } = useSpacing();
   const { hideWords } = useTheme();
   const [shown, setShown] = useShown();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }} testID={testID}>
+    <View style={{ gap: space.xxs }} testID={testID}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
       <View style={{ flex: 1, minWidth: 0, minHeight: parts.showHide.touch, justifyContent: 'center', gap: space.md }}>
         {groups.map((g, i) => (
           <View key={g.label ?? i} style={{ gap: space.xs }}>
@@ -116,7 +200,13 @@ export function HiddenDetails({ what, groups, variant = 'data.value', testID }: 
           </View>
         ))}
       </View>
-      <EyeButton shown={shown} onPress={() => setShown(!shown)} what={what} testID={testID ? `${testID}-eye` : undefined} />
+      {/* Side by side; one above the other where the words need the width (small phones, very large text). */}
+      <View style={{ flexDirection: compact ? 'column' : 'row' }}>
+        {c.button}
+        <EyeButton shown={shown} onPress={() => setShown(!shown)} what={what} testID={testID ? `${testID}-eye` : undefined} />
+      </View>
+    </View>
+    {c.note}
     </View>
   );
 }

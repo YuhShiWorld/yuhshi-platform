@@ -13,7 +13,7 @@ import { Button, Check, Icon, OrbitProgress, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { mayPhotograph } from '../photograph';
 import { savePhoto } from '../save/save';
-import { editPhoto } from '../create/host';
+import { drawPicture, editPhoto } from '../create/host';
 import { editVideo } from '../create/video/host';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import { QuickCamera, type QuickDoing } from '../create/camera/QuickCamera';
@@ -21,6 +21,7 @@ import type { EndKind } from '../create/video/paint';
 import { useSaveRing } from '../save/use-save-ring';
 import { secondsOf } from '../video-length';
 import { pickSoundFile, watchChooser, type ChosenSound } from '../pick-file';
+import { needOnline } from '../needs';
 
 /**
  * Photo, video and sound-file turns (W6.2, W6.4). Made small on the phone first: photos cropped between 3:4 and 4:3,
@@ -68,7 +69,7 @@ export type AssetRef = { current: ((a: ImagePicker.ImagePickerAsset) => void) | 
 type Place = { base?: string; quiet?: boolean };
 const baseOf = (exchangeId: string, base?: string) => base ?? `/v1/exchanges/${exchangeId}`;
 
-export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, quiet }: { exchangeId: string; onAdded: (id: string, status: 'shown' | 'held' | 'checking') => void; start?: StartRef; camera?: StartRef; take?: AssetRef } & Place) {
+export function PhotoButton({ exchangeId, onAdded, start, camera, draw, take, base, quiet }: { exchangeId: string; onAdded: (id: string, status: 'shown' | 'held' | 'checking') => void; start?: StartRef; camera?: StartRef; /** Draws one on white paper instead of choosing one; sent and checked like any photo. */ draw?: StartRef; take?: AssetRef } & Place) {
   const { w, session, snap } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -99,7 +100,9 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, qu
     } catch {
       return setNote(w.t('turn.photoWrongType'));
     }
-    const edited = await editPhoto(start.uri, 'exchange');
+    await send(await editPhoto(start.uri, 'exchange'));
+  }
+  async function send(edited: string | null) {
     if (!edited) return;
     setBusy(true);
     setNote(null);
@@ -112,11 +115,12 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, qu
   }
   if (start) start.current = offline ? null : () => void pick();
   if (camera) camera.current = offline ? null : () => void pick('camera');
+  if (draw) draw.current = offline ? null : () => void drawPicture('exchange').then(send);
   if (take) take.current = offline ? null : (a) => void use(a);
   if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start || take ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
+      {start || take ? (busy ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{w.t('turn.photoSending')}</Text> : null) : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="photo" label={w.t('turn.addPhoto')} loading={busy} onPress={() => void pick()} testID={`photo-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
     </View>
   );
@@ -168,7 +172,7 @@ export function SoundFileButton({ exchangeId, onAdded, start, base, quiet }: { e
   if (start && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start ? null : <Button size="sm" variant="secondary" icon="audio" label={w.t('turn.addSound')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`sound-${exchangeId}`} />}
+      {start ? null : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="audio" label={w.t('turn.addSound')} loading={busy} onPress={() => void pick()} testID={`sound-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );
@@ -364,7 +368,7 @@ export function VideoButton({ exchangeId, onAdded, start, take, base, quiet }: {
   if ((start || take) && !note && !busy) return null;
   return (
     <View style={{ gap: space.xs, maxWidth: '100%', flexShrink: 1 }}>
-      {start || take ? null : <Button size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} disabled={offline} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
+      {start || take ? null : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} size="sm" variant="secondary" icon="video" label={w.t('turn.addVideo')} loading={busy} onPress={() => void pick()} testID={`video-${exchangeId}`} />}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
     </View>
   );
