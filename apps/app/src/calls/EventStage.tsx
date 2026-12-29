@@ -26,6 +26,7 @@ import { calls as CALLS_REG, plannedEndOffset, type CheckChoice } from '@yuhshi/
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { SCREEN_TOPIC, screenAllowed, useScreenShare } from './screen-share';
+import { CallReactions, pairFlags, ReactSheet, useCallReactions } from './reactions';
 import { ScreenLine, ScreenSheet, ScreenTile } from './ScreenShare';
 import { useLiveStill } from './live-still';
 import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
@@ -68,6 +69,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   // Live captions (registers/calls.v1.json liveCaptions): only people on stage are captioned; everyone can read them.
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
+  const [reactLink, setReactLink] = useState<CaptionLink | null>(null);
   const at = base ?? `/v1/events/${eventId}`;
   const say = (k: 'takeOut' | 'blockNote' | 'end' | 'endLabel') => w.t((kind === 'room' ? `spaces.room.${k}` : `events.${k}`) as WordKey);
   const cinema = cinemaFor('dark');
@@ -94,7 +96,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block' | 'lens' | 'more' | 'screen'>(null);
+  const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block' | 'lens' | 'more' | 'react' | 'screen'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -202,6 +204,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
       sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       setScreenLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, SCREEN_TOPIC));
+      setReactLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, CALLS_REG.reactions.topic));
       refresh();
     })().catch(() => undefined);
     return () => {
@@ -209,6 +212,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
       setCaptionLink(null);
       sender.current = null;
       setScreenLink(null);
+      setReactLink(null);
       leave();
     };
   }, [at, onStage, settled, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
@@ -287,8 +291,13 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   // Live captions lie over the foot of the stage, like a video's captions, so they never squeeze it. On small
   // screens and at large text a question or a shared video leaves the stage little room: they may rise above it there, so no
   // line is ever cut.
-  // On phones Lenses and Small player share one More tile, so the stage's tools never add a row (rule 63).
-  const fold = onStage && lens.can && width < 600;
+  // On phones React, Lenses, your screen and Small player share one More tile, so the stage's tools never add a row (rule 63).
+  const fold = onStage && width < 600;
+  // Reactions: from people on stage alone, whom everyone in the room sees anyway. Who else came is never shown, so watching sends none.
+  const meOnStage = room?.stage.find((p) => p.isYou);
+  const personIn = (id: string) => room?.stage.find((p) => p.userId === id);
+  const reactions = useCallReactions(reactLink, { me: meOnStage?.userId ?? 'you', nameOf: (id) => nameOf(personIn(id)) });
+  const canReact = onStage && (room?.stage.length ?? 0) > 1;
   const captionsOver = compact && !room?.youInvited && Boolean(isHost || moments.view?.ask || moments.view?.party);
   const captionsBar = captionsOn && room ? (
     <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, bottom: space.xs, alignItems: 'center' }} testID="call-captions-over">
@@ -411,6 +420,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignContent: 'center', justifyContent: 'center' }}>{tiles.map(tile)}</View>
               )}
               {captionsOver ? null : captionsBar}
+              <CallReactions shown={reactions.shown.filter((x) => personIn(x.from) || x.from === (meOnStage?.userId ?? 'you'))} me={meOnStage?.userId ?? 'you'} nameOf={(id) => nameOf(personIn(id))} flagsOf={(id) => pairFlags(personIn(id)?.country, tiles.map((p) => p.country))} />
             </View>
             {captionsOver ? captionsBar : null}
             </View>
@@ -420,7 +430,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 {onStage ? <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" /> : null}
                 {onStage ? <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" /> : null}
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
-                {onStage && !fold ? <LensTile lens={lens} onPress={() => openSheet('lens', null)} /> : null}
+                {canReact && !fold ? <PassThroughTile icon="rail-react" label={w.t('call.react')} accessibilityLabel={w.t('call.react.label')} onPress={() => openSheet('react', null)} compactIcon testID="call-react" /> : null}
+                {onStage && lens.can && !fold ? <LensTile lens={lens} onPress={() => openSheet('lens', null)} /> : null}
                 {screen.can && !fold ? <ScreenTile sharing={screen.sharing} onPress={() => (screen.sharing ? screen.stop() : openSheet('screen', null))} /> : null}
                 {compact ? null : <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />}
               </View>
@@ -444,12 +455,14 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
         {/* Raised hands, oldest first: the host invites; the person says yes first. */}
         <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="event-more-sheet">
           <MenuGroup>
-            <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" />
+            {canReact ? <Row icon="rail-react" title={w.t('call.react')} detail={w.t('call.react.label')} onPress={() => setSheet('react')} testID="call-react" /> : null}
+            {lens.can ? <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="event-small" />
             {screen.can ? <Row icon="show-screen" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
           </MenuGroup>
         </AppSheet>
         <ScreenSheet open={sheet === 'screen'} who={w.t('call.screen.everyone')} onClose={() => setSheet(null)} onGo={() => void screen.start().then((ok) => { setScreenNote(!ok); if (!ok) setTimeout(() => setScreenNote(false), promptMs); })} />
+        <ReactSheet open={sheet === 'react'} onClose={() => setSheet(null)} onPick={reactions.send} flags={pairFlags(meOnStage?.country, tiles.map((p) => p.country))} />
         <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet open={sheet === 'hands'} title={w.t('events.hands')} onClose={() => setSheet(null)} testID="event-hands-sheet">
           <View>

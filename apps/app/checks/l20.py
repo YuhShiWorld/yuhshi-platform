@@ -1724,6 +1724,7 @@ def stop_note():
                 NOW['page'].screenshot(path=os.path.join(OUT, f"stopped-{NOW['name']}-{NOW['width']}-{NOW['scheme']}-{NOW['lang']}-x{NOW['zoom']}.png"))
                 print('L20 page text:', NOW['page'].evaluate("() => document.body.innerText.slice(0, 1200)"), flush=True)
                 print('L20 page marks:', NOW['page'].evaluate("() => [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).slice(0, 80).join(' ')"), flush=True)
+                print('L20 page end:', NOW['page'].evaluate("() => [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).slice(-50).join(' ') + ' | in the fields: ' + JSON.stringify([...document.querySelectorAll('input, textarea')].map((e) => [e.getAttribute('data-testid'), e.value.slice(0, 60)])) + ' | focus: ' + (document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName)"), flush=True)
             except Exception as e:
                 print('L20 could not picture the page:', e, flush=True)
         raise

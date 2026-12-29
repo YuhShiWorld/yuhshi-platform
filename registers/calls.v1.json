@@ -582,6 +582,7 @@
       "YuhEvents and YuhSpace rooms, for the people who only listen"
     ],
     "freshMs": 6000,
+    "onStage": "In YuhEvents and YuhSpace rooms, lessons and experiences: from people on stage, whom everyone sees. Someone who only watches sends none, because nobody learns who else came.",
     "inYuhPub": "Everyone watching may react; the host can turn reactions off for everyone in People. The server holds only each person's newest one while the live is on."
   },
   "hideForMe": {
