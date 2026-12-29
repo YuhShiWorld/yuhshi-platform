@@ -68,6 +68,23 @@ describe('dates kept on the device', () => {
   });
 });
 
+describe('an alarm on a phone', () => {
+  const alarm: Alarm = { kind: 'event', subject: 'yev_1', minutes: 10, at: new Date(Date.now() + H).toISOString(), starts: new Date(Date.now() + 1.2 * H).toISOString(), title: "Kofi's event is coming up", open: { event: 'yev_1' } };
+  it('rings once a minute as an alarm, before any date takes the room, until it is stopped here or elsewhere', async () => {
+    expect(await native.keepComing([date(1)], 'quiet', [alarm])).toMatchObject({ alarms: [alarm] });
+    const mine = phone.scheduled.filter((n) => n.identifier.startsWith('alarm:event:yev_1:'));
+    expect(mine).toHaveLength(notice.alarm.ringMinutes);
+    expect(mine[0]).toMatchObject({ content: { sound: 'default', categoryIdentifier: 'yuhshi_stop_later' }, trigger: { channelId: 'yuhshi-alarm' } });
+    await native.dropAlarm('alarm:event:yev_1');
+    expect(phone.scheduled.map((n) => n.identifier.slice(0, 6))).toEqual(['coming']);
+  });
+  it('is left to YuhShi when the phone has no room for all of it', async () => {
+    phone.most = 3;
+    expect(await native.keepComing([], 'device', [alarm])).toEqual({ dates: [], alarms: [] });
+    expect(phone.scheduled).toEqual([]);
+  });
+});
+
 describe('a phone', () => {
   it('rings them itself, on the chosen sound’s channel, and says which it keeps', async () => {
     const list = [date(1), date(2, { course: 'crs/1' })];
@@ -85,23 +102,6 @@ describe('a phone', () => {
     phone.most = 1;
     expect((await native.keepComing([date(1), date(2)], 'device')).dates).toHaveLength(1);
     await native.pushOff();
-    expect(phone.scheduled).toEqual([]);
-  });
-});
-
-describe('an alarm on a phone', () => {
-  const alarm: Alarm = { kind: 'event', subject: 'yev_1', minutes: 10, at: new Date(Date.now() + H).toISOString(), starts: new Date(Date.now() + 1.2 * H).toISOString(), title: "Kofi's event is coming up", open: { event: 'yev_1' } };
-  it('rings once a minute as an alarm, before any date takes the room, until it is stopped here or elsewhere', async () => {
-    expect(await native.keepComing([date(1)], 'quiet', [alarm])).toMatchObject({ alarms: [alarm] });
-    const mine = phone.scheduled.filter((n) => n.identifier.startsWith('alarm:event:yev_1:'));
-    expect(mine).toHaveLength(notice.alarm.ringMinutes);
-    expect(mine[0]).toMatchObject({ content: { sound: 'default', categoryIdentifier: 'yuhshi_stop_later' }, trigger: { channelId: 'yuhshi-alarm' } });
-    await native.dropAlarm('alarm:event:yev_1');
-    expect(phone.scheduled.map((n) => n.identifier.slice(0, 6))).toEqual(['coming']);
-  });
-  it('is left to YuhShi when the phone has no room for all of it', async () => {
-    phone.most = 3;
-    expect(await native.keepComing([], 'device', [alarm])).toEqual({ dates: [], alarms: [] });
     expect(phone.scheduled).toEqual([]);
   });
 });
