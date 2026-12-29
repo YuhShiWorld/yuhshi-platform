@@ -69,7 +69,7 @@ describe('rule "hosting"', () => {
     expect(wf).not.toMatch(/secrets\.[A-Z]/);
     expect(wf).toContain('id-token: write');
     expect(hosting.waitsFor).toHaveLength(1);
-    expect(hosting.waitsFor[0]).toMatch(/^googleCloud:/);
+    expect(hosting.waitsFor[0]).toMatch(/^server:/);
   });
   it('every server program has a licence G10 allows (LGPL only for FFmpeg, used unchanged on the server; ClamAV is the owner’s one exception)', () => {
     expect(licences.exceptions.programs.map((p) => p.name)).toEqual(['ClamAV']);
@@ -103,5 +103,22 @@ describe('rule "hosting"', () => {
     const company = connectors.connectors.find((c) => c.id === 'email-company')!;
     for (const f of company.fields) expect(settings).toContain(`connections/email-company/$vaultEnv/${f.id}`);
     expect(settings).not.toMatch(/echo .*\$a/);
+  });
+  it('runs on any rented server, never on Google Cloud (owner, 2026-12-29)', () => {
+    const at = 'infra/anywhere/';
+    const [setup, update, compose, caddy] = ['setup.sh', 'update.sh', 'compose.yaml', 'Caddyfile'].map((f) => read(at + f)) as [string, string, string, string];
+    for (const f of [setup, update, compose, caddy]) expect(f.replace(/Google Cloud is not to be used/g, '')).not.toMatch(/google|gcloud|gcr\.io/i);
+    const p = hosting.anywhere.ports;
+    // The room server's numbers and the relay's never meet on one machine.
+    expect(p.rooms.udpTo).toBeLessThan(p.relay.udpFrom);
+    for (const line of [`port_range_start: ${p.rooms.udpFrom}`, `port_range_end: ${p.rooms.udpTo}`, `min-port=${p.relay.udpFrom}`, `max-port=${p.relay.udpTo}`, `listening-port=${p.relay.turn}`, `tls-listening-port=${p.relay.turns}`]) expect(setup).toContain(line);
+    // It gives the API every key the Google set-up did.
+    for (const n of ['rooms/test/key', 'rooms/test/secret', 'rooms/test/api', 'rooms/test/url', 'relay/test/secret', 'relay/test/urls', 'scan/test/url', 'scan/test/secret']) expect(update).toContain(`'${n}'`);
+    // Nothing but Caddy, the room server and the relay is open: every other port is this machine's own.
+    for (const m of compose.matchAll(/ports: \["([^"]+)"/g)) expect(m[1]).toMatch(/^127\.0\.0\.1:/);
+    // The test address always asks for its password, and the relay refuses private networks.
+    expect(compose).toContain('YUHSHI_PRIVATE_PASSWORD: "${PRIVATE_PASSWORD:?}"');
+    expect(setup).toContain("grep '^denied-peer-ip='");
+    for (const n of hosting.anywhere.names) expect(caddy).toContain(`${n}{$DOMAIN}`);
   });
 });

@@ -1,8 +1,39 @@
 # Where YuhShi runs
 
-Google Cloud is first (`gcloud/`), but nothing is tied to it (owner, 2026-12-18: "I can also use a different service
-for this and not only google cloud"). What runs anywhere, and the settings each part reads: `registers/hosting.v1.json`
-under `providers`.
+Google Cloud is not used (owner, 2026-12-29); `gcloud/` is from before that decision. YuhShi runs on a rented server from
+any company: `anywhere/`.
+
+## The private test address on one server
+
+1. Rent a server: **Debian 12, x86 (Intel or AMD), 16 GB of memory, 160 GB of disk**, with a fixed IPv4 address. If the
+   company has a firewall in front of it, open 80, 443, 3478, 5349 and 7881 (TCP), and 3478 and 50000 to 65535 (UDP).
+   Switch on its own daily copies of the server.
+2. On the server, as root:
+
+   ```
+   curl -fsSL https://raw.githubusercontent.com/YuhShiWorld/yuhshi-platform/main/infra/anywhere/setup.sh | bash
+   ```
+
+   The first run builds YuhShi there, so it takes a while.
+3. Add the seven names it prints where yuhshi.com's DNS is kept. The certificates then arrive by themselves.
+4. Run `bash /opt/yuhshi/infra/anywhere/settings.sh` and type the email company's details, for sign-in codes.
+5. Open https://app.staging.yuhshi.com with the password the set-up printed.
+
+| File | What it does |
+| --- | --- |
+| `anywhere/setup.sh` | Everything, from an empty server; safe to run again. Keys are made once, in `/etc/yuhshi` |
+| `anywhere/update.sh` | Every ten minutes: the newest version of main whose checks all passed, or back to the one before |
+| `anywhere/backup.sh` | Every night: the database, seven kept |
+| `anywhere/settings.sh` | The email company, typed by the owner |
+| `anywhere/check.sh` | Uses every part once and says what doesn't work |
+
+`.github/workflows/server.yml` sets all of it up on a clean machine and uses it whenever it changes. While the repository
+is public the server needs no key for it; once it is private, the server needs a read-only deploy key.
+Live runs on servers of its own, from the same parts below.
+
+## The parts
+
+What each part reads: `registers/hosting.v1.json` under `providers`.
 
 - **The API:** `apps/api/Dockerfile`, on any container service.
 - **The database:** any PostgreSQL 17, through `DATABASE_URL`.
@@ -20,6 +51,3 @@ under `providers`.
 - **The virus check:** `servers/scan-startup.sh` (ClamAV, unchanged, the one exception to G10) on any Debian 12 server with
   4 GB of memory and a fixed public address, with `YUHSHI_HOST` and `SCAN_SECRET` (32 characters or more) in
   `/etc/yuhshi/server.env`. The API then needs `scan/<environment>/url` and `scan/<environment>/secret` in its vault.
-
-Choosing another provider means one deploy script for it beside `gcloud/`; the app, the API and the servers stay as
-they are.
