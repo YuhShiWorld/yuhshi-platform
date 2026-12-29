@@ -42,7 +42,7 @@ import { BarOverVideo, BarPlain, BarVideo, ConnectionBanner, HomeBar, LargeTitle
 import { YuhHome } from './Home';
 import { setImmersive } from '../mood';
 import { useTabDots } from '../dots';
-import { useKeyboardOpen, useWritingBarShown } from '../typing';
+import { TabShown, useKeyboardOpen, useWritingBarShown } from '../typing';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
 import { NotFound } from './NotFound';
@@ -643,7 +643,7 @@ export function Shell() {
       return (
         <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
           <Suspense fallback={<LoadingScreen />}>
-            <DiscoverHome nav={nav} active={visible} onBack={parentId ? nav.back : undefined} />
+            <TabShown.Provider value={visible}><DiscoverHome nav={nav} active={visible} onBack={parentId ? nav.back : undefined} /></TabShown.Provider>
           </Suspense>
         </View>
       );
@@ -683,7 +683,7 @@ export function Shell() {
         <ConnectionBannerSlot />
         <View style={{ flex: 1 }}>
           <LargeTitleContext.Provider value={titleSetter(tab)}>
-            <Suspense key={visible ? popped : 0} fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>
+            <TabShown.Provider value={visible}><Suspense key={visible ? popped : 0} fallback={<LoadingScreen />}>{body(id, nav)}</Suspense></TabShown.Provider>
           </LargeTitleContext.Provider>
         </View>
       </View>
