@@ -3,10 +3,10 @@
  * whichever came first. Told once for each time it was shown, with nothing about who.
  */
 import { useEffect, useRef } from 'react';
-import { ads as R } from '@yuhshi/registers/ads';
+import { ads as R, videoStep } from '@yuhshi/registers/ads';
 import { useApp } from '../context';
 
-interface Plays { playing: boolean; currentTime: number; play: () => void; pause: () => void; addListener: (name: 'playToEnd', fn: () => void) => { remove: () => void } }
+interface Plays { playing: boolean; currentTime: number; duration?: number; play: () => void; pause: () => void; addListener: (name: 'playToEnd', fn: () => void) => { remove: () => void } }
 
 /** The part of a video an ad plays (registers/ads.v1.json cut): from where the business says, and no further. */
 export interface Cut { from?: number; seconds: number }
@@ -45,18 +45,38 @@ export function useWatched(player: Plays | null, show: string | null, cut: Cut |
     if (!player || !show) return;
     let seconds = 0;
     let told = false;
+    let step = -1;
+    const whole = () => cut?.seconds || player.duration || 0;
+    // How far it really played (registers/ads.v1.json results.video): each step once, as it is reached.
+    const played = (ended = false) => {
+      const at = seconds ? videoStep(seconds, whole()) : -1;
+      const last = R.results.video.steps.length - 1;
+      return reach(ended && at >= last - 1 ? last : at);
+    };
+    const reach = (at: number) => {
+      if (at <= step) return;
+      step = at;
+      void session.api.post(`/v1/ads/shows/${show}`, { did: 'played', step });
+    };
     const tell = () => {
       if (told) return;
       told = true;
-      clearInterval(t);
       void session.api.post(`/v1/ads/shows/${show}`, { did: 'watched' });
     };
     // Only seconds it really played: a pause doesn't count.
-    const t = setInterval(() => void (player.playing && (seconds += 1) >= enough && tell()), 1000);
-    const end = player.addListener('playToEnd', tell);
+    const t = setInterval(() => {
+      if (!player.playing) return;
+      seconds += 1;
+      played();
+      if (seconds >= enough) tell();
+    }, 1000);
+    const end = player.addListener('playToEnd', () => {
+      played(true);
+      tell();
+    });
     return () => {
       clearInterval(t);
       end.remove();
     };
-  }, [player, show, session, enough]);
+  }, [player, show, session, enough, cut?.seconds]);
 }

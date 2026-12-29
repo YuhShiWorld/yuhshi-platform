@@ -10,7 +10,7 @@ import { listDownloads, removeDownload } from './downloads';
 import { forgetSounds, soundsBytes } from './tones/store';
 import { tellTones } from './tones/tell';
 
-export type HeldId = 'videos' | 'yarns' | 'media' | 'copies' | 'drafts' | 'sounds' | 'resume' | 'trail' | 'coming' | 'recent' | 'call-back' | 'opportunity' | 'last-sign-in' | 'trusted' | 'links' | 'settings';
+export type HeldId = 'videos' | 'yarns' | 'media' | 'copies' | 'drafts' | 'sounds' | 'resume' | 'trail' | 'coming' | 'recent' | 'call-back' | 'opportunity' | 'ads-less' | 'last-sign-in' | 'trusted' | 'links' | 'settings';
 type Here = Pick<AppContextValue, 'platform' | 'session' | 'snap' | 'prefs' | 'setPrefs' | 'startAgain' | 'forgetLastSignIn'>;
 
 const NAMES: Partial<Record<HeldId, PrefName[]>> = {
@@ -19,6 +19,7 @@ const NAMES: Partial<Record<HeldId, PrefName[]>> = {
   coming: ['yuh_coming'],
   'call-back': ['yuh_call_back'],
   opportunity: ['yuh_opportunity'],
+  'ads-less': ['yuh_ads_less'],
   'last-sign-in': ['yuh_last_signin'],
   trusted: ['yuh_trusted_device'],
   links: ['yuh_invite', 'yuh_partner' as PrefName],
@@ -52,7 +53,7 @@ export async function onDevice(a: Here): Promise<OnDevice> {
     drafts: (held?.drafts ?? 0) + (none(a.prefs.commentDrafts) ? 0 : long(a.prefs.commentDrafts)),
     sounds,
     resume: small('resume'), trail: small('trail'), coming: small('coming'), 'call-back': small('call-back'),
-    opportunity: small('opportunity'), 'last-sign-in': small('last-sign-in'), trusted: small('trusted'), links: small('links'),
+    opportunity: small('opportunity'), 'ads-less': small('ads-less'), 'last-sign-in': small('last-sign-in'), trusted: small('trusted'), links: small('links'),
     recent: recent.length ? long(recent) : 0,
     settings: Object.keys(changed).length ? long(changed) : 0,
   };

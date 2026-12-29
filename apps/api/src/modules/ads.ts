@@ -5,9 +5,9 @@ import { languageCodes } from '@yuhshi/registers';
 import { meet } from '@yuhshi/registers/meet';
 import { topicKey, topicName } from '@yuhshi/registers/topics';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
-import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, privateSearch, answersOf, readExtra, takesExtra, type AdExtra, firstEnd, rightsDay, type AdRight, type AdVersion, bigChange, isAdWay, leftCents, learning, mostCents, resultOf, sameWhere, isAdDevice, whereFor, wherePart, shapeAt, shapeOf, shapesOf, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing, type AdWay, type WhereChoice, practiceResults, roleAtLeast, type AdRole } from '@yuhshi/registers/ads';
+import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, privateSearch, answersOf, readExtra, takesExtra, type AdExtra, firstEnd, rightsDay, type AdRight, type AdVersion, bigChange, isAdWay, leftCents, learning, mostCents, resultOf, sameWhere, isAdDevice, whereFor, wherePart, shapeAt, shapeOf, shapesOf, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing, type AdWay, type WhereChoice, practiceResults, roleAtLeast, type AdRole, offerCode, takesOffer } from '@yuhshi/registers/ads';
 import { chanceTable, raised } from '../ad-limits';
-import { AD, adById, adPicture, cardsOf, cardsNow, priceNow, soldOut, whoCode as whoOf, checkAd, countResult, countShow, countAnswer, countWatched, totalsOf, type Later, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad, type Card } from '../ads';
+import { AD, adById, adPicture, cardsOf, cardsNow, priceNow, soldOut, whoCode as whoOf, checkAd, countResult, countShow, countAnswer, countPlayed, countWatched, totalsOf, type Later, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad, type Card } from '../ads';
 import { labelsForText } from '@yuhshi/scan';
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 import { requireSession, requireUser } from '../auth';
@@ -15,6 +15,8 @@ import { bandOf } from '../billing-plans';
 import { serveStored } from '../large-files';
 import { sendPicture } from '../live-pictures';
 import { orgById, roleIn } from '../orgs';
+import { logChange, readOf, whatChanged } from '../ads-results';
+import { codeSpells } from '../blocked-words';
 import { adRoleOf, holdOf, howItGoes, managersOf, watchRaise } from '../ads-running';
 import { inspect } from '../pictures';
 import { fail, type AppContext } from '../server';
@@ -116,7 +118,7 @@ export function adsModule(ctx: AppContext) {
         countriesOut: a.countries_out, towns: a.towns, devices: a.devices, choice,
         headlines: a.headlines, texts: a.texts, versions: a.versions, cut: a.cut_seconds ? { from: a.cut_from ?? 0, seconds: a.cut_seconds } : null, aiPicture: a.ai_picture, rights: a.rights,
         ...(a.headlines.length || a.texts.length ? { pairs: (await db.query<{ pair: number; views: string | number; clicks: string | number }>('SELECT pair, sum(views) AS views, sum(clicks) AS clicks FROM ad_pair_days WHERE ad_id = $1 GROUP BY pair ORDER BY pair', [a.id])).map((x) => ({ pair: x.pair, views: Number(x.views), clicks: Number(x.clicks) })) } : {}),
-        extra: a.extra, ...(a.extra && a.extra.kind !== 'countdown' ? { answers: await answers(a) } : {}),
+        offer: a.offer, extra: a.extra, ...(a.extra && a.extra.kind !== 'countdown' ? { answers: await answers(a) } : {}),
         soldOut: a.state === 'running' && (await soldOut(db, a.thing_kind, a.thing_id, now)),
         bidWay: a.bid_way, targetCents: a.target_cents, later: a.later, learning: learning(from, since, now), ...(left ? { left } : {}),
         places: a.places, days: a.days, hours: a.hours, cap: a.cap, avoid: a.avoid, button: a.button, fields: a.fields, questions: a.questions, privacyUrl: a.privacy_url,
@@ -324,6 +326,13 @@ export function adsModule(ctx: AppContext) {
         if (a.decided_at && ends(was) && ends(to) && ends(to)! > ends(was)!) return bad('People have read this last day, so it can’t be moved to a later one. Make a new ad for a new offer.', 'extra');
         again.extra = to && JSON.stringify(to);
       }
+      if (b.offer !== undefined && takesOffer(a.format)) {
+        const code = b.offer === null || b.offer === '' ? null : offerCode(b.offer);
+        if (b.offer && (!code || codeSpells(code.toLowerCase().replace(/-/g, '')))) return bad(`Use ${R.results.offer.min} to ${R.results.offer.max} letters, digits or dashes.`, 'offer');
+        again.offer = code;
+        // Another code starts its own count.
+        if (code !== a.offer) Object.assign(set, { offer_count: null, offer_on: null });
+      }
       if (b.aiPicture !== undefined) again.ai_picture = b.aiPicture === true;
       if (b.rights !== undefined) {
         const v = Array.isArray(b.rights) ? (b.rights as Array<Partial<AdRight> | null>).map((x) => ({ what: x?.what, who: cleanText(x?.who, R.rights.nameMax + 1).replace(/\s+/g, ' ').trim(), until: x?.until ?? null })) : null;
@@ -506,6 +515,7 @@ export function adsModule(ctx: AppContext) {
         // Another question starts from nothing, and everyone may answer it.
         if (asks) for (const t of ['ad_answers', 'ad_answered']) await tx.query(`DELETE FROM ${t} WHERE ad_id = $1`, [a.id]);
       });
+      await logChange(db, a.id, whatChanged(a, (await adById(db, a.id))!), ctx.now());
       return null;
     }
     /** A running ad whose audience changed goes through the checks again by itself. */
@@ -616,6 +626,7 @@ export function adsModule(ctx: AppContext) {
         if (made) await db.query('INSERT INTO ad_pictures (photo_id, ad_id, card_id, shape) VALUES ($1, $2, $3, $4) ON CONFLICT (photo_id) DO NOTHING', [made.id, x.ad.id, card?.id ?? null, shape]);
         for (const p of old) if (p.id !== made?.id) await removePhoto(ctx, p);
         await db.query("UPDATE ads SET state = 'draft', updated_at = $2 WHERE id = $1", [x.ad.id, ctx.now().toISOString()]);
+        await logChange(db, x.ad.id, ['picture'], ctx.now());
       }
       return sent;
     }
@@ -673,6 +684,7 @@ export function adsModule(ctx: AppContext) {
       const x = await forAd(req, reply);
       if (!x) return reply;
       await db.query('UPDATE ads SET paused = $2 WHERE id = $1', [x.ad.id, req.body?.on === true]);
+      if (x.ad.paused !== (req.body?.on === true)) await logChange(db, x.ad.id, ['pause'], ctx.now());
       if (req.body?.on !== true) await more(x);
       return send(reply, x.ad.id, x.userId);
     });
@@ -732,10 +744,12 @@ export function adsModule(ctx: AppContext) {
         if (d === null || (d as number) > (was?.daily_cents ?? 0)) await more(x);
         if (one && d === null) return fail(reply, 'invalid', 'Choose what all its formats share a day.', { field: 'dailyCents' });
         await db.query('UPDATE ad_campaigns SET daily_cents = $2 WHERE id = $1', [x.campaignId, d]);
+        for (const a of await db.query<{ id: string }>("SELECT id FROM ads WHERE campaign_id = $1 AND state <> 'gone'", [x.campaignId])) await logChange(db, a.id, ['amount'], ctx.now());
         if (one) await db.query("UPDATE ads SET daily_cents = $2 WHERE bring_id = $1 AND state <> 'gone'", [x.campaignId, d]);
       }
       if (b.paused === false) await more(x);
       if (typeof b.paused === 'boolean') await db.query('UPDATE ad_campaigns SET paused = $2 WHERE id = $1', [x.campaignId, b.paused]);
+      if (typeof b.paused === 'boolean') for (const a of await db.query<{ id: string }>("SELECT id FROM ads WHERE campaign_id = $1 AND state <> 'gone'", [x.campaignId])) await logChange(db, a.id, ['pause'], ctx.now());
       await db.query('UPDATE ad_campaigns SET updated_at = $2 WHERE id = $1', [x.campaignId, ctx.now().toISOString()]);
       return reply.send({ ok: true });
     });
@@ -860,9 +874,9 @@ export function adsModule(ctx: AppContext) {
       const now = ctx.now();
       const id = newId('ad', now.getTime());
       // Version B starts as a copy of the words, cards and choices; its picture or video is chosen anew, to be tested.
-      await db.query(`INSERT INTO ads (id, org_id, maker_id, name, format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, headlines, texts, versions, cut_from, cut_seconds, ai_picture, extra, rights, rights_until, practice, bid_way, target_cents, cost_cents, worth_cents, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, key, created_at, updated_at,
+      await db.query(`INSERT INTO ads (id, org_id, maker_id, name, format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, headlines, texts, versions, cut_from, cut_seconds, ai_picture, extra, offer, rights, rights_until, practice, bid_way, target_cents, cost_cents, worth_cents, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, key, created_at, updated_at,
                         campaign_id, set_id, places, days, hours, cap, avoid, countries_out, towns, devices, choice_id, test_of, test_keep, button, fields, questions, privacy_url)
-                      SELECT $2, org_id, $3, left(name || ' · B', ${L.nameMax}), format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, headlines, texts, versions, cut_from, cut_seconds, ai_picture, extra, rights, rights_until, practice, bid_way, target_cents, cost_cents, worth_cents, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, $4, $5, $5,
+                      SELECT $2, org_id, $3, left(name || ' · B', ${L.nameMax}), format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, headlines, texts, versions, cut_from, cut_seconds, ai_picture, extra, offer, rights, rights_until, practice, bid_way, target_cents, cost_cents, worth_cents, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, $4, $5, $5,
                         campaign_id, set_id, places, days, hours, cap, avoid, countries_out, towns, devices, choice_id, id, $6, button, fields, questions, privacy_url FROM ads WHERE id = $1`, [a.id, id, x.userId, newKey(), now.toISOString(), req.body?.keep === true]);
       for (const c of await cardsOf(db, a.id)) await db.query('INSERT INTO ad_cards (id, ad_id, n, headline, thing_kind, thing_id, link, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [newId('adCard', now.getTime()), id, c.n, c.headline, c.thing_kind, c.thing_id, c.link, now.toISOString()]);
       await db.query('UPDATE ads SET test_keep = $2 WHERE id = $1', [a.id, req.body?.keep === true]);
@@ -1109,12 +1123,12 @@ export function adsModule(ctx: AppContext) {
       const extra = !x ? null : x.kind === 'countdown' ? (x.day ? (x.day >= dayOf(new Date(now.getTime() - DAY / 2)) ? { ...x, at: null } : null) : starts && new Date(starts) > now ? { ...x, at: new Date(starts).toISOString() } : null) : { ...x, done: !!userId && !!a.key && (await db.query('SELECT 1 FROM ad_answered WHERE ad_id = $1 AND who = $2', [a.id, whoOf(a.key, userId)])).length > 0 };
       const saved = userId ? (await db.query('SELECT 1 FROM ad_saved WHERE ad_id = $1 AND user_id = $2', [a.id, userId])).length > 0 : false;
       return {
-        show, id: a.id, format: a.format, by: org, lang: a.lang, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id, ...(title ? { title } : {}) }, host: a.link_host,
+        show, id: a.id, format: a.format, by: org, lang: a.lang, subject: a.subject, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id, ...(title ? { title } : {}) }, host: a.link_host,
         ...(a.tag ? { tag: a.tag, reward: a.reward } : {}), ...(moving ? { video: { id: moving.id, seconds: moving.seconds, ...(moving.whole > moving.seconds ? { from: moving.from } : {}), aspect: moving.aspect, copies: moving.copies } } : {}),
         picture: f.headline && !f.cards && !f.photos ? `/v1/ads/${a.id}/picture?shape=${encodeURIComponent(shape)}` : null, shape,
         ...(cards.length ? { cards: cardOut } : {}), ...(items.length ? { items } : {}), ...(f.photos ? { secondsEach: f.photos.secondsEach } : {}),
         ...(boosted ? { boosted: { id: boosted.id, title: boosted.title ?? '', seconds: boosted.seconds, aspect: boosted.width / boosted.height, copies: { main: size(boosted.copies.main), small: size(boosted.copies.small) } } } : {}),
-        ...(v?.creator ? { creator: v.creator.username, paidLabel: v.creator.brand } : {}), ...(extra ? { extra } : {}),
+        ...(v?.creator ? { creator: v.creator.username, paidLabel: v.creator.brand } : {}), ...(a.offer ? { offer: a.offer } : {}), ...(extra ? { extra } : {}),
         ...(a.ai_picture ? { ai: true } : {}), ...(remind ? { remind: true } : {}),
         ...(a.button ? { button: a.button } : {}), ...(f.form ? { form: { fields: a.fields, questions: a.questions, privacy: a.privacy_url, sent } } : {}), ...(f.skipAfter ? { skipAfter: f.skipAfter } : {}), saved,
         why: { country: a.countries.length > 0, language: a.languages.length > 0, topic: a.topics.length > 0 ? (ask?.topic ?? null) : null, search: a.format === 'search', hour: a.hours.length > 0 || a.days.length > 0, device: a.devices.length > 0, town: a.towns.length > 0 },
@@ -1133,13 +1147,14 @@ export function adsModule(ctx: AppContext) {
       if (!got) return reply.send({ ok: true, ad: null, house: await houseCard(ctx, userId, ask.place) });
       return reply.header('cache-control', 'private, no-store').send({ ok: true, ad: await shown(got.ad, got.org, got.show, ask.place, ask, userId) });
     });
-    app.post<{ Params: { id: string }; Body: { did?: unknown } }>('/v1/ads/shows/:id', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { did?: unknown; step?: unknown; of?: unknown } }>('/v1/ads/shows/:id', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
       const did = req.body?.did;
       if (did === 'watched' && isId(req.params.id, 'adShow')) return (await countWatched(ctx, userId, req.params.id)) ? reply.send({ ok: true }) : none(reply) ?? reply;
+      if (did === 'played' && isId(req.params.id, 'adShow')) return (await countPlayed(ctx, userId, req.params.id, req.body?.step as number)) ? reply.send({ ok: true }) : none(reply) ?? reply;
       if ((did !== 'seen' && did !== 'tap') || !isId(req.params.id, 'adShow')) return fail(reply, 'invalid', 'This can’t be counted.');
-      const a = await countShow(ctx, userId, req.params.id, did);
+      const a = await countShow(ctx, userId, req.params.id, did, readOf(req.body?.of));
       if (!a) return none(reply) ?? reply;
       return reply.send({ ok: true, ...(did === 'tap' && a.link ? { link: a.link } : {}) });
     });

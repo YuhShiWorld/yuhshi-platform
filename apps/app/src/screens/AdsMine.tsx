@@ -7,9 +7,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { ads as ADS } from '@yuhshi/registers/ads';
+import { menuSort } from '@yuhshi/registers/menu-order';
 import { borderWidth, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, ChipTabs, NewSpark, Row, Skeleton, Text, useTheme } from '@yuhshi/ui';
-import type { ShownAd } from '../ads';
+import { lessOf, seeLess, type ShownAd } from '../ads';
 import { AdTalk } from '../components/AdKinds';
 import { AdSlotFor } from '../components/AdSlot';
 import { AppSheet } from '../components/AppSheet';
@@ -18,12 +19,13 @@ import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
-type Side = 'saved' | 'forms' | 'talks';
+type Side = 'saved' | 'forms' | 'talks' | 'less';
 type Form = { id: string; by: string; headline: string; at: string; answers: Array<{ field: string; question: string | null; answer: string }> };
 type Talk = { id: string; words: string; by: string; at: string; fresh: boolean };
 
 export function AdsMine({ nav }: { nav: Navigate }) {
-  const { w, session } = useApp();
+  const { w, session, platform } = useApp();
+  const [less, setLess] = useState(() => lessOf(platform));
   const { colors } = useTheme();
   const [side, setSide] = useState<Side>('saved');
   const [saved, setSaved] = useState<ShownAd[] | null>(null);
@@ -55,7 +57,7 @@ export function AdsMine({ nav }: { nav: Navigate }) {
       <Padded>
         <View style={{ gap: space.lg, paddingTop: space.md }}>
           <Text variant="body.secondary" tone="secondary">{w.t('ads.mineHint')}</Text>
-          <ChipTabs<Side> label={w.t('ads.mine')} value={side} onChange={(v) => v && setSide(v)} tabs={[{ value: 'saved', label: w.t('ads.mineSaved') }, { value: 'forms', label: w.t('ads.mineForms') }, { value: 'talks', label: w.t('ads.mineTalks') }]} testID="ads-mine-tabs" />
+          <ChipTabs<Side> label={w.t('ads.mine')} value={side} onChange={(v) => v && setSide(v)} tabs={[{ value: 'saved', label: w.t('ads.mineSaved') }, { value: 'forms', label: w.t('ads.mineForms') }, { value: 'talks', label: w.t('ads.mineTalks') }, ...(less.length || side === 'less' ? [{ value: 'less' as const, label: w.t('ads.mineLess') }] : [])]} testID="ads-mine-tabs" />
           {problem ? <Banner tone="warning" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="ads-mine-problem" /> : null}
           {gone ? <Banner tone="success" icon="check" message={gone} testID="ads-mine-done" /> : null}
 
@@ -85,6 +87,17 @@ export function AdsMine({ nav }: { nav: Navigate }) {
                 <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <View style={{ flex: 1 }}><Row icon="reply" action title={isolate(t.by)} detail={t.words} onPress={() => setTalk(t.id)} testID={`ads-talk-${t.id}`} /></View>
                   {t.fresh ? <NewSpark label={w.t('ads.talkNew')} /> : null}
+                </View>
+              ))}
+            </View>
+          )) : null}
+          {side === 'less' ? (!less.length ? <Text variant="body.primary" testID="ads-mine-empty">{w.t('ads.mineLessNone')}</Text> : (
+            <View style={{ gap: space.md }}>
+              <Text variant="meta.footnote" tone="secondary">{w.t('ads.mineLessHint', { days: w.number(ADS.less.everyDays) })}</Text>
+              {menuSort(less.map((s) => ({ s, name: w.t(`ads.subject.${s}` as WordKey) })), (x) => x.name, w.lang).map(({ s, name }) => (
+                <View key={s} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+                  <Text variant="body.primary" style={{ flexGrow: 1, flexShrink: 1 }}>{name}</Text>
+                  <Button size="sm" variant="secondary" label={w.t('ads.mineLessAgain')} accessibilityLabel={`${w.t('ads.mineLessAgain')}: ${name}`} onPress={() => { seeLess(platform, s, false); setLess(lessOf(platform)); }} testID={`ads-less-${s}`} />
                 </View>
               ))}
             </View>

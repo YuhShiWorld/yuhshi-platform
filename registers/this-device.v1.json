@@ -16,6 +16,7 @@
   { "id": "recent", "icon": "emoji", "items": ["yuh_prefs"], "back": "new" },
   { "id": "call-back", "icon": "camera", "items": ["yuh_call_back"], "back": "new" },
   { "id": "opportunity", "icon": "search", "items": ["yuh_opportunity"], "back": "new" },
+  { "id": "ads-less", "icon": "hide", "items": ["yuh_ads_less"], "back": "new" },
   { "id": "last-sign-in", "icon": "profile", "items": ["yuh_last_signin"], "back": "new" },
   { "id": "trusted", "icon": "lock", "items": ["yuh_trusted_device"], "back": "new" },
   { "id": "links", "icon": "link", "items": ["yuh_invite", "yuh_partner"], "back": "never" },

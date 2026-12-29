@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { menuSort } from '@yuhshi/registers/menu-order';
-import { ads as R, adFormat, rightsDay, takesExtra, type AdCountdown, type AdExtra, type AdRight, type AdVersion } from '@yuhshi/registers/ads';
+import { ads as R, adFormat, rightsDay, takesExtra, takesOffer, type AdCountdown, type AdExtra, type AdRight, type AdVersion } from '@yuhshi/registers/ads';
 import { space } from '@yuhshi/tokens';
 import { Button, Card, Check, Choice, FoldField, Row, Slider, Text, TextField, useSpacing } from '@yuhshi/ui';
 import { dayWords, usd, type AdView } from '../ads';
@@ -19,7 +19,7 @@ import { DayField } from './DayField';
 
 type Save = (body: object) => Promise<boolean>;
 type Err = (k: string) => { error?: string };
-type Which = 'name' | 'button' | 'words' | 'langs' | 'rights' | 'extra';
+type Which = 'name' | 'button' | 'words' | 'langs' | 'rights' | 'extra' | 'offer';
 
 export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** The language of the words, as chosen now. */ lang: string; onLang: (lang: string) => void; save: Save; err: Err }) {
   const { w } = useApp();
@@ -38,6 +38,8 @@ export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** T
       { id: 'rights' as const, title: w.t('ads.more.rights'), detail: [ad.aiPicture ? w.t('ads.ai') : null, until ? w.t('ads.more.until', { day: dayWords(w, until) }) : null].filter(Boolean).join(' · ') || w.t('ads.nothingYet') },
       ...(takesExtra(ad.format) ? [{ id: 'extra' as const, title: w.t('ads.x.title'), detail: ad.extra ? w.t(`ads.x.${ad.extra.kind}` as WordKey) : w.t('ads.nothingYet') }] : []),
     ] : []),
+    // A code for the business's own shop: only where the ad leads out of YuhShi.
+    ...(takesOffer(ad.format) && (ad.offer || ad.thing?.kind === 'link' || (ad.cards ?? []).some((c) => c.link)) ? [{ id: 'offer' as const, title: w.t('ads.more.offer'), detail: ad.offer ? isolate(ad.offer) : w.t('ads.nothingYet') }] : []),
   ];
   const close = () => setSheet(null);
   return (
@@ -52,6 +54,7 @@ export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** T
       ) : null}
       {sheet === 'words' ? <WordsSheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'langs' ? <LanguagesSheet ad={ad} lang={lang} onLang={onLang} save={save} err={err} onClose={close} /> : null}
+      {sheet === 'offer' ? <OfferCodeSheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'extra' ? <ExtraSheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'rights' ? <RightsSheet ad={ad} save={save} err={err} onClose={close} /> : null}
     </View>
@@ -87,6 +90,16 @@ function NameSheet({ ad, save, err, onClose }: { ad: AdView; save: Save; err: Er
   return (
     <SaveSheet title={w.t('ads.f.name')} body={() => ({ name })} save={save} onClose={onClose}>
       <TextField label={w.t('ads.f.name')} hint={w.t('ads.f.nameHint')} value={name} onChangeText={setName} maxLength={R.limits.nameMax} {...err('name')} testID="ad-name" />
+    </SaveSheet>
+  );
+}
+
+function OfferCodeSheet({ ad, save, err, onClose }: { ad: AdView; save: Save; err: Err; onClose: () => void }) {
+  const { w } = useApp();
+  const [offer, setOffer] = useState(ad.offer ?? '');
+  return (
+    <SaveSheet title={w.t('ads.more.offer')} body={() => ({ offer: offer.trim() || null })} save={save} onClose={onClose}>
+      <TextField label={w.t('ads.more.offer')} hint={w.t('ads.more.offerHint', { min: w.number(R.results.offer.min), max: w.number(R.results.offer.max) })} value={offer} onChangeText={(t) => setOffer(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={R.results.offer.max} {...err('offer')} testID="ad-offer-code" />
     </SaveSheet>
   );
 }

@@ -331,6 +331,7 @@ export class AppSession {
     this.platform.prefs.remove('yuh_last_place');
     this.platform.prefs.remove('yuh_resume');
     this.platform.prefs.remove('yuh_yarn_trail');
+    this.platform.prefs.remove('yuh_ads_less');
     this.platform.prefs.remove('yuh_invite');
     this.platform.prefs.remove('yuh_coming');
     this.platform.prefs.remove('yuh_opportunity');

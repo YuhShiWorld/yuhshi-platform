@@ -1,0 +1,7 @@
+/* A report of an ad on yuhshi.com: what on one side, how much on the other; under each other where there is little room. */
+.table.table.table { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; margin: 0; padding: var(--yh-space-sm) var(--yh-card-padding-fluid); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); background: var(--yh-background-card); overflow-wrap: anywhere; }
+.table > div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--yh-space-md); padding-block: var(--yh-space-sm); }
+.table > div + div { border-block-start: 1px solid var(--yh-border-subtle); }
+.table dt { color: var(--yh-text-secondary); }
+.table dd { margin: 0; font-weight: 700; }
+@media print { .table { break-inside: avoid; } }

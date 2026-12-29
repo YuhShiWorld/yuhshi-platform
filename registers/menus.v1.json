@@ -128,6 +128,21 @@
    "reason": "scale"
   },
   {
+   "id": "ad-result-days",
+   "where": "app: components/AdResults.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-report-days",
+   "where": "app: components/AdResults.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-report-link-days",
+   "where": "app: components/AdResults.tsx",
+   "reason": "amounts"
+  },
+  {
    "id": "business-role",
    "where": "app: screens/BusinessTeam.tsx",
    "reason": "scale"
