@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { whileAway, type NoticeGroup } from '@yuhshi/registers/notice';
+import { alarmKindOf, whileAway, type AlarmKind, type NoticeGroup } from '@yuhshi/registers/notice';
 import { space } from '@yuhshi/tokens';
 import type { IconName } from '@yuhshi/icons';
 import { IconButton, NewSpark, Row, Text, useSpacing } from '@yuhshi/ui';
@@ -16,6 +16,7 @@ import type { Navigate } from '../screens/Shell';
 import { AppSheet } from './AppSheet';
 import { Padded } from './Chrome';
 import { openComing } from './ComingHost';
+import { DontMissSheet, useBefore } from './DontMiss';
 
 export type Line = { id: string; kind: string; at: string; unread: boolean; person: { displayName: string | null; username: string | null } | null };
 const named = (n: Pick<Line, 'person'>) => n.person?.displayName ?? (n.person?.username ? `@${n.person.username}` : null);
@@ -23,7 +24,9 @@ const named = (n: Pick<Line, 'person'>) => n.person?.displayName ?? (n.person?.u
 export function NoticeTop<N extends Line>({ nav, items, group, onGroup, go, at }: { nav: Navigate; items: readonly Line[] | null; group: NoticeGroup | null; onGroup: (g: NoticeGroup | null) => void; go: (n: N) => void; /** Changes whenever the list was read again. */ at: unknown }) {
   const { w, session, snap } = useApp();
   const { rowInline } = useSpacing();
-  const { list, since } = useComing();
+  const { list, since, alarms, shared } = useComing();
+  const before = useBefore();
+  const [alarm, setAlarm] = useState<{ kind: AlarmKind; subject: string; starts: string } | null>(null);
   const [waiting, setWaiting] = useState<N[]>([]);
   const [open, setOpen] = useState<'waiting' | 'coming' | null>(null);
   const [alerts, setAlerts] = useState(false);
@@ -75,9 +78,24 @@ export function NoticeTop<N extends Line>({ nav, items, group, onGroup, go, at }
       <AppSheet open={open === 'coming'} title={w.t('coming.title')} onClose={() => setOpen(null)} testID="coming-sheet">
         <Text variant="body.secondary" tone="secondary" testID="coming-how">{w.t(!alerts ? 'coming.off' : RINGS_CLOSED ? 'coming.phone' : 'coming.web')}</Text>
         <View style={{ marginHorizontal: -rowInline }}>
-          {things.map((c) => <Row key={c.id} title={says(c)} detail={when(c.starts ?? c.at)} onPress={() => pick(() => openComing(nav, comingUrl(c)))} testID={`coming-${c.kind}`} />)}
+          {things.map((c) => {
+            const kind = alarmKindOf(c.kind);
+            const mine = alarms.find((a) => a.kind === kind && a.subject === c.subject);
+            const may = kind && c.starts && !shared && Date.parse(c.starts) > Date.now();
+            return (
+              <Row
+                key={c.id}
+                title={says(c)}
+                detail={`${when(c.starts ?? c.at)}${mine ? `\n${w.t('alarm.on', { when: before(mine.minutes) })}` : ''}`}
+                trailing={may ? <IconButton icon="notifications" selected={!!mine} accessibilityLabel={w.t('alarm.forThis', { what: says(c) })} onPress={() => pick(() => setAlarm({ kind, subject: c.subject, starts: c.starts! }))} testID={`coming-alarm-${c.kind}`} /> : undefined}
+                onPress={() => pick(() => openComing(nav, comingUrl(c)))}
+                testID={`coming-${c.kind}`}
+              />
+            );
+          })}
         </View>
       </AppSheet>
+      {alarm ? <DontMissSheet open thing={alarm} onClose={() => setAlarm(null)} /> : null}
     </>
   );
 }

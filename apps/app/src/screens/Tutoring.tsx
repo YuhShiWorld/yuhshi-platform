@@ -3,6 +3,7 @@
  * teach; one page for each tutor with the times they are free, and one for each lesson. Every time is on this device's own
  * clock. No stars, counts or rankings: whoever is free soonest comes first.
  */
+import { DontMiss } from '../components/DontMiss';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -427,6 +428,7 @@ export function TutorLesson({ nav }: { nav: Navigate }) {
         </View>
       </Padded>
       <Section>
+        {l.cancelled || l.happened || l.live ? null : <DontMiss thing={{ kind: 'lesson', subject: l.id, starts: l.startsAt }} />}
         {l.youTeach ? null : <Row icon="learn" title={w.t(l.happened || l.cancelled ? 'tutor.again' : 'tutor.page')} onPress={() => openTutor(nav, l.offerId)} testID="lesson-tutor" />}
         {l.orderId ? <Row icon="wallet" title={w.t('learn.yourOrder')} detail={w.t('learn.orderHint')} onPress={() => openOrder(nav, l.orderId!)} testID="lesson-order" /> : null}
         {l.changeable && !l.youTeach ? <Row icon="events" title={w.t('tutor.move')} onPress={askMove} testID="lesson-move" /> : null}

@@ -14,12 +14,15 @@ import { BringHost } from '../components/BringHost';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
 import { InstallHost } from '../components/InstallHost';
+import { AlarmHost } from '../components/AlarmHost';
+import { useIconDot } from '../icon-dot';
+import { dotOn, onRingPrefs } from '../tones/ring-prefs';
 import { LiteHost } from '../components/LiteHost';
 import { useBusy } from '../popups';
 import { DuetHost } from '../components/DuetHost';
 import { LeavingHost } from '../components/LeavingHost';
 import { YarnHost } from '../components/YarnHost';
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
 import { stopSpeaking } from '../speak';
 import { hideShown, moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
@@ -365,6 +368,9 @@ export function Shell() {
   const [feedbackPrefill, setFeedbackPrefill] = useState<{ kind: string; words: string } | null>(null);
   const mini = useMini();
   const dots = useTabDots();
+  // The same news as the dots inside, as one plain dot on YuhShi's icon; never in discreet mode.
+  const mayDot = useSyncExternalStore(onRingPrefs, dotOn, () => false);
+  useIconDot(mayDot && prefs.discreet !== true && Object.keys(dots).length > 0);
   // Which tabs' top screens show a large greeting in place of the bar's title (decision 11, 2026-12-08).
   const [titleHidden, setTitleHidden] = useState<Partial<Record<Tab, boolean>>>({});
   const titleSetters = useRef<Partial<Record<Tab, (hidden: boolean) => void>>>({});
@@ -698,6 +704,7 @@ export function Shell() {
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
         <InstallHost nav={nav} />
         <LiteHost />
+        <AlarmHost nav={nav} />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}

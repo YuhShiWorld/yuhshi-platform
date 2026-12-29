@@ -130,6 +130,7 @@
           ]
         }
       ],
+      ["expo-quick-actions", { "androidIcons": { "yuhshi_menu": { "foregroundImage": "./assets/brand/yuhshi-android-foreground-light.png", "backgroundColor": "#FFFFFF" } } }],
       "./plugins/app-links.js",
       "./plugins/newest-native.js"
     ],

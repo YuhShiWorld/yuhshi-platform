@@ -140,4 +140,25 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE notifications ADD COLUMN remind_wifi boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    id: 'notice_012_alarms',
+    sql: `
+      -- Don't let me miss this: one thing the person chose, that rings like an alarm until it is stopped.
+      CREATE TABLE alarms (
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        kind       text        NOT NULL,
+        subject    text        NOT NULL,
+        minutes    integer     NOT NULL,
+        -- When it starts, as last seen: only for finding those that are near.
+        starts_at  timestamptz NOT NULL,
+        -- For which start it was stopped, or put off and until when: a moved start rings again.
+        stopped_for timestamptz,
+        later_for  timestamptz,
+        later_to   timestamptz,
+        told_at    timestamptz,
+        PRIMARY KEY (user_id, kind, subject)
+      );
+      CREATE INDEX alarms_near ON alarms (starts_at);
+    `,
+  },
 ];
