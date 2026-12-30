@@ -140,7 +140,7 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
   useEffect(() => {
     if (!followed) return;
     const on = player.addListener('statusChange', ({ status }) => {
-      if (status === 'error') failed();
+      if (status === 'error') { (globalThis as { L?: (m: string) => void }).L?.(`STATUS error ${id}`); failed(); }
     });
     return () => on.remove();
   }, [player, followed, failed]);
@@ -159,6 +159,7 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
         if (wants.current) player.play();
       });
       hls.on(E.Events.ERROR, (_e, d) => {
+        (globalThis as { L?: (m: string) => void }).L?.(`HLS ${id} fatal=${d.fatal} ${d.type} ${d.details} ${d.reason ?? ''} ${d.error?.message ?? ''} code ${d.response?.code ?? ''}`);
         // The server says no to a piece before anything played: the file at once, not after hls.js's own patient tries.
         // Slowness and a lost connection are waited out, since a whole file would be slower still.
         if (!d.fatal) return void ((d.response?.code ?? 0) >= 400 && el.readyState < 2 && ++refused >= 2 && failed());
