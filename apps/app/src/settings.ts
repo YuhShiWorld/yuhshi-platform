@@ -69,6 +69,8 @@ export interface Prefs {
   gestureGuideSeen?: boolean;
   /** The controls circle's one-time hint "Slide to a control and let go" was seen (owner, 2026-12-10). */
   circleHintSeen?: boolean;
+  /** The layout a YuhDrop opens in (registers/video.v1.json drops.layouts); this device only. */
+  dropLayout?: 'grid' | 'stack' | 'side' | 'turns';
   /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */
   discoverSide?: 'drops' | 'glints' | 'watch';
   /** YuhMarket's row on YuhHome (owner, 2026-12-25): on unless they took it off, and the last items they said no to. This device only. */
