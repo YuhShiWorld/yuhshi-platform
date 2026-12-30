@@ -14,6 +14,8 @@ let player: AudioPlayer | null = null;
 let url: string | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let buzzing: ReturnType<typeof setInterval> | null = null;
+/** Goes up whenever a sound begins or stops, so whoever plays several in a row knows that something came in between. */
+let turn = 0;
 
 /** Browsers let a page make a sound only after the person has touched it once in this visit. */
 export const mayPlay = (): boolean => {
@@ -22,6 +24,7 @@ export const mayPlay = (): boolean => {
 };
 
 export function stopTone(): void {
+  turn += 1;
   player?.remove();
   player = null;
   if (url) URL.revokeObjectURL(url);
@@ -74,6 +77,39 @@ export async function ringAlarm(owner: string, kind: string): Promise<boolean> {
   } catch {
     stopTone();
     return false;
+  }
+}
+
+/**
+ * Heard from the next room (registers/notice.v1.json sounds.room): a call rings on for a while, anything else a few
+ * times with a pause. `over` hears true at the end, false when something else rang or it was stopped.
+ */
+export async function ringRoom(owner: string, c: Choice, call: boolean, over: (whole: boolean) => void): Promise<void> {
+  const R = notice.sounds.room;
+  const wait = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
+  stopTone();
+  let mine = turn;
+  try {
+    const own = c.tone === 'own' && c.own ? await getSound(owner, c.own) : null;
+    const once = own ? own.seconds * (own.edit.repeat || 1) : 2;
+    const long = call ? R.callSeconds : Math.min(once, notice.sounds.own.ringMaxSeconds);
+    const times = call || once > R.callSeconds / 3 ? 1 : R.times;
+    for (let i = 0; i < times; i++) {
+      if (i) await wait(R.pauseSeconds);
+      if (turn !== mine) return over(false);
+      const next = own ? URL.createObjectURL(own.made) : null;
+      start(next ?? SOUND_FILES[spare(c.tone)](), { times: call ? 0 : own ? own.edit.repeat || 1 : 1, pattern: own ? (own.edit.vibrate ? own.beats : undefined) : call ? RING : SHORT, most: long + 1 });
+      url = next;
+      mine = turn;
+      await wait(long);
+      if (turn !== mine) return over(false);
+      stopTone();
+      mine = turn;
+    }
+    over(true);
+  } catch {
+    stopTone();
+    over(false);
   }
 }
 

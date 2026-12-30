@@ -12,10 +12,11 @@ import { Banner, Button, Choice, MenuGroup, Row, Skeleton, Text, type IconName }
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
-import { newTone } from '../tones/edit';
+import { beats, louder, newTone, renderTone, wav } from '../tones/edit';
 import { hearTone, mayPlay, stopTone } from '../tones/play';
 import { chooseSound, Record } from '../tones/Record';
-import { choiceFor, keepChoices, keepFavourites, keepPeople, listSounds, mostSounds, readChoices, readDiary, readFavourites, readPeople, removeSound, soundsSupported, type Choice as Pick, type Choices, type OwnSound, type PersonChoice, type Rang } from '../tones/store';
+import { choiceFor, keepChoices, keepFavourites, keepPeople, keepSound, listSounds, mostSounds, readChoices, readDiary, readFavourites, readPeople, removeSound, soundsSupported, type Choice as Pick, type Choices, type OwnSound, type PersonChoice, type Rang } from '../tones/store';
+import { RoomTest, type Help } from '../tones/RoomTest';
 import { readSound, ToneEditor, type Draft } from '../tones/ToneEditor';
 import { tellTones } from '../tones/tell';
 import type { KeptPerson } from './KeepUps';
@@ -49,6 +50,8 @@ export function Sounds() {
   const [person, setPerson] = useState<{ id: string; name: string } | null>(null);
   const [callers, setCallers] = useState<KeptPerson[] | 'reading' | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** Being tested from the next room: how everything was when it opened, and whether something was changed there. */
+  const [room, setRoom] = useState<{ choices: Choices; people: Record<string, PersonChoice>; sound: OwnSound | undefined; changed: boolean } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   // Gone only once the first tap is over: the browser allows sounds the moment a finger comes down, and a list that moved
@@ -59,8 +62,9 @@ export function Sounds() {
     let t: ReturnType<typeof setTimeout> | undefined;
     const over = () => (t = setTimeout(() => mayPlay() && setBlocked(false), 400));
     const ends = ['click', 'keyup'] as const;
-    ends.forEach((x) => document.addEventListener(x, over));
-    return () => (ends.forEach((x) => document.removeEventListener(x, over)), clearTimeout(t));
+    // On the way down: a row or button keeps its own click to itself.
+    ends.forEach((x) => document.addEventListener(x, over, true));
+    return () => (ends.forEach((x) => document.removeEventListener(x, over, true)), clearTimeout(t));
   }, [blocked]);
   const own = soundsSupported();
   const load = useCallback(async () => {
@@ -104,7 +108,7 @@ export function Sounds() {
     setPeople(next);
     void keepPeople(me, next);
   };
-  const choose = (v: string) => {
+  const choose = (v: string, aloud = true) => {
     const c: Pick = v.startsWith('own:') ? { tone: 'own', own: v.slice(4) } : { tone: v as Tone };
     if (person) changePerson(person.id, v === 'others' ? null : { ...c, name: person.name });
     else if (key) {
@@ -112,7 +116,7 @@ export function Sounds() {
       setBefore(null);
       change(v === 'others' ? rest : { ...rest, [key]: c });
     }
-    if (v === 'others') return stopTone();
+    if (v === 'others' || !aloud) return stopTone();
     // Heard at once, as it will ring; the device's own sound is the device's to play.
     if (c.tone === 'device') stopTone();
     else void hearTone(me, c);
@@ -127,13 +131,13 @@ export function Sounds() {
     setDraft({ id: null, name: name.replace(/\.[^.]+$/, '').slice(0, 40), file: blob, sound, edit: newTone(seconds) });
   };
   const full = (sounds?.length ?? 0) >= mostSounds(lite);
-  const room = () => {
+  const roomFor = () => {
     stopTone();
     setNote(full ? w.t('tones.full', { most: mostSounds(lite) }) : null);
     return !full;
   };
   const pick = async () => {
-    if (!room()) return;
+    if (!roomFor()) return;
     const f = await chooseSound(w);
     if (!f) return;
     if ('problem' in f) return setNote(f.problem);
@@ -159,6 +163,43 @@ export function Sounds() {
   const mine = picked?.tone === 'own' ? sounds?.find((s) => s.id === picked.own) : undefined;
   const mayLike = ours(value) || !!mine;
   const liked = favourites.includes(value);
+  // From the next room: what really rings here, also where a kind or a person follows its group.
+  const rings: Pick = picked ?? (person ? choiceFor(choices, 'calls') : group ? choiceFor(choices, group, kind) : { tone: 'device' });
+  const ringing = rings.tone === 'own' ? sounds?.find((s) => s.id === rings.own) : undefined;
+  // A test alert rings with the group's sound: it can stand for the device's own only where the group has it too.
+  const testable = rings.tone === 'device' ? choiceFor(choices, person ? 'calls' : (group ?? 'messages')).tone === 'device' : ours(rings.tone) || !!ringing;
+  const best = notice.sounds.room.furthest[0] as YuhShiSound;
+  const stronger = ringing ? louder(ringing.file ? ringing.edit : { ...newTone(ringing.seconds), volume: ringing.edit.volume, middle: ringing.edit.middle }) : null;
+  const changed = () => setRoom((r) => r && { ...r, changed: true });
+  const roomBack = () => {
+    if (!room) return;
+    setPeople(room.people);
+    void keepPeople(me, room.people);
+    change(room.choices);
+    if (room.sound) void keepSound(room.sound, lite).then(load);
+    setRoom({ ...room, changed: false });
+  };
+  const help: Help | null = ringing && stronger ? {
+    label: w.t('room.louder', { sound: ringing.name }),
+    done: w.t('room.louderDone', { sound: ringing.name }),
+    go: async () => {
+      const sound = await readSound(ringing.file ?? ringing.made);
+      if (!sound) return false;
+      const made = renderTone(sound, OWN.sampleRate, stronger);
+      if (!(await keepSound({ ...ringing, seconds: made[0]!.length / OWN.sampleRate, edit: stronger, beats: beats(made, OWN.sampleRate), made: new Blob([wav(made, OWN.sampleRate)], { type: 'audio/wav' }) }, lite).catch(() => false))) return false;
+      await load();
+      changed();
+      return true;
+    },
+  } : rings.tone !== best ? {
+    label: w.t('room.use', { sound: w.t(`tones.${best}`) }),
+    done: w.t('room.useDone', { sound: w.t(`tones.${best}`) }),
+    go: async () => {
+      choose(best, false);
+      changed();
+      return true;
+    },
+  } : null;
   const like = () => {
     const next = liked ? favourites.filter((f) => f !== value) : [...favourites, value];
     setFavourites(next);
@@ -179,7 +220,7 @@ export function Sounds() {
   const add = own ? (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
       <Button size="sm" variant="secondary" icon="sound" label={w.t('tones.pick')} loading={reading} onPress={() => void pick()} testID="tones-pick" />
-      <Record label={w.t('tones.record')} onStart={room} onNote={setNote} onDone={(b) => void open(b, w.t('tone.new'))} testID="tones-record" />
+      <Record label={w.t('tones.record')} onStart={roomFor} onNote={setNote} onDone={(b) => void open(b, w.t('tone.new'))} testID="tones-record" />
     </View>
   ) : <Text variant="body.secondary" tone="secondary" testID="tones-phone">{w.t('tones.phoneSoon')}</Text>;
   return (
@@ -235,19 +276,20 @@ export function Sounds() {
       </Section>
       <Padded><Button variant="ghost" size="sm" label={w.t('tones.reset')} onPress={() => { setPeople({}); void keepPeople(me, {}); changeAll({}, w.t('tones.resetDone')); }} testID="tones-reset" /></Padded>
 
-      <AppSheet open={(group !== null || person !== null) && !draft && !(inside && !kind)} title={person ? w.t('tones.personRings', { name: person.name }) : kind ? w.t('tones.choose', { group: kindWord(kind) }) : group ? w.t('tones.choose', { group: w.t(`tones.group.${group}` as WordKey) }) : ''} onClose={() => { stopTone(); setNote(null); if (kind && inside) return setKind(null); setKind(null); setGroup(null); setPerson(null); }} testID="tones-sheet" footer={kind || person ? undefined : <Button fullWidth variant="secondary" label={w.t('tones.useAll')} onPress={() => { changeAll(Object.fromEntries(NOTICE_GROUPS.map((g) => [g, picked ?? { tone: 'device' }])), w.t('tones.usedAll')); }} testID="tones-use-all" />}>
+      <AppSheet open={(group !== null || person !== null) && !draft && !room && !(inside && !kind)} title={person ? w.t('tones.personRings', { name: person.name }) : kind ? w.t('tones.choose', { group: kindWord(kind) }) : group ? w.t('tones.choose', { group: w.t(`tones.group.${group}` as WordKey) }) : ''} onClose={() => { stopTone(); setNote(null); if (kind && inside) return setKind(null); setKind(null); setGroup(null); setPerson(null); }} testID="tones-sheet" footer={kind || person ? undefined : <Button fullWidth variant="secondary" label={w.t('tones.useAll')} onPress={() => { changeAll(Object.fromEntries(NOTICE_GROUPS.map((g) => [g, picked ?? { tone: 'device' }])), w.t('tones.usedAll')); }} testID="tones-use-all" />}>
         <View style={{ gap: space.lg, paddingBottom: space.md }}>
           {say}
           {favourites.length ? <Text variant="label.control" aria-hidden>{w.t('tones.favourites')}</Text> : null}
-          {favourites.length ? <Choice flush layout="full" label={w.t('tones.favourites')} options={[...oursAll, ...mineAll].filter((o) => isFavourite(o.value))} value={value} onChange={choose} testID="tones-favourites" /> : null}
-          <Choice flush layout="full" order={{ fixed: 'scale' }} label={w.t('tones.basic')} options={[...(person || kind ? [{ value: 'others', label: person ? w.t('tones.asOthers') : w.t('tones.asGroup', { group: groupWord }) }] : []), ...(['device', 'vibrate', 'silent'] as const).map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }))]} value={value} onChange={choose} testID="tones-basic" />
+          {favourites.length ? <Choice flush layout="full" label={w.t('tones.favourites')} options={[...oursAll, ...mineAll].filter((o) => isFavourite(o.value))} value={value} onChange={(v) => choose(v)} testID="tones-favourites" /> : null}
+          <Choice flush layout="full" order={{ fixed: 'scale' }} label={w.t('tones.basic')} options={[...(person || kind ? [{ value: 'others', label: person ? w.t('tones.asOthers') : w.t('tones.asGroup', { group: groupWord }) }] : []), ...(['device', 'vibrate', 'silent'] as const).map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }))]} value={value} onChange={(v) => choose(v)} testID="tones-basic" />
           {mayLike ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon={liked ? 'close' : 'add'} label={w.t(liked ? 'tones.unlike' : 'tones.like', { sound: nameOf(picked) })} onPress={like} testID="tones-like" /></View> : null}
+          {testable ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="sound" label={w.t('room.open')} onPress={() => { stopTone(); setNote(null); setRoom({ choices, people, sound: ringing, changed: false }); }} testID="room-open" /></View> : null}
           {mineAll.some((o) => !isFavourite(o.value)) ? <Text variant="label.control" aria-hidden>{w.t('tones.yours')}</Text> : null}
-          {mineAll.some((o) => !isFavourite(o.value)) ? <Choice flush layout="full" label={w.t('tones.yours')} options={mineAll.filter((o) => !isFavourite(o.value))} value={value} onChange={choose} testID="tones-mine" /> : null}
+          {mineAll.some((o) => !isFavourite(o.value)) ? <Choice flush layout="full" label={w.t('tones.yours')} options={mineAll.filter((o) => !isFavourite(o.value))} value={value} onChange={(v) => choose(v)} testID="tones-mine" /> : null}
           {mine ? <Button size="sm" variant="secondary" icon="edit" label={w.t('tones.edit', { sound: mine.name })} onPress={() => void edit(mine)} testID="tones-edit" /> : null}
           {add}
           {oursAll.some((o) => !isFavourite(o.value)) ? <Text variant="label.control" aria-hidden>{w.t('tones.yuhshi')}</Text> : null}
-          {oursAll.some((o) => !isFavourite(o.value)) ? <Choice flush layout="full" label={w.t('tones.yuhshi')} options={oursAll.filter((o) => !isFavourite(o.value))} value={value} onChange={choose} testID="tones-ours" /> : null}
+          {oursAll.some((o) => !isFavourite(o.value)) ? <Choice flush layout="full" label={w.t('tones.yuhshi')} options={oursAll.filter((o) => !isFavourite(o.value))} value={value} onChange={(v) => choose(v)} testID="tones-ours" /> : null}
           {group && !kind && kindsOf(group).length ? <Row icon="settings" title={w.t('tones.inside')} detail={w.t('tones.insideLine')} onPress={() => { stopTone(); setNote(null); setBefore(null); setInside(true); }} testID="tones-inside" /> : null}
         </View>
       </AppSheet>
@@ -262,6 +304,7 @@ export function Sounds() {
           <Choice flush layout="list" label={w.t('tones.sets')} options={TONE_SETS.map((s) => ({ value: s, label: w.t(`tones.set.${s}`), hint: w.t(`tones.setHint.${s}`) }))} value={setNow} onChange={(s) => { setSets(false); changeAll(fromSet(s), w.t('tones.setDone', { set: w.t(`tones.set.${s}`) })); void hearTone(me, choiceFor(fromSet(s), 'messages')); }} testID="tones-set" />
         </View>
       </AppSheet>
+      {room && (group || person) ? <RoomTest owner={me} choice={rings} name={nameOf(rings)} group={person ? 'calls' : (group ?? 'calls')} help={help} onBack={room.changed ? roomBack : null} onClose={() => { stopTone(); setRoom(null); }} /> : null}
       {draft ? (
         <ToneEditor
           draft={draft}

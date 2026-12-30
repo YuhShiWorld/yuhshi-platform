@@ -39,6 +39,7 @@ STATES += [(P + 'install-size' + n, '/settings', True, P + 'install-size' + n) f
 STATES += [(P + 'not-here', '/settings', True, P + 'not-here')]
 STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) for n in ('', '-none')]
 STATES += [(P + 'hour' + n, '/notifications', True, P + 'hour' + n) for n in ('', '-on', '-hidden', '-ask', '-problem')]
+STATES += [(P + 'room' + n, SOUNDS, True, P + 'room' + n) for n in ('', '-soon', '-ask', '-missed', '-changed', '-furthest', '-heard', '-off')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -485,6 +486,26 @@ def prepare(page, setup):
         if n in ('sheet', 'choose', 'made'):
             tid('tones-calls').click()
             tid('tones-basic').wait_for()
+        if n.startswith('room'):
+            tid('tones-messages').click()
+            tid('tones-basic').wait_for()
+            if n != 'room-off':
+                tid('tones-ours-breath' if n == 'room-furthest' else 'tones-ours-bell').click()
+            tid('room-open').click()
+            tid('room-off' if n == 'room-off' else 'room-start').wait_for()
+            if n not in ('room', 'room-off'):
+                # The half minute of the test goes by at once.
+                page.clock.install()
+                tid('room-start').click()
+                tid('room-left').wait_for()
+            if n not in ('room', 'room-off', 'room-soon'):
+                page.clock.run_for(40000)
+                tid('room-yes').wait_for()
+                page.clock.resume()
+                tid('room-yes' if n == 'room-heard' else 'room-no').click() if n != 'room-ask' else None
+            if n == 'room-changed':
+                tid('room-help').click()
+                tid('room-said').wait_for()
         if n == 'choose':
             tid('tones-ours').get_by_text('Bell').or_(tid('tones-ours').get_by_text('جرس')).first.click()
         if n in ('editor', 'tools', 'made', 'bad-file', 'join', 'joined', 'take'):
@@ -531,6 +552,10 @@ def check(page, name):
             out.append(f'the group does not say that one kind inside is different: {said!r}')
     if name == P + 'set-on' and not page.get_by_test_id('tones-note').count():
         out.append('nothing says which set is on')
+    if name == P + 'first-tap':
+        page.wait_for_timeout(500)
+        if page.get_by_test_id('tones-blocked').count():
+            out.append('it still asks for a first tap after one')
     if name == P + 'made' and not page.get_by_test_id('tones-note').count():
         out.append('nothing says that the sound was saved')
     if name.startswith(P + 'top') and '-coming' not in name and '-waiting' not in name:

@@ -362,12 +362,14 @@ export function pushModule(ctx: AppContext) {
       }) });
     });
 
-    app.post('/v1/me/push/test', async (req, reply) => {
+    app.post<{ Body: { group?: unknown } }>('/v1/me/push/test', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
       if (!s) return reply;
       const d = (await db.query<Device>(`${DEVICES} AND d.session_id = $1`, [s.sessionId, ctx.now().toISOString()]))[0];
       const u = (await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [s.userId]))[0];
-      const r = d ? await sendOne(ctx, d, { id: 'test', noDot: true, title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true, sound: soundTo(d, 'messages', pushPrefs(u?.push_prefs).sounds), group: 'messages' }) : 'gone';
+      // The group whose sound is being tried; messages where none was named.
+      const group = NOTICE_GROUPS.find((g) => g === req.body?.group) ?? 'messages';
+      const r = d ? await sendOne(ctx, d, { id: 'test', noDot: true, title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true, sound: soundTo(d, group, pushPrefs(u?.push_prefs).sounds), group }) : 'gone';
       if (r === 'gone' && d) await db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
       return r === 'ok' ? reply.send({ ok: true }) : fail(reply, r === 'later' ? 'unavailable' : 'conflict', r === 'later' ? 'The alert couldn’t be sent just now. Try again in a moment.' : 'Alerts are off on this device. Turn them on again.');
     });

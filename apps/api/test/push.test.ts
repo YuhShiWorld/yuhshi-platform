@@ -243,6 +243,9 @@ describe('alerts', () => {
     await sendAlerts(ctx);
     expect(calls).toHaveLength(2);
     expect((await call('POST', '/v1/me/push/test', ama.token, {})).json()).toEqual({ ok: true });
+    // From the Sounds screen: with the sound of the group being tried.
+    expect((await call('POST', '/v1/me/push/test', ama.token, { group: 'calls' })).json()).toEqual({ ok: true });
+    expect((await call('POST', '/v1/me/push/test', ama.token, { group: 'nothing-like-it' })).json()).toEqual({ ok: true });
     expect((await call('POST', '/v1/me/push/devices/remove', ama.token, {})).json().devices).toEqual([]);
     expect((await call('POST', '/v1/me/push/test', ama.token, {})).statusCode).toBe(409);
   });
