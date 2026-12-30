@@ -1,6 +1,7 @@
 /**
  * A QR code drawn as plain squares (qrcode, MIT), so it works on the web and phones alike and never loads anything.
  * Always dark squares on white with a quiet zone, in both themes, so every phone camera can read it.
+ * Never wider than its place, also with very large text: a code that is cut can't be scanned.
  */
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -21,8 +22,8 @@ export function QrCode({ value, label }: { value: string; label: string }) {
   }, [value]);
   const total = cells.n + QUIET * 2;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ alignSelf: 'center', backgroundColor: neutral.white, borderRadius: parts.card.radius, overflow: 'hidden' }} testID="qr-code">
-      <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${total} ${total}`}>
+    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ alignSelf: 'center', backgroundColor: neutral.white, borderRadius: parts.card.radius, overflow: 'hidden', width: SIZE, maxWidth: '100%', aspectRatio: 1 }} testID="qr-code">
+      <Svg width="100%" height="100%" viewBox={`0 0 ${total} ${total}`}>
         <Rect x={0} y={0} width={total} height={total} fill={neutral.white} />
         {cells.on.map(([x, y]) => (
           <Rect key={`${x}.${y}`} x={x + QUIET} y={y + QUIET} width={1.02} height={1.02} fill={neutral.deepUniverse} />

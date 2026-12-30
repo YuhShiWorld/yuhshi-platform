@@ -1,4 +1,6 @@
 import { randomInt } from 'node:crypto';
+import { newPhone } from '@yuhshi/registers/new-phone';
+import { isSealed } from './new-phone';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
@@ -366,7 +368,7 @@ export function recoveryModule(ctx: AppContext) {
 
     // YuhShi on an iPhone's Home Screen starts signed out (NOTICE 116): a code made here signs in there. It stands in the
     // same table as an approval that was already given, with the session it came from, and only its hash is kept.
-    app.post('/v1/me/home-code', async (req, reply) => {
+    app.post<{ Body: { bring?: unknown } | undefined }>('/v1/me/home-code', async (req, reply) => {
       const session = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!session) return reply;
       const now = ctx.now();
@@ -374,14 +376,17 @@ export function recoveryModule(ctx: AppContext) {
       if (!here || here.shared) return fail(reply, 'forbidden', 'A shared device can\'t let another one in.');
       // Letting a new device in is a sensitive change: Confirm it's you first.
       if (!(await requireConfirmed(ctx.db, now, session.sessionId, reply))) return reply;
+      // For a new phone, with the choices sealed by the device that asks (NOTICE 67): YuhShi can't read them.
+      const bring = req.body?.bring;
+      if (bring !== undefined && !isSealed(bring)) return fail(reply, 'invalid', 'Those choices can\'t be taken along.');
       const h = SECURITY.homeCode;
       const code = Array.from({ length: h.length }, () => h.letters[randomInt(h.letters.length)]).join('');
       const until = new Date(now.getTime() + h.minutes * 60_000).toISOString();
-      await ctx.db.query("UPDATE device_approvals SET status = 'declined' WHERE user_id = $1 AND status = 'approved' AND approved_by LIKE 'home:%'", [session.userId]);
-      await ctx.db.query("INSERT INTO device_approvals (id, user_id, code_hash, poll_hash, device_name, status, approved_by, created_at, expires_at) VALUES ($1, $2, $3, $4, NULL, 'approved', $5, $6, $7)", [
-        newId('approval', now.getTime()), session.userId, codeHash(code), hashToken(randomToken()), `home:${session.sessionId}`, now.toISOString(), until,
+      await ctx.db.query("UPDATE device_approvals SET status = CASE WHEN status = 'approved' THEN 'declined' ELSE status END, bring = NULL WHERE user_id = $1 AND approved_by LIKE 'home:%' AND (status = 'approved' OR bring IS NOT NULL)", [session.userId]);
+      await ctx.db.query("INSERT INTO device_approvals (id, user_id, code_hash, poll_hash, device_name, status, approved_by, created_at, expires_at, bring) VALUES ($1, $2, $3, $4, NULL, 'approved', $5, $6, $7, $8)", [
+        newId('approval', now.getTime()), session.userId, codeHash(code), hashToken(randomToken()), `home:${session.sessionId}`, now.toISOString(), until, bring ?? null,
       ]);
-      return reply.send({ ok: true, code, until });
+      return reply.send({ ok: true, code, until, url: `${appOrigin(ctx.siteOrigin)}${newPhone.address}` });
     });
 
     app.post<{ Body: { code?: unknown; deviceName?: unknown; cookie?: unknown } }>('/v1/auth/home-code', async (req, reply) => {

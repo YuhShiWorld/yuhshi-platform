@@ -161,4 +161,12 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX alarms_near ON alarms (starts_at);
     `,
   },
+  {
+    id: 'notice_013_new_phone',
+    sql: `
+      -- New phone: the choices the old device sealed with a key that only stands in its code. Taken once, or gone with the code.
+      ALTER TABLE device_approvals ADD COLUMN bring text;
+      CREATE INDEX device_approvals_bring ON device_approvals (expires_at) WHERE bring IS NOT NULL;
+    `,
+  },
 ];

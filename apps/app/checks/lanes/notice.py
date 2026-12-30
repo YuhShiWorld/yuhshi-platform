@@ -41,6 +41,9 @@ STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) f
 STATES += [(P + 'hour' + n, '/notifications', True, P + 'hour' + n) for n in ('', '-on', '-hidden', '-ask', '-problem')]
 STATES += [(P + 'room' + n, SOUNDS, True, P + 'room' + n) for n in ('', '-soon', '-ask', '-missed', '-changed', '-furthest', '-heard', '-off')]
 STATES += [(P + 'saved' + n, '/settings/video', True, P + 'saved' + n) for n in ('-no', '-refused', '-week')]
+STATES += [(P + 'move' + n, '/settings/new-phone', n != '-scanned', P + 'move' + n) for n in ('', '-code', '-there', '-ask', '-came', '-ended', '-scanned')]
+# Sealed with the key A…A: nothing but two notes, so the choices of the check stay as they are.
+SEALED = 's1.AwMDAwMDAwMDAwMD.4xFCBvA3ELJXRXBw3gX8Yp3J_35KbL4R3oCGi62Bu395-_3FcoBx1NCINjKO9OalaICkijrXUvVJGAvBTGrodLRo-fomkG43-v5tLwSQTSivgEAqf27Opcqz_siYGrZZWxQmRJ62er-LAncSzt1-HFQkDmWPs3uotLf63PETjBzCtQ6ugv5SZ6z7bfr3KJ8Sg2KUp-vQpMwh'
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -114,8 +117,12 @@ def answer(api, method, path, req):
         chat = lambda name: say(f'{name} wrote to you in YuhChat', f'كتب لك {name} في YuhChat')
         items = [one(1, 'chat', '24T12:10', chat(long)), one(2, 'chat', '24T23:30', chat('Kofi Boateng')), one(3, 'order-moved', '23T14:00', say('Something new in YuhShi', 'جديد في YuhShi')), one(4, 'stamp', '23T10:00', say('You have a new stamp', 'لديك ختم جديد')), one(5, 'chat', '22T18:20', chat('Efe Adeyemi')), one(6, 'missed-call', '22T09:00', say('You missed a call from Kofi Boateng', 'فاتتك مكالمة من Kofi Boateng')), one(7, 'chat', '21T16:00', chat('Lina Haddad')), one(8, 'chat', '20T11:00', chat('Kofi Boateng')), one(9, 'chat', '20T08:00', chat(long))]
         return 200, {'ok': True, 'zone': 'Africa/Douala', 'items': [] if setup.endswith('-none') else items}
+    if path == '/v1/me/new-phone':
+        if method == 'GET':
+            return 200, {'ok': True, 'state': 'there' if setup.endswith('-there') else 'waiting'}
+        return (404, {'ok': False, 'code': 'notFound', 'message': 'no'}) if setup.endswith('-ended') else (200, {'ok': True, 'bring': SEALED})
     if path == '/v1/me/home-code':
-        return 200, {'ok': True, 'code': 'KMP7QXW4RT', 'until': (datetime.now(timezone.utc) + timedelta(minutes=10)).strftime('%Y-%m-%dT%H:%M:%S.000Z')}
+        return 200, {'ok': True, 'url': 'https://app.yuhshi.com/settings/new-phone', 'code': 'KMP7QXW4RT', 'until': (datetime.now(timezone.utc) + timedelta(minutes=10)).strftime('%Y-%m-%dT%H:%M:%S.000Z')}
     if path == '/v1/auth/home-code':
         return 422, {'ok': False, 'code': 'invalid', 'field': 'code', 'message': 'no'}
     if path == '/v1/me/emails' and 'no-service' in setup:
@@ -201,6 +208,18 @@ def prepare(page, setup):
         else:
             tid('here-do-lite').click()
             tid('lite-until' if n == 'day-trying' else 'lite-day').wait_for()
+    elif n.startswith('move'):
+        if n in ('move-ask', 'move-came', 'move-ended', 'move-scanned'):
+            page.goto('/'.join(page.url.split('/')[:3]) + '/settings/new-phone?x=1#code=KMP7QXW4RT&key=' + 'A' * 43)
+            tid('scanned-go' if n == 'move-scanned' else 'new-phone-bring').wait_for()
+            if n in ('move-came', 'move-ended'):
+                tid('new-phone-bring').click()
+                tid('new-phone-came' if n == 'move-came' else 'new-phone-problem').wait_for()
+        else:
+            tid('new-phone-show').wait_for()
+            if n != 'move':
+                tid('new-phone-show').click()
+                tid('new-phone-there' if n == 'move-there' else 'new-phone-until').wait_for()
     elif n.startswith('saved'):
         page.add_init_script(f"window.__yuhPermissions = {{ camera: 'granted', microphone: 'granted' }}; window.__yuhPush = 'off'; window.__yuhInstall = '{'ios' if n == 'saved-week' else 'other'}'; Object.defineProperty(navigator, 'storage', {{ configurable: true, value: {{ persisted: async () => false, persist: async () => false, estimate: async () => ({{ usage: 60e6, quota: 2e9 }}) }} }});")
         if n == 'saved-week':

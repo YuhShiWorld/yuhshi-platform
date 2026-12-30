@@ -357,7 +357,7 @@
    "codeDigits": 6
   },
   "homeCode": {
-   "what": "A code made on a signed-in device that signs in YuhShi on the Home Screen of the same iPhone, where Apple keeps no sign-in from Safari (NOTICE 116). Made only after Confirm it's you, never on a shared device; works once; a new one, signing out or pausing the account ends it. The new sign-in is always told.",
+   "what": "A code made on a signed-in device that signs in YuhShi on the Home Screen of the same iPhone, where Apple keeps no sign-in from Safari (NOTICE 116). Made only after Confirm it's you, never on a shared device; works once; a new one, signing out or pausing the account ends it. The new sign-in is always told. The same code, scanned, signs in a new phone (NOTICE 67; registers/new-phone.v1.json).",
    "minutes": 10,
    "letters": "BCDFGHJKMNPQRTVWXY346789",
    "length": 10

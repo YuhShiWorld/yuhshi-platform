@@ -45,6 +45,7 @@
     "./support": "./src/support.ts",
     "./push": "./src/push.ts",
     "./notice": "./src/notice.ts",
+    "./new-phone": "./src/new-phone.ts",
     "./this-device": "./src/this-device.ts",
     "./emails": "./src/emails.ts",
     "./permissions": "./src/permissions.ts",

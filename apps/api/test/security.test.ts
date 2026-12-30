@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { aesGcmSealer } from '@yuhshi/sync';
 import { buildServer } from '../src/server';
 import { passwordProblem, reminderPoints, safeReminder } from '../src/sign-in';
 import { base32, fromBase32, otpauthUri, stepOf, totpAt, totpStep } from '../src/two-step';
@@ -432,6 +433,66 @@ describe('a code for the Home Screen of the same iPhone (NOTICE 116)', () => {
     expect((await make(ama.sessionToken)).statusCode).toBe(403);
     await db.query('UPDATE sessions SET shared = false, revoked_at = $2 WHERE user_id = $1', [ama.userId, clock.toISOString()]);
     expect((await use(gone)).statusCode).toBe(422);
+  });
+});
+
+describe('a new phone, with the choices of the old one (NOTICE 67)', () => {
+  const key = Buffer.alloc(32, 7).toString('base64url');
+  const make = (token: string, bring?: unknown) => app.inject({ method: 'POST', url: '/v1/me/home-code', headers: auth(token), payload: { bring } });
+  const use = async (code: string) => (await app.inject({ method: 'POST', url: '/v1/auth/home-code', payload: { code, deviceName: 'Chrome on Android' } })).json() as { sessionToken: string; userId: string };
+  const take = (token: string, code: string) => app.inject({ method: 'POST', url: '/v1/me/new-phone', headers: auth(token), payload: { code } });
+  const state = async (token: string) => (await app.inject({ url: '/v1/me/new-phone', headers: auth(token) })).json().state;
+  const kept = async () => (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM device_approvals WHERE bring IS NOT NULL'))[0]!.n;
+
+  it('signs in, hands over what was sealed once, and the old device hears of it', async () => {
+    const ama = await signUp('ama@example.com', 'ama.m');
+    const sealed = await aesGcmSealer(key).seal(JSON.stringify({ v: 1, prefs: { theme: 'dark' } }));
+    expect((await make(ama.sessionToken, sealed)).json().code).toBe('confirmNeeded');
+    await confirmWithPassword(ama.sessionToken);
+    const made = (await make(ama.sessionToken, sealed)).json();
+    expect(made.url).toBe('https://app.yuhshi.com/settings/new-phone');
+    expect(await state(ama.sessionToken)).toBe('waiting');
+    // The device that made it can't take it.
+    expect((await take(ama.sessionToken, made.code)).statusCode).toBe(404);
+    const there = await use(made.code);
+    expect(there.userId).toBe(ama.userId);
+    expect(await state(ama.sessionToken)).toBe('waiting');
+    const got = (await take(there.sessionToken, made.code)).json();
+    expect(await aesGcmSealer(key).open(got.bring)).toContain('dark');
+    expect(await state(ama.sessionToken)).toBe('there');
+    expect(await kept()).toBe(0);
+    expect((await take(there.sessionToken, made.code)).statusCode).toBe(404);
+  });
+  it('brings only the choices where the new phone is signed in already, and then signs nobody in any more', async () => {
+    const ama = await signUp('ama@example.com', 'ama.m');
+    await confirmWithPassword(ama.sessionToken);
+    const phone = await codeSignIn('email', 'ama@example.com');
+    const made = (await make(ama.sessionToken, await aesGcmSealer(key).seal('{}'))).json();
+    expect((await take(phone.sessionToken, made.code)).statusCode).toBe(200);
+    expect((await use(made.code)).sessionToken).toBeUndefined();
+  });
+  it('never goes to another account or a shared device, and goes with its time or the next code', async () => {
+    const ama = await signUp('ama@example.com', 'ama.m');
+    const kofi = await signUp('kofi@example.com', 'kofi.b');
+    await confirmWithPassword(ama.sessionToken);
+    const sealed = await aesGcmSealer(key).seal('{}');
+    const first = (await make(ama.sessionToken, sealed)).json().code;
+    expect((await take(kofi.sessionToken, first)).statusCode).toBe(404);
+    const shared = await codeSignIn('email', 'ama@example.com');
+    await db.query('UPDATE sessions SET shared = true WHERE token_hash = $1', [(await import('../src/auth')).hashToken(shared.sessionToken)]);
+    expect((await take(shared.sessionToken, first)).statusCode).toBe(403);
+    await make(ama.sessionToken, sealed);
+    expect(await kept()).toBe(1);
+    clock = new Date(clock.getTime() + 10 * 60_000 + 1);
+    expect(await state(ama.sessionToken)).toBe('ended');
+    await app.laneJobs.find((j) => j.name === 'new-phone-forget')!.run();
+    expect(await kept()).toBe(0);
+  });
+  it('takes nothing that isn’t sealed, and nothing too big', async () => {
+    const ama = await signUp('ama@example.com', 'ama.m');
+    await confirmWithPassword(ama.sessionToken);
+    for (const bad of [{ theme: 'dark' }, '{"theme":"dark"}', `s1.${'a'.repeat(16)}.${'a'.repeat(30_000)}`]) expect((await make(ama.sessionToken, bad)).statusCode).toBe(422);
+    expect((await make(ama.sessionToken)).statusCode).toBe(200);
   });
 });
 

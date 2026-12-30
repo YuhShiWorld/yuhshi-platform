@@ -19,6 +19,7 @@ import { Recover } from './Recover';
 import { InsideSheet, useInsideName } from '../components/InsideApp';
 import { QrCode } from '../components/QrCode';
 import { onAppleHome } from '../install';
+import { agree, hold, peekHeld, takeHeld } from '../new-phone';
 import { Footer } from '../components/Footer';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
 import { needOnline, needWords } from '../needs';
@@ -31,6 +32,7 @@ type Step =
   | { kind: 'username' }
   | { kind: 'device'; mode: 'other' | 'qr'; id?: string; poll?: string; code?: string; qrUrl?: string; status?: 'waiting' | 'declined' | 'expired' }
   | { kind: 'home-code' }
+  | { kind: 'scanned' }
   | { kind: 'recover' }
   | { kind: 'language' }
   | { kind: 'help' }
@@ -125,6 +127,7 @@ export function SignIn() {
     username: 'signIn.withUsername',
     device: 'device.title',
     'home-code': 'homeCode.enter',
+    scanned: 'newPhone.title',
     recover: 'recover.title',
     language: 'signIn.languageAndCountry',
     help: 'help.title',
@@ -149,6 +152,8 @@ export function SignIn() {
     }
     if (arrivedAt.current.startsWith('/recover')) return setStep({ kind: 'recover' });
     if (hash.twostep) return setStep({ kind: 'two-step', ticket: hash.twostep, app: hash.app === '1', keys: hash.keys === '1', way: 'outside' });
+    // The code of Settings › New phone, scanned with this phone's camera. Nothing happens before the person says yes.
+    if (hold(hash)) return setStep({ kind: 'scanned' });
     const token = hash.token ?? hash.confirm;
     if (!token) return;
     setStep({ kind: 'finishing' });
@@ -247,14 +252,22 @@ export function SignIn() {
   }
 
   /** A code made where YuhShi is signed in already (an iPhone's Home Screen starts signed out). */
-  async function finishHomeCode() {
-    if (!code.trim() || offline) return;
+  async function finishHomeCode(given = code) {
+    if (!given.trim() || offline) return;
     setFieldError(undefined);
     setBusy('home-code');
-    const res = await session.api.post<SignedInData>('/v1/auth/home-code', { code, deviceName: platform.deviceName(), cookie: platform.kind === 'web' });
+    const res = await session.api.post<SignedInData>('/v1/auth/home-code', { code: given, deviceName: platform.deviceName(), cookie: platform.kind === 'web' });
     setBusy(null);
-    if (res.ok) return finish(res.data, 'home-code');
-    if (res.field === 'code') return setFieldError(w.t('homeCode.wrong'));
+    if (res.ok) {
+      if (step.kind === 'scanned') agree();
+      return finish(res.data, 'home-code');
+    }
+    if (res.field === 'code') {
+      if (step.kind !== 'scanned') return setFieldError(w.t('homeCode.wrong'));
+      takeHeld();
+      reset();
+      return setNotice({ tone: 'warning', text: w.t('newPhone.ended') });
+    }
     failed(res);
   }
 
@@ -529,6 +542,18 @@ export function SignIn() {
           <Waiting label={w.t('device.waiting')} longerLabel={w.t('device.waitingLonger')} />
         )}
         {ended ? <Button fullWidth label={w.t('device.again')} onPress={() => void startDevice(step.mode)} loading={busy === 'device'} /> : null}
+      </>,
+    );
+  }
+
+  if (step.kind === 'scanned') {
+    return stepPage(
+      w.t('newPhone.title'),
+      'signin-scanned',
+      <>
+        <Text variant="body.primary">{w.t('newPhone.signIn')}</Text>
+        <Banner tone="info" icon="safety" message={w.t('newPhone.yours')} testID="scanned-yours" />
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('newPhone.signInDo')} loading={busy === 'home-code'} onPress={() => void finishHomeCode(peekHeld()?.code ?? '')} testID="scanned-go" />
       </>,
     );
   }
