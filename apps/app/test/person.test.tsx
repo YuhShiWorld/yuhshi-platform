@@ -110,7 +110,7 @@ describe('profile and availability', () => {
 const NO_DOOR: Record<string, string> = {
   'components/ProfileHeader.tsx': 'your own', 'components/ChatBar.tsx': 'your own', 'components/SignsSheet.tsx': 'an example', 'screens/Picture.tsx': 'your own',
   'components/YarnReplies.tsx': 'a row that opens the chat with that person', 'components/SearchResults.tsx': 'the row opens the profile', 'screens/Person.tsx': 'the profile itself', 'screens/ProfileModes.tsx': 'the row opens the profile',
-  'calls/IncomingParts.tsx': 'a ringing call', 'calls/IncomingFull.tsx': 'a ringing call', 'screens/Yuhshi.tsx': 'a first meeting: who someone is comes with the YuhShi', 'components/PersonDoor.tsx': 'the door',
+  'calls/IncomingParts.tsx': 'a ringing call', 'calls/IncomingFull.tsx': 'a ringing call', 'calls/LockedCall.tsx': 'over a locked phone', 'screens/Yuhshi.tsx': 'a first meeting: who someone is comes with the YuhShi', 'components/PersonDoor.tsx': 'the door',
 };
 it('every picture of a person opens their profile, or says why not', () => {
   const root = join(__dirname, '../src');

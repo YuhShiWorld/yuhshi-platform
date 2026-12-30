@@ -2,7 +2,7 @@
 a second call, a call that goes on here, and what is asked before it rings."""
 import os
 P = 'incoming-'
-STATES = [(P + n, '/', True, P + n) for n in ('banner', 'more', 'full', 'full-group', 'reply', 'look', 'moving', 'moving-group', 'offer-group', 'second', 'glow')]
+STATES = [(P + n, '/', True, P + n) for n in ('banner', 'more', 'full', 'full-group', 'reply', 'look', 'moving', 'moving-group', 'offer-group', 'second', 'glow', 'locked', 'locked-hidden', 'locked-call', 'locked-group')]
 STATES += [(P + n, '/discover', True, P + n) for n in ('ask', 'ask-group')]
 STATES += [(P + 'person', '/settings/notifications/sounds', True, P + 'person'), (P + 'easy', '/settings/notifications', True, P + 'easy')]
 AMARA = {'userId': 'usr_go2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'BR', 'languages': ['ig', 'en', 'pt']}
@@ -29,18 +29,18 @@ def answer(api, method, path, req):
     answered = getattr(api, 'incoming_answered', None)
     if path == '/v1/go/ringing':
         call = invite = moving = None
-        if n in ('banner', 'more', 'full', 'reply', 'look', 'glow'):
+        if n in ('banner', 'more', 'full', 'reply', 'look', 'glow', 'locked', 'locked-hidden') or (n == 'locked-call' and not answered):
             call = go('cal_i1', AMARA)
         elif n == 'full-group':
             invite = {'roomId': 'rom_g1', 'host': AMARA, 'others': 3, 'about': 'talk'}
-        elif n == 'offer-group' and not answered:
+        elif n in ('offer-group', 'locked-group') and not answered:
             invite = {'roomId': 'rom_g1', 'host': AMARA, 'others': 3, 'about': None}
         elif n == 'moving':
             moving = go('cal_i3', AMARA, False)
         elif n == 'second':
             call = go('cal_i2', AMARA) if answered else go('cal_i1', KOFI)
         return 200, {'ok': True, 'call': call, 'invite': invite, 'moving': moving, 'movingRoom': {'roomId': 'rom_g1'} if n == 'moving-group' else None}
-    if n == 'offer-group' and path.endswith('/join'):
+    if n in ('offer-group', 'locked-group') and path.endswith('/join'):
         api.incoming_answered = True
         return None
     if n == 'offer-group' and path.endswith('/move'):
@@ -48,7 +48,7 @@ def answer(api, method, path, req):
     if path.endswith('/answer'):
         api.incoming_answered = True
         return 200, {'ok': True, 'call': go('cal_i1', KOFI, False)}
-    if path == '/v1/now/call' and n == 'second':
+    if path == '/v1/now/call' and n in ('second', 'locked-call'):
         return 200, {'ok': True, 'call': go('cal_i1', KOFI, False) if answered else None, 'signals': []}
     if path == '/v1/go/people':
         return 200, {'ok': True, 'people': [{**KOFI, 'country': night()}, AMARA]}
@@ -87,6 +87,15 @@ def prepare(page, setup):
         tid('easy-glow').scroll_into_view_if_needed()
     elif n in ('moving', 'moving-group'):
         tid('go-moving').wait_for(timeout=10000)
+    elif n.startswith('locked'):
+        # What a locked Android phone shows (src/calls/phone.ts): the page draws it when it next hears of the call.
+        page.evaluate("hidden => { globalThis.__yuhPhone = { ringing: null, named: !hidden, locked: true }; }", n == 'locked-hidden')
+        tid('go-incoming-full').wait_for(timeout=10000)
+        tid('lock-cover').wait_for(state='attached')
+        if n in ('locked-call', 'locked-group'):
+            tid('go-swipe').focus()
+            page.keyboard.press('Enter')
+            tid('locked-call').wait_for(timeout=10000)
     else:
         tid('go-incoming').wait_for(timeout=10000)
         if n == 'offer-group':
@@ -132,7 +141,7 @@ def check(page, name):
     if not name.startswith(P):
         return []
     n = name[len(P):]
-    ids = {'banner': ['go-answer', 'go-decline'], 'more': ['go-answer', 'go-decline'], 'glow': ['go-answer', 'go-decline'], 'second': ['go-answer', 'go-decline'], 'full': ['go-full-answer', 'go-full-decline', 'go-full-reply'], 'full-group': ['go-full-answer', 'go-full-decline', 'go-full-reply'], 'look': ['go-full-answer'], 'moving': ['go-here', 'go-not-here']}.get(n, [])
+    ids = {'banner': ['go-answer', 'go-decline'], 'more': ['go-answer', 'go-decline'], 'glow': ['go-answer', 'go-decline'], 'second': ['go-answer', 'go-decline'], 'full': ['go-full-answer', 'go-full-decline', 'go-full-reply'], 'full-group': ['go-full-answer', 'go-full-decline', 'go-full-reply'], 'look': ['go-full-answer'], 'moving': ['go-here', 'go-not-here'], 'locked': ['go-swipe', 'go-full-decline'], 'locked-hidden': ['go-swipe', 'go-full-decline'], 'locked-call': ['locked-leave', 'locked-mic', 'locked-camera', 'locked-sound', 'locked-unlock'], 'locked-group': ['locked-leave', 'locked-mic', 'locked-camera', 'locked-sound', 'locked-unlock']}.get(n, [])
     size = page.viewport_size
     out = []
     for i in ids:

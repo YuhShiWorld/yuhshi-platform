@@ -23,7 +23,8 @@ export interface PhoneSays {
   end: () => void;
 }
 export const NOT_A_PHONE: PhoneNow = { ringing: null, named: true, locked: false };
-export const usePhoneNow = (): PhoneNow => NOT_A_PHONE;
+/** The screen checks try a locked phone in a browser too (checks/lanes/incoming.py). */
+export const usePhoneNow = (): PhoneNow => (globalThis as { __yuhPhone?: PhoneNow }).__yuhPhone ?? NOT_A_PHONE;
 /** What the phone says about a call, also what was pressed before YuhShi stood. */
 export const onPhone = (_says: PhoneSays): (() => void) => () => undefined;
 export const onPhoneMute = (_f: (muted: boolean) => void): (() => void) => () => undefined;

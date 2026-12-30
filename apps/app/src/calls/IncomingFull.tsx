@@ -132,7 +132,9 @@ export function IncomingFull({ c, d, glow = false, locked = false, names = true,
   useEffect(() => {
     if (c.weak) setCamera(false);
   }, [c.weak]);
-  const short = height < P.shortBelow || fontScale > 1.3 || compact;
+  // A long name takes up to three lines: the orbit gives way, so the buttons under it stay whole.
+  const long = locked && c.name.length > 24 && height < P.shortBelow + 220;
+  const short = long || height < P.shortBelow + (locked ? iconSize.md + space.lg : 0) || fontScale > 1.3 || compact;
   const still = reduced || lite || c.quiet;
   const word = w.t(c.ends ? 'ring.endAnswer' : camera ? 'go.answer' : 'ring.answerSound');
   const shown = names || !locked;

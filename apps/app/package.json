@@ -83,5 +83,14 @@
     "typescript": "^7.0.2",
     "vitest": "5.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-notifications"
+        ]
+      }
+    }
+  }
 }

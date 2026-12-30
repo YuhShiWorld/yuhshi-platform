@@ -6,8 +6,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { Avatar, Button, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Text, threadHue, useReducedMotion, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { MediaDot } from '../components/PermissionsHost';
 import { OverCall } from './over';
@@ -42,6 +42,8 @@ export function LockedCall({ title, kind, since, people, self, mirror, soundOn, 
   const reduced = useReducedMotion();
   const { edge, compact } = useSpacing();
   const [, beat] = useState(0);
+  // With more than one other person the pictures end where the tools begin, so nobody sits behind a button.
+  const [foot, setFoot] = useState(0);
   useEffect(() => {
     const t = setInterval(() => beat((n) => n + 1), 1000);
     return () => clearInterval(t);
@@ -53,11 +55,11 @@ export function LockedCall({ title, kind, since, people, self, mirror, soundOn, 
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={unlockPhone} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="locked-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={said}>
         <OnVideo>
-          <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, flexDirection: 'row', flexWrap: 'wrap' }}>
+          <View style={{ position: 'absolute', top: one ? 0 : insets.top + 64, bottom: one ? 0 : foot, start: 0, end: 0, flexDirection: 'row', flexWrap: 'wrap' }}>
             {people.map((p) => (
               <View key={p.id} style={{ flexGrow: 1, flexBasis: people.length > 2 ? '50%' : '100%', minHeight: people.length > 2 ? `${Math.floor(100 / Math.ceil(people.length / 2))}%` : one ? '100%' : '50%' }}>
                 {p.stream ? <VideoTile stream={p.stream} muted={!soundOn} soft={false} label={w.t('now.theirPicture', { name: nameOf(p) })} testID={`locked-${p.id}`} /> : (
-                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Icon name="audio" size={iconSize.md} color={cinema.inkSoft} /></View>
+                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Avatar name={title === null ? 'YuhShi' : p.name.replace(/[\u2066-\u2069]/g, '')} size={people.length > 2 ? 56 : 96} hue={title === null ? brand.spirit : threadHue(p.id)} /></View>
                 )}
               </View>
             ))}
@@ -76,14 +78,14 @@ export function LockedCall({ title, kind, since, people, self, mirror, soundOn, 
                 <MediaDot />
               </View>
             ) : null}
-            <View style={{ gap: space.md }}>
+            <View style={{ gap: space.md }} onLayout={(e) => setFoot(e.nativeEvent.layout.height + insets.bottom + space.lg)}>
               <PassThroughTools testID="locked-tools">
                 <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={onMic} compactIcon testID="locked-mic" />
                 <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={onCamera} compactIcon testID="locked-camera" />
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={onSound} compactIcon testID="locked-sound" />
               </PassThroughTools>
               <View style={{ alignItems: 'center', gap: space.xs }}>
-                <Button size="sm" variant="secondary" icon="lock" label={w.t('phone.unlock')} onPress={() => unlockPhone()} testID="locked-unlock" />
+                <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="lock" label={w.t('phone.unlock')} onPress={() => unlockPhone()} testID="locked-unlock" /></View>
                 <Text variant="meta.footnote" color={cinema.ink} align="center">{w.t('phone.unlockLine')}</Text>
               </View>
             </View>
