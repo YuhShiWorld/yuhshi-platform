@@ -78,7 +78,7 @@ jobs:
         run: |
           # Renovate keeps it current, never older than the Android plugin asks for (9.5 needs 9.6); the file is checked
           # against the sum Gradle publishes for it.
-          V=9.8.0 # gradle-version
+          V=9.9.4 # gradle-version
           for f in "gradle-$V-bin.zip" "gradle-$V-bin.zip.sha256"; do curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors "https://services.gradle.org/distributions/$f" -o "$RUNNER_TEMP/$f"; done
           echo "$(cat "$RUNNER_TEMP/gradle-$V-bin.zip.sha256")  $RUNNER_TEMP/gradle-$V-bin.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/gradle-$V-bin.zip" -d "$RUNNER_TEMP"
