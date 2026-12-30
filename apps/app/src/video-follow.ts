@@ -58,27 +58,32 @@ type Source = { uri: string; headers?: Record<string, string>; contentType?: 'hl
 /**
  * What the player gets: the file as before, a list it follows itself, or nothing while hls.js feeds it (`feed`).
  */
-export function useFollowed(id: string, file: Source, stream: Stream | null | undefined, limit: Plan['limit'], local: boolean): { source: Source | null; feed: string | null; failed: () => void } {
+export function useFollowed(id: string, file: Source, stream: Stream | null | undefined, limit: Plan['limit'], local: boolean, on = true): { source: Source | null; feed: string | null; failed: () => void } {
   const { platform } = useApp();
   const listen = useListening(id);
   const [broken, setBroken] = useState(false);
   const how = stream && !local && !broken ? follower() : null;
   // The first video of a visit starts at once from the file; only Listen only waits for the engine.
-  const [first] = useState(() => how === 'part' && !engine);
-  const [ready, setReady] = useState(!first);
+  // One that only gets ready waits for the engine, so it never fetches its whole file; if it is watched before that, the file.
+  const [first, setFirst] = useState(() => how === 'part' && !engine && on);
+  const [ready, setReady] = useState(() => !(how === 'part' && !engine));
+  const waits = how === 'part' && !ready && !first && !on;
+  useEffect(() => {
+    if (how === 'part' && !ready && on) setFirst(true);
+  }, [how, ready, on]);
   useEffect(() => {
     if (how !== 'part') return;
     let live = true;
-    void readyEngine().then((e) => live && (e ? listen && setReady(true) : setBroken(true)));
+    void readyEngine().then((e) => live && (e ? (listen || !first) && setReady(true) : setBroken(true)));
     return () => void (live = false);
-  }, [how, listen]);
+  }, [how, listen, first]);
   const uri = streamUri(platform.apiBase, id, limit, listen);
   return useMemo(() => {
     const failed = () => setBroken(true);
     if (how === 'self') return { source: { uri, contentType: 'hls' as const, ...(file.headers ? { headers: file.headers } : {}) }, feed: null, failed };
     if (how === 'part' && ready) return { source: null, feed: uri, failed };
-    return { source: file, feed: null, failed };
-  }, [how, ready, uri, file]);
+    return { source: waits ? null : file, feed: null, failed };
+  }, [how, ready, waits, uri, file]);
 }
 
 /** Feeds the player from the list, goes back to the file when that fails, and carries on from the same moment. */
@@ -104,13 +109,23 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
           if (status !== 'readyToPlay') return;
           if (at && Math.abs(player.currentTime - at) > 1) player.currentTime = at;
           if (wants.current) player.play();
+          // One that only gets ready stays still: a changed source starts by itself in a browser.
+          else player.pause();
           seek?.remove();
         })
       : null;
+    // A browser loads the new source twice (the player puts it in, then the page draws it), and says it is ready only once:
+    // so for a moment the <video> itself is asked.
+    const el = seek && Platform.OS === 'web' ? document.querySelector<HTMLVideoElement>(`[data-testid="video-player-${id}"] video`) : null;
+    const again = () => (wants.current ? player.play() : player.pause());
+    el?.addEventListener('canplay', again);
+    const settled = setTimeout(() => el?.removeEventListener('canplay', again), 1500);
     let last = at ?? 0;
     const watch = setInterval(() => (last = player.currentTime || last), 500);
     return () => {
       seek?.remove();
+      clearTimeout(settled);
+      el?.removeEventListener('canplay', again);
       clearInterval(watch);
       stood.set(id, last > 0.5 ? last : 0);
       // Kept only for the player that takes over at once, never for the next visit to this video.
@@ -127,11 +142,18 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
   useEffect(() => {
     if (!feed || !engine || Platform.OS !== 'web') return;
     let hls: Hls | null = null;
+    // It lets go of the <video> before the file goes in: letting go after it emptied the file again and the video stood still.
+    const giveUp = () => {
+      hls?.destroy();
+      hls = null;
+      list.current = null;
+      failed();
+    };
     let tries = 0;
     let refused = 0;
     const start = () => {
       const el = document.querySelector<HTMLVideoElement>(`[data-testid="video-player-${id}"] video, video[data-testid="video-player-${id}"]`);
-      if (!el) return void (tries++ < 40 ? (timer = setTimeout(start, 25)) : failed());
+      if (!el) return void (tries++ < 40 ? (timer = setTimeout(start, 25)) : giveUp());
       const E = engine!;
       // No more ahead than a swipe away wastes; never a larger picture than it is shown.
       hls = new E({ enableWorker: true, maxBufferLength: wants.current ? video.stream.aheadSeconds : video.stream.waitingSeconds, maxMaxBufferLength: video.stream.aheadSeconds * 2, capLevelToPlayerSize: true, startPosition: stood.get(id) || -1 });
@@ -141,10 +163,10 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
       hls.on(E.Events.ERROR, (_e, d) => {
         // The server says no to a piece before anything played: the file at once, not after hls.js's own patient tries.
         // Slowness and a lost connection are waited out, since a whole file would be slower still.
-        if (!d.fatal) return void ((d.response?.code ?? 0) >= 400 && el.readyState < 2 && ++refused >= 2 && failed());
+        if (!d.fatal) return void ((d.response?.code ?? 0) >= 400 && el.readyState < 2 && ++refused >= 2 && giveUp());
         // Once more after a broken connection or picture; then the file.
         if (tries++ < 42 && d.type === E.ErrorTypes.MEDIA_ERROR) return hls!.recoverMediaError();
-        failed();
+        giveUp();
       });
       list.current = hls;
       hls.loadSource(feed);

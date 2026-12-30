@@ -22,7 +22,7 @@ export function usePlaying({ id, copy, localUri, stream, limit = Infinity, loudn
   const remote = useVideoSource(id, copy);
   const file = useMemo(() => (localUri ? { uri: localUri } : remote), [localUri, remote]);
   // Its sizes, once YuhShi's server has made them (rule "video-stream"); else the file, as before.
-  const { source, feed, failed } = useFollowed(id, file, stream, limit, Boolean(localUri));
+  const { source, feed, failed } = useFollowed(id, file, stream, limit, Boolean(localUri), autoPlay);
   // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
   // The player itself never loops; replaying and moving on are decided by the rule "auto-next" (useAutoNext).
   const { prefs } = useApp();
@@ -34,7 +34,7 @@ export function usePlaying({ id, copy, localUri, stream, limit = Infinity, loudn
     if (autoPlay) p.play();
   });
   useEvenVolume(player, loudness);
-  useFeed(id, player, { feed, failed, followed: source !== file, autoPlay });
+  useFeed(id, player, { feed, failed, followed: feed !== null || (source !== null && source !== file), autoPlay });
   const says = useRef({ onBlocked, onSound });
   says.current = { onBlocked, onSound };
   const was = useRef(autoPlay);
