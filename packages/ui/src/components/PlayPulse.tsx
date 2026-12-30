@@ -2,9 +2,11 @@
  * Player feedback, symbols only (owner, 2026-12-10: "should not show the Play or Pause words. Just show the symbols …
  * more elegant and unique to YuhShi … the standard across the entire YuhShi ecosystem"). Every YuhShi player uses
  * these parts and nothing else for playback feedback:
- * - PlayPulse: the glyph of what just happened on a frosted disc while the YuhShi orbit ring traces once round it;
+ * - PlayPulse: the glyph of what just happened on a frosted disc, gone in under half a second. No ring (owner, 2026-12-30:
+ *   "Even when you pause or replay after pause, there is a quick loader"): a turning or drawing ring means waiting, only;
  * - PlayResting: a small, calm play disc while paused;
- * - PlayWaiting: the same disc with the orbit turning while waiting for the network;
+ * - PlayWaiting: the same disc with the orbit turning while waiting for the network, and only once that has lasted
+ *   `waitAfterMs`: a video that starts at once never shows it;
  * - PlayPill: holding an edge, speed and volume as a symbol and a number at the top.
  * - PlayPrompt: any other short notice over a video (sharing off, Data Saver on, YuhBit 2 of 3) as one small line,
  *   for the one prompt duration (owner, 2026-12-11).
@@ -79,42 +81,34 @@ export function OrbitRing({ size, progress, width = P.ring, from = 'top' }: { si
 
 export type PlayCue = { key: number; glyph: 'play' | 'pause' };
 
-/** The tap: what just happened, as a glyph on frosted glass while the orbit traces once; gone in under a second. */
+/** The tap: what just happened, as a glyph on frosted glass; gone in under half a second. */
 export function PlayPulse({ cue }: { cue: PlayCue | null }) {
   const reduced = useReducedMotion();
   const [shown, setShown] = useState<PlayCue | null>(null);
   const fade = useRef(new Animated.Value(0)).current;
-  const trace = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!cue) return;
     setShown(cue);
     fade.stopAnimation();
-    trace.stopAnimation();
     if (reduced) {
-      // Reduced motion: shown still, the ring whole, then gone.
+      // Reduced motion: shown still, then gone.
       fade.setValue(1);
-      trace.setValue(1);
       const t = setTimeout(() => setShown(null), P.reducedMs);
       return () => clearTimeout(t);
     }
     fade.setValue(0);
-    trace.setValue(0);
-    Animated.parallel([
-      Animated.timing(trace, { toValue: 1, duration: P.traceMs, easing: Easing.bezier(0.3, 0.7, 0.2, 1), useNativeDriver: false }),
-      Animated.sequence([
-        Animated.timing(fade, { toValue: 1, duration: P.showMs * 0.18, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
-        Animated.delay(P.showMs * 0.52),
-        Animated.timing(fade, { toValue: 0, duration: P.showMs * 0.3, useNativeDriver: native }),
-      ]),
+    Animated.sequence([
+      Animated.timing(fade, { toValue: 1, duration: P.showMs * 0.18, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
+      Animated.delay(P.showMs * 0.47),
+      Animated.timing(fade, { toValue: 0, duration: P.showMs * 0.35, useNativeDriver: native }),
     ]).start(({ finished }) => finished && setShown(null));
     return undefined;
-  }, [cue, reduced, fade, trace]);
+  }, [cue, reduced, fade]);
   if (!shown) return null;
   const scale = reduced ? 1 : fade.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] });
   return (
     <View pointerEvents="none" style={centre} testID="play-pulse" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={{ width: P.box, height: P.box, alignItems: 'center', justifyContent: 'center', opacity: fade, transform: [{ scale }] }}>
-        <OrbitRing size={P.box} progress={trace} />
         <Disc size={P.disc}>
           <Icon name={shown.glyph} size={P.glyph} color={neutral.white} />
         </Disc>
@@ -141,8 +135,14 @@ export function PlayResting({ on }: { on: boolean }) {
   );
 }
 
-/** Waiting for the network: the disc with the orbit arc turning; no words. */
-export function PlayWaiting({ on }: { on: boolean }) {
+/** Waiting for the network for a while: the disc with the orbit arc turning; no words. A short wait shows nothing. */
+export function PlayWaiting({ on: waiting }: { on: boolean }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!waiting) return setOn(false);
+    const t = setTimeout(() => setOn(true), P.waitAfterMs);
+    return () => clearTimeout(t);
+  }, [waiting]);
   const reduced = useReducedMotion();
   const spin = useRef(new Animated.Value(0)).current;
   const id = useRef(`wait-${Math.random().toString(36).slice(2, 8)}`).current;

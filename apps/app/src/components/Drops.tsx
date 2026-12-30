@@ -111,7 +111,7 @@ function Tile({ person, base, t, playing, muted, width, height, index }: { perso
   const words = !person.userId ? w.t('drops.hidden') : person.clear ? who : w.t('drops.blurred', { name: who ?? '' });
   return (
     <View style={{ width, height, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong }} accessibilityLabel={words ?? undefined} testID={`drop-tile-${index}`}>
-      <VideoView player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+      <VideoView playsInline player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
       {/* The name sits on a small dark glass over the picture, so it reads on any picture in both themes. */}
       <View pointerEvents="none" style={{ position: 'absolute', start: space.xs, bottom: space.xs, maxWidth: width - space.xs * 2, flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.xs, paddingVertical: space.xxs, borderRadius: parts.passThrough.pillRadius, backgroundColor: ON_PICTURE.glassStrong }}>
         {person.country ? <Flag code={person.country} size={16} /> : null}

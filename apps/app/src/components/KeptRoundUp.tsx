@@ -77,5 +77,5 @@ function Film({ uri, label, style, d }: { uri: string; label: string; style: obj
     p.muted = prefs.videoMuted === true;
   });
   useEvenVolume(player, d.loudness ?? null);
-  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
+  return <VideoView playsInline player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
 }

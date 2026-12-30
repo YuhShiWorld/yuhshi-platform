@@ -88,7 +88,9 @@ import { forgetClips } from '../create/camera/clips';
 import { hashtagsIn, topicName } from '@yuhshi/registers/topics';
 import { blocking, type SoundSection } from '@yuhshi/registers/rights';
 import { keepPosition, readPositions, RESUME, resumeAt } from '../resume';
-import { ScrubPreview, timeOf, useVideoSource, Warm } from '../video-ahead';
+import { ScrubPreview, timeOf } from '../video-ahead';
+import { Playing } from '../playing';
+import { DeckSeat, useDeck, VideoDeck } from '../video-deck';
 import { buzz } from '../haptics';
 import { openYarns } from '../yarns';
 import { watchPub } from '../calls/pub';
@@ -459,7 +461,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
   if (item && !ended && place.set && between.ad) return <AdGlint key={between.ad.show} ad={between.ad} nav={nav} active={active} onDone={between.done} />;
   if (item && !ended && place.set) {
     const player = (
-      <Watch key={`${item.id}-${place.at}-${round}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onKind={(it) => void load('fresh', { format: it.format as Format, ...(it.source ? { source: it.source.kind } : {}), shape: shapeOf(it) })} onSimilar={(topics) => loadSimilar(topics, item.format as Format)} onEndSet={endSet} onAuto={autoNext} alone={place.set.items.length === 1} upNext={place.set.items.slice(place.at + 1)} onPlay={(it) => {
+      <Watch key={`${item.id}-${place.at}-${round}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onKind={(it) => void load('fresh', { format: it.format as Format, ...(it.source ? { source: it.source.kind } : {}), shape: shapeOf(it) })} onSimilar={(topics) => loadSimilar(topics, item.format as Format)} onEndSet={endSet} onAuto={autoNext} alone={place.set.items.length === 1} before={place.set.items[place.at - 1] ?? null} upNext={place.set.items.slice(place.at + 1)} onPlay={(it) => {
           // A video chosen from a wide video's list plays next in this set, and the set carries on after it.
           const set = place.set!;
           const rest = set.items.filter((x, k) => k > place.at && x.id !== it.id);
@@ -471,8 +473,9 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
     // see-through glass, and the kind of video (YuhGlint, From a YuhGo) sits at the top start like YouTube's badge.
     return (
       <View style={{ flex: 1, backgroundColor: cinemaDark.background }} testID="discover">
-        {active ? <NextUp items={place.set.items.slice(place.at + 1, place.at + 3)} /> : null}
-        {player}
+        <VideoDeck now={item} next={active ? place.set.items.slice(place.at + 1, place.at + 3) : []} before={place.set.items[place.at - 1] ?? null}>
+          {player}
+        </VideoDeck>
       </View>
     );
   }
@@ -877,7 +880,12 @@ const DOUBLE_MS = 260;
  * or rewind, hold the middle for the controls circle, tap to pause or play, double tap to hide or show everything.
  * Every gesture is also a button; when everything is hidden, More (with Report) and Show stay one tap away.
  */
-function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onKind, onSimilar, onEndSet, onAuto, alone = false, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string, format?: Format, topics?: string[]) => void; onKind?: (it: Item) => void; onSimilar: (topics: string[]) => Promise<SimilarOutcome>; onEndSet?: () => void; onAuto?: () => void; alone?: boolean; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
+/** A video that can show at the edge of a swipe: not a text card or a YuhYarn, which have their own places. */
+const canPeek = (it?: Item | null): boolean => Boolean(it && !it.card && it.format !== 'yarns');
+/** The stage of an upright video as it was last drawn. */
+let lastStage = { width: 0, height: 0 };
+
+function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, onKind, onSimilar, onEndSet, onAuto, alone = false, before = null, upNext = [], onPlay, top, onChrome }: { item: Item; at: number; total: number; nav: Navigate; active: boolean; onNext: () => void; onPrevious: () => void; onMoreFrom: (userId: string, format?: Format, topics?: string[]) => void; onKind?: (it: Item) => void; onSimilar: (topics: string[]) => Promise<SimilarOutcome>; onEndSet?: () => void; onAuto?: () => void; alone?: boolean; before?: Item | null; upNext?: Item[]; onPlay?: (it: Item) => void; top: ((lead: ReactNode) => ReactNode) | null; onChrome?: (shown: boolean) => void }) {
   const { edge } = useSpacing();
   // Over the video, everything is white on dark scrims in both themes (OnVideo); the page around it keeps the theme.
   const themed = useCinema();
@@ -914,7 +922,18 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const aimRef = useRef<CircleAim | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [tip, setTip] = useState(() => prefs.videoQuality !== 'data-saver' && takeSaverTip());
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  // The next video starts at the size of the one before it, so nothing jumps after a swipe.
+  const [size, setSize] = useState(() => (item.aspect < 1 ? lastStage : { width: 0, height: 0 }));
+  // The swipe itself (owner, 2026-12-30): the video goes with the finger and the next one comes with it.
+  const deck = useDeck();
+  const [drag] = useState(() => new Animated.Value(0));
+  const pulled = useRef(0);
+  const sliding = useRef(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
   // A gentle bounce when there is no other YuhBit that way (owner, 2026-12-08, item 17); none with reduced motion.
   const [shift] = useState(() => new Animated.Value(0));
   const bounce = (dir: 1 | -1) => {
@@ -992,6 +1011,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const reader = useScreenReader();
   // Replay and play next (owner, 2026-12-23; rule "auto-next"): a video in a set plays once and moves on, a video on
   // its own replays by its length first, and "Still watching?" pauses a video nobody is touching.
+  const moveOn = useRef<() => void>(() => onAuto?.());
   const auto = useAutoNext({
     handle,
     id: item.id,
@@ -1003,7 +1023,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     // (A web page can't tell whether a screen reader is on, so only the phone apps hold back for one.)
     off: !onAuto || prefs.autoNext === false || (reader && Platform.OS !== 'web') || lite || plan.tapFirst || Boolean(item.card) || item.format === 'yarns',
     metered: platform.meteredData() || prefs.videoQuality === 'data-saver',
-    onNext: () => onAuto?.(),
+    onNext: () => moveOn.current(),
   });
   // Solid glass (owner, 2026-12-08): on Lite and low-end phones, and with Data Saver on, controls are tinted solid
   // instead of blurred, which costs less and reads the same.
@@ -1332,8 +1352,41 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // call it was cut from with its flags. "Watch the drop" is a row in More, never on the video.
   const kindBadge = <KindLabel item={item} onVideo paid={!cramped || sideways} onKind={onKind ? () => onKind(item) : undefined} onFlags={(names) => say(names)} />;
 
+  // Moving to the next or previous video (owner, 2026-12-30, rule "instant-video"): it slides in from where the finger left it,
+  // already playing. At once with reduced motion, on a wide video's page, sideways, over a sheet, and where nothing can peek.
+  const slides = !page && !own && size.height > 0 && sheet !== 'talk' && !item.card;
+  const slide = (dir: 1 | -1, then: () => void = dir === 1 ? onNext : onPrevious) => {
+    if (sliding.current) return;
+    const to = dir === 1 ? upNext[0] : before;
+    if (!slides || reduced || !active || !canPeek(to)) {
+      drag.setValue(0);
+      return then();
+    }
+    sliding.current = true;
+    handle?.player.pause();
+    if (!to!.card) deck?.begin(to!.id);
+    const left = Math.max(0, 1 - Math.abs(pulled.current) / size.height);
+    const pace = move('in');
+    Animated.timing(drag, { toValue: -dir * size.height, ...pace, duration: Math.max(motion.fast, Math.round(pace.duration * left)), useNativeDriver: Platform.OS !== 'web' }).start(() => here.current && then());
+  };
+  const slideBack = () => {
+    if (!pulled.current || sliding.current) return;
+    pulled.current = 0;
+    if (reduced) drag.setValue(0);
+    else Animated.timing(drag, { toValue: 0, ...move('out'), useNativeDriver: Platform.OS !== 'web' }).start();
+  };
+  /** The finger moves the video; where there is none that way it gives only a little. */
+  const pull = (dy: number) => {
+    if (!slides || sliding.current) return;
+    const free = canPeek(dy < 0 ? upNext[0] : before);
+    pulled.current = Math.max(-size.height, Math.min(size.height, free ? dy : dy * parts.gesture.give));
+    drag.setValue(pulled.current);
+  };
+  moveOn.current = () => onAuto && slide(1, onAuto);
+  const feed = useRef({ slide, slideBack, pull });
+  feed.current = { slide, slideBack, pull };
   // The gesture surface: one responder under the controls, which keep their own taps.
-  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, endSeek: null as null | (() => void), lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null, viaMove: false, tapPaused: false, tapUnmuted: false, turnedShare: 0.5 });
+  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, endSeek: null as null | (() => void), lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null, viaMove: false, axis: null as null | 'x' | 'y', tapPaused: false, tapUnmuted: false, turnedShare: 0.5 });
   const endHold = () => {
     const s = g.current;
     if (s.timer) clearTimeout(s.timer);
@@ -1378,6 +1431,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           s.t0 = Date.now();
           s.moved = s.viaMove;
           s.hold = null;
+          s.axis = null;
           if (s.viaMove) {
             // Taken over mid-swipe from a button: already moving, so no hold and no tap.
             s.viaMove = false;
@@ -1421,7 +1475,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           if (Math.abs(gs.dx) > parts.gesture.start || Math.abs(gs.dy) > parts.gesture.start) {
             if (!s.moved && s.timer && !s.hold) clearTimeout(s.timer);
             s.moved = true;
+            s.axis ??= Math.abs(gs.dy) >= Math.abs(gs.dx) ? 'y' : 'x';
           }
+          if (s.axis === 'y' && !s.hold && !turned) feed.current.pull(gs.dy);
         },
         onPanResponderRelease: (tapEvent, gsIn) => {
           let gs = gsIn;
@@ -1438,13 +1494,14 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             // As easy as YouTube (owner, 2026-12-10): a flick or a short drag, from the one gesture setting.
             // Turned sideways by YuhShi itself (full screen inside another app's window): the picture's directions.
             if (turned) gs = { ...gs, dx: gs.dy, dy: -gs.dx, vx: gs.vy, vy: -gs.vx };
-            if (Math.abs(gs.dy) >= Math.abs(gs.dx)) {
+            if (!turned && s.axis ? s.axis === 'y' : Math.abs(gs.dy) >= Math.abs(gs.dx)) {
               // A wide video's page scrolls instead: the next videos are below it (NEW UPDATE, owner 2026-12-18).
               if (page) return;
               if (gestureEnd({ delta: Math.abs(gs.dy), velocity: Math.sign(gs.dy) * gs.vy, size: size.height }) === 'complete') {
-                if (gs.dy < 0) onNext();
-                else if (at > 0) onPrevious();
+                if (gs.dy < 0) return feed.current.slide(1);
+                if (at > 0) return feed.current.slide(-1);
               }
+              feed.current.slideBack();
             } else if (gestureEnd({ delta: Math.abs(gs.dx), velocity: Math.sign(gs.dx) * gs.vx, size: size.width }) === 'complete') moveBit(rtl ? gs.dx > 0 : gs.dx < 0);
             return;
           }
@@ -1480,6 +1537,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         onPanResponderTerminate: () => {
           endHold();
           g.current.hold = null;
+          feed.current.slideBack();
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1510,10 +1568,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         togglePlay();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        onNext();
+        slide(1);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        if (at > 0) onPrevious();
+        if (at > 0) slide(-1);
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') moveBit((e.key === 'ArrowRight') !== rtl);
       else if (e.key === 'h' || e.key === 'H') setChrome((c) => !c);
       // I: the small player (owner, 2026-12-23). It was free: Space, arrows, H, M, + and − keep their meanings.
@@ -1542,7 +1600,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const [talkState, setTalkState] = useState<'reading' | 'typing' | 'panel'>('reading');
   const pushShare = talkState === 'panel' ? parts.commentsStage.panel : talkState === 'typing' ? parts.commentsStage.typing : parts.commentsStage.share;
   const screenH = useWindowDimensions().height;
-  const [stageH] = useState(() => new Animated.Value(0));
+  const [stageH] = useState(() => new Animated.Value(size.height));
   const watchRef = useRef<ComponentRef<typeof View>>(null);
   const [watchTop, setWatchTop] = useState(0);
   const [watchLeft, setWatchLeft] = useState(0);
@@ -1696,11 +1754,21 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         <AmbientGlow id={item.id} on={!lite} />
       </View>
     ) : null}
+    {slides ? (
+      <View pointerEvents="none" style={[fill, { overflow: 'hidden' }]} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="video-edges">
+        {canPeek(before) ? <Animated.View style={[fill, { transform: [{ translateY: Animated.subtract(drag, size.height) }] }]}><Peek item={before!} stage={size} /></Animated.View> : null}
+        {canPeek(upNext[0]) ? <Animated.View style={[fill, { transform: [{ translateY: Animated.add(drag, size.height) }] }]}><Peek item={upNext[0]!} stage={size} /></Animated.View> : null}
+      </View>
+    ) : null}
     <Animated.View
       ref={watchRef}
-      style={[{ flex: 1, backgroundColor: page ? cinemaDark.background : themed.background, overflow: 'hidden', transform: [{ translateX: shift }, { translateY: pushY }, { scale: pushScale }] }, page ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', height: stripHeight } : null, own ? { flexGrow: 0, flexShrink: 0, width: turned ? win.height : win.width, height: turned ? win.width : win.height, backgroundColor: cinemaDark.background } : null]}
+      style={[{ flex: 1, backgroundColor: page ? cinemaDark.background : themed.background, overflow: 'hidden', transform: [{ translateX: shift }, { translateY: pushY }, { translateY: drag }, { scale: pushScale }] }, page ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', height: stripHeight } : null, own ? { flexGrow: 0, flexShrink: 0, width: turned ? win.height : win.width, height: turned ? win.width : win.height, backgroundColor: cinemaDark.background } : null]}
       testID={`watch-${item.id}`}
-      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+      onLayout={(e) => {
+        const now = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height };
+        if (item.aspect < 1 && !own) lastStage = now;
+        setSize((was) => (was.width === now.width && was.height === now.height ? was : now));
+      }}
       {...({ dataSet: { pushed: pushUp ? talkState : 'no' } } as object)}
     >
       <AmbientGlow id={item.id} on={!lite} onBright={setBright} />
@@ -1893,8 +1961,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       {input.buttons && chrome && !covered && !page ? (
         <View pointerEvents="box-none" style={[fill, { justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: edge }]}>
           <View style={{ gap: space.sm }} testID="video-arrows">
-            {at > 0 ? <RailButton size={iconSize.md} icon="collapse" accessibilityLabel={w.t('video.previous')} onPress={onPrevious} testID="video-arrow-previous" /> : null}
-            <RailButton size={iconSize.md} icon="expand" accessibilityLabel={w.t('video.next')} onPress={onNext} testID="video-arrow-next" />
+            {at > 0 ? <RailButton size={iconSize.md} icon="collapse" accessibilityLabel={w.t('video.previous')} onPress={() => slide(-1)} testID="video-arrow-previous" /> : null}
+            <RailButton size={iconSize.md} icon="expand" accessibilityLabel={w.t('video.next')} onPress={() => slide(1)} testID="video-arrow-next" />
             {/* Sound without touch (owner, 2026-12-11): on or off. The volume itself is the ring round Play and Pause
                 in the controls circle, and + and − on the keyboard. */}
           </View>
@@ -2073,8 +2141,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         // answer shows in its own row, never a pop-up.
         <BottomSheet title={w.t('video.more')} onClose={() => setSheet(null)} testID="sheet-more">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: parts.group.gap, columnGap: parts.group.shortcutGap }} testID="video-more-shortcuts">
-            <Shortcut icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); onPrevious(); }} testID="video-previous" />
-            <Shortcut icon="forward" label={w.t('video.next')} disabled={at >= total - 1} onPress={() => { setSheet(null); onNext(); }} testID="video-next" />
+            <Shortcut icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); slide(-1); }} testID="video-previous" />
+            <Shortcut icon="forward" label={w.t('video.next')} disabled={at >= total - 1} onPress={() => { setSheet(null); slide(1); }} testID="video-next" />
             <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} disabled={Boolean(item.card)} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
             <Shortcut icon="picture-in-picture" label={w.t('float.small')} disabled={Boolean(item.card)} onPress={() => { setSheet(null); floatNow(); }} testID="video-small-player" />
             <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
@@ -2713,24 +2781,6 @@ function KeepUpButton({ userId, name, value, onChange }: { userId: string; name:
 }
 
 /** Where a YuhGlint or YuhYarn was cut from (YuhCut): "From a YuhGo" with the countries' flags, and the drop while visible. */
-/**
- * The next videos start loading quietly while this one plays, so a swipe shows the picture at once (owner, 2026-12-17:
- * "it is slow ... speed ... should be that of YouTube"): the next two on Wi-Fi, the next one on mobile data, none with
- * Data Saver or on YuhShi Lite. Muted, never playing, out of sight and out of the screen reader.
- */
-function NextUp({ items }: { items: Item[] }) {
-  const { prefs, platform, lite } = useApp();
-  if (lite || prefs.videoQuality === 'data-saver') return null;
-  const metered = platform.meteredData();
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="next-up">
-      {items.slice(0, metered ? 1 : 2).filter((i) => !i.card).map((i) => (
-        <Warm key={i.id} id={i.id} stream={i.stream} plan={playPlan(i.copies, { quality: prefs.videoQuality, metered, lite })} />
-      ))}
-    </View>
-  );
-}
-
 /** Similar videos: one glass line with a search glass and the video's own words; a tap plays a similar set. */
 export type SimilarOutcome = 'played' | 'none' | 'offline' | 'problem';
 
@@ -2943,15 +2993,46 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
  */
 export function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage, localUri }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void; stage: { width: number; height: number }; /** A copy kept on this phone (a YuhYarn ready offline): played instead of the one on YuhShi. */ localUri?: string }) {
   const fit = fillFor(item.aspect, stage);
+  const deck = useDeck(localUri ? null : item.id);
   // Listen only ends with this video.
   useEffect(() => () => setListening(null), [item.id]);
   return (
     <>
-      {/* Shown whole: a soft glow of its own picture fills the rest (YuhShi's own, instead of black bars). */}
-      {item.still && fit === 'contain' ? <View pointerEvents="none" style={[fill, { opacity: parts.videoFill.glowOpacity }]} testID={`glow-${item.id}`}><StillImage id={item.id} cover blur={parts.videoFill.glowBlur} /></View> : null}
-      {item.still ? <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} cover={fit === 'cover'} /></View> : null}
-      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} localUri={localUri} stream={item.stream} limit={plan.limit} />
+      <Backdrops item={item} fit={fit} />
+      {deck ? (
+        <DeckSeat deck={deck} id={item.id} stage fit={fit} label={label} onBlocked={onBlocked} onSound={onSound} onHandle={onHandle} />
+      ) : (
+        <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} localUri={localUri} stream={item.stream} limit={plan.limit} />
+      )}
     </>
+  );
+}
+
+/** What shows until the video's own first picture: its still, or the picture its creator chose, never a dark screen. */
+function Backdrops({ item, fit }: { item: Item; fit: 'cover' | 'contain' }) {
+  if (!item.still && !item.thumb) return null;
+  const thumb = !item.still;
+  return (
+    <>
+      {/* Shown whole: a soft glow of its own picture fills the rest (YuhShi's own, instead of black bars). */}
+      {fit === 'contain' ? <View pointerEvents="none" style={[fill, { opacity: parts.videoFill.glowOpacity }]} testID={`glow-${item.id}`}><StillImage id={item.id} cover thumb={thumb} blur={parts.videoFill.glowBlur} /></View> : null}
+      <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} cover={fit === 'cover'} thumb={thumb} full /></View>
+    </>
+  );
+}
+
+/**
+ * The video above or below, at the edge of a swipe: it comes with the finger, already showing its own first picture (owner,
+ * 2026-12-30, rule "instant-video").
+ */
+function Peek({ item, stage }: { item: Item; stage: { width: number; height: number } }) {
+  const deck = useDeck(item.id);
+  const fit = fillFor(item.aspect, stage);
+  return (
+    <View style={[fill, { backgroundColor: cinemaDark.background, overflow: 'hidden' }]} testID={`peek-of-${item.id}`}>
+      <Backdrops item={item} fit={fit} />
+      {deck ? <DeckSeat deck={deck} id={item.id} stage={false} fit={fit} label="" /> : null}
+    </View>
   );
 }
 
@@ -3230,60 +3311,7 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-export function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle, localUri, stream, limit = Infinity }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void; localUri?: string; stream?: Stream | null; limit?: number }) {
-  const remote = useVideoSource(id, copy);
-  const file = useMemo(() => (localUri ? { uri: localUri } : remote), [localUri, remote]);
-  // Its sizes, once YuhShi's server has made them (rule "video-stream"); else the file, as before.
-  const { source, feed, failed } = useFollowed(id, file, stream, limit, Boolean(localUri));
-  // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
-  // The player itself never loops; replaying and moving on are decided by the rule "auto-next" (useAutoNext).
-  const { prefs } = useApp();
-  const chosenMute = prefs.videoMuted === true;
-  const player = useVideoPlayer(source, (p) => {
-    p.loop = false;
-    // With sound, unless the person chose to start videos muted (rule "autoplay-sound").
-    p.muted = chosenMute;
-    if (autoPlay) p.play();
-  });
-  useEvenVolume(player, loudness);
-  useFeed(id, player, { feed, failed, followed: source !== file, autoPlay });
-  const view = useRef<VideoView>(null);
-  // Start again once the view is on screen: on the web the player drops a play() that comes before its video
-  // element exists (the setup above runs first), so videos never started there. Calling it twice is harmless.
-  useEffect(() => {
-    if (autoPlay) player.play();
-    if (!autoPlay || chosenMute || Platform.OS !== 'web' || soundAllowed()) return;
-    // A browser may refuse sound before the first tap of a visit: then it plays muted, with "Tap for sound", and
-    // gets its sound back at the first tap or key anywhere.
-    let cancel = () => undefined as void;
-    const stop = onSoundRefused(() => {
-      player.muted = true;
-      player.play();
-      onBlocked?.();
-      cancel = onSoundAllowed(() => {
-        player.muted = false;
-        player.play();
-        onSound?.();
-      });
-    });
-    return () => {
-      stop();
-      cancel();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player, autoPlay]);
-  useEffect(() => {
-    onHandle?.({ player, view: view.current });
-    return () => onHandle?.(null);
-  }, [player, onHandle]);
-  // On the stage YuhShi's own controls take over (onHandle); elsewhere the platform's controls.
-  const picture = (box: object, name?: string) => <VideoView ref={view} player={player} nativeControls={!onHandle} allowsPictureInPicture contentFit={fit} accessibilityLabel={label} {...(name ? { testID: name } : {})} style={box} />;
-  if (Platform.OS !== 'web') return picture(style, `video-player-${id}`);
-  // In a browser expo-video gives its <video> no name of its own, so it is found inside this one: by hls.js, by floating when
-  // YuhShi is left, and by the shadow behind the words on a bright picture.
-  return <View style={style} testID={`video-player-${id}`}>{picture({ width: '100%', height: '100%' })}</View>;
-}
-
+export { Playing } from '../playing';
 
 /** A chosen video; `parts` are camera clips that YuhShi's server joins in order before posting (＋ Create). */
 type Chosen = { blob: Blob; type: string; seconds: number; uri: string | null; parts?: Blob[] };
@@ -4808,6 +4836,6 @@ function LocalVideo({ uri, label, style, loudness }: { uri: string; label: strin
     p.muted = prefs.videoMuted === true;
   });
   useEvenVolume(player, loudness);
-  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
+  return <VideoView playsInline player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
 }
 

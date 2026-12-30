@@ -118,7 +118,7 @@ function Playing({ at, label }: { at: string; label: string }) {
     p.muted = prefs.videoMuted === true;
     p.play();
   });
-  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} />;
+  return <VideoView playsInline player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} />;
 }
 
 /** One message, or one thing that happened, in the campaign's own line of time. */

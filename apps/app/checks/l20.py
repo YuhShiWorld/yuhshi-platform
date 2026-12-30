@@ -1049,6 +1049,8 @@ STATES = [
     ('discover-guide-sheet', '/discover', True, 'video-guide-sheet'),
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
+    # Rule "instant-video" (owner, 2026-12-30): halfway through a swipe, with the next video already at the edge.
+    ('discover-swipe-half', '/discover', True, 'swipe-half'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
     # Owner, 2026-12-23: the details fade while it plays and come back with a tap, and the knob can be pulled.
     ('discover-wide-scrub', '/discover', True, 'video-wide-scrub'),
@@ -2787,6 +2789,60 @@ def checks():
                         page.wait_for_timeout(400)
                     if page.evaluate("() => [...document.querySelectorAll('video')].some((v) => v.paused && v.currentTime > 0)"):
                         errors.append('swipe: a swipe paused the video')
+                if setup == 'swipe-half':
+                    # The next video comes with the finger, and the player that got it ready is the one that plays it: the
+                    # same <video>, at once, with no waiting ring and nothing fetched again.
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.locator('[data-testid="video-player-vid_V2"] video').wait_for(state='attached')
+                    page.wait_for_function("() => { const v = document.querySelector('[data-testid=\"video-player-vid_V2\"] video'); return v && v.readyState >= 2; }")
+                    page.evaluate('''() => {
+                      const v = document.querySelector('[data-testid="video-player-vid_V2"] video');
+                      v.dataset.kept = '1';
+                      window.__ring = 0;
+                      new MutationObserver(() => { if (document.querySelector('[data-testid="play-waiting"]')) window.__ring++; }).observe(document.body, { childList: true, subtree: true });
+                    }''')
+                    if width < 1024:
+                        box = page.get_by_test_id('watch-vid_V1').bounding_box()
+                        x, y = box['x'] + box['width'] * 0.45, box['y'] + box['height'] * 0.6
+                        cdp = ctx.new_cdp_session(page)
+                        touch = lambda kind, at=None: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if at is None else [{'x': x, 'y': at}]})
+
+                        def drag(share):
+                            touch('touchStart', y)
+                            for i in range(1, 9):
+                                page.wait_for_timeout(16)
+                                touch('touchMove', y - box['height'] * share * i / 8)
+                        reduced = page.evaluate("() => matchMedia('(prefers-reduced-motion: reduce)').matches")
+                        drag(0.4)
+                        page.wait_for_timeout(60)
+                        edge = page.get_by_test_id('peek-of-vid_V2')
+                        if edge.count():
+                            top = edge.bounding_box()['y'] - box['y']
+                            if abs(top - box['height'] * 0.6) > 12:
+                                errors.append(f'swipe: the next video is at {top:.0f}, not at the edge of the swipe')
+                        elif not page.get_by_test_id('watch-page-vid_V1').count():
+                            errors.append('swipe: nothing comes with the finger')
+                        touch('touchEnd')
+                    else:
+                        page.keyboard.press('ArrowDown')
+                    page.get_by_test_id('watch-vid_V2').wait_for()
+                    page.wait_for_function("() => { const v = document.querySelector('[data-testid=\"watch-vid_V2\"] video'); return v && !v.paused && v.currentTime > 0; }", timeout=3000)
+                    if not page.evaluate("() => document.querySelector('[data-testid=\"watch-vid_V2\"] video').dataset.kept === '1'"):
+                        errors.append('swipe: the next video got a new player')
+                    if page.evaluate('() => window.__ring'):
+                        errors.append('swipe: the waiting ring showed for a video that was ready')
+                    if page.evaluate("() => [...document.querySelectorAll('video')].filter((v) => !v.paused).length") != 1:
+                        errors.append('swipe: more than one video plays')
+                    page.wait_for_timeout(300)
+                    if width < 1024:
+                        # And the picture for the eye: held halfway back.
+                        box = page.get_by_test_id('watch-vid_V2').bounding_box()
+                        y = box['y'] + box['height'] * 0.3
+                        touch('touchStart', y)
+                        for i in range(1, 9):
+                            page.wait_for_timeout(16)
+                            touch('touchMove', y + box['height'] * 0.4 * i / 8)
+                        page.wait_for_timeout(100)
                 if setup == 'video-bits':
                     page.get_by_test_id('watch-vid_V1').wait_for()
                     page.keyboard.press('ArrowDown')
@@ -3046,7 +3102,7 @@ def checks():
                             page.mouse.click(x, y)
                             if setup == 'video-tap-pulse':
                                 page.get_by_test_id('play-pulse').wait_for()
-                                page.wait_for_timeout(150)
+                                page.wait_for_timeout(100)
                             else:
                                 page.get_by_test_id('play-resting').wait_for()
                         else:

@@ -53,7 +53,7 @@ import { readDownload } from '../downloads';
 import { offlineYarns } from '../later-offline';
 import { playPlan } from '../video-data';
 import { setMini } from '../mini-player';
-import { Warm } from '../video-ahead';
+import { VideoDeck } from '../video-deck';
 import { choosePlace } from '../world-bus';
 import { requestCreate } from '../viewer-bus';
 import { watchPub } from '../calls/pub';
@@ -827,6 +827,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
 
   return (
     <YarnLayer onClose={() => (writing ? closeReply() : onClose())} reduced={reduced}>
+    {/* The next YuhYarns get ready in the player that will play them (rule "instant-video"). */}
+    <VideoDeck now={waitsForPlay || hiddenPicture || offline ? null : item} next={ahead} before={person.items[place.at - 1] ?? null} testID="yarn-ahead">
     <View style={[frame, desk ? { flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg } : null]} accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('discover.yarns')} testID="yarn-player" {...({ dataSet: { kind: item.card ? 'text' : item.aspect >= parts.watchPage.wideFrom ? 'wide' : 'upright', held: held ? 'true' : 'false' } } as object)}>
       {desk ? <View style={{ width: Math.round(cardWidth * Y.peekScale * 0.5), alignItems: 'center' }}>{beside(-1)}</View> : null}
       {desk && input.buttons ? <RailButton icon="back" size={iconSize.md} accessibilityLabel={w.t('yarn.previous')} onPress={() => step(-1)} testID="yarn-previous" /> : null}
@@ -1014,11 +1016,6 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       {desk && input.buttons ? <RailButton icon="forward" size={iconSize.md} accessibilityLabel={w.t('yarn.next')} onPress={() => step(1)} testID="yarn-next" /> : null}
       {desk ? <View style={{ width: Math.round(cardWidth * Y.peekScale * 0.5), alignItems: 'center' }}>{beside(1)}</View> : null}
 
-      {/* Loaded ahead, out of sight. */}
-      <View pointerEvents="none" aria-hidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} testID="yarn-ahead">
-        {ahead.map((y) => <Warm key={y.id} id={y.id} stream={y.stream} plan={playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite })} />)}
-      </View>
-
       {(sheet === 'reply' || sheet === 'answer') && item.creator && replies ? (
         <ReplyLayer
           creator={{ userId: item.creator.userId, name: who, country: item.country ?? null }}
@@ -1107,6 +1104,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       ) : null}
       {adBreak ? <YarnAdBreak nav={nav} onDone={() => setAdBreak(false)} /> : null}
     </View>
+    </VideoDeck>
     </YarnLayer>
   );
 }

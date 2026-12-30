@@ -558,6 +558,7 @@
   "longestHours": 3,
   "tries": 3,
   "aheadSeconds": 16,
+  "waitingSeconds": 4,
   "keptSeconds": 600,
   "everyMs": 60000,
   "order": "The newest video first, one at a time, with the lowest priority on the server, so calls come first",

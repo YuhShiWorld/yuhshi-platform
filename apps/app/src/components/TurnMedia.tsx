@@ -416,6 +416,7 @@ function TurnVideoPlayer({ exchangeId, base, id, label, aspect, loudness }: { ex
   useEvenVolume(player, loudness);
   return (
     <VideoView
+      playsInline
       player={player}
       nativeControls
       contentFit="contain"

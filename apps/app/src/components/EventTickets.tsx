@@ -218,5 +218,5 @@ function RecordingPlayer({ id, label }: { id: string; label: string }) {
     p.muted = prefs.videoMuted === true;
     p.play();
   });
-  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', aspectRatio: 16 / 9 }} testID="recording-player" />;
+  return <VideoView playsInline player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', aspectRatio: 16 / 9 }} testID="recording-player" />;
 }

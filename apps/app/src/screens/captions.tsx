@@ -174,7 +174,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
     >
     <View style={{ gap: space.lg }} testID="caption-editor">
       <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: cinema.background, aspectRatio: 16 / 9, maxHeight: 280, width: '100%' }}>
-        <VideoView player={player} nativeControls contentFit="contain" style={{ width: '100%', height: '100%' }} accessibilityLabel={w.t('captions.preview')} testID="caption-preview" />
+        <VideoView playsInline player={player} nativeControls contentFit="contain" style={{ width: '100%', height: '100%' }} accessibilityLabel={w.t('captions.preview')} testID="caption-preview" />
         {showing ? (
           // The same captions viewers see, low over the video above the player's own controls.
           <View pointerEvents="none" style={{ position: 'absolute', bottom: space.xxxl, start: space.sm, end: space.sm }}>
