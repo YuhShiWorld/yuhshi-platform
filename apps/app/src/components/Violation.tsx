@@ -9,8 +9,8 @@ import { newId, type DecisionAboutMe } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { isFeature, ladder, ruleHow, TRACKS, violations as V, type Feature, type Track } from '@yuhshi/registers/violations';
-import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, Icon, Segmented, Text, TextField, useTheme, type IconName } from '@yuhshi/ui';
+import { iconSize, parts, space } from '@yuhshi/tokens';
+import { Banner, Button, Choice, Icon, Segmented, Text, TextField, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useAccountStatus, useLimited, closeLimited, useOff } from '../account-status';
 import { onLook } from '../chat-signs';
 import { useApp } from '../context';
@@ -78,7 +78,7 @@ export function RuleCard({ rule, testID }: { rule: string; testID?: string }) {
   );
 }
 
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
+export function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: space.xs }}>
       <Text variant="heading.card" accessibilityRole="header">{title}</Text>
@@ -162,10 +162,49 @@ export function Lesson({ d, onDone, onCancel }: { d: DecisionAboutMe; onDone: ()
   );
 }
 
+/** Steps from the mildest to the last, joined by a line; the words carry it, never the colour alone. */
+export function Steps({ steps, testID }: { steps: { label: string; words: string }[]; testID?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ gap: space.md }} testID={testID}>
+      {steps.map((s, i) => (
+        <View key={s.label} style={{ flexDirection: 'row', gap: space.md }}>
+          <View style={{ alignItems: 'center', width: space.md }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={{ width: space.sm, height: space.sm, borderRadius: space.sm, marginTop: space.xs, backgroundColor: i === 0 ? colors.state.info.bright : i === steps.length - 1 ? colors.state.error.bright : colors.state.warning.bright }} />
+            {i < steps.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: colors.border.subtle }} /> : null}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="meta.footnote" tone="secondary">{s.label}</Text>
+            <Text variant="body.primary">{s.words}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const LOOK: Record<string, { icon: IconName; tone: 'success' | 'info' | 'warning' | 'error' }> = {
+  good: { icon: 'check', tone: 'success' }, warned: { icon: 'safety', tone: 'info' }, limited: { icon: 'lock', tone: 'warning' }, risk: { icon: 'failed', tone: 'error' }, paused: { icon: 'pause', tone: 'error' }, closed: { icon: 'lock', tone: 'error' },
+};
+/** How an account or a YuhSpace stands, in one card. */
+export function StandingCard({ standing, title, body }: { standing: string; title: string; body: string }) {
+  const { colors } = useTheme();
+  const { cardPadding } = useSpacing();
+  const look = LOOK[standing]!;
+  return (
+    <View accessibilityRole="summary" style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', padding: cardPadding ?? parts.card.padding, borderRadius: parts.card.radius, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }} testID={`standing-${standing}`}>
+      <Icon name={look.icon} size={iconSize.lg} color={colors.state[look.tone].bright} />
+      <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
+        <Text variant="heading.card" accessibilityRole="header">{title}</Text>
+        <Text variant="body.secondary" tone="secondary">{body}</Text>
+      </View>
+    </View>
+  );
+}
+
 /** Everything that can happen, before anything did: each count with its steps, and what is always true. */
 export function HowItWorks({ open, onClose, first = 'community' }: { open: boolean; onClose: () => void; first?: Track }) {
   const { w } = useApp();
-  const { colors } = useTheme();
   const [track, setTrack] = useState<Track>(first);
   const steps = ladder(track);
   const nth = (s: { from: number; to: number | null }) => (s.to === null ? w.t('acct.nthOn', { n: w.number(s.from) }) : s.to === s.from ? w.t('acct.nth', { n: w.number(s.from) }) : w.t('acct.nths', { a: w.number(s.from), b: w.number(s.to) }));
@@ -174,20 +213,7 @@ export function HowItWorks({ open, onClose, first = 'community' }: { open: boole
       <View style={{ gap: space.lg }}>
         <Segmented showLabel={false} label={w.t('acct.howRow')} value={track} onChange={setTrack} options={TRACKS.map((t) => ({ value: t, label: w.t(`acct.track.${t}` as WordKey) }))} testID="how-track" />
         <Text variant="body.secondary" tone="secondary">{w.t(`acct.trackHint.${track}` as WordKey)}</Text>
-        <View style={{ gap: space.md }} testID={`how-steps-${track}`}>
-          {steps.map((s, i) => (
-            <View key={s.from} style={{ flexDirection: 'row', gap: space.md }}>
-              <View style={{ alignItems: 'center', width: space.md }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <View style={{ width: space.sm, height: space.sm, borderRadius: space.sm, marginTop: space.xs, backgroundColor: i === 0 ? colors.state.info.bright : i === steps.length - 1 ? colors.state.error.bright : colors.state.warning.bright }} />
-                {i < steps.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: colors.border.subtle }} /> : null}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text variant="meta.footnote" tone="secondary">{nth(s)}</Text>
-                <Text variant="body.primary">{stepWords(w, s)}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
+        <Steps testID={`how-steps-${track}`} steps={steps.map((s) => ({ label: nth(s), words: stepWords(w, s) }))} />
         <View style={{ gap: space.sm }}>
           {(track === 'community' ? ['acct.serious', 'acct.zero', 'acct.once', 'acct.old', 'acct.person', 'acct.appeals', 'acct.always'] : ['acct.person', 'acct.appeals', 'acct.always'] as const).map((k) => (
             <Text key={k} variant="body.secondary" tone="secondary">{w.t(k as WordKey)}</Text>

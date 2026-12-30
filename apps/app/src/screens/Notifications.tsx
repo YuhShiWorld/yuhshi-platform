@@ -3,6 +3,7 @@
  * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with YuhShi's spark
  * and read aloud as "new". A reply opens its comments right here, so you can answer at once.
  */
+import { openSpaceStatus } from '../space-status';
 import { openPerson } from '../person';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -53,7 +54,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; /** What waits because of one cause. */ held?: Note[]; link: { part?: string; back?: string; needs?: boolean; chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null; /** It comes back on Wi-Fi. */ remindWifi?: boolean };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { violation: 'safety', 'appeal-answered': 'mutual-yes', 'limit-over': 'check', 'words-cleared': 'check', 'licence-moved': 'pay-receipt', 'keep-ask': 'add', 'keep-yes': 'check', 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { violation: 'safety', 'space-violation': 'safety', 'space-appeal': 'mutual-yes', 'space-limit-over': 'check', 'appeal-answered': 'mutual-yes', 'limit-over': 'check', 'words-cleared': 'check', 'licence-moved': 'pay-receipt', 'keep-ask': 'add', 'keep-yes': 'check', 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
@@ -125,6 +126,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if ((n.kind === 'support' || n.kind === 'support-joined') && n.link.supportId) openCase(nav, n.link.supportId);
     // A new sign-in or a recovery: where that device can be signed out.
     else if (n.kind === 'new-sign-in' || n.kind === 'account-recovered') nav.open('settings.security');
+    else if ((n.kind === 'space-violation' || n.kind === 'space-appeal' || n.kind === 'space-limit-over') && n.link.spaceId) openSpaceStatus(nav, n.link.spaceId);
     // A decision about something of theirs, an appeal answered or a limit over: Account status has all of it.
     else if (n.kind === 'violation' || n.kind === 'appeal-answered' || n.kind === 'limit-over') nav.open('settings.safety.decisions');
     else if (n.kind === 'country-open') nav.open('world.days');

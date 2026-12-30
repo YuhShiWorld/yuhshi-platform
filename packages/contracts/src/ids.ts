@@ -112,6 +112,7 @@ export const idPrefixes = {
   channel: 'chn',
   chatMessage: 'msg',
   spaceRoom: 'srm',
+  spaceViolation: 'svi',
   /** A YuhKin group members proposed, and its posts. */
   kin: 'kin',
   kinPost: 'kpo',

@@ -760,4 +760,42 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX public_words_user ON public_words (user_id);
     `,
   },
+  {
+    id: 'm3_016_space_violations',
+    sql: `
+      -- Which YuhSpace a decision was in, so members' broken rules can be counted for it.
+      ALTER TABLE decisions ADD COLUMN space_id text REFERENCES yuh_spaces (id);
+      CREATE INDEX decisions_space ON decisions (space_id, decided_at) WHERE space_id IS NOT NULL;
+      -- Waits for a moderator while the YuhSpace's posts are read first.
+      ALTER TABLE yuh_space_posts ADD COLUMN waits boolean NOT NULL DEFAULT false;
+      ALTER TABLE yuh_space_discussions ADD COLUMN waits boolean NOT NULL DEFAULT false;
+      CREATE TABLE space_violations (
+        id           text        PRIMARY KEY,
+        space_id     text        NOT NULL REFERENCES yuh_spaces (id),
+        decision_id  text        REFERENCES decisions (id) ON DELETE SET NULL,
+        rule         text        NOT NULL,
+        what         text        NOT NULL,
+        subject_id   text,
+        why          text        NOT NULL CHECK (why IN ('itself', 'runner', 'left', 'many')),
+        number       integer     NOT NULL,
+        outcome      text        NOT NULL,
+        limits       text[]      NOT NULL DEFAULT '{}',
+        until        timestamptz,
+        decided_at   timestamptz NOT NULL,
+        reviewer_id  text        NOT NULL REFERENCES users (id),
+        closing      text        CHECK (closing IN ('asked', 'agreed', 'kept')),
+        second_by    text        REFERENCES users (id),
+        reversed_at  timestamptz,
+        over_told    boolean     NOT NULL DEFAULT false,
+        appeal_by    text        REFERENCES users (id),
+        appeal_at    timestamptz,
+        appeal_note  text,
+        appeal_outcome text      CHECK (appeal_outcome IN ('upheld', 'overturned')),
+        appeal_reviewer text     REFERENCES users (id),
+        appeal_decided_at timestamptz
+      );
+      CREATE INDEX space_violations_space ON space_violations (space_id, decided_at);
+      CREATE INDEX space_violations_open ON space_violations (decided_at) WHERE closing = 'asked' OR (appeal_at IS NOT NULL AND appeal_outcome IS NULL);
+    `,
+  },
 ];

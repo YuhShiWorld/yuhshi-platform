@@ -78,6 +78,10 @@ WORDS = [
     {'kind': 'comment', 'id': 'cmt_1', 'rule': 'T1', 'guideline': 'no-threats', 'level': 3, 'held': True, 'words': 'I will find you and hurt you, just wait until Friday', 'at': '2026-12-02T07:00:00.000Z', 'overdue': True, 'person': AMARA, 'brings': BRINGS},
     {'kind': 'kin-post', 'id': 'kpo_1', 'rule': 'B1', 'guideline': 'no-harassment', 'level': 2, 'held': False, 'words': 'You are such an idiot', 'at': '2026-12-02T08:00:00.000Z', 'overdue': False, 'person': {'userId': 'usr_2', 'displayName': 'Kofi', 'username': 'kofi.b'}, 'brings': {**BRINGS, 'outcome': 'warning', 'days': 7, 'limits': [], 'more': None, 'number': 1}}]
 CLOSINGS = [{'id': 'dcs_1', 'rule': 'never-allowed', 'what': 'post', 'askedAt': '2026-12-02T06:00:00.000Z', 'earlier': 4, 'person': AMARA}]
+SPACE_BRINGS = {'name': 'Highlife and Afrobeats nights of Accra and Kumasi', 'why': 'left', 'number': 3, 'outcome': 'limit', 'days': 14, 'limits': ['find', 'join', 'live'], 'closing': False}
+SPACES = [
+    {'id': 'svi_1', 'name': 'Highlife and Afrobeats nights of Accra and Kumasi', 'about': 'Songs from home, every evening.', 'rule': 'never-allowed', 'what': 'space-post', 'why': 'runner', 'words': 'A post by a moderator', 'outcome': 'suspension', 'earlier': 4, 'at': '2026-12-02T06:00:00.000Z', 'ask': 'close', 'note': None, 'overdue': False},
+    {'id': 'svi_2', 'name': 'Cooking with grandmother', 'about': None, 'rule': 'no-spam', 'what': 'space-post', 'why': 'many', 'words': None, 'outcome': 'limit', 'earlier': 1, 'at': '2026-12-02T06:00:00.000Z', 'ask': 'appeal', 'note': 'We hid all of them the same evening.', 'overdue': True}]
 REPORTED = [{'id': 'rpt_1', 'queue': 'urgent', 'reason': 'threat', 'subjectKind': 'comment', 'subjectId': 'cmt_9', 'words': 'Watch your back, I know where you live', 'note': 'He writes this under every video of mine.', 'from': None, 'reportedAt': '2026-12-02T07:00:00.000Z', 'overdue': True, 'person': {**AMARA, 'earlierDecisions': 2, 'counts': {'community': 2}}}]
 STATES = [('m3-safety-desk', 'Reports', 'desk'),
           ('m3-basic-phones', 'Basic phones', 'addresses'), ('m3-basic-phones-empty', 'Basic phones', 'empty'), ('m3-basic-phones-error', 'Basic phones', 'error'),
@@ -102,7 +106,7 @@ def handler(state):
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_1', 'connectors': []})
         if '/internal/v1/safety' in url and state == 'desk':
-            return send(200, {'ok': True, 'brings': {'no-threats': BRINGS}} if url.endswith('/brings') else {'ok': True, 'items': WORDS if url.endswith('/words') else CLOSINGS if url.endswith('/closings') else REPORTED})
+            return send(200, {'ok': True, 'brings': {'no-threats': {**BRINGS, 'space': SPACE_BRINGS}}} if url.endswith('/brings') else {'ok': True, 'items': WORDS if url.endswith('/words') else CLOSINGS if url.endswith('/closings') else SPACES if url.endswith('/spaces') else REPORTED})
         if '/internal/v1/basic-phones' in url and state != 'error':
             return send(200, {**BASIC, 'lines': []} if state == 'empty' else BASIC)
         if '/internal/v1/basic-phones' not in url and '/internal/v1/market' not in url and '/internal/v1/store' not in url and '/internal/v1/work' not in url:
@@ -149,6 +153,7 @@ with sync_playwright() as p:
                 page.get_by_role('radio', name='It breaks a rule').check()
                 page.get_by_label('Community Guidelines rule').select_option('no-threats')
                 page.get_by_test_id('brings-rpt_1').wait_for()
+                page.get_by_test_id('space-brings-rpt_1').wait_for()
             if state == 'refused':
                 page.get_by_role('button', name='Approve', exact=True).first.click()
                 page.get_by_role('alert').first.wait_for()

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { safety } from '@yuhshi/registers';
 import { call } from '../lib/api';
 import { OUTCOME_LABEL, aboutWords } from '../lib/safety';
-import { bringsWords, countWords, RuleSelect, type Brings } from './RuleCounts';
+import { bringsWords, countWords, RuleSelect, SpaceBringsLine, type Brings, type SpaceBrings } from './RuleCounts';
 import { SafetyWaiting } from './SafetyWords';
 
 export interface QueueItem {
@@ -171,16 +171,18 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
   const ids = { outcome: useId(), rule: useId() };
   const [outcome, setOutcome] = useState('');
   const [rule, setRule] = useState('');
-  const [brings, setBrings] = useState<Record<string, Brings> | null>(null);
+  const [brings, setBrings] = useState<Record<string, Partial<Brings> & { itself?: boolean; space?: SpaceBrings }> | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const choices = DECISIONS.filter((o) => item.person || !o.person);
+  // A YuhSpace itself: the count, the reminder and the closing are its own, never its founder's.
+  const space = item.subjectKind === 'space';
+  const choices = DECISIONS.filter((o) => (item.person || !o.person) && !(space && o.id === 'content-removed')).map((o) => (space && o.id === 'violation' ? { ...o, hint: 'It counts for the YuhSpace. Its founder is asked to change it.' } : space && o.id === 'removal' ? { ...o, words: 'Ask to close the YuhSpace' } : o));
   const counted = outcome === 'violation';
 
   // What each rule would bring this person: asked once the reviewer says that a rule was broken.
   useEffect(() => {
     if (!counted || brings) return;
-    void call<{ brings: Record<string, Brings> }>('GET', `/internal/v1/safety/reports/${item.id}/brings`).then((r) => r.ok && setBrings(r.brings));
+    void call<{ brings: Record<string, Partial<Brings> & { itself?: boolean; space?: SpaceBrings }> }>('GET', `/internal/v1/safety/reports/${item.id}/brings`).then((r) => r.ok && setBrings(r.brings));
   }, [counted, brings, item.id]);
 
   const decide = async () => {
@@ -238,11 +240,12 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
         ))}
       </fieldset>
       <RuleSelect id={ids.rule} value={rule} onChange={setRule} />
-      {counted && rule && brings?.[rule] ? (
+      {counted && rule && brings?.[rule] && !brings[rule]!.itself ? (
         <p className="message progress" role="status" data-testid={`brings-${item.id}`}>
-          <strong>What follows:</strong> {bringsWords(brings[rule]!)} <span className="muted small">{countWords(brings[rule]!)}. The count decides, the same for everyone.</span>
+          <strong>What follows:</strong> {bringsWords(brings[rule] as Brings)} <span className="muted small">{countWords(brings[rule] as Brings)}. The count decides, the same for everyone.</span>
         </p>
       ) : null}
+      {counted && rule && brings?.[rule]?.space ? <SpaceBringsLine b={brings[rule]!.space!} id={item.id} /> : null}
       {problem ? (
         <p className="error" role="alert">
           {problem}

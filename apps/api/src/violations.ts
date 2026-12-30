@@ -10,6 +10,7 @@ import { appendToStream, type Db } from '@yuhshi/db';
 import { safety } from '@yuhshi/registers';
 import { consequence, isFeature, ruleHow, trackFor, violations as V, type Consequence, type Feature, type Track } from '@yuhshi/registers/violations';
 import { hashToken, requestToken } from './auth';
+import { countForSpace, spaceRefusal, sweepSpaceViolations, undoSpaceFor } from './space-violations';
 import { notify } from './modules/notifications';
 import type { AppContext } from './server';
 
@@ -72,7 +73,10 @@ export const featureOfOp = (type: string): Feature | undefined => OPS.get(type);
 /** One place refuses what is switched off for someone, whatever screen or app asks. */
 export function guardLimits(ctx: AppContext, app: FastifyInstance): void {
   app.addHook('preHandler', async (req, reply) => {
-    const feature = STOPS.get(`${req.method} ${req.routeOptions.url ?? ''}`);
+    const route = `${req.method} ${req.routeOptions.url ?? ''}`;
+    const why = await spaceRefusal(ctx.db, route, (req.params as { id?: string }).id, ctx.now());
+    if (why) return reply.status(403).send({ ok: false, code: 'forbidden', message: why, field: 'space-limited' });
+    const feature = STOPS.get(route);
     if (!feature) return;
     const token = requestToken(req).token;
     if (!token) return;
@@ -193,10 +197,13 @@ export async function violate(tx: Db, v: Violation, now: Date): Promise<Done> {
   const track = trackFor(v.what, v.rule);
   const made = v.subjectId ? await madeAt(tx, v.what, v.subjectId) : null;
   let taken = v.subjectId && !v.already ? await takeAway(tx, v.what, v.subjectId, v.rule, v.by, now) : null;
+  const there = taken !== null;
   // Decided again after the person who reported appealed: it is away already, and what puts it back moves along.
   if (!taken && v.subjectId) taken = (await tx.query<{ taken: Taken }>('SELECT taken FROM decisions WHERE what = $1 AND subject_id = $2 AND target_id = $3 AND taken IS NOT NULL ORDER BY decided_at DESC LIMIT 1', [v.what, v.subjectId, v.userId]))[0]?.taken ?? null;
 
-  let counts = !v.uncounted && how.how !== 'care';
+  // A YuhSpace's own name or words are the YuhSpace's: its count, never its founder's.
+  const itself = v.what === 'space';
+  let counts = !v.uncounted && how.how !== 'care' && !itself;
   if (counts && how.how === 'counts' && !v.close) {
     if (made && now.getTime() - made.getTime() > V.oldDays * DAY) counts = false;
     else if (made) {
@@ -205,7 +212,7 @@ export async function violate(tx: Db, v: Violation, now: Date): Promise<Done> {
     }
   }
   const number = counts ? (await countOf(tx, { userId: v.userId, orgId: v.orgId ?? null, track }, now)) + 1 : null;
-  const c: Consequence | null = v.close
+  const c: Consequence | null = v.close && !itself
     ? { outcome: 'suspension', days: V.closingAfterDays, limits: null, more: null, closing: true }
     : number === null ? null : consequence({ track, number, rule: v.rule, what: v.what });
   // Not counted: only what was taken away is told, or the rule as a reminder where nothing was.
@@ -217,18 +224,22 @@ export async function violate(tx: Db, v: Violation, now: Date): Promise<Done> {
     [id, v.reportId ?? null, v.caseId ?? null, v.by, v.userId, outcome, v.rule, now.toISOString(), until, track, number, c && c.outcome === 'limit' ? c.limits : null, c?.more?.limits ?? null, c?.more ? at(now, c.more.days) : null, v.what, v.subjectId, v.orgId ?? null, taken ? JSON.stringify(taken) : null, c?.closing ? 'asked' : null],
   );
   if (v.subjectId) await tx.query("UPDATE public_words SET state = 'breaks', decided_by = $3, decided_at = $4 WHERE kind = $1 AND id = $2", [v.what, v.subjectId, v.by, now.toISOString()]);
-  await notify(tx, { userId: v.userId, kind: 'violation', subject: id, now });
+  await countForSpace(tx, { decisionId: id, userId: v.userId, what: v.what, subjectId: v.subjectId, rule: v.rule, by: v.by, counts: itself ? !v.uncounted && how.how !== 'care' : counts, there, close: itself && v.close === true }, now);
+  if (itself) await tx.query('UPDATE decisions SET seen_at = decided_at WHERE id = $1', [id]);
+  else await notify(tx, { userId: v.userId, kind: 'violation', subject: id, now });
   return { id, outcome, number, until, limits: c?.outcome === 'limit' ? c.limits : null, closing: c?.closing ?? false };
 }
 
 /** A decision that was wrong: it no longer counts, everything it switched off is back, and so is what it took away. */
 export async function undo(tx: Db, decisionId: string, by: string, now: Date): Promise<void> {
   const d = (await tx.query<{ what: string | null; subject_id: string | null; taken: Taken | null }>('UPDATE decisions SET reversed_at = $2 WHERE id = $1 AND reversed_at IS NULL RETURNING what, subject_id, taken', [decisionId, now.toISOString()]))[0];
+  if (d) await undoSpaceFor(tx, decisionId, now);
   if (d?.taken && d.what && d.subject_id) await putBack(tx, d.what, d.subject_id, d.taken, by, now);
 }
 /** The same thing was allowed after all in its own service (a video looked at again): the violation goes with it. */
 export async function undoFor(tx: Db, what: string, subjectId: string, now: Date): Promise<void> {
-  await tx.query('UPDATE decisions SET reversed_at = $3 WHERE what = $1 AND subject_id = $2 AND reversed_at IS NULL', [what, subjectId, now.toISOString()]);
+  const back = await tx.query<{ id: string }>('UPDATE decisions SET reversed_at = $3 WHERE what = $1 AND subject_id = $2 AND reversed_at IS NULL RETURNING id', [what, subjectId, now.toISOString()]);
+  for (const d of back) await undoSpaceFor(tx, d.id, now);
 }
 
 /** The second person's answer about closing an account. */
@@ -250,7 +261,7 @@ export async function sweepViolations(ctx: AppContext): Promise<{ told: number; 
     `UPDATE decisions SET over_told = true WHERE NOT over_told AND number IS NOT NULL AND reversed_at IS NULL AND outcome IN ('limit', 'suspension') AND until <= $1 AND (more_until IS NULL OR more_until <= $1) AND target_id IS NOT NULL RETURNING id, target_id`,
     [now.toISOString()],
   );
-  let told = 0;
+  let told = await sweepSpaceViolations(ctx.db, now);
   for (const d of ended) {
     // Something else still switched off: nothing is over yet.
     if ((await limitsOf(ctx.db, d.target_id, now)).length) continue;

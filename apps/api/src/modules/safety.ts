@@ -9,9 +9,10 @@ import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { award } from './points';
 import type { OpResult } from './sync';
+import { previewSpace, undoSpaceFor } from '../space-violations';
 import { answerClosing, countedSince, preview, undo, violate } from '../violations';
 import { countsOf, statusOf } from '../violation-status';
-import { violations, type Track } from '@yuhshi/registers/violations';
+import { ruleHow, violations, type Track } from '@yuhshi/registers/violations';
 
 export { activeLimit } from '../violations';
 
@@ -391,7 +392,8 @@ export function safetyModule(ctx: AppContext) {
       if (!r?.target_id || r.reporter_id === me || r.target_id === me) return fail(reply, 'notFound', 'There is no such report.');
       const about = await aboutOf(ctx.db, r);
       const brings: Record<string, unknown> = {};
-      for (const g of safety.guidelines) brings[g.id] = await preview(ctx.db, { ...about, rule: g.id }, ctx.now());
+      const forSpace = await previewSpace(ctx.db, about, ctx.now());
+      for (const g of safety.guidelines) brings[g.id] = { ...(about.what === 'space' ? { itself: true } : await preview(ctx.db, { ...about, rule: g.id }, ctx.now())), ...(forSpace && ruleHow(g.id).how !== 'care' ? { space: forSpace(g.id) } : {}) };
       return reply.send({ ok: true, brings });
     });
 
@@ -458,6 +460,7 @@ export function safetyModule(ctx: AppContext) {
         // Overturned for the person who reported: the report goes back to the queue for a new decision.
         if (outcome === 'overturned' && a.appellant_id !== a.target_id) {
           await tx.query('UPDATE decisions SET reversed_at = $2 WHERE id = $1', [a.decision_id, now.toISOString()]);
+          await undoSpaceFor(tx as unknown as Db, a.decision_id, now);
           await tx.query("UPDATE reports SET status = 'open' WHERE decision_id = $1", [a.decision_id]);
         }
         await appendToStream(tx, a.id, {

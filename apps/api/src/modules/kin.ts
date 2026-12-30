@@ -1,3 +1,4 @@
+import { spaceFindable } from '../space-violations';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
@@ -65,7 +66,7 @@ export function kinModule(ctx: AppContext) {
       const g = await openKinGroup(ctx.db, req.params.id, ctx.now());
       if (!g) return fail(reply, 'notFound', 'This group is not available.');
       const blocked = await blockedWith(ctx.db, m.id);
-      const spaces = (await ctx.db.query<{ id: string; name: string; type: string; access: string; founder_id: string }>(`SELECT id, name, type, access, founder_id FROM yuh_spaces WHERE kin_id = $1 AND deleted_at IS NULL AND access <> 'invitation' ORDER BY created_at DESC LIMIT $2`, [g.id, K.linkedMax.spaces])).filter((s) => !blocked.has(s.founder_id));
+      const spaces = (await ctx.db.query<{ id: string; name: string; type: string; access: string; founder_id: string }>(`SELECT id, name, type, access, founder_id FROM yuh_spaces WHERE kin_id = $1 AND deleted_at IS NULL AND access <> 'invitation' AND ${spaceFindable('yuh_spaces.id', '$3')} ORDER BY created_at DESC LIMIT $2`, [g.id, K.linkedMax.spaces, ctx.now().toISOString()])).filter((s) => !blocked.has(s.founder_id));
       const t = ctx.now();
       const events = (await ctx.db.query<{ id: string; title: string; starts_at: string | Date; host_id: string; started_at: string | Date | null }>(
         `SELECT id, title, starts_at, host_id, started_at FROM yuh_events WHERE audience = 'public' AND space_id IS NULL AND cancelled_at IS NULL AND ended_at IS NULL AND topic = ANY($1) AND starts_at > $2 ORDER BY starts_at LIMIT $3`,

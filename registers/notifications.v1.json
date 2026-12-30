@@ -230,6 +230,23 @@
    "what": "Everything that was off for you is on again"
   },
   {
+   "id": "space-violation",
+   "default": true,
+   "what": "A YuhSpace you run broke a rule: opens its status, with what follows and how to appeal. Always told",
+   "always": true
+  },
+  {
+   "id": "space-appeal",
+   "default": true,
+   "what": "Someone else looked again at a decision about a YuhSpace you run. Always told",
+   "always": true
+  },
+  {
+   "id": "space-limit-over",
+   "default": true,
+   "what": "Everything that was off in a YuhSpace you run is on again"
+  },
+  {
    "id": "words-cleared",
    "default": true,
    "what": "A person looked at your words that were held: everyone can read them now"

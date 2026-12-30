@@ -211,7 +211,10 @@
     "account-recovered",
     "violation",
     "appeal-answered",
-    "limit-over"
+    "limit-over",
+    "space-violation",
+    "space-appeal",
+    "space-limit-over"
    ]
   },
   "own": {
