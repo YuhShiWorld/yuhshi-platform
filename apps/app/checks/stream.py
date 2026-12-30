@@ -104,6 +104,11 @@ def main():
         ctx, page = open_page(browser, base, asked)
         one = page.evaluate(SHOWN)
         ok('the first video of a visit starts at once from its file', plays(page, one, blob=False) and (one, 'file') in asked)
+        # The library and the next ones come once the first video plays; a slow computer gets up to 10 seconds for it.
+        for _ in range(100):
+            if any(v != one and f.endswith('.m4s') for v, f in asked):
+                break
+            page.wait_for_timeout(100)
         page.wait_for_timeout(800)
         warmed = [a for a in asked if a[0] != one]
         ok('the next ones load their first seconds only, never a whole file', any(f.endswith('.m4s') for _, f in warmed) and not any(f == 'file' for _, f in warmed))

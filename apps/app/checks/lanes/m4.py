@@ -1018,8 +1018,8 @@ def prepare(page, setup):
         # l20.py has loaded the page again by now, and a shared address opens its thing once: opened afresh, as a tap on the link does.
         if setup in ('m4-door-gone', 'm4-door-failed', 'm4-door-person'):
             home = '/'.join(page.url.split('/')[:3])
-            # From an empty page: WebKit dropped the new address once while the old page was still writing its own.
-            page.goto('about:blank')
+            # From a plain file first: WebKit dropped the new address once while the old page was still writing its own.
+            page.goto(home + '/metadata.json')
             page.goto(home + path)
         at = tid(there).first
         at.wait_for()
