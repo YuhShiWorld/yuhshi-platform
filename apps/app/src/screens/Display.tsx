@@ -45,7 +45,7 @@ export function Display() {
         <Choice<LiteChoice> order={{ fixed: 'pairs' }}
           label={w.t('display.lite')}
           value={prefs.lite}
-          onChange={(v) => setPrefs({ lite: v, liteTry: undefined })}
+          onChange={(v) => (v === 'off' && lite ? trial.back() : setPrefs({ lite: v, liteTry: undefined, liteFor: undefined }))}
           testID="lite"
           options={[
             { value: 'auto', label: w.t('common.automatic') },

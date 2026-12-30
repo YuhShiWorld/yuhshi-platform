@@ -1179,7 +1179,8 @@
     "en": "Added: the alarms you set with Don't let me miss this, and any you stopped here without internet, until YuhShi is told."
    }
   },
-  {"date": "2026-12-30", "items": ["yuh_prefs", "yuh_sounds", "yuh_lang", "yuh_country"], "change": {"en": "When you move to a new phone with the code in Settings, New phone, most of your choices go with you. This device locks them first with a key that stands only in the code on your screen, so YuhShi carries them without being able to read them, for 10 minutes at most. Sounds you made yourself never go."}}
+  {"date": "2026-12-30", "items": ["yuh_prefs", "yuh_sounds", "yuh_lang", "yuh_country"], "change": {"en": "When you move to a new phone with the code in Settings, New phone, most of your choices go with you. This device locks them first with a key that stands only in the code on your screen, so YuhShi carries them without being able to read them, for 10 minutes at most. Sounds you made yourself never go."}},
+  {"date": "2026-12-30", "items": ["yuh_prefs"], "change": {"en": "Added to your settings on this device: on which days it was short of space for YuhShi, why YuhShi Lite was switched on, and when you said no to switching. So YuhShi asks only when it fits. Never sent."}}
  ],
  "sharedPhone": {
   "what": "Chosen at sign-in (\"A shared phone\"): the session ends sooner and the phone keeps nothing to remember the person by.",

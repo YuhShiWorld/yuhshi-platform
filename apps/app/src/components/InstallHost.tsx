@@ -97,7 +97,7 @@ function InstallSheet({ way, onClose, onBasic }: { way: InstallWay; onClose: (la
   if (!kind) return null;
   const go = async (k: 'full' | 'lite') => {
     setKind(k);
-    setPrefs({ lite: k === 'lite' ? 'on' : 'off', liteTry: undefined });
+    setPrefs({ lite: k === 'lite' ? 'on' : 'off', liteTry: undefined, liteFor: k === 'lite' ? (why ?? undefined) : undefined });
     // The size was shown before this tap, so what is missing is loaded now, on any connection.
     if (k === 'full') void keepWhole();
     if (way !== 'button') return setSteps(true);
@@ -121,7 +121,7 @@ function InstallSheet({ way, onClose, onBasic }: { way: InstallWay; onClose: (la
               {lite && !liteNow ? (
                 <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
                   <Text variant="body.secondary" tone="secondary">{w.t('install.phoneLite')}</Text>
-                  <Button size="sm" variant="secondary" label={w.t('install.liteOn')} onPress={() => setPrefs({ lite: 'on', liteTry: undefined })} testID="install-lite-on" />
+                  <Button size="sm" variant="secondary" label={w.t('install.liteOn')} onPress={() => setPrefs({ lite: 'on', liteTry: undefined, liteFor: why ?? undefined })} testID="install-lite-on" />
                 </View>
               ) : null}
               <View style={{ gap: space.sm, alignItems: 'flex-start' }}>

@@ -52,7 +52,7 @@
  },
  "stays": {
   "lite": "which YuhShi fits is worked out for each device",
-  "liteTry": "a try-out on one device",
+  "liteTry": "a try-out on one device","liteFor": "why Lite fits that device","liteNo": "an answer about that device","tight": "how full that device was",
   "line": "how that device's line was",
   "install": "about installing there",
   "floating": "fits that screen",

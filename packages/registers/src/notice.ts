@@ -117,6 +117,28 @@ export function slowLine(days: readonly LineDay[], day: string): boolean {
   const from = Date.parse(day) - (register.install.lite.withinDays - 1) * dayMs;
   return days.filter((d) => Date.parse(d.day) >= from && d.slow * 2 > d.looks).length >= register.install.lite.slowDays;
 }
+/** Short of space here, by day: kept only while it lasts. */
+export function lookAtSpace(days: readonly string[], day: string, freeMb: number | undefined): string[] {
+  if (freeMb === undefined) return [...days];
+  if (freeMb >= register.install.lite.freeMb) return [];
+  const from = Date.parse(day) - (register.install.lite.withinDays - 1) * dayMs;
+  return [...days.filter((d) => d !== day && Date.parse(d) >= from), day];
+}
+export type LiteLater = { to: 'lite' | 'full'; why: LiteWhy };
+/** Switch to YuhShi Lite, or move up to YuhShi, by itself later (point 66); null: nothing to ask. */
+export function liteLater(o: { lite: boolean; trying: boolean; /** Why YuhShi said Lite fits, when it was switched on. */ because?: LiteWhy | undefined; facts: DeviceFacts; tight: readonly string[]; line: readonly LineDay[]; day: string; said?: Partial<Record<'lite' | 'full', { at: number; times: number }>> | undefined; now: number }): LiteLater | null {
+  const L = register.install.later;
+  if (o.trying) return null;
+  if (!o.lite) {
+    const why = o.tight.length >= L.tightDays && o.tight.includes(o.day) ? 'space' : o.facts.slowLine ? 'line' : null;
+    return why && mayAskAgain(o.said?.lite, o.now) ? { to: 'lite', why } : null;
+  }
+  if (!o.because || whyLite(o.facts) !== null || !mayAskAgain(o.said?.full, o.now)) return null;
+  const from = Date.parse(o.day) - (register.install.lite.withinDays - 1) * dayMs;
+  const seen = o.line.filter((d) => Date.parse(d.day) >= from);
+  const over = { memory: (o.facts.memoryGb ?? 0) >= L.full.memoryGb, space: (o.facts.freeMb ?? 0) >= L.full.freeMb, line: seen.length >= L.full.goodLineDays && seen.every((d) => d.slow === 0), saver: o.facts.saveData === false }[o.because];
+  return over ? { to: 'full', why: o.because } : null;
+}
 export const mayOfferInstall = (o: { usefulVisits: number; installed: boolean; able: boolean; teen: boolean; said?: { at: number; times: number } | undefined; now: number }): boolean => o.able && !o.installed && !o.teen && o.usefulVisits >= register.install.usefulVisits && mayAskAgain(o.said, o.now);
 
 // Coming dates that ring without internet.

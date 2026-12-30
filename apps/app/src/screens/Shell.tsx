@@ -706,7 +706,7 @@ export function Shell() {
         {/* A decision about something this person did or shared: opens once by itself, before anything else that waits. */}
         <ViolationHost nav={nav} />
         <InstallHost nav={nav} />
-        <LiteHost />
+        <LiteHost nav={nav} />
         <AlarmHost nav={nav} />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />

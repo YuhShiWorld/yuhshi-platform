@@ -642,6 +642,14 @@
     "often": "until it is stopped, 5 minutes at most",
     "asked": false
    },
+   "lite-later": {
+    "shape": "sheet",
+    "order": "tip",
+    "file": "apps/app/src/components/LiteHost.tsx",
+    "who": "someone whose device was short of space or slow for days, or where that is over",
+    "often": "Not now waits 14 days, then 60, then only from Settings",
+    "asked": false
+   },
    "lite-kept": {
     "shape": "sheet",
     "order": "tip",
@@ -799,7 +807,12 @@
    "rule": "In a browser YuhShi keeps its own files (storage item yuh_app_cache), so it opens without internet. Signed-in people only. What was loaded anyway is kept for every browser, at no extra data. The rest is kept only where YuhShi is installed, never for YuhShi Lite, and on mobile data or with Data Saver only after a tap that showed the size. The page itself always comes from the network when there is one, so nobody stays on an old version."
   },
   "sizes": "Real numbers only: apps/edge/src/app-files.ts writes what each file weighs as it is sent. Where they aren't known, no size is shown.",
-  "tryLite": {
+  "later": {
+    "what": "Later, by itself (point 66): Switch to YuhShi Lite? once this device was short of space on tightDays different days, or its line was slow as in lite.slowDays; and Move up to YuhShi? once the reason Lite was switched on for is clearly gone. Worked out on the device and never sent. Nothing switches without a tap, and nothing kept here is removed. Never where the person chose Lite without a reason from YuhShi: that is their own choice. A no, going back from Lite included, waits as every pop-up does (againDays).",
+    "tightDays": 2,
+    "full": { "memoryGb": 4, "freeMb": 2000, "goodLineDays": 5 }
+   },
+   "tryLite": {
    "hours": 24,
    "rule": "YuhShi Lite for a day: one tap there, one tap back at any time. Nothing kept on the device is removed. After it, one question, once: keep it or go back. Closing the question goes back, because it was for a day. Choosing in Appearance ends the try-out."
   }

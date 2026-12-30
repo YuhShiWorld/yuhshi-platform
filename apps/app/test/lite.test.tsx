@@ -66,6 +66,47 @@ describe('YuhShi Lite for a day', () => {
   });
 });
 
+describe('later, by itself (point 66)', () => {
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  const wait = { timeout: 9000 };
+  type Kept = { lite?: string; liteFor?: string; liteTry?: unknown; liteNo?: Record<string, { times: number }>; tight?: string[] };
+  it('offers Lite after days short of space, with a way to what is kept; Not now is kept and removes nothing', async () => {
+    g.__yuhDevice = { memoryGb: 8, freeMb: 200 };
+    const t = open({ tight: [day(1)] }, '/settings');
+    expect((await screen.findByTestId('lite-later-why', undefined, wait)).textContent).toContain('short of space');
+    expect(screen.getByTestId('lite-later-kept')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('lite-later-no'));
+    await waitFor(() => expect((t.kept() as Kept).liteNo?.lite?.times).toBe(1));
+    expect((t.kept() as Kept).tight).toEqual([day(1), day(0)]);
+    expect(t.kept().lite).not.toBe('on');
+    expect(screen.queryByTestId('lite-later')).toBeNull();
+  }, 15_000);
+  it('says nothing on the first such day', async () => {
+    g.__yuhDevice = { memoryGb: 8, freeMb: 200 };
+    const t = open({}, '/settings');
+    await waitFor(() => expect((t.kept() as Kept).tight).toEqual([day(0)]), wait);
+    expect(screen.queryByTestId('lite-later')).toBeNull();
+  }, 15_000);
+  it('starts a day with Lite for a slow line and remembers why', async () => {
+    g.__yuhDevice = { memoryGb: 8, slowLine: true };
+    const t = open({}, '/settings');
+    fireEvent.click(await screen.findByTestId('lite-later-day', undefined, wait));
+    await waitFor(() => expect(t.kept()).toMatchObject({ lite: 'on', liteFor: 'line' }));
+    expect(t.kept().liteTry).toBeTruthy();
+  }, 15_000);
+  it('offers YuhShi again once there is space, and not to someone who chose Lite by themselves', async () => {
+    g.__yuhDevice = { memoryGb: 8, freeMb: 9000 };
+    const t = open({ lite: 'on', liteFor: 'space' }, '/settings');
+    fireEvent.click(await screen.findByTestId('lite-later-move', undefined, wait));
+    await waitFor(() => expect(t.kept().lite).toBe('off'));
+    expect((t.kept() as Kept).liteFor).toBeUndefined();
+    cleanup();
+    open({ lite: 'on' }, '/settings');
+    await new Promise((r) => setTimeout(r, 6500));
+    expect(screen.queryByTestId('lite-later')).toBeNull();
+  }, 25_000);
+});
+
 describe('what installing loads', () => {
   const FILES = { '/_expo/static/js/web/a.js': 900 * 1024, '/_expo/static/js/web/b.js': 600 * 1024 };
   it('shows real sizes before the tap, or none, and waits for Wi-Fi when asked', async () => {

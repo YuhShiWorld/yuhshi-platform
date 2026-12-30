@@ -799,4 +799,17 @@ export const noticeAr: Record<keyof typeof noticeEn, string> = {
   'newPhone.shared': "لا تنتقل الاختيارات إلى جهاز مشترك.",
   'newPhone.ended': "انتهى هذا الرمز أو أنه يخص حسابًا آخر. أنشئ رمزًا جديدًا على جهازك الآخر.",
   'newPhone.unread': "تعذرت قراءة اختياراتك، لذلك لم يتغير شيء هنا. أنشئ رمزًا جديدًا على جهازك الآخر.",
+  // YuhShi Lite, or YuhShi again, later.
+  'liteLater.lite': "هل تريد الانتقال إلى YuhShi Lite؟",
+  'liteLater.full': "هل تريد الانتقال إلى YuhShi الكامل؟",
+  'liteLater.why.space': "المساحة المتاحة لـ YuhShi على هذا الجهاز قليلة منذ أيام.",
+  'liteLater.why.line': "كان اتصالك بطيئًا هنا في عدة أيام.",
+  'liteLater.space': "يحتفظ YuhShi Lite بأقل من الآن فصاعدًا. لا يزيل شيئًا محفوظًا هنا بالفعل، ويمكنك فعل ذلك بنفسك.",
+  'liteLater.kept': "عرض ما هو محفوظ هنا",
+  'liteLater.over.space': "أصبحت على هذا الجهاز مساحة كافية لـ YuhShi من جديد.",
+  'liteLater.over.line': "اتصالك جيد هنا منذ أيام.",
+  'liteLater.over.memory': "هذا الجهاز قوي بما يكفي لـ YuhShi.",
+  'liteLater.over.saver': "لم يعد هذا الجهاز يوفّر البيانات.",
+  'liteLater.fullWhat': "أنت تستخدم YuhShi Lite الآن. في YuhShi الكامل تتحرك الصور وتبدأ الفيديوهات من نفسها. يستهلك بيانات أكثر. يبقى كل ما هو محفوظ هنا.",
+  'liteLater.move': "الانتقال إلى YuhShi",
 };

@@ -44,6 +44,7 @@ STATES += [(P + 'saved' + n, '/settings/video', True, P + 'saved' + n) for n in 
 STATES += [(P + 'move' + n, '/settings/new-phone', n != '-scanned', P + 'move' + n) for n in ('', '-code', '-there', '-ask', '-came', '-ended', '-scanned')]
 # Sealed with the key A…A: nothing but two notes, so the choices of the check stay as they are.
 SEALED = 's1.AwMDAwMDAwMDAwMD.4xFCBvA3ELJXRXBw3gX8Yp3J_35KbL4R3oCGi62Bu395-_3FcoBx1NCINjKO9OalaICkijrXUvVJGAvBTGrodLRo-fomkG43-v5tLwSQTSivgEAqf27Opcqz_siYGrZZWxQmRJ62er-LAncSzt1-HFQkDmWPs3uotLf63PETjBzCtQ6ugv5SZ6z7bfr3KJ8Sg2KUp-vQpMwh'
+STATES += [(P + 'later' + n, '/settings', True, P + 'later' + n) for n in ('-space', '-line', '-full')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -208,6 +209,13 @@ def prepare(page, setup):
         else:
             tid('here-do-lite').click()
             tid('lite-until' if n == 'day-trying' else 'lite-day').wait_for()
+    elif n.startswith('later'):
+        facts = {'later-space': '{ memoryGb: 8, freeMb: 200 }', 'later-line': '{ memoryGb: 8, slowLine: true }', 'later-full': '{ memoryGb: 8, freeMb: 9000 }'}[n]
+        more = "lite: 'on', liteFor: 'space'" if n == 'later-full' else 'tight: [y]'
+        page.add_init_script(f"window.__yuhDevice = {facts}; {{ const y = new Date(Date.now() - 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, autoNext: false, {more} }})); }}")
+        page.reload()
+        tid('lite-later-why').wait_for(timeout=20000)
+        page.wait_for_timeout(400)
     elif n.startswith('move'):
         if n in ('move-ask', 'move-came', 'move-ended', 'move-scanned'):
             page.goto('/'.join(page.url.split('/')[:3]) + '/settings/new-phone?x=1#code=KMP7QXW4RT&key=' + 'A' * 43)

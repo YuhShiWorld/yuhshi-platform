@@ -801,4 +801,17 @@ export const noticeEn = {
   'newPhone.shared': "Choices don’t go to a shared device.",
   'newPhone.ended': "That code has ended, or it belongs to another account. Make a new one on your other device.",
   'newPhone.unread': "Your choices couldn’t be read, so nothing was changed here. Make a new code on your other device.",
+  // YuhShi Lite, or YuhShi again, later.
+  'liteLater.lite': "Switch to YuhShi Lite?",
+  'liteLater.full': "Move up to YuhShi?",
+  'liteLater.why.space': "This device has been short of space for YuhShi for days.",
+  'liteLater.why.line': "Your line was slow here on several days.",
+  'liteLater.space': "YuhShi Lite keeps less from now on. It removes nothing that is kept here already; you can do that yourself.",
+  'liteLater.kept': "See what is kept here",
+  'liteLater.over.space': "This device has enough space for YuhShi again.",
+  'liteLater.over.line': "Your line has been good here for days.",
+  'liteLater.over.memory': "This device is strong enough for YuhShi.",
+  'liteLater.over.saver': "This device no longer saves data.",
+  'liteLater.fullWhat': "You use YuhShi Lite now. In YuhShi, pictures move and videos start by themselves. It uses more data. Everything kept here stays.",
+  'liteLater.move': "Move up to YuhShi",
 } as const;

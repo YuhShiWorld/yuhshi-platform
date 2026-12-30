@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import feedback from '../../../registers/feedback.v1.json';
 import notifications from '../../../registers/notifications.v1.json';
 import push from '../../../registers/push.v1.json';
-import { fits, whyLite, lineIsSlow, lookAtLine, slowLine, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, kindsOf, NOTICE_GROUPS, stepDown, TONE_SETS, toneFor, tones, toneSet, whileAway } from '../src/notice';
+import { fits, whyLite, lineIsSlow, lookAtLine, lookAtSpace, liteLater, slowLine, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, kindsOf, NOTICE_GROUPS, stepDown, TONE_SETS, toneFor, tones, toneSet, whileAway } from '../src/notice';
 import { keepUp, newKeepUp } from '../src/keepup';
 import { isQuiet, pushPrefs, roundUpAt, tryOut } from '../src/push';
 
@@ -259,5 +259,42 @@ describe('a sound for one kind, and ready sets', () => {
     // Hard of hearing: every group is heard, and never with the drum, which small speakers can hardly play.
     for (const g of NOTICE_GROUPS) expect(['drum', 'silent', 'vibrate', 'device']).not.toContain(toneFor(toneSet('hearing'), g));
     expect(kindsOf('messages')).toContain('chat');
+  });
+});
+
+describe('YuhShi Lite, or YuhShi again, later (point 66)', () => {
+  const day = '2026-12-30';
+  const now = Date.parse(`${day}T10:00:00Z`);
+  const good = { memoryGb: 8, freeMb: 9000, slowLine: false, saveData: false };
+  const at = (o: Partial<Parameters<typeof liteLater>[0]>) => liteLater({ lite: false, trying: false, facts: good, tight: [], line: [], day, now, ...o });
+  it('asks for Lite only after days, never for one bad moment', () => {
+    const one = lookAtSpace([], '2026-12-29', 200);
+    expect(at({ facts: { ...good, freeMb: 200 }, tight: one })).toBeNull();
+    const two = lookAtSpace(one, day, 200);
+    expect(at({ facts: { ...good, freeMb: 200 }, tight: two })).toEqual({ to: 'lite', why: 'space' });
+    expect(lookAtSpace(two, day, 5000)).toEqual([]);
+    expect(lookAtSpace(two, day, undefined)).toEqual(two);
+    expect(lookAtSpace(['2026-12-01'], day, 200)).toEqual([day]);
+    expect(at({ facts: { ...good, slowLine: true } })).toEqual({ to: 'lite', why: 'line' });
+    expect(at({})).toBeNull();
+    expect(at({ trying: true, facts: { ...good, slowLine: true } })).toBeNull();
+  });
+  it('moves up only where the reason is clearly gone, never against someone’s own choice', () => {
+    const days = (n: number, slow = 0) => Array.from({ length: n }, (_, i) => ({ day: `2026-12-${30 - i}`, looks: 3, slow }));
+    expect(at({ lite: true, because: 'space' })).toEqual({ to: 'full', why: 'space' });
+    expect(at({ lite: true, because: 'space', facts: { ...good, freeMb: 900 } })).toBeNull();
+    expect(at({ lite: true, because: 'memory' })).toEqual({ to: 'full', why: 'memory' });
+    expect(at({ lite: true, because: 'memory', facts: { freeMb: 9000 } })).toBeNull();
+    expect(at({ lite: true, because: 'line', line: days(5) })).toEqual({ to: 'full', why: 'line' });
+    expect(at({ lite: true, because: 'line', line: days(4) })).toBeNull();
+    expect(at({ lite: true, because: 'line', line: days(6, 1) })).toBeNull();
+    expect(at({ lite: true, because: 'space', facts: { ...good, saveData: true } })).toBeNull();
+    expect(at({ lite: true })).toBeNull();
+  });
+  it('takes a no: 14 days, then 60, then never', () => {
+    const slow = { ...good, slowLine: true };
+    const said = (days: number, times: number) => ({ lite: { at: now - days * 86_400_000, times } });
+    expect([said(13, 1), said(14, 1), said(59, 2), said(60, 2), said(900, 3)].map((s) => at({ facts: slow, said: s }) !== null)).toEqual([false, true, false, true, false]);
+    expect(at({ lite: true, because: 'space', said: said(1, 1) })).not.toBeNull();
   });
 });
