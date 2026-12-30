@@ -21,6 +21,11 @@ on:
       - pnpm-lock.yaml
       - apps/app/assets/**
       - .github/workflows/phones.yml
+  # An update of YuhShi Lite's Android tools is really built before it can merge.
+  pull_request:
+    paths:
+      - apps/lite-android/**
+      - .github/workflows/phones.yml
 
 concurrency:
   group: phones-${{ github.ref }}
@@ -33,6 +38,7 @@ env:
 jobs:
   android:
     name: Android app
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -70,8 +76,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Gradle
         run: |
-          # The version the Android plugin asks for; the file is checked against the sum Gradle publishes for it.
-          V=8.13
+          # Renovate keeps it current, never older than the Android plugin asks for (9.5 needs 9.6); the file is checked
+          # against the sum Gradle publishes for it.
+          V=9.8.0 # gradle-version
           for f in "gradle-$V-bin.zip" "gradle-$V-bin.zip.sha256"; do curl -fsSL --retry 5 --retry-delay 20 --retry-all-errors "https://services.gradle.org/distributions/$f" -o "$RUNNER_TEMP/$f"; done
           echo "$(cat "$RUNNER_TEMP/gradle-$V-bin.zip.sha256")  $RUNNER_TEMP/gradle-$V-bin.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/gradle-$V-bin.zip" -d "$RUNNER_TEMP"
@@ -92,6 +99,7 @@ jobs:
           retention-days: 14
   iphone:
     name: iPhone app
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
