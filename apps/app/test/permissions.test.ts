@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Said } from '@yuhshi/registers/permissions';
 import { hush } from '../src/media-door';
-import { keepOffline, mayStart, mayUse, onAllowed, openMedia, setPermissionsHost, tellAllowed, type Answer } from '../src/permissions';
+import { keepOffline, mayStart, mayUse, onAllowed, onKept, openMedia, setPermissionsHost, tellAllowed, type Answer } from '../src/permissions';
 
 type Says = 'granted' | 'ask' | 'blocked';
 const track = (kind: string) => ({ kind, stop: vi.fn() });
@@ -150,13 +150,28 @@ it('asks the browser to keep what is saved, without a question where the browser
   expect(asked).toEqual([]);
   const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0');
   answers = ['no'];
-  // What YuhShi keeps ready by itself (new YuhYarns, Watch later) never brings the question up over a video.
-  expect(await keepOffline({ quiet: true })).toBe(false);
-  expect(asked).toEqual([]);
   expect(await keepOffline()).toBe(false);
   expect(asked).toEqual(['keep:']);
   expect(await keepOffline()).toBe(false);
   expect(asked).toHaveLength(1);
+  ua.mockRestore();
+  delete (navigator as unknown as Record<string, unknown>).storage;
+});
+it('never asks the person when YuhShi saves or tries again by itself, and tells whoever shows it', async () => {
+  says.keep = 'ask';
+  const persist = vi.fn(async () => false);
+  Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist } });
+  const heard = vi.fn();
+  const off = onKept(heard);
+  expect(await keepOffline({ quiet: true })).toBe(false);
+  expect(persist).toHaveBeenCalledTimes(1);
+  expect(heard).toHaveBeenCalledTimes(1);
+  // Firefox puts a question to the person: not without a video they saved themselves.
+  const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0');
+  expect(await keepOffline({ quiet: true })).toBe(false);
+  expect(persist).toHaveBeenCalledTimes(1);
+  expect(asked).toEqual([]);
+  off();
   ua.mockRestore();
   delete (navigator as unknown as Record<string, unknown>).storage;
 });

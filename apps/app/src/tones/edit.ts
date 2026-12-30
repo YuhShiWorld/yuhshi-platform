@@ -50,6 +50,9 @@ const PRESETS: Record<TonePreset, Partial<ToneEdit>> = {
 export const applyTonePreset = (e: ToneEdit, p: TonePreset): ToneEdit => ({ ...e, ...PRESETS[p], start: e.start, end: e.end, speed: e.speed, repeat: e.repeat, vibrate: e.vibrate, silence: e.silence });
 export const tonePresetOf = (e: ToneEdit): TonePreset | null => TONE_PRESETS.find((p) => JSON.stringify(applyTonePreset(e, p)) === JSON.stringify(e)) ?? null;
 
+/** The same sound, stronger where small speakers and ears are best (point 30); null when there is nothing left to raise. */
+export const louder = (e: ToneEdit): ToneEdit | null => (e.volume >= PRESETS.noisy.volume! && e.middle >= PRESETS.noisy.middle! ? null : { ...applyTonePreset(e, 'noisy'), noise: e.noise, volume: Math.max(e.volume, PRESETS.noisy.volume!) });
+
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** Moves an edge: never under the shortest or over the longest a ring may be; the other edge gives way at the longest. */
 export function cutTo(e: ToneEdit, side: 'start' | 'end', to: number, seconds: number): ToneEdit {

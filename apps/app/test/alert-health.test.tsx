@@ -34,6 +34,39 @@ function open(path: string, own: object = {}, health: object = {}) {
   return { sent, kept: () => JSON.parse(device.prefs.get('yuh_prefs') ?? '{}') as { alerts?: { on?: boolean; told?: boolean; seen?: number } } };
 }
 
+describe('this device’s own sound, heard from the next room', () => {
+  const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const begin = async () => {
+    const t = open('/settings/notifications/sounds');
+    fireEvent.click(await screen.findByTestId('tones-calls'));
+    fireEvent.click(await screen.findByTestId('room-open'));
+    const start = await screen.findByTestId('room-start');
+    vi.useFakeTimers();
+    await act(async () => void fireEvent.click(start));
+    expect(t.sent).not.toContain('/v1/me/push/test');
+    await pass(10_100);
+    expect(t.sent.filter((x) => x === '/v1/me/push/test')).toHaveLength(1);
+    return t;
+  };
+  afterEach(() => void vi.useRealTimers());
+  it('is tried with a real alert, and asked about only once it came', async () => {
+    await begin();
+    act(() => arrived!('ntf_1'));
+    await pass(4000);
+    expect(screen.queryByTestId('room-yes')).toBeNull();
+    act(() => arrived!('test'));
+    await pass(4000);
+    await act(async () => void fireEvent.click(screen.getByTestId('room-yes')));
+    expect(screen.getByTestId('room-good').textContent).toContain('This device’s own sound');
+  });
+  it('says so when the alert never came, instead of asking what nobody could hear', async () => {
+    await begin();
+    await pass(N.health.testWaitSeconds * 1000 + 100);
+    expect(screen.getByTestId('room-problem').textContent).toContain('didn’t arrive');
+    expect(screen.queryByTestId('room-yes')).toBeNull();
+  });
+});
+
 describe('Do alerts reach this device?', () => {
   it('says arrived only when it came, and works only when the person saw it', async () => {
     const t = open('/settings/notifications');

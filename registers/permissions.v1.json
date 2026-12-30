@@ -181,7 +181,7 @@
    "icon": "storage",
    "ask": "optional",
    "for": "Saved videos, drafts and messages kept safe on this device",
-   "when": "When someone first saves something offline",
+   "when": "When someone first saves a video themselves. A browser that asks nobody is asked again quietly later; Firefox, which asks the person, never by itself",
    "without": "It works, but the browser may clear it",
    "android": [],
    "ios": {},

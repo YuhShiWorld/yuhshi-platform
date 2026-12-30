@@ -154,18 +154,31 @@ export async function showScreen(): Promise<MediaStreamTrack | null> {
   }
 }
 
-/** Something was saved for offline: ask the browser to keep it, once. Only Firefox asks the person, so only there YuhShi says why first. `quiet`: YuhShi saved it by itself, so where a person would be asked it waits for something they save. */
+const kept = new Set<() => void>();
+/** The browser was asked to keep what is saved here, or may have changed its mind: whoever shows it looks again. */
+export const onKept = (f: () => void): (() => void) => {
+  kept.add(f);
+  return () => void kept.delete(f);
+};
+/**
+ * Something was saved for offline: ask the browser to keep it. Only Firefox asks the person, so only there YuhShi says why
+ * first. `quiet`: YuhShi saved it by itself or tries again by itself, so nobody is asked anything then.
+ */
 export async function keepOffline(o: { again?: boolean; quiet?: boolean } = {}): Promise<boolean> {
   if ((await keptSafe()) !== false) return true;
-  if (o.quiet && keepAsks()) return false;
-  if (keepAsks() && host) {
-    const step = nextStep({ system: 'ask', said: host.said('keep'), again: Boolean(o.again), now: Date.now() });
-    if (step === 'without') return false;
-    if (step === 'explain') {
-      const a = await host.explain('keep', []);
-      host.remember(['keep'], a);
-      if (a !== 'yes') return false;
+  if (keepAsks()) {
+    if (o.quiet) return false;
+    if (host) {
+      const step = nextStep({ system: 'ask', said: host.said('keep'), again: Boolean(o.again), now: Date.now() });
+      if (step === 'without') return false;
+      if (step === 'explain') {
+        const a = await host.explain('keep', []);
+        host.remember(['keep'], a);
+        if (a !== 'yes') return false;
+      }
     }
   }
-  return keepSafe();
+  const ok = await keepSafe();
+  kept.forEach((f) => f());
+  return ok;
 }

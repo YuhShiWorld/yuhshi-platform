@@ -533,6 +533,15 @@
     }
    }
   },
+  "room": {
+   "what": "Can you hear it from the next room? (point 30). The sound rings here after a moment, as it will really ring; the person says whether they heard it, and YuhShi offers one step that helps: louder, or the sound that carries furthest. The device's own sound is tested with a real alert. Nothing is recorded, measured in the room, kept or sent.",
+   "delaySeconds": 10,
+   "times": 3,
+   "pauseSeconds": 3,
+   "callSeconds": 15,
+   "furthest": ["breath", "tine", "event", "message", "live", "bell", "video", "drum"],
+   "furthestWhat": "Worked out from the files (apps/app/test/room-test.test.tsx): what the ear hears of each one's loudest 0.4 seconds after a small speaker and a light wall."
+  },
   "diary": 10,
   "targetLufs": -16,
   "presets": [
