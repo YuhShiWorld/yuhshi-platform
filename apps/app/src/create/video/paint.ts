@@ -154,7 +154,7 @@ export async function loadFlags(codes: string[]): Promise<Record<string, HTMLIma
         };
         img.onerror = () => resolve();
         // A size the canvas can rely on in every browser (an SVG without one draws at nothing in some).
-        const sized = /\swidth=/.test(svg.slice(0, svg.indexOf('>'))) ? svg : svg.replace('<svg', '<svg width="640" height="480"');
+        const sized = /\swidth=/.test(svg.slice(0, svg.indexOf('>'))) ? svg : svg.replace('<svg', '<svg width="512" height="512"');
         img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
       });
     }),
@@ -205,6 +205,9 @@ export function glSizeFor(width: number, height: number, crop: CropRect): { gw: 
   const k = Math.min(1, 4096 / Math.max(gw, gh));
   return { gw: Math.max(2, Math.round(gw * k)), gh: Math.max(2, Math.round(gh * k)) };
 }
+
+/** YuhShi's own flags are square (@yuhshi/icons, since 11 December), so their cards are too: a wider card had empty bars. */
+const FLAG_WIDE = 1;
 
 export class FramePainter {
   readonly canvas: HTMLCanvasElement;
@@ -603,7 +606,7 @@ export class FramePainter {
     if (flagsRow) {
       // Two small flag cards and three amber dots arcing between them, the closing card's bridge in miniature.
       const fh = size * 0.95;
-      const fw = fh * (4 / 3);
+      const fw = fh * FLAG_WIDE;
       const gap = fh * 1.6;
       const cy = top + lh + size * 0.78 + (mark.username ? size * 1.3 : 0);
       const order = mark.rtl ? [...flagsRow].reverse() : flagsRow;
@@ -1018,7 +1021,7 @@ export class FramePainter {
   private flagCard(img: HTMLImageElement | undefined, cx: number, cy: number, height: number, flip: number) {
     if (!img) return;
     const { ctx } = this;
-    const fw = height * (4 / 3);
+    const fw = height * FLAG_WIDE;
     const r = height * 0.16;
     ctx.save();
     ctx.translate(cx, cy);
@@ -1066,9 +1069,9 @@ export class FramePainter {
     if (!have.length) return;
     let fh = at.flag;
     const gapOf = (h: number) => h * 0.36;
-    const total = (h: number) => have.length * h * (4 / 3) + (have.length - 1) * gapOf(h);
+    const total = (h: number) => have.length * h * FLAG_WIDE + (have.length - 1) * gapOf(h);
     if (total(fh) > at.width * 0.84) fh *= (at.width * 0.84) / total(fh);
-    const fw = fh * (4 / 3);
+    const fw = fh * FLAG_WIDE;
     const start = at.width / 2 - total(fh) / 2 + fw / 2;
     const order = mark.rtl ? [...have].reverse() : have;
     order.forEach((code, i) => {
@@ -1100,7 +1103,7 @@ export class FramePainter {
       ctx.restore();
     });
     // The bridge: a dotted amber arc from the asker's flag to the accepter's, then the coral spark crosses it that way.
-    const fw = at.flag * (4 / 3);
+    const fw = at.flag * FLAG_WIDE;
     const x1 = Math.min(...cxs) + fw / 2 + at.flag * 0.22;
     const x2 = Math.max(...cxs) - fw / 2 - at.flag * 0.22;
     const lift = at.flag * 0.9;
