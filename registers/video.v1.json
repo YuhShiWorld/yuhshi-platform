@@ -2269,6 +2269,22 @@
   },
   "yuhhopRule": "YuhHop is between strangers: a YuhHop drop is never shown until everyone in it has said yes, and nothing from a reported call is kept or posted.",
   "starter": "Only the person who started the call (the YuhGo caller, the G-YuhGo host, the YuhPub host; in a YuhHop either of the two) makes the drop, and only they withdraw it everywhere.",
+  "layouts": {
+   "what": "Layout for you (owner, 2026-12-30: \"Go with best recommended option for best experience\"; design of 2026-12-08). Whoever watches a YuhDrop chooses how they see the people in it, and can switch their places. Only their own screen changes, and it is never told to anyone.",
+   "all": [
+    "grid",
+    "stack",
+    "side",
+    "turns"
+   ],
+   "start": "grid",
+   "turnSeconds": 8,
+   "fairOrder": "Each viewer of each drop starts with a different person first, so nobody is first for everyone.",
+   "switchPlaces": "On the seam between the first two pictures: a tap, or a swipe across it, moves everyone one place on. With two people they change places.",
+   "sameSize": "Everyone is always the same size and heard the same; nobody can be made bigger, pinned or left out.",
+   "fits": "A layout that doesn't fit this many people on this screen, or looks the same as Grid, isn't offered; Grid shows until it fits again.",
+   "remembers": "the last layout, on this device (in yuh_prefs); switched places last while the drop is open"
+  },
   "consent": {
    "answers": [
     "yes",

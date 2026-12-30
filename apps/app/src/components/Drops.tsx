@@ -7,20 +7,21 @@
  * and its starter Withdraw everywhere. Nothing is encoded anywhere: each picture is the file its own phone sent.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, PanResponder, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { WordKey } from '@yuhshi/i18n';
-import { cinemaFor, parts, promptMs, space } from '@yuhshi/tokens';
+import { cinemaFor, parts, promptMs, radius, space, touchTarget } from '@yuhshi/tokens';
 
 /** Words over a picture stay on the night glass in both themes. */
 const ON_PICTURE = cinemaFor('dark');
-import { Button, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, PassThroughPill, PassThroughTile, PassThroughTools, IconButton, ProgressSpark, Skeleton, Text, useCinema, useSpacing } from '@yuhshi/ui';
+import { Button, Choice, Flag, gestureEnd, gestureStarts, Icon, move, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughPill, PassThroughTile, PassThroughTools, IconButton, ProgressSpark, Skeleton, Text, useCinema, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { DropCard } from './DropCard';
 import { cleanCountries, type DropKind, type DropSummary } from '../drops';
-import { tileLayout } from '../calls/tiles';
+import { DROP_LAYOUTS, fairStart, layoutsHere, moveAlong, placesFor, turnAt, type Box, type DropLayout } from '../calls/drop-layout';
+import { useReducedMotion } from '../reduced-motion';
 import { canCut, cutLengths, makeCut } from '../calls/drop-cut';
 import { editVideo } from '../create/video/host';
 import { preparePost, requestCreate } from '../viewer-bus';
@@ -40,6 +41,9 @@ export function placeIn(p: Pick<PlanPerson, 'offsetMs' | 'seconds'>, t: number):
 }
 /** A picture this far from where it should be is moved back into step. */
 export const DRIFT_S = 0.4;
+
+/** Below this width a picture's label is only the name. */
+const SMALL_PICTURE = 120;
 
 /** The Drops side: the newest drops, as cards; empty and problems say so in place. */
 export function DropsSide({ empty }: { empty: React.ReactNode }) {
@@ -85,7 +89,25 @@ export function DropsSide({ empty }: { empty: React.ReactNode }) {
   );
 }
 
-function Tile({ person, base, t, playing, muted, width, height, index }: { person: PlanPerson; base: string; t: number; playing: boolean; muted: boolean; width: number; height: number; index: number }) {
+/** A picture's place, moving there at YuhShi's one pace when places or the layout change; at once with reduced motion. */
+function usePlace(box: Box) {
+  const reduced = useReducedMotion();
+  const at = useRef({ x: new Animated.Value(box.x), y: new Animated.Value(box.y), w: new Animated.Value(box.w), h: new Animated.Value(box.h) }).current;
+  useEffect(() => {
+    if (reduced) {
+      for (const k of ['x', 'y', 'w', 'h'] as const) at[k].setValue(box[k]);
+      return;
+    }
+    const all = Animated.parallel((['x', 'y', 'w', 'h'] as const).map((k) => Animated.timing(at[k], { toValue: box[k], ...move('in'), useNativeDriver: false })));
+    all.start();
+    return () => all.stop();
+  }, [at, box.x, box.y, box.w, box.h, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
+  return at;
+}
+
+function Tile({ person, base, t, playing, muted, box, index, shown, keep }: { person: PlanPerson; base: string; t: number; playing: boolean; muted: boolean; box: Box; index: number; /** In Equal turns only one picture shows; everyone is still heard. */ shown: boolean; /** Room kept beside the name for the Switch places button on the seam. */ keep: number }) {
+  const place_ = usePlace(box);
+  const width = box.w;
   const { w } = useApp();
   const cinema = useCinema();
   // Sound only from people who said yes (a blurred copy has none), and only if this person didn't choose muted.
@@ -109,21 +131,24 @@ function Tile({ person, base, t, playing, muted, width, height, index }: { perso
   }, [player, playing, place.state, place.state === 'at' ? Math.round(place.at) : -1]); // eslint-disable-line react-hooks/exhaustive-deps
   const who = person.displayName ?? (person.username ? `@${person.username}` : null);
   const words = !person.userId ? w.t('drops.hidden') : person.clear ? who : w.t('drops.blurred', { name: who ?? '' });
+  // On a small picture the sign for blurred stands for its words and the flag, which are still read out.
+  const small = person.userId && !person.clear && width < SMALL_PICTURE;
   return (
-    <View style={{ width, height, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong }} accessibilityLabel={words ?? undefined} testID={`drop-tile-${index}`}>
+    <Animated.View style={{ position: 'absolute', start: place_.x, top: place_.y, width: place_.w, height: place_.h, opacity: shown ? 1 : 0, zIndex: shown ? 1 : 0, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong }} accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'} aria-hidden={!shown} accessibilityLabel={words ?? undefined} testID={`drop-tile-${index}`}>
       <VideoView player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
       {/* The name sits on a small dark glass over the picture, so it reads on any picture in both themes. */}
-      <View pointerEvents="none" style={{ position: 'absolute', start: space.xs, bottom: space.xs, maxWidth: width - space.xs * 2, flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.xs, paddingVertical: space.xxs, borderRadius: parts.passThrough.pillRadius, backgroundColor: ON_PICTURE.glassStrong }}>
-        {person.country ? <Flag code={person.country} size={16} /> : null}
-        <Text variant="meta.footnote" color={ON_PICTURE.ink} style={{ flexShrink: 1 }}>{words}</Text>
+      <View pointerEvents="none" style={{ position: 'absolute', start: space.xs, bottom: space.xs, maxWidth: width - space.xs * 2 - keep, flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.xs, paddingVertical: space.xxs, borderRadius: radius.md, backgroundColor: ON_PICTURE.glassStrong }}>
+        {small ? <Icon name="hide" size={16} color={ON_PICTURE.ink} /> : null}
+        {person.country && !small ? <Flag code={person.country} size={16} /> : null}
+        <Text variant="meta.footnote" color={ON_PICTURE.ink} style={{ flexShrink: 1 }} numberOfLines={small ? 2 : 3}>{small ? who : words}</Text>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
 /** One drop, full screen. */
 export function DropPlayer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { w, session, platform, prefs } = useApp();
+  const { w, session, platform, prefs, setPrefs, snap } = useApp();
   const insets = useSafeAreaInsets();
   const { edge } = useSpacing();
   const { width, height } = useWindowDimensions();
@@ -185,8 +210,43 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
     return () => clearInterval(timer);
   }, [playing, plan]);
 
-  const people = plan?.people ?? [];
-  const grid = useMemo(() => tileLayout(Math.max(1, people.length), area.w || width - 2 * edge, area.h || height * 0.6, space.xs), [people.length, area, width, height, edge]);
+  // Layout for you and Switch places (calls/drop-layout.ts): this person's own screen only, everyone always the same size.
+  // Everyone starts with a different person first; the pictures keep their order in the page, so none of them stops.
+  const people = useMemo(() => plan?.people ?? [], [plan]);
+  const [along, setAlong] = useState(0);
+  const viewer = snap.me?.userId ?? '';
+  const order = useMemo(() => moveAlong(people, fairStart(viewer, id, people.length) + along), [people, viewer, id, along]);
+  const room = { w: area.w || width - 2 * edge, h: area.h || height * 0.6 };
+  const fits = layoutsHere(people.length, room.w, room.h, space.xs);
+  const layout: DropLayout = prefs.dropLayout && fits.includes(prefs.dropLayout) ? prefs.dropLayout : 'grid';
+  const places = placesFor(layout, people.length, room.w, room.h, space.xs) ?? placesFor('grid', people.length, room.w, room.h, space.xs)!;
+  const turn = layout === 'turns' ? turnAt(order, t, (p, at) => placeIn(p, at).state === 'at') : null;
+  const [choosing, setChoosing] = useState(false);
+  const nameOf = (p: PlanPerson | null | undefined) => (!p?.userId ? w.t('drops.hidden') : (p.displayName ?? (p.username ? `@${p.username}` : w.t('drops.hidden'))));
+  const several = people.length > 1;
+  const switchPlaces = (by: 1 | -1 = 1) => {
+    if (!several) return;
+    setAlong((x) => x + by);
+    AccessibilityInfo.announceForAccessibility(w.t('drops.switched', { name: nameOf(moveAlong(order, by)[0]) }));
+  };
+  const swipe = useRef({ go: switchPlaces, scroll: places.scroll, under: places.first === 'under', rtl: w.dir === 'rtl', w: room.w, h: room.h });
+  swipe.current = { go: switchPlaces, scroll: places.scroll, under: places.first === 'under' && layout !== 'turns', rtl: w.dir === 'rtl', w: room.w, h: room.h };
+  const pan = useRef(PanResponder.create({
+    // Sideways anywhere; up or down only where the pictures stand one under the other and nothing scrolls.
+    onMoveShouldSetPanResponder: (_, g) => gestureStarts(g.dx, g.dy) || (swipe.current.under && !swipe.current.scroll && gestureStarts(g.dy, g.dx)),
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderRelease: (_, g) => {
+      const s = swipe.current;
+      const across = Math.abs(g.dx) > Math.abs(g.dy);
+      const [d, v, size] = across ? [g.dx, g.vx, s.w] : [g.dy, g.vy, s.h];
+      if (gestureEnd({ delta: Math.abs(d), velocity: Math.sign(d) * v, size }) !== 'complete') return;
+      s.go((across && s.rtl ? d > 0 : d < 0) ? 1 : -1);
+    },
+  })).current;
+  const seam = several && layout !== 'turns' ? places.boxes : null;
+  const seamAt = seam && (places.first === 'under'
+    ? { x: seam[0]!.x + seam[0]!.w - touchTarget.min - space.xs, y: seam[0]!.y + seam[0]!.h + space.xs / 2 - touchTarget.min / 2 }
+    : { x: seam[0]!.x + seam[0]!.w + space.xs / 2 - touchTarget.min / 2, y: seam[0]!.y + seam[0]!.h / 2 - touchTarget.min / 2 });
   const countries = cleanCountries(drop?.countries ?? []).slice(0, 3);
   const you = drop?.you ?? null;
 
@@ -220,7 +280,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
     const stop = new AbortController();
     stopCut.current = stop;
     setCutting({ ...cutting, seconds, share: 0 });
-    const made = await makeCut({ base: platform.apiBase, people: plan.people, from: cutting.from, seconds, signal: stop.signal, onProgress: (x) => setCutting((c) => (c ? { ...c, share: x } : c)) });
+    const made = await makeCut({ base: platform.apiBase, people: order, from: cutting.from, seconds, signal: stop.signal, onProgress: (x) => setCutting((c) => (c ? { ...c, share: x } : c)) });
     stopCut.current = null;
     if (!made) return setCutting((c) => (c ? { ...c, share: null } : c));
     const format = cutting.format;
@@ -266,10 +326,27 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
             ) : !plan ? (
               <Skeleton shape="text" rows={4} />
             ) : (
-              <KeyboardScroll contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, justifyContent: 'center', alignContent: 'center', flexGrow: 1 }} scrollEnabled={grid.scroll}>
-                {people.map((p, i) => (
-                  <Tile key={p.file} person={p} base={platform.apiBase} t={t} playing={playing} muted={prefs.videoMuted === true} width={grid.w} height={grid.h} index={i} />
-                ))}
+              <KeyboardScroll contentContainerStyle={{ flexGrow: 1 }} scrollEnabled={places.scroll}>
+                <View {...pan.panHandlers} style={{ height: Math.max(places.tall, room.h) }} testID="drop-pictures">
+                  {people.map((p, i) => {
+                    const at = order.indexOf(p);
+                    return <Tile key={p.file} person={p} base={platform.apiBase} t={t} playing={playing} muted={prefs.videoMuted === true} box={places.boxes[at]!} index={i} shown={!turn || turn.now === p} keep={at === 0 && seamAt && places.first === 'under' ? touchTarget.min : 0} />;
+                  })}
+                  {seamAt ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={w.t('drops.switchPlaces')} onPress={() => switchPlaces()} style={{ position: 'absolute', start: seamAt.x, top: seamAt.y, zIndex: 2, width: touchTarget.min, height: touchTarget.min, alignItems: 'center', justifyContent: 'center' }} testID="drop-switch">
+                      <View style={{ padding: space.xs, borderRadius: radius.full, backgroundColor: ON_PICTURE.glassStrong, borderWidth: 1, borderColor: ON_PICTURE.glassBorder }}>
+                        <Icon name="exchange" size={20} color={ON_PICTURE.ink} />
+                      </View>
+                    </Pressable>
+                  ) : null}
+                  {turn?.next ? (
+                    <View style={{ position: 'absolute', start: places.boxes[0]!.x + space.xs, top: space.xs, zIndex: 2, maxWidth: places.boxes[0]!.w - space.xs * 2 }}>
+                      <OnVideo>
+                        <PassThroughPill icon="exchange" label={w.t('drops.next', { name: nameOf(turn.next) })} accessibilityLabel={w.t('drops.nextLabel', { name: nameOf(turn.next) })} onPress={() => switchPlaces()} testID="drop-switch" />
+                      </OnVideo>
+                    </View>
+                  ) : null}
+                </View>
               </KeyboardScroll>
             )}
           </View>
@@ -295,6 +372,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
               </Pressable>
               <PassThroughTools testID="drop-tools">
                 <PassThroughTile icon={playing ? 'pause' : 'play'} main label={w.t(playing ? 'drops.pause' : 'drops.play')} onPress={() => (t >= plan.seconds ? (setT(0), setPlaying(true)) : setPlaying((v) => !v))} compactIcon testID="drop-play" />
+                {several ? <PassThroughTile icon="split" label={w.t('drops.layout')} accessibilityLabel={w.t('drops.layoutLabel', { layout: w.t(`drops.layout.${layout}` as WordKey) })} onPress={() => setChoosing(true)} compactIcon testID="drop-layout" /> : null}
                 {you && !you.starter && you.answer !== 'removed' ? <PassThroughTile icon="hide" label={w.t('drops.removeMe')} onPress={() => setConfirm('remove')} compactIcon testID="drop-player-remove-me" /> : null}
                 {mayCut ? <PassThroughTile icon="trim" label={w.t('drops.cut')} accessibilityLabel={w.t('drops.cutLabel')} onPress={openCut} compactIcon testID="drop-cut" /> : null}
                 {you?.starter ? <PassThroughTile icon="delete" label={w.t('drops.withdraw')} onPress={() => setConfirm('withdraw')} compactIcon testID="drop-withdraw" /> : null}
@@ -308,6 +386,24 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
             </View>
           ) : null}
         </View>
+
+        <AppSheet open={choosing} title={w.t('drops.layoutTitle')} onClose={() => setChoosing(false)} testID="drop-layout-sheet">
+          <View style={{ gap: space.md, paddingBottom: space.sm }}>
+            <Text variant="body.secondary" tone="secondary">{w.t('drops.layoutLine')}</Text>
+            <Choice
+              layout="list"
+              label={w.t('drops.layout')}
+              value={layout}
+              onChange={(v: string) => {
+                setPrefs({ dropLayout: v as DropLayout });
+                setChoosing(false);
+              }}
+              options={fits.map((l) => ({ value: l, label: w.t(`drops.layout.${l}` as WordKey), hint: w.t(`drops.layout.${l}Hint` as WordKey, { seconds: DROP_LAYOUTS.turnSeconds }) }))}
+              flush
+              testID="drop-layout-choice"
+            />
+          </View>
+        </AppSheet>
 
         <AppSheet
           open={cutting !== null}

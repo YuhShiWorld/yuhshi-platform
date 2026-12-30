@@ -27,6 +27,11 @@ STATES = [
     ('m2-drops-side', '/discover', True, 'm2-drops-side'),
     ('m2-drop-player', '/discover', True, 'm2-drop-player'),
     ('m2-drop-cut', '/discover', True, 'm2-drop-cut'),
+    # Layout for you: the sheet, Side by side, Equal turns, and six people in the Grid with places switched.
+    ('m2-drop-layout', '/discover', True, 'm2-drop-layout'),
+    ('m2-drop-side', '/discover', True, 'm2-drop-side'),
+    ('m2-drop-turns', '/discover', True, 'm2-drop-turns'),
+    ('m2-drop-six', '/discover', True, 'm2-drop-six'),
     ('m2-drop-offer', '/discover', True, 'm2-drop-offer'),
     ('m2-drop-ask', '/discover', True, 'm2-drop-ask'),
     ('m2-call-recording', '/discover', True, 'm2-call-recording'),
@@ -126,7 +131,7 @@ _TUNES = [
     {'key': 'epidemic:t2', 'source': 'epidemic', 'title': 'Lagos after the rain, slow and warm', 'artists': ['Ngozi Adaeze Okafor-Eze', 'Ama Owusu'], 'seconds': 212, 'mood': 'warm', 'explicit': True},
 ]
 _PICKED = [{'key': 'pixabay:123456', 'source': 'pixabay', 'title': 'Morning in Accra', 'artists': ['Ama Owusu'], 'seconds': 98, 'mood': 'bright', 'explicit': False}]
-DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
+DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-layout', 'm2-drop-side', 'm2-drop-turns', 'm2-drop-six', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
 _KOFI = {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b'}
@@ -140,6 +145,7 @@ _PLAN = {'seconds': 30, 'people': [
     {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'clear': True, 'heard': True, 'offsetMs': 0, 'seconds': 30, 'width': 720, 'height': 1280, 'file': '/m2-drop-sample.mp4'},
     {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah', 'country': 'JP', 'clear': False, 'heard': False, 'offsetMs': 1200, 'seconds': 28, 'width': None, 'height': None, 'file': '/m2-drop-sample.mp4'},
 ]}
+_SIX = {'seconds': 30, 'people': [dict(_PLAN['people'][0], userId=f'usr_s{i}', displayName=n, country=c, file=f'/m2-drop-sample.mp4?{i}') for i, (n, c) in enumerate((('Kofi Boateng', 'GH'), ('Priya Raman', 'IN'), ('Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'NG'), ('Lucas Ferreira', 'BR'), ('Wanjiru Kamau', 'KE'), ('Yuki Tanaka', 'JP')))]}
 
 
 GROUP_NAMES = """() => {
@@ -262,7 +268,7 @@ def answer(api, method, path, req):
             if path == f"/v1/drops/{d['id']}":
                 return (200, d)
             if path == f"/v1/drops/{d['id']}/plan":
-                return (200, _PLAN)
+                return (200, _SIX if mine == 'm2-drop-six' else _PLAN)
         if method == 'POST' and path == '/v1/drops':
             return (200, {'id': 'drp_9', 'code': 'k9'})
     if mine not in DROP_SETUPS and method == 'GET' and path in ('/v1/drops', '/v1/drops/asks'):
@@ -633,11 +639,11 @@ def prepare(page, setup):
         page.mouse.move(b['x'] + b['width'] / 2 + 6, b['y'] + b['height'] / 2 + 12, steps=4)
         page.wait_for_timeout(300)
         return
-    if setup in ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut'):
+    if setup in ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-layout', 'm2-drop-side', 'm2-drop-turns', 'm2-drop-six'):
         # YuhVids opens on the side it remembers: these states remember Drops.
         page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true, discoverSide: 'drops', autoNext: false }));")
         # Each person's picture in a drop is the file their own phone sent; here, the checks' sample clip.
-        page.route('**/m2-drop-sample.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
+        page.route('**/m2-drop-sample.mp4*', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
         page.reload()
     if setup == 'm2-drops-side':
         page.get_by_test_id('drops-list').wait_for()
@@ -649,6 +655,45 @@ def prepare(page, setup):
         page.get_by_test_id('drop-card-drp_1').click()
         page.get_by_test_id('drop-tile-1').wait_for()
         page.wait_for_timeout(800)
+        return
+    if setup in ('m2-drop-layout', 'm2-drop-side', 'm2-drop-turns', 'm2-drop-six'):
+        card = 'drop-card-drp_2' if setup == 'm2-drop-six' else 'drop-card-drp_1'
+        page.get_by_test_id(card).wait_for()
+        page.get_by_test_id(card).click()
+        page.get_by_test_id('drop-tile-1').wait_for()
+        if setup == 'm2-drop-six':
+            # A tap moves everyone one on, a swipe moves them back, and no picture stops playing on the way.
+            where = lambda: [page.get_by_test_id(f'drop-tile-{i}').bounding_box() for i in range(6)]
+            page.wait_for_timeout(900)
+            before = where()
+            page.get_by_test_id('drop-switch').click()
+            page.wait_for_timeout(700)
+            after = where()
+            if before == after or sorted((round(b['x']), round(b['y'])) for b in before) != sorted((round(b['x']), round(b['y'])) for b in after):
+                raise AssertionError(f'Switch places did not move everyone one place on: {before} {after}')
+            box = page.get_by_test_id('drop-pictures').bounding_box()
+            x, y = box['x'] + box['width'] / 2, box['y'] + 30
+            rtl = page.evaluate("document.documentElement.dir === 'rtl'")
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + (-120 if rtl else 120) * min(1, box['width'] / 320), y, steps=6)
+            page.mouse.up()
+            page.wait_for_timeout(700)
+            if [round(b['x']) for b in where()] != [round(b['x']) for b in before]:
+                raise AssertionError('a swipe did not move everyone back')
+            if page.evaluate("[...document.querySelectorAll('[data-testid=\"drop-pictures\"] video')].some((v) => v.paused)"):
+                raise AssertionError('a picture stopped when places were switched')
+            return
+        page.get_by_test_id('drop-layout').click()
+        page.get_by_test_id('drop-layout-sheet').wait_for()
+        page.wait_for_timeout(500)
+        if setup == 'm2-drop-layout':
+            return
+        # On a wide screen Side by side is what Grid already is, so the first other layout there is used.
+        want = page.get_by_test_id('drop-layout-choice-' + ('side' if setup == 'm2-drop-side' else 'turns'))
+        (want if want.count() else page.get_by_test_id('drop-layout-choice-' + ('stack' if page.get_by_test_id('drop-layout-choice-stack').count() else 'turns'))).click()
+        page.get_by_test_id('drop-layout-sheet').wait_for(state='detached')
+        page.wait_for_timeout(700)
         return
     if setup == 'm2-drop-cut':
         # Ama started this one, so she can cut from it.
