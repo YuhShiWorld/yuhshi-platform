@@ -150,6 +150,9 @@ it('asks the browser to keep what is saved, without a question where the browser
   expect(asked).toEqual([]);
   const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0');
   answers = ['no'];
+  // What YuhShi keeps ready by itself (new YuhYarns, Watch later) never brings the question up over a video.
+  expect(await keepOffline({ quiet: true })).toBe(false);
+  expect(asked).toEqual([]);
   expect(await keepOffline()).toBe(false);
   expect(asked).toEqual(['keep:']);
   expect(await keepOffline()).toBe(false);
