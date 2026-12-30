@@ -7,6 +7,7 @@ import styles from '../../../../components/receipt.module.css';
 import page from '../../../../components/learn.module.css';
 import { PrintButton } from '../../../../components/PrintButton';
 import { away, publicFetch } from '../../../../lib/addresses';
+import { saidCard } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; code: string }> };
@@ -14,7 +15,7 @@ type Item = { orderId: string; title: string; qty: number; option: string | null
 type Receipt = { at: string; until: string; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Item[] };
 
 /** Nothing of the receipt is in what a chat shows of the address: only that it is one. */
-export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhShi receipt', description: 'A receipt from YuhShi.', robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhShi receipt', description: 'A receipt from YuhShi.' } };
+export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhShi receipt', description: 'A receipt from YuhShi.', robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhShi receipt', description: 'A receipt from YuhShi.', images: saidCard('receipt') } };
 
 /** The order's number in groups of four, as in the app. */
 const orderNumber = (id: string) => (id.replace(/^ord_/, '').match(/.{1,4}/g) ?? []).join(' ');

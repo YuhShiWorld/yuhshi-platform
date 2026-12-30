@@ -10,6 +10,7 @@ import { eventList, eventPath } from '../../../../lib/events';
 import { courseList, lessonList } from '../../../../lib/learn';
 import { isOpen, money, placeAt, placeName, placePath, spoken } from '../../../../lib/places';
 import { shopList } from '../../../../lib/shop';
+import { cardOf } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ lang: string; place: string }> };
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const url = `${ORIGIN}${siteFolder(lang)}${placePath(p.code)}`;
   const says = spoken(p, lang).map((l) => l.name);
   const description = `${name} on YuhShi: ${says.length ? `${new Intl.ListFormat(lang).format(says.slice(0, 4))}, ` : ''}the time there now, and what people there share.`;
-  return { metadataBase: new URL(ORIGIN), title: `${name}: people, languages and culture`, description, alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: name, description, url, locale: lang } };
+  return { metadataBase: new URL(ORIGIN), title: `${name}: people, languages and culture`, description, alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: name, description, url, images: cardOf(url), locale: lang }, other: { 'yuhshi:flag': p.code } };
 }
 
 type Shared = { title: string | null; path: string; what: string };

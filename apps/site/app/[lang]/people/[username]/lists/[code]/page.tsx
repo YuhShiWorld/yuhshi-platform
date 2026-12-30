@@ -4,6 +4,7 @@ import { company, ORIGIN, siteHome } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { ItemFrame } from '../../../../../../components/ItemFrame';
 import { publicFetch, type PublicList } from '../../../../../../lib/addresses';
+import { cardOf } from '../../../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     title,
     alternates: { canonical: `${ORIGIN}/@${username}/lists/${code}` },
     robots: { index: false, follow: false },
-    openGraph: { type: 'website', siteName: company.name, title, url: `${ORIGIN}/@${username}/lists/${code}`, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
+    openGraph: { type: 'website', siteName: company.name, title, url: `${ORIGIN}/@${username}/lists/${code}`, locale: lang, images: cardOf(`/@${username}/lists/${code}`) },
   };
 }
 

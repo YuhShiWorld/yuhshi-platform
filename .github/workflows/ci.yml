@@ -347,6 +347,9 @@ jobs:
           to=$(curl -s --http2-prior-knowledge -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8082/en/pricing); echo "/en/pricing leads to $to"
           case "$to" in *localhost*|*3001*) exit 1;; */pricing) ;; *) exit 1;; esac
           curl -s --http2-prior-knowledge http://127.0.0.1:8082/pricing | grep -q '<html lang="en"'
+          # The picture of a shared link is drawn in the container, with its own fonts (apps/site/lib/card.ts).
+          curl -s --http2-prior-knowledge -o /tmp/card.png -w '%{http_code} %{content_type}\n' http://127.0.0.1:8082/api/card/pricing.png | grep -q '^200 image/png'
+          file /tmp/card.png | grep -q '1200 x 630'
           ask http://127.0.0.1:8083/ 401
 
   # The one check main requires keeps its name: it passes only when every job above passed (a skipped or cancelled

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { TAGLINE } from '@yuhshi/contracts';
 import { company, ORIGIN, pageHead, trail } from '@yuhshi/registers';
+import { cardOf } from './card-link';
 
 /** Page metadata built from the search register (rule "seo"); never typed by hand. */
 export function metadataFor(pageId: string, lang: string): Metadata {
@@ -11,7 +12,7 @@ export function metadataFor(pageId: string, lang: string): Metadata {
     description: head.description,
     alternates: { canonical: head.canonical, languages: head.languages },
     robots: head.index ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: { type: 'website', siteName: company.name, title: head.title, description: head.description, url: head.canonical, locale: lang },
+    openGraph: { type: 'website', siteName: company.name, title: head.title, description: head.description, url: head.canonical, locale: lang, images: cardOf(head.canonical) },
   };
 }
 

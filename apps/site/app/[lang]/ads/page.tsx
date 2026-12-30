@@ -5,13 +5,14 @@ import { countriesAlphabetical, countryName, isCountryCode } from '@yuhshi/geo';
 import { Breakable } from '../../../components/Breakable';
 import { PublicPage } from '../../../components/PublicPage';
 import { formatWord, libraryList, placeWords, type LibraryAd } from '../../../lib/ads';
+import { cardOf } from '../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
   const url = `${ORIGIN}${siteFolder(lang)}/ads`;
-  return { metadataBase: new URL(ORIGIN), title: `YuhAds library · ${company.name}`, description: 'Every ad running on YuhShi now or in the last 90 days: who runs it, since when and where. Open to everyone.', alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: 'YuhAds library', url, locale: lang } };
+  return { metadataBase: new URL(ORIGIN), title: `YuhAds library · ${company.name}`, description: 'Every ad running on YuhShi now or in the last 90 days: who runs it, since when and where. Open to everyone.', alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: 'YuhAds library', url, images: cardOf(url), locale: lang } };
 }
 
 function AdCard({ a, lang }: { a: LibraryAd; lang: string }) {

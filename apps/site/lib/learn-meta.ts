@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { company, ORIGIN, siteLanguages, siteFolder } from '@yuhshi/registers';
 import type { PublicItem } from './addresses';
+import { cardOf } from './card-link';
 
 /** Title, sharing card and whether search engines may keep it: only when its teacher turned that on. */
 export function itemMetadata({ lang, what, item, about, by, picture }: { lang: string; what: string; item: PublicItem | null; about: string | null; by: string | null; picture: string | null }): Metadata {
@@ -15,6 +16,6 @@ export function itemMetadata({ lang, what, item, about, by, picture }: { lang: s
     description,
     ...(path ? { alternates: { canonical: url, languages: Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${siteFolder(l)}${path}`])) } } : {}),
     robots: known && item.index ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: { type: 'website', siteName: company.name, title, description, url, locale: lang, images: [{ url: picture ? `/api/learn/pictures/${picture}` : '/brand/yuhshi-logo-light.svg', alt: picture ? '' : company.name }] },
+    openGraph: { type: 'website', siteName: company.name, title, description, url, locale: lang, images: picture ? [{ url: `/api/learn/pictures/${picture}`, alt: '' }] : url ? cardOf(url) : cardOf('/') },
   };
 }

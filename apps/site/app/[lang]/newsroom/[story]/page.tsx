@@ -10,6 +10,7 @@ import { PublicPage } from '../../../../components/PublicPage';
 import { away } from '../../../../lib/addresses';
 import { dateOf } from '../../../../lib/blog';
 import { mailbox, storyOne, storyPath, WORD } from '../../../../lib/company';
+import { cardOf } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; story: string }> };
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const x = (await load(story))?.data?.item;
   if (!x) return { metadataBase: new URL(ORIGIN), title: `Newsroom · ${company.name}`, robots: { index: false } };
   const url = `${ORIGIN}${storyPath(x.slug, 'en')}`;
-  return { metadataBase: new URL(ORIGIN), title: `${x.title} · ${company.name} newsroom`, description: x.summary, alternates: { canonical: url }, openGraph: { type: 'article', siteName: company.name, title: x.title, description: x.summary, url, locale: lang, publishedTime: x.shownAt } };
+  return { metadataBase: new URL(ORIGIN), title: `${x.title} · ${company.name} newsroom`, description: x.summary, alternates: { canonical: url }, openGraph: { type: 'article', siteName: company.name, title: x.title, description: x.summary, url, images: cardOf(url), locale: lang, publishedTime: x.shownAt } };
 }
 
 /** One story in the newsroom: the last approved words. Written in English, the binding one. */

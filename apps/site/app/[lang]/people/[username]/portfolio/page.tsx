@@ -7,6 +7,7 @@ import page from '../../../../../components/learn.module.css';
 import styles from '../../../../../components/portfolio.module.css';
 import { ItemFrame } from '../../../../../components/ItemFrame';
 import { isUsername, ON, portfolioFor } from '../../../../../lib/portfolio';
+import { cardOf } from '../../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; username: string }> };
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${p?.displayName ?? `@${username}`}, portfolio · ${company.name}`;
   return {
     metadataBase: new URL(ORIGIN), title, ...(p?.line ? { description: p.line } : {}), alternates: { canonical: `${ORIGIN}/@${username}/portfolio` }, robots: { index: false, follow: false },
-    openGraph: { type: 'profile', siteName: company.name, title, url: `${ORIGIN}/@${username}/portfolio`, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
+    openGraph: { type: 'profile', siteName: company.name, title, url: `${ORIGIN}/@${username}/portfolio`, locale: lang, images: cardOf(`/@${username}/portfolio`) },
   };
 }
 

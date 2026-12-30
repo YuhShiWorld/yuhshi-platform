@@ -8,7 +8,7 @@ import { video } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { randomBytes } from 'node:crypto';
-import { isCode, links as ADDR, newCode, PUBLIC_ORIGIN, shareLink } from '@yuhshi/registers/links';
+import { isCode, links as ADDR, newCode, PUBLIC_ORIGIN, shareLink, videoKind } from '@yuhshi/registers/links';
 import { item, maySee, people, postFor, withCodes, type Post } from './posts';
 import { blockedEitherWay } from './safety';
 import type { OpResult } from './sync';
@@ -202,7 +202,7 @@ export function listsModule(ctx: AppContext) {
         ok: true,
         list: { name: list.kind === 'favourites' ? null : list.name, kind: list.kind, owner: me ? { displayName: me.displayName, username: me.username } : null, canonical: listLink(current, code) },
         // Titles and creators only, like a public video page; never indexed by search engines (rule 15).
-        items: (await withCodes(ctx.db, rows)).map((v) => ({ title: v.title, format: v.format, seconds: Math.round(v.seconds), link: v.code ? shareLink(v.format === 'yarns' ? 'yarn' : 'glint', { code: v.code }) : null, creator: who.get(v.owner_id)?.displayName ?? null })),
+        items: (await withCodes(ctx.db, rows)).map((v) => ({ title: v.title, format: v.format, seconds: Math.round(v.seconds), link: v.code ? shareLink(videoKind(v.format), { code: v.code, title: v.title }) : null, creator: who.get(v.owner_id)?.displayName ?? null })),
         index: false,
       });
     });

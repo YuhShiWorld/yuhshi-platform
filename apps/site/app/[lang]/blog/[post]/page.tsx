@@ -6,6 +6,7 @@ import { BlogFrame } from '../../../../components/Blog';
 import { PostBody } from '../../../../components/BlogPost';
 import { away } from '../../../../lib/addresses';
 import { blogPost, SLUG } from '../../../../lib/blog';
+import { cardOf } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     title: `${p.title} · ${blog.name.product}`,
     description: p.summary,
     alternates: { canonical: url },
-    openGraph: { type: 'article', siteName: company.name, title: p.title, description: p.summary, url, locale: lang, publishedTime: p.publishedAt ?? undefined, modifiedTime: p.updatedAt ?? undefined, images: p.cover ? [{ url: `${ORIGIN}/api/blog/pictures/${p.cover.id}?w=1600`, alt: p.cover.alt }] : [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
+    openGraph: { type: 'article', siteName: company.name, title: p.title, description: p.summary, url, locale: lang, publishedTime: p.publishedAt ?? undefined, modifiedTime: p.updatedAt ?? undefined, images: p.cover ? [{ url: `${ORIGIN}/api/blog/pictures/${p.cover.id}?w=1600`, alt: p.cover.alt }] : cardOf(url) },
   };
 }
 

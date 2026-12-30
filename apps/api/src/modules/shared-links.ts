@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { partOpen } from '../profile-mode';
-import { isCode, links as L } from '@yuhshi/registers/links';
+import { formatsOf, isCode, links as L } from '@yuhshi/registers/links';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { maySee } from './posts';
@@ -13,7 +13,6 @@ import { blockedEitherWay } from './safety';
  * items.appLinks.shared). Only for someone who may see it; anything else answers the same "nothing here", so an address
  * never tells that something private exists.
  */
-const FORMAT = { glint: 'glints', drop: 'glints', yarn: 'yarns' } as const;
 const NOTHING = 'This isn’t here any more, or it isn’t shared with you.';
 const YARN_MS = (L.kinds.find((k) => k.id === 'yarn') as { goneAfterHours: number }).goneAfterHours * 3_600_000;
 
@@ -38,11 +37,11 @@ export function sharedLinksModule(ctx: AppContext) {
         const d = await dropByCode(ctx.db, code, userId);
         if (d) return d === 'nothing' ? nothing() : reply.send({ ok: true, id: d.id, what: 'drop' });
       }
-      const format = Object.hasOwn(FORMAT, req.params.kind) ? FORMAT[req.params.kind as keyof typeof FORMAT] : null;
-      if (!format) return nothing();
+      const formats = formatsOf(req.params.kind);
+      if (!formats.length) return nothing();
       const v = (await ctx.db.query<Parameters<typeof maySee>[2] & { id: string; format: string; posted_at: string | Date | null }>('SELECT id, owner_id, status, visibility, format, posted_at, except_ids, duet_of FROM video_posts WHERE code = $1', [code]))[0];
       const over = v?.format === 'yarns' && v.posted_at !== null && ctx.now().getTime() - new Date(v.posted_at).getTime() >= YARN_MS;
-      if (!v || v.format !== format || v.status !== 'posted' || over || !(await maySee(ctx.db, userId, v))) return nothing();
+      if (!v || !formats.includes(v.format) || v.status !== 'posted' || over || !(await maySee(ctx.db, userId, v))) return nothing();
       return reply.send({ ok: true, id: v.id, yours: v.owner_id === userId });
     });
   };

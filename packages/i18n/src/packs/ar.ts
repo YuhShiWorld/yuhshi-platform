@@ -1327,6 +1327,7 @@ export const ar: Pack = {
   'video.makingLight': "جارٍ إرسال نسخة خفيفة أولًا لمن يوفّرون البيانات…",
   'save.letThemVideo': "يمكن لـ {name} حفظ هذا الفيديو",
   'save.making': "نضيف علامة YuhShi المتحركة… {percent}٪",
+  'save.scan': "امسح الرمز للمشاهدة على YuhShi",
   'save.videoSaved': "حُفظ مع علامة YuhShi المتحركة. لا يحتوي على تفاصيل الموقع أو الجهاز.",
   'save.videoCant': "لا يستطيع هذا المتصفح حفظ مقاطع الفيديو بعد. جرّب إصدارًا حديثًا من Chrome أو Edge أو Safari.",
   'save.videoFailed': "تعذّر حفظ هذا الفيديو. حاول مرة أخرى.",

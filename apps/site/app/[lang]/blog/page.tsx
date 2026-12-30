@@ -4,6 +4,7 @@ import { blog } from '@yuhshi/registers/blog';
 import { JsonLd, PostCard, TopicChips } from '../../../components/Blog';
 import { PublicPage } from '../../../components/PublicPage';
 import { blogList } from '../../../lib/blog';
+import { cardOf } from '../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
   const url = `${ORIGIN}${siteFolder(lang)}/blog`;
-  return { metadataBase: new URL(ORIGIN), title: `${blog.name.product} (${blog.name.plain}) · ${company.name}`, description: 'News, safety and culture from YuhShi, in your language.', alternates: { canonical: url, types: { 'application/atom+xml': `${url}/feed` } }, openGraph: { type: 'website', siteName: company.name, title: blog.name.product, url, locale: lang } };
+  return { metadataBase: new URL(ORIGIN), title: `${blog.name.product} (${blog.name.plain}) · ${company.name}`, description: 'News, safety and culture from YuhShi, in your language.', alternates: { canonical: url, types: { 'application/atom+xml': `${url}/feed` } }, openGraph: { type: 'website', siteName: company.name, title: blog.name.product, url, images: cardOf(url), locale: lang } };
 }
 
 export default async function BlogHome({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | undefined>> }) {

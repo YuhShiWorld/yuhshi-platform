@@ -9,13 +9,14 @@ import page from '../../../../components/learn.module.css';
 import { languageName } from '../../../../components/Learn';
 import { PrintButton } from '../../../../components/PrintButton';
 import { publicFetch } from '../../../../lib/addresses';
+import { saidCard } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; code: string }> };
 type Certificate = { kind: CertificateKind; name: string; title: string | null; teacherName: string | null; language: string | null; hours: number | null; lessons: number; seconds: number; finishedAt: string; madeAt: string };
 
 const DESCRIPTION = 'Check what someone finished on YuhShi.';
-export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhShi certificate', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhShi certificate', description: DESCRIPTION } };
+export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhShi certificate', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhShi certificate', description: DESCRIPTION, images: saidCard('certificate') } };
 
 /** yuhshi.com/certificate/{code} (registers/certificates.v1.json page): what was finished, or the same words for every other case. */
 export default async function CertificatePage({ params }: Props) {

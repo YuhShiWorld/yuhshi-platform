@@ -1,6 +1,6 @@
 import { placesAroundFaces } from './faces';
 import { startVideoEdit } from '../create/video/timeline';
-import type { EndKind } from '../create/video/paint';
+import type { EndKind, Scan } from '../create/video/paint';
 
 /**
  * Saves a video with the YuhShi mark: the Sequential Signature and the closing (web, L27, L22): YuhShi's copy is fetched, every frame is
@@ -18,6 +18,8 @@ export interface SaveVideoRequest {
   kind?: EndKind;
   /** A video made for a business (rule 92): its "Paid partnership with {business}" words, drawn into the file. */
   paid?: string;
+  /** The video's own address for the end screen's QR code, when everyone can open it (`scanOf`). */
+  scan?: Scan;
   rtl: boolean;
   /** The saver's own profile picture for the Creator Label: photo or YuhShi avatar address, else initials. */
   pictureUri?: string | null;
@@ -51,7 +53,7 @@ export async function saveVideo(req: SaveVideoRequest): Promise<SaveVideoResult>
     const places = req.lite ? null : await placesAroundFaces(copy, read.info.seconds, stopped);
     const out = await renderVideo(read, startVideoEdit(read.info.seconds), {
       lite: req.lite,
-      mark: { places, username: req.username, ...(req.codes ? { codes: req.codes } : {}), ...(req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}), lite: req.lite, rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
+      mark: { places, username: req.username, ...(req.codes ? { codes: req.codes } : {}), ...(req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}), ...(req.scan ? { scan: req.scan } : {}), lite: req.lite, rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
       ...(req.onProgress ? { onProgress: req.onProgress } : {}),
       ...(req.signal ? { signal: req.signal } : {}),
     });

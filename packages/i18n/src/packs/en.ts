@@ -1312,6 +1312,7 @@ export const en = {
   'video.makingLight': "Sending a light copy first, for people saving data…",
   'save.letThemVideo': "{name} may save this video",
   'save.making': "Adding the moving YuhShi mark… {percent}%",
+  'save.scan': "Scan to watch on YuhShi",
   'save.videoSaved': "Saved with the moving YuhShi mark. It has no location or device details.",
   'save.videoCant': "This browser can't save videos yet. Try a recent Chrome, Edge or Safari.",
   'save.videoFailed': "This video couldn't be saved. Try again.",

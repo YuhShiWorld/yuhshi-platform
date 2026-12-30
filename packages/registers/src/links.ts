@@ -97,6 +97,11 @@ export function itemPath(kind: ItemKind, o: { code: string; title?: string | nul
   return k.path.replace('{course}', o.parent ?? '').replace('{name}-{code}', last);
 }
 
+/** Every kind of posted video has its own address: a YuhSaga shares /glint with the YuhGlints, a YuhLesson has its own page. */
+export const videoKind = (format: string): 'glint' | 'yarn' | 'lesson' => (format === 'yarns' ? 'yarn' : format === 'lessons' ? 'lesson' : 'glint');
+/** Which videos an address of a kind may show. */
+export const formatsOf = (kind: string): readonly string[] => (kind === 'glint' || kind === 'drop' ? ['glints', 'sagas'] : kind === 'yarn' ? ['yarns'] : []);
+
 /** Full share link on yuhshi.com (never app.yuhshi.com), optionally in a language. */
 export function shareLink(kind: ItemKind, o: { code: string; title?: string | null; lang?: string }): string {
   return `${PUBLIC_ORIGIN}${o.lang ? siteFolder(o.lang) : ''}${itemPath(kind, o)}`;

@@ -11,6 +11,7 @@
     "build": "next build"
   },
   "dependencies": {
+    "@expo-google-fonts/figtree": "^0.4.1",
     "@yuhshi/brand": "workspace:*",
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/fonts": "workspace:*",
@@ -21,7 +22,8 @@
     "@yuhshi/tokens": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

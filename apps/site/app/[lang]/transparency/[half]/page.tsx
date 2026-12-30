@@ -11,6 +11,7 @@ import own from '../../../../components/transparency.module.css';
 import { away } from '../../../../lib/addresses';
 import { dateOf } from '../../../../lib/blog';
 import { reportOne, reportPath } from '../../../../lib/transparency';
+import { cardOf } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; half: string }> };
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `Transparency report, ${halfName(half)}`;
   const description = `What people reported on YuhShi from ${halfName(half)}, what we removed and why.`;
   const url = `${ORIGIN}${reportPath(half, 'en')}`;
-  return { metadataBase: new URL(ORIGIN), title: `${title} · ${company.name}`, description, alternates: { canonical: url }, openGraph: { type: 'article', siteName: company.name, title, description, url, publishedTime: x.shownAt } };
+  return { metadataBase: new URL(ORIGIN), title: `${title} · ${company.name}`, description, alternates: { canonical: url }, openGraph: { type: 'article', siteName: company.name, title, description, url, images: cardOf(url), publishedTime: x.shownAt } };
 }
 
 /** One half-year: the approved words, then the figures as tables, and the same figures as a file. */

@@ -6,6 +6,7 @@ import { eventLine, hostName, priceLine } from '../../../../components/Events';
 import { LocalTime } from '../../../../components/LocalTime';
 import { away } from '../../../../lib/addresses';
 import { eventIdFrom, eventOne, eventPath, inApp, slugOf } from '../../../../lib/events';
+import { cardOf } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     description: e.about ?? `An online event on YuhShi, hosted by ${hostName(e)}.`,
     alternates: { canonical: url },
     robots: e.ended ? { index: false } : undefined,
-    openGraph: { type: 'website', siteName: company.name, title: e.title, description: e.about ?? undefined, url, locale: lang },
+    openGraph: { type: 'website', siteName: company.name, title: e.title, description: e.about ?? undefined, url, images: cardOf(url), locale: lang },
   };
 }
 

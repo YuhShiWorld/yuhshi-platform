@@ -11,7 +11,7 @@ import { safety } from '@yuhshi/registers';
 import { platformById } from '@yuhshi/registers/platforms';
 import { canEditWords, changedRecently, editSecondsLeft, edits as EDITS, showsEdited } from '@yuhshi/registers/edits';
 import { HASHTAG_LIMIT, hashtagOf, hashtagsIn, risingTopics, topicKey, topicName, topics as TOPICS } from '@yuhshi/registers/topics';
-import { codeLength, newCode, shareLink } from '@yuhshi/registers/links';
+import { codeLength, newCode, shareLink, videoKind } from '@yuhshi/registers/links';
 import { randomBytes } from 'node:crypto';
 import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type CommentOrder as CommentOrderName, type VideoFormatId } from '@yuhshi/registers/video';
 import { improvedFor, mineChoices, translationHidden } from './rating';
@@ -290,6 +290,22 @@ async function post(tx: Tx, v: Post, now: Date) {
 async function removeVideo(tx: Tx, v: Post, now: Date, rule: string, reason: string | null) {
   await tx.query("UPDATE video_posts SET status = 'removed', rule = $2, reason = $3, removed_at = $4 WHERE id = $1", [v.id, rule, reason, now.toISOString()]);
   await appendToStream(tx, v.id, { id: newId('event', now.getTime()), type: 'video.removed', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'yuhsafe' }, subject: v.id, payload: { rule } });
+}
+
+/** The picture that stands for a video: its creator's own photo once checked (they see it before), else the frame. */
+export async function thumbnailFile(ctx: AppContext, v: Post, userId: string | null, width?: number): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+  if (v.thumbnail?.kind === 'photo') {
+    const row = (await ctx.db.query<{ user_id: string; status: string; file_key: string | null; sizes: string | null }>("SELECT user_id, status, file_key, sizes FROM profile_photos WHERE id = $1 AND kind = 'thumbnail'", [v.thumbnail.id]))[0];
+    if (row?.file_key && (row.status === 'shown' || (row.user_id === userId && row.status === 'checking'))) {
+      const file = await ctx.files.get(sizeKey(row.file_key, sizeFor(widths(row), width)));
+      if (file) return file;
+    }
+  }
+  for (const c of [v.copies.thumb, v.copies.still]) {
+    const file = c ? await ctx.files.get(c.key) : null;
+    if (file) return { bytes: file.bytes, contentType: 'image/jpeg' };
+  }
+  return null;
 }
 
 /** The thumbnail asked for, checked: a frame inside the video, or the creator's own thumbnail photo not refused. */
@@ -789,7 +805,9 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
   return {
     id: v.id,
     // Its public address on yuhshi.com (never app.yuhshi.com); hidden from search unless the creator turns it on.
-    ...(v.code ? { code: v.code, link: shareLink(v.format === 'yarns' ? 'yarn' : 'glint', { code: v.code }) } : {}),
+    ...(v.code ? { code: v.code, link: shareLink(videoKind(v.format), { code: v.code, title: v.title }) } : {}),
+    // Its address opens for everyone and goes on doing so: a saved copy may carry it as a QR code (create.v1.json endCard.scan).
+    ...(v.code && v.status === 'posted' && v.visibility === 'everyone' && v.format !== 'yarns' ? { linkOpen: true } : {}),
     format: v.format,
     seconds: Math.round(v.seconds),
     // YuhBits: the parts of a longer YuhGlint or YuhYarn (owner, 2026-12-08), as times in the one video.
@@ -1100,22 +1118,10 @@ export function postsModule(ctx: AppContext) {
       if (!userId) return reply;
       const v = await postFor(ctx.db, req.params.id);
       if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
-      const send = (bytes: Uint8Array, type: string) => reply.header('content-type', type).header('cache-control', 'private, max-age=3600').header('x-content-type-options', 'nosniff').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(bytes));
-      if (v.thumbnail?.kind === 'photo') {
-        // The creator sees their own photo while it is checked; everyone else once it is shown.
-        const row = (await ctx.db.query<{ user_id: string; status: string; file_key: string | null; sizes: string | null }>("SELECT user_id, status, file_key, sizes FROM profile_photos WHERE id = $1 AND kind = 'thumbnail'", [v.thumbnail.id]))[0];
-        if (row?.file_key && (row.status === 'shown' || (row.user_id === userId && row.status === 'checking'))) {
-          const wanted = Number(req.query.w);
-          const file = await ctx.files.get(sizeKey(row.file_key, sizeFor(widths(row), Number.isFinite(wanted) && wanted > 0 ? wanted : undefined)));
-          if (file) return send(file.bytes, file.contentType);
-        }
-      }
-      for (const c of [v.copies.thumb, v.copies.still]) {
-        if (!c) continue;
-        const file = await ctx.files.get(c.key);
-        if (file) return send(file.bytes, 'image/jpeg');
-      }
-      return fail(reply, 'notFound', 'There is nothing here.');
+      const wanted = Number(req.query.w);
+      const file = await thumbnailFile(ctx, v, userId, Number.isFinite(wanted) && wanted > 0 ? wanted : undefined);
+      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      return reply.header('content-type', file.contentType).header('cache-control', 'private, max-age=3600').header('x-content-type-options', 'nosniff').header('x-robots-tag', 'noindex, noimageindex').send(Buffer.from(file.bytes));
     });
 
     // Changing the thumbnail later, from Your videos: the new frame is made and checked before it shows.

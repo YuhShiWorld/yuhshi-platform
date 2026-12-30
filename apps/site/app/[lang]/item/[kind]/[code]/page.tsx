@@ -4,6 +4,7 @@ import { company, ORIGIN, siteFolder, siteHome } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { ItemFrame } from '../../../../../components/ItemFrame';
 import { away, publicFetch, type PublicItem } from '../../../../../lib/addresses';
+import { cardOf } from '../../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 const KINDS = new Set(['glint', 'drop', 'set', 'yarn', 'live']);
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     description,
     alternates: { canonical },
     robots: item?.index ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: { type: kind === 'live' ? 'website' : 'video.other', siteName: company.name, title, description, url: canonical, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
+    openGraph: { type: kind === 'live' ? 'website' : 'video.other', siteName: company.name, title, description, url: canonical, locale: lang, images: cardOf(canonical) },
   };
 }
 

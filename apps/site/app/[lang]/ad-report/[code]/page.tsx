@@ -11,12 +11,13 @@ import { languageName } from '../../../../components/Learn';
 import { PrintButton } from '../../../../components/PrintButton';
 import { away, publicFetch } from '../../../../lib/addresses';
 import { formatWord, placeWords } from '../../../../lib/ads';
+import { saidCard } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; code: string }> };
 
 const DESCRIPTION = 'What an ad on YuhShi brought, in totals.';
-export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhAds report', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhAds report', description: DESCRIPTION } };
+export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhAds report', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhAds report', description: DESCRIPTION, images: saidCard('ad-report') } };
 
 /** yuhshi.com/ad-report/{code} (registers/ads.v1.json results.report): totals as they were, while the link works. */
 export default async function AdReportPage({ params }: Props) {

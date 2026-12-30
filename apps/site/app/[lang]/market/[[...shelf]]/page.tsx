@@ -6,6 +6,7 @@ import { PublicPage } from '../../../../components/PublicPage';
 import { ShopList } from '../../../../components/Shop';
 import { categoryLabel, readShelf, shopList } from '../../../../lib/shop';
 import { metadataFor } from '../../../../lib/seo';
+import { cardOf } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; shelf?: string[] }> };
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = `/market/${shelf!.join('/')}`;
   const url = `${ORIGIN}${siteFolder(lang)}${path}`;
   const title = `${name} on YuhMarket, made by people around the world`;
-  return { ...m, title, alternates: { canonical: url, languages: Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${siteFolder(l)}${path}`])) }, openGraph: { ...m.openGraph, title, url } };
+  return { ...m, title, alternates: { canonical: url, languages: Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${siteFolder(l)}${path}`])) }, openGraph: { ...m.openGraph, title, url, images: cardOf(url) } };
 }
 
 /** yuhshi.com/market, /market/{group} and /market/{group}/{category} (registers/market.v1.json publicPages). */

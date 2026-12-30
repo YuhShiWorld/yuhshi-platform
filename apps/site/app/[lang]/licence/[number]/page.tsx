@@ -9,13 +9,14 @@ import page from '../../../../components/learn.module.css';
 import styles from '../../../../components/licensing.module.css';
 import { PrintButton } from '../../../../components/PrintButton';
 import { publicFetch } from '../../../../lib/addresses';
+import { saidCard } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; number: string }> };
 type Licence = { number: string; kind: LicenceKind; title: string; maker: string | null; terms: string | null; what: string | null; place: LicencePlace | null; length: LicenceTime | null; only: boolean; at: string; until: string | null; name: string | null };
 
 const DESCRIPTION = 'Check a licence from YuhMarket.';
-export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhMarket licence', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhMarket licence', description: DESCRIPTION } };
+export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'YuhMarket licence', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'YuhMarket licence', description: DESCRIPTION, images: saidCard('licence') } };
 
 /** yuhshi.com/licence/{number} (registers/market.v1.json licensing.proof): what the licence is, or the same words for every other case. */
 export default async function LicencePage({ params }: Props) {

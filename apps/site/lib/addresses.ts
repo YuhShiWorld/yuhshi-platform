@@ -64,7 +64,7 @@ export function preferredLanguage(accept: string | null): string {
 
 export const API_ORIGIN = process.env.YUHSHI_API_ORIGIN ?? null;
 
-export type PublicItem = { ok: true; kind: string; code: string; private: boolean; /** A YuhPub that is over. */ ended?: boolean; /** The call a drop came from. */ from?: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; title?: string | null; /** The business that paid for it (YuhCampaign). */ paidBy?: string; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
+export type PublicItem = { ok: true; kind: string; code: string; private: boolean; /** A YuhPub that is over. */ ended?: boolean; /** The call a drop came from. */ from?: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; title?: string | null; /** A video: which family it is of, its creator's flag, and whether its link may carry a frame of it. */ format?: string; flag?: string; still?: { wide: boolean }; /** The business that paid for it (YuhCampaign). */ paidBy?: string; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
 export type PublicList = {
   ok: true;
   moved?: string;

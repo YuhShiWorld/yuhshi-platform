@@ -4,13 +4,14 @@ import { events as E } from '@yuhshi/registers/events';
 import { PublicPage } from '../../../components/PublicPage';
 import { EventCard, TopicLinks } from '../../../components/Events';
 import { eventList, eventPath } from '../../../lib/events';
+import { cardOf } from '../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
   const url = `${ORIGIN}${siteFolder(lang)}/events`;
-  return { metadataBase: new URL(ORIGIN), title: `YuhEvents · ${company.name}`, description: 'Public online events hosted by people on YuhShi, shown in your own time zone.', alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: 'YuhEvents', url, locale: lang } };
+  return { metadataBase: new URL(ORIGIN), title: `YuhEvents · ${company.name}`, description: 'Public online events hosted by people on YuhShi, shown in your own time zone.', alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: 'YuhEvents', url, images: cardOf(url), locale: lang } };
 }
 
 /** yuhshi.com/events (registers/events.v1.json publicPages): upcoming public events, by kind, in the reader's time zone. */

@@ -5,13 +5,14 @@ import { linkDays } from '@yuhshi/registers/yuhpartners';
 import { ItemFrame } from '../../../../components/ItemFrame';
 import page from '../../../../components/learn.module.css';
 import { away, publicFetch } from '../../../../lib/addresses';
+import { saidCard } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; code: string }> };
 type Partner = { name: string; programme: 'affiliate' | 'reseller'; percent: number };
 
 const DESCRIPTION = 'Meet people in other countries, one at a time. This is a partner’s link.';
-export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'Come and see YuhShi', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'Come and see YuhShi', description: DESCRIPTION } };
+export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'Come and see YuhShi', description: DESCRIPTION, robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'Come and see YuhShi', description: DESCRIPTION, images: saidCard('partner') } };
 
 /** yuhshi.com/partner/{code} (registers/yuhpartners.v1.json): who earns what is said first, and coming without the link is one tap too. */
 export default async function PartnerPage({ params }: Props) {

@@ -22,6 +22,16 @@
   "videos": "the full logo by the Sequential Signature (3 places a minute round the picture, resting about 10 to 20 seconds in each) and the closing card, on every save, never off; cropping any side or cutting the closing card can't remove it (owner, 2026-12-03)",
   "endCard": {
    "seconds": 3,
+   "scan": {
+    "what": "A QR code that opens this very video on yuhshi.com, with one line under it (owner, 2026-12-30: the recommended place, under the name; beside the logo on a wide video). Still from the first moment it shows, for the last second and a half. Only on a video everyone can open; never on a YuhYarn, which is gone after a day, and never a profile link.",
+    "from": 1.35,
+    "besideFrom": 1.25,
+    "size": { "under": 0.36, "beside": 0.4 },
+    "gap": { "under": 0.09, "beside": 0.16 },
+    "words": 0.036,
+    "wordsGap": 0.03,
+    "most": 0.92
+   },
    "shows": [
     "the full logo assembling itself: the three wings fly in on curved paths, the head rises like a sun, the wordmark is drawn on under a sweep of Fusion light and its i-dot drops in last; then one breath",
     "the Creator Label (owner, 2026-12-03): the saver's own profile picture, added automatically as they chose it in YuhShi (photo, YuhShi avatar or initials), in a round frame with a Fusion ring, a thin divider and their @username, in a capsule outlined in Fusion light (indigo, violet, teal, amber); any username from 3 to 30 characters fits: the label's height, picture and place never change, only a long name's size steps down",

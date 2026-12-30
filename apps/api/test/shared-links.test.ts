@@ -152,6 +152,29 @@ describe('a shared address', () => {
     expect(await shared(kofi.sessionToken, 'glint', code)).toEqual(missing);
   });
 
+  it('opens a YuhSaga too, in the app and on yuhshi.com, and gives the link its picture', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    await inCountry(ama.sessionToken, 'GH');
+    const { id } = await postVideo(ama.sessionToken);
+    await db.query("UPDATE video_posts SET status = 'posted', format = 'sagas', posted_at = $2 WHERE id = $1", [id, clock.toISOString()]);
+    const code = await codeOf(id, 'abcd2347');
+    expect(await shared(kofi.sessionToken, 'glint', code)).toMatchObject({ status: 200, id });
+    const page = () => app.inject({ url: `/v1/public/items/glint/${code}` });
+    const still = () => app.inject({ url: `/v1/public/items/glint/${code}/still` });
+    expect((await page()).json()).toMatchObject({ private: false, format: 'sagas', title: 'Jollof at home', still: { wide: expect.any(Boolean) } });
+    const picture = await still();
+    expect([picture.statusCode, picture.headers['content-type'], picture.headers['x-robots-tag']]).toEqual([200, 'image/jpeg', 'noimageindex']);
+    // From a call, someone else is seen too: words only. The same for a YuhYarn, which is gone after a day.
+    for (const change of [`source = '{"kind":"yuhhop","countries":["GH","BR"],"dropCode":null}'`, "source = NULL, visibility = 'connected'", "visibility = 'everyone', format = 'yarns'", "format = 'glints', status = 'removed'"]) {
+      await db.query(`UPDATE video_posts SET ${change} WHERE id = $1`, [id]);
+      expect((await still()).statusCode, change).toBe(404);
+      expect((await page()).json(), change).not.toHaveProperty('still');
+    }
+    await db.query("UPDATE video_posts SET status = 'posted' WHERE id = $1", [id]);
+    expect((await still()).statusCode).toBe(200);
+  });
+
   it('a YuhYarn is gone after 24 hours', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const kofi = await member('kofi@example.com', 'kofi.b');

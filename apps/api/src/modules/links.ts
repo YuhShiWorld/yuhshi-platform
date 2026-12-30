@@ -1,12 +1,12 @@
 import { modeOf, notHidden } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
-import { isCode, itemPath, links as L, type ItemKind } from '@yuhshi/registers/links';
+import { formatsOf, isCode, itemPath, links as L, type ItemKind } from '@yuhshi/registers/links';
 import { mentionsIn } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { publicDrop } from './drops';
-import { people } from './posts';
+import { people, postFor, thumbnailFile, type Post } from './posts';
 
 /**
  * Tappable @mentions and the web address system (owner, 2026-12-09; registers/addresses.v1.json items).
@@ -29,7 +29,13 @@ export async function linkable(db: Db, viewerId: string, texts: readonly (string
   return Object.fromEntries(rows.filter((r) => r.current).map((r) => [r.name.toLowerCase(), r.current!]));
 }
 
-const KIND_OF: Partial<Record<ItemKind, 'glints' | 'yarns'>> = { glint: 'glints', drop: 'glints', yarn: 'yarns' };
+
+/**
+ * Whether a shared link may carry a picture from the video (owner, 2026-12-30): only one posted to everyone that is its
+ * creator's alone. A YuhYarn is gone after a day, while other apps keep a link's picture; in a video from a call or a
+ * YuhDuet someone else is seen too. Those show words only.
+ */
+const pictured = (v: Pick<Post, 'format' | 'status' | 'visibility' | 'source'>) => v.status === 'posted' && v.visibility === 'everyone' && ['glints', 'sagas'].includes(v.format) && !v.source;
 
 export function linksModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
@@ -59,19 +65,28 @@ export function linksModule(ctx: AppContext) {
       return reply.header('cache-control', 'no-store').send({ ok: true, kind: 'live', code, private: false, title: s.title, creator: who ? { displayName: who.displayName, username: who.username } : null, ended: over !== null, index: false, canonical: itemPath('live', { code }) });
     });
 
+    app.get<{ Params: { kind: string; code: string } }>('/v1/public/items/:kind/:code/still', async (req, reply) => {
+      const code = req.params.code.toLowerCase();
+      const id = formatsOf(req.params.kind).length && isCode(code) ? (await ctx.db.query<{ id: string }>('SELECT id FROM video_posts WHERE code = $1', [code]))[0]?.id : undefined;
+      const v = id ? await postFor(ctx.db, id) : null;
+      const file = v && formatsOf(req.params.kind).includes(v.format) && pictured(v) ? await thumbnailFile(ctx, v, null, 1280) : null;
+      if (!file) return fail(reply, 'notFound', 'There is nothing here.');
+      return reply.header('content-type', file.contentType).header('cache-control', 'no-store').header('x-content-type-options', 'nosniff').header('x-robots-tag', 'noimageindex').send(Buffer.from(file.bytes));
+    });
+
     app.get<{ Params: { kind: string; code: string } }>('/v1/public/items/:kind/:code', async (req, reply) => {
       const kind = req.params.kind as ItemKind;
-      const format = KIND_OF[kind];
+      const formats = formatsOf(kind);
       const code = req.params.code.toLowerCase();
       // A whole call kept as a drop: a YuhSet or G-YuhSet, or a dropped YuhHop or YuhPub.
       const d = (kind === 'set' || kind === 'drop') && isCode(code) ? await publicDrop(ctx, code) : null;
       if (d?.gone) return reply.status(410).send({ ok: false, code: 'gone', message: 'This was removed.' });
       if (d) return reply.header('cache-control', 'no-store').send(d.private ? { ok: true, kind, code, private: true, canonical: d.path } : { ok: true, kind, code, private: false, from: d.from, title: d.title, creator: d.starter, index: false, canonical: d.path });
-      if (!format || !isCode(code)) return fail(reply, 'notFound', 'There is nothing here.');
-      const v = (await ctx.db.query<{ id: string; owner_id: string; status: string; visibility: string; title: string | null; format: string; posted_at: string | Date | null; searchable: boolean; except_ids: string[]; paid_by: string | null }>('SELECT id, owner_id, status, visibility, title, format, posted_at, searchable, except_ids, paid_by FROM video_posts WHERE code = $1', [code]))[0];
-      if (!v || v.format !== format) return fail(reply, 'notFound', 'There is nothing here.');
+      if (!formats.length || !isCode(code)) return fail(reply, 'notFound', 'There is nothing here.');
+      const v = (await ctx.db.query<{ id: string; owner_id: string; status: string; visibility: Post['visibility']; title: string | null; format: string; posted_at: string | Date | null; searchable: boolean; except_ids: string[]; paid_by: string | null; source: NonNullable<Post['source']> | null; width: number; height: number }>('SELECT id, owner_id, status, visibility, title, format, posted_at, searchable, except_ids, paid_by, source, width, height FROM video_posts WHERE code = $1', [code]))[0];
+      if (!v || !formats.includes(v.format)) return fail(reply, 'notFound', 'There is nothing here.');
       // Removed answers 410 Gone so search engines drop it quickly; a YuhYarn is gone after 24 hours.
-      const yarnGone = format === 'yarns' && v.posted_at && ctx.now().getTime() - new Date(v.posted_at).getTime() > (L.kinds.find((k) => k.id === 'yarn') as { goneAfterHours: number }).goneAfterHours * 3_600_000;
+      const yarnGone = v.format === 'yarns' && v.posted_at && ctx.now().getTime() - new Date(v.posted_at).getTime() > (L.kinds.find((k) => k.id === 'yarn') as { goneAfterHours: number }).goneAfterHours * 3_600_000;
       if (['deleted', 'removed'].includes(v.status) || yarnGone) return reply.status(410).send({ ok: false, code: 'gone', message: 'This was removed.' });
       // Anything not posted to Everyone stays private: a link only opens it inside the app, for people allowed to see it.
       if (v.status !== 'posted' || v.visibility !== 'everyone') return reply.send({ ok: true, kind, code, private: true, canonical: itemPath(kind, { code }) });
@@ -82,6 +97,10 @@ export function linksModule(ctx: AppContext) {
         code,
         private: false,
         title: v.title,
+        format: v.format,
+        // For the link's picture: the creator's flag, and a frame of the video where it may show one.
+        ...(who?.country ? { flag: who.country } : {}),
+        ...(pictured(v) ? { still: { wide: Number(v.width) > Number(v.height) } } : {}),
         ...(v.paid_by ? { paidBy: v.paid_by } : {}),
         creator: who ? { displayName: who.displayName, username: who.username } : null,
         // Hidden from search unless the creator turns it on; videos stay noindex by default (rule 15).

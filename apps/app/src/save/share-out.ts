@@ -1,5 +1,5 @@
 import { placesAroundFaces } from './faces';
-import type { EndKind } from '../create/video/paint';
+import type { EndKind, Scan } from '../create/video/paint';
 import { create } from '@yuhshi/registers';
 import { fitFor, partsFor, platforms, shapeSize, type Platform, type ShapeId } from '@yuhshi/registers/platforms';
 import type { Captions } from '@yuhshi/registers/video';
@@ -29,6 +29,8 @@ export interface ShareOutRequest {
   kind?: EndKind;
   /** A video made for a business (rule 92): its "Paid partnership with {business}" words, drawn into the file. */
   paid?: string;
+  /** The video's own address for the end screen's QR code, when everyone can open it (`scanOf`). */
+  scan?: Scan;
   onProgress?: (k: number) => void;
 }
 
@@ -72,7 +74,7 @@ export async function makeShareFiles(req: ShareOutRequest): Promise<{ files: Fil
         out,
         layout,
         captions: burn ? { track: burn.tracks[0]!, bottom: platforms.safeZones[shape].bottom, offset: part.start } : null,
-        mark: { places, username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}) },
+        mark: { places, username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}), ...(req.scan ? { scan: req.scan } : {}) },
         onProgress: (k) => req.onProgress?.((i + k) / parts.length),
       });
       if (typeof made === 'string') return { state: made === 'unsupported' ? 'unsupported' : 'failed' };

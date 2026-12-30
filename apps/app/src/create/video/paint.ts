@@ -13,6 +13,7 @@ import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } fro
 import { signaturePose, type Place } from './signature';
 import type { VideoEdit } from './timeline';
 import { captionRows, cueAt, wordStarts, type CaptionPiece, type CaptionTrack } from '@yuhshi/registers/video';
+import { qrCells } from '../../qr';
 
 /** How the picture goes into a different shape (Share Out, L22): cropped from the middle or kept whole over a blur. */
 export interface Layout {
@@ -73,6 +74,33 @@ export interface MarkDraw {
    * screen, so the file says it is paid wherever it goes and nobody can save or share it out without them.
    */
   paid?: string;
+  /**
+   * The video's own address on yuhshi.com and the words under its QR code, for the end screen (owner, 2026-12-30). Only
+   * for a video everyone can open and that stays: never a YuhYarn, which is gone after a day.
+   */
+  scan?: Scan;
+}
+export interface Scan {
+  link: string;
+  words: string;
+}
+
+/**
+ * Where everything on the end screen goes when it carries the QR code: under the lines on an upright video, beside them
+ * on a wide one, the whole group in the middle and made a little smaller where it wouldn't fit. Without a code the
+ * approved places stay exactly as they are.
+ */
+export function scanLayout(w: number, h: number, column: { width: number; height: number }) {
+  const S = create.mark.endCard.scan;
+  const short = Math.min(w, h);
+  const beside = w >= h * S.besideFrom;
+  const size = short * (beside ? S.size.beside : S.size.under);
+  const words = short * S.words;
+  const under = size + short * S.wordsGap + words;
+  const gap = short * (beside ? S.gap.beside : S.gap.under);
+  const group = beside ? { width: column.width + gap + size, height: Math.max(column.height, under) } : { width: Math.max(column.width, size), height: column.height + gap + under };
+  const fit = Math.min(1, (w * S.most) / group.width, (h * S.most) / group.height);
+  return { beside, size, words, under, gap, group, fit };
 }
 
 /** Every kind of video that can be saved or shared out, each with its own end screen. */
@@ -190,6 +218,7 @@ export class FramePainter {
   private onLight = true;
   private place = -1;
   private frames = 0;
+  private code: ReturnType<typeof qrCells> | null = null;
   /** Where the picture lands on the output, and (for a blurred fill) where its cover copy lands. */
   private readonly box: { x: number; y: number; w: number; h: number } | null = null;
   private readonly cover: { x: number; y: number; w: number; h: number } | null = null;
@@ -652,6 +681,26 @@ export class FramePainter {
     const ly = h / 2 - lh * 1.15;
     const ease = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
     const span = (from: number, dur: number) => (t - from) / dur;
+    // With the QR code the logo and its lines move together, once and from the first frame, to make its room.
+    const S = closingSpacing(lh, short);
+    const shown = endFlags(mark.kind, mark.codes);
+    const line = endKindLine(mark.kind, mark.lite === true);
+    const paid = mark.paid?.trim();
+    ctx.save();
+    if (mark.scan) {
+      const lines = (line ? S.kindGap + Math.max(12, S.name * 0.44) : 0) + (paid ? S.kindGap + Math.max(12, S.name * create.mark.paid.endOfName) : 0);
+      const flags = shown ? (line || paid ? S.gapName * 0.75 : mark.username ? S.gapName : 0) + S.flag * (shown.how === 'row' ? 0.8 : 1.3) : 0;
+      const tall = lh + S.gapLogo + (mark.username ? S.name : 0) + lines + flags;
+      const L = scanLayout(w, h, { width: lw + liteRoom, height: tall });
+      const side = mark.rtl ? 1 : -1;
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(L.fit, L.fit);
+      ctx.translate(-w / 2, -h / 2);
+      const top = (h - L.group.height) / 2;
+      const cx = L.beside ? w / 2 - side * ((L.gap + lw + liteRoom) / 2) : w / 2;
+      this.scanCode(mark.scan, { cx, top: L.beside ? (h - L.under) / 2 : top + tall + L.gap, size: L.size, words: L.words, under: L.under, alpha: Math.min(1, Math.max(0, mark.reduced ? t / 0.5 : span(C.scan.from, 0.15))), rtl: mark.rtl });
+      ctx.translate(L.beside ? side * ((L.gap + L.size) / 2) : 0, (L.beside ? (h - tall) / 2 : top) - ly);
+    }
     // The breath after the logo is complete.
     const breath = mark.reduced ? 1 : 1 + 0.03 * Math.sin(Math.min(1, Math.max(0, span(1.95, 0.6))) * Math.PI);
     ctx.save();
@@ -720,10 +769,7 @@ export class FramePainter {
     // Under the logo (owner, 2026-12-03): the saver's Creator Label (profile picture and @username); on a YuhShi, the
     // two flags joined by the YuhShi bridge: a dotted amber arc that a coral spark (the i-dot's coral) crosses from the
     // asker's flag to the accepter's, landing with one soft ring.
-    const S = closingSpacing(lh, short);
     const top = ly + lh + S.gapLogo;
-    const shown = endFlags(mark.kind, mark.codes);
-    const line = endKindLine(mark.kind, mark.lite === true);
     // Only the username of the person saving shows, on their own copy (owner, 2026-12-03): on a YuhShi each person's
     // saved video carries their own @username; the two people are shown only by their flags, no country names. A video
     // that is only theirs closes with the logo and their Creator Label alone (owner, 2026-12-03).
@@ -751,7 +797,6 @@ export class FramePainter {
     }
     // A paid video (rule 92) closes with its "Paid partnership with {business}" too, bold, under the kind line, with
     // the kind line's timing, never cut.
-    const paid = mark.paid?.trim();
     if (paid) {
       let size = Math.max(12, S.name * create.mark.paid.endOfName);
       ctx.font = canvasFont(700, size);
@@ -774,8 +819,39 @@ export class FramePainter {
     }
     if (shown?.how === 'bridge') this.closingBridge(t, mark, shown.codes, images.flags ?? {}, { top: rowTop, flag: S.flag, width: w });
     if (shown?.how === 'row') this.closingRow(t, mark, shown.codes, images.flags ?? {}, { top: rowTop, flag: S.flag * 0.8, width: w });
+    ctx.restore();
     ctx.globalAlpha = 1;
     return this.canvas;
+  }
+
+  /** The QR code on white with its quiet edge, so every phone's camera reads it, and one line that says what it does. */
+  private scanCode(scan: Scan, at: { cx: number; top: number; size: number; words: number; under: number; alpha: number; rtl: boolean }) {
+    if (at.alpha <= 0) return;
+    const { ctx } = this;
+    this.code ??= qrCells(scan.link);
+    const { n, on } = this.code;
+    const QUIET = 4;
+    // Whole pixels for every square: a blurred edge is what stops a camera.
+    const cell = Math.max(1, Math.floor(at.size / (n + QUIET * 2)));
+    const size = cell * (n + QUIET * 2);
+    const x = Math.round(at.cx - size / 2);
+    const y = Math.round(at.top + (at.size - size) / 2);
+    ctx.save();
+    ctx.globalAlpha = at.alpha;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.roundRect(x, y, size, size, cell * 3);
+    ctx.fill();
+    ctx.fillStyle = brand.universe;
+    for (const [cx, cy] of on) ctx.fillRect(x + (cx + QUIET) * cell, y + (cy + QUIET) * cell, cell, cell);
+    ctx.globalAlpha = at.alpha * 0.9;
+    ctx.font = canvasFont(600, at.words);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.direction = at.rtl ? 'rtl' : 'ltr';
+    ctx.fillStyle = themes.dark.text.primary;
+    ctx.fillText(scan.words, at.cx, at.top + at.under - at.words / 2, this.width * 0.88);
+    ctx.restore();
   }
 
   /**

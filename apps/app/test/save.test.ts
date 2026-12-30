@@ -108,3 +108,34 @@ describe('an end screen for every kind of video, and YuhShi Lite\'s (owner, 2026
     expect(readFileSync(`${__dirname}/../src/create/video/paint.ts`, 'utf8')).toContain('if (mark.lite && !mark.reduced) mark = { ...mark, reduced: true };');
   });
 });
+
+describe('the QR code at the end of a saved video (owner, 2026-12-30)', () => {
+  it('stands under the lines on an upright video and beside them on a wide one, always inside the picture', async () => {
+    const { scanLayout } = await import('../src/create/video/paint');
+    const col = (short: number) => ({ width: short * 0.66, height: short * 0.45 });
+    expect(scanLayout(720, 1280, col(720)).beside).toBe(false);
+    expect(scanLayout(1280, 720, col(720)).beside).toBe(true);
+    for (const [w, h] of [[720, 1280], [1280, 720], [1080, 1080], [1080, 1350], [1000, 800]] as const) {
+      const L = scanLayout(w, h, col(Math.min(w, h)));
+      expect(L.group.width * L.fit, `${w}x${h}`).toBeLessThanOrEqual(w * 0.921);
+      expect(L.group.height * L.fit, `${w}x${h}`).toBeLessThanOrEqual(h * 0.921);
+      // Each square of the code stays at least 3 pixels wide on a 720p copy, so a camera reads it.
+      expect((L.size * L.fit) / 37, `${w}x${h}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('is whole for the last second and a half, and only for an address everyone can open', async () => {
+    const { create } = await import('@yuhshi/registers');
+    const E = create.mark.endCard;
+    expect(E.scan.from + 0.15).toBeLessThanOrEqual(E.seconds - 1.5);
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync(`${__dirname}/../src/screens/Discover.tsx`, 'utf8')).toContain('v.link && v.linkOpen');
+    // A YuhYarn is gone after a day, so its saved copy carries no code.
+    expect(readFileSync(`${__dirname}/../src/screens/YarnPlayer.tsx`, 'utf8')).not.toContain('scanOf');
+  });
+  it('makes a code that has its three corners', async () => {
+    const { qrCells } = await import('../src/qr');
+    const { n, on } = qrCells('https://yuhshi.com/glint/7kq2mxt9');
+    const dark = new Set(on.map(([x, y]) => `${x}.${y}`));
+    for (const at of ['0.0', `${n - 1}.0`, `0.${n - 1}`]) expect(dark.has(at)).toBe(true);
+  });
+});

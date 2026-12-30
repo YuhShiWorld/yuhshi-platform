@@ -13,6 +13,7 @@ import { PublicPage } from '../../../../components/PublicPage';
 import { away } from '../../../../lib/addresses';
 import { dateOf } from '../../../../lib/blog';
 import { mailbox, roleOne, rolePath, WORD } from '../../../../lib/company';
+import { cardOf } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; role: string }> };
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!x) return { metadataBase: new URL(ORIGIN), title: `Careers · ${company.name}`, robots: { index: false } };
   // Written in English and not translated: every language's page points to the one address.
   const url = `${ORIGIN}${rolePath(x.slug, 'en')}`;
-  return { metadataBase: new URL(ORIGIN), title: `${x.title} · Careers at ${company.name}`, description: x.summary, alternates: { canonical: url }, robots: { index: !x.closed, follow: true }, openGraph: { type: 'website', siteName: company.name, title: x.title, description: x.summary, url, locale: lang } };
+  return { metadataBase: new URL(ORIGIN), title: `${x.title} · Careers at ${company.name}`, description: x.summary, alternates: { canonical: url }, robots: { index: !x.closed, follow: true }, openGraph: { type: 'website', siteName: company.name, title: x.title, description: x.summary, url, images: cardOf(url), locale: lang } };
 }
 
 const TYPE = { full: 'FULL_TIME', part: 'PART_TIME', contract: 'CONTRACTOR' } as const;

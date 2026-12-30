@@ -8,6 +8,7 @@ import { CountryFlag } from '../../../../components/CountryFlag';
 import styles from '../../../../components/invite.module.css';
 import { ItemFrame } from '../../../../components/ItemFrame';
 import { away, publicFetch } from '../../../../lib/addresses';
+import { saidCard } from '../../../../lib/card-link';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; code: string }> };
@@ -15,7 +16,7 @@ type Invite = { name: string | null; country: string | null; note: string | null
 const read = async (code: string) => (isCode(code) ? publicFetch<{ invite?: Invite }>(`/v1/public/invites/${code}`) : { status: 404, data: null });
 
 // An invitation is between two people: never in search, and its preview shows no note.
-export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'You are invited to YuhShi', description: 'Someone sent you a blank passport to YuhShi.', robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'You are invited to YuhShi', description: 'Someone sent you a blank passport to YuhShi.' } };
+export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'You are invited to YuhShi', description: 'Someone sent you a blank passport to YuhShi.', robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'You are invited to YuhShi', description: 'Someone sent you a blank passport to YuhShi.', images: saidCard('invite') } };
 
 /** yuhshi.com/invite/{code} (registers/invites.v1.json): a blank passport with a note. Opening it tells nobody. */
 export default async function InvitePage({ params }: Props) {

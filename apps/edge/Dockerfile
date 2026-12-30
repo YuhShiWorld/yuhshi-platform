@@ -25,6 +25,8 @@ COPY --from=made /srv/yuhshi/packages/tokens/dist packages/tokens/dist
 COPY --from=made /srv/yuhshi/apps/app/dist apps/app/dist
 COPY --from=made --chown=node /srv/yuhshi/apps/site/.next apps/site/.next
 COPY --from=made --chown=node /srv/yuhshi/apps/console/.next apps/console/.next
+# The pictures of shared links are written in every script YuhShi has (apps/site/lib/card.ts): Noto, under the OFL.
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji && rm -rf /var/lib/apt/lists/*
 USER node
 WORKDIR /srv/yuhshi/apps/edge
 EXPOSE 8080

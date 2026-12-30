@@ -5,20 +5,14 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
-import QR from 'qrcode';
 import { neutral, parts } from '@yuhshi/tokens';
+import { qrCells } from '../qr';
 
 const SIZE = 216;
 const QUIET = 4;
 
 export function QrCode({ value, label }: { value: string; label: string }) {
-  const cells = useMemo(() => {
-    const q = QR.create(value, { errorCorrectionLevel: 'M' });
-    const n = q.modules.size;
-    const on: Array<[number, number]> = [];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.modules.get(x, y)) on.push([x, y]);
-    return { n, on };
-  }, [value]);
+  const cells = useMemo(() => qrCells(value), [value]);
   const total = cells.n + QUIET * 2;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ alignSelf: 'center', backgroundColor: neutral.white, borderRadius: parts.card.radius, overflow: 'hidden' }} testID="qr-code">
