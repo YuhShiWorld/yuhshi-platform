@@ -2812,13 +2812,17 @@ def checks():
                             for i in range(1, 9):
                                 page.wait_for_timeout(16)
                                 touch('touchMove', y - box['height'] * share * i / 8)
-                        reduced = page.evaluate("() => matchMedia('(prefers-reduced-motion: reduce)').matches")
                         drag(0.4)
-                        page.wait_for_timeout(60)
                         edge = page.get_by_test_id('peek-of-vid_V2')
+                        # The last step of the finger may still be on its way on a busy machine.
+                        for _ in range(20):
+                            if not edge.count() or abs(edge.bounding_box()['y'] - box['y'] - box['height'] * 0.6) <= 12:
+                                break
+                            page.wait_for_timeout(50)
                         if edge.count():
                             top = edge.bounding_box()['y'] - box['y']
-                            if abs(top - box['height'] * 0.6) > 12:
+                            # Taken over from a button the finger started on, the swipe counts from there: up to one step less.
+                            if not -12 <= top - box['height'] * 0.6 <= box['height'] * 0.05 + 12:
                                 errors.append(f'swipe: the next video is at {top:.0f}, not at the edge of the swipe')
                         elif not page.get_by_test_id('watch-page-vid_V1').count():
                             errors.append('swipe: nothing comes with the finger')
@@ -3863,7 +3867,7 @@ def checks():
                         except Exception:
                             problems.append(f'sideways details did not fade away while the video played: {page.evaluate(row)}')
                 if setup == 'video-wide-scrub' and page.get_by_test_id('watch-page-line-tools').count():
-                    vid = "document.querySelector('video')"
+                    vid = "document.querySelector('[data-testid^=\"watch-vid\"] video')"
                     page.evaluate(f"() => {vid}?.play?.().catch(() => undefined)")
                     tools = "(() => { const e = document.querySelector('[data-testid=watch-page-line-tools]'); return e ? [getComputedStyle(e).opacity, Math.round(e.getBoundingClientRect().height)] : null; })()"
                     try:
@@ -3885,18 +3889,29 @@ def checks():
                         problems.append(f'a tap did not bring the details back: {back}')
                     if page.evaluate(f"() => {vid}?.paused"):
                         problems.append('the tap that brought the details back paused the video')
-                    # Pulling the knob along the line moves the video there.
+                    # Pulling the knob along the line moves the video there: with a finger where there is touch, else with the
+                    # mouse. To 30%, where playing on by itself never brings a video that has been on for seconds; and the video
+                    # on the stage, read as it lands (until 2026-12-30 this read a hidden one that was loading ahead).
+                    # (On a very small video the line moves when the details come back, so it is read again.)
+                    line = page.get_by_test_id('video-progress').first.bounding_box()
                     y = line['y'] + line['height'] / 2
-                    page.mouse.move(line['x'] + 4, y)
-                    page.mouse.down()
+                    page.evaluate(f"() => {{ const v = {vid}; window.__landed = null; v?.addEventListener('seeking', () => {{ window.__landed = v.currentTime / v.duration; }}); }}")
+                    finger = ctx.new_cdp_session(page) if width < 1024 else None
+                    at = lambda kind, x=None: finger.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if x is None else [{'x': x, 'y': y}]})
+                    if finger:
+                        at('touchStart', line['x'] + 4)
+                    else:
+                        page.mouse.move(line['x'] + 4, y)
+                        page.mouse.down()
                     for k in range(1, 9):
-                        page.mouse.move(line['x'] + line['width'] * 0.7 * k / 8, y)
-                        page.wait_for_timeout(120)
-                    page.mouse.up()
+                        x = line['x'] + line['width'] * 0.3 * k / 8
+                        at('touchMove', x) if finger else page.mouse.move(x, y)
+                        page.wait_for_timeout(60)
+                    at('touchEnd') if finger else page.mouse.up()
                     page.wait_for_timeout(500)
-                    got = page.evaluate(f"() => {{ const v = {vid}; return v && v.duration ? v.currentTime / v.duration : null; }}")
-                    if got is None or abs(got - 0.7) > 0.12:
-                        problems.append(f'pulling the knob to 70% left the video at {got}')
+                    got = page.evaluate('() => window.__landed')
+                    if got is None or abs(got - 0.3) > 0.05:
+                        problems.append(f'pulling the knob to 30% left the video at {got}')
                     # One playhead on every player (owner, 2026-12-23): the video line carries the Orbit spark too.
                     if not page.evaluate("() => { const k = document.querySelector('[data-testid=video-progress-knob]'); return !!(k && k.dataset.spark && k.querySelector('path')); }"):
                         problems.append('the video line does not carry the Orbit spark as its knob')

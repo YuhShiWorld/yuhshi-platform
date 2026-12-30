@@ -1841,8 +1841,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           </View>
           {page ? (
             <View pointerEvents="box-none" style={{ gap: space.xxs }}>
-              {/* Captions over the foot of the picture, in the reader's language, as on upright videos. */}
-              {prefs.captions ? <View pointerEvents="none" style={{ paddingHorizontal: edge }}><Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed></View> : null}
+              {/* Captions over the foot of the picture, in the reader's language, as on upright videos. On a very small video they
+                  make room for the buttons and the line while those show, so none of them is pushed off its foot (2026-12-30). */}
+              {prefs.captions && !(pageTools && isShortStrip(stripHeight, PixelRatio.getFontScale())) ? <View pointerEvents="none" style={{ paddingHorizontal: edge }}><Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed></View> : null}
               {(
                 <View pointerEvents={pageTools ? 'box-none' : 'none'} style={[{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: edge }, fadeStyle(pageTools), pageTools ? null : away]} testID="watch-page-line-tools">
                   {(item.bits?.length ?? 0) > 1 ? <Timed handle={handle}>{(t) => <BitName bits={item.bits!} time={t.time} onNext={() => moveBit(true)} />}</Timed> : null}
@@ -1850,8 +1851,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                   {lineEnd}
                 </View>
               )}
-              {/* The line across the whole foot, like YouTube's: a tap anywhere on it jumps there. */}
+              {/* The line across the whole foot, like YouTube's: a tap anywhere on it jumps there. On a very small video it lies
+                  over the empty foot of the buttons above it, whole, rather than under the picture's edge. */}
+              <View pointerEvents="box-none" style={{ marginTop: pageTools ? Math.min(0, stripHeight - STRIP_NEEDS) : 0 }}>
               <Timed handle={handle}>{(t) => <Progress bare handle={handle} time={t.time} length={t.length} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} bits={item.bits?.length ? item.bits : [{ start: 0, end: t.length || item.seconds }]} preview={{ id: item.id, copy: plan.copy, aspect: item.aspect }} />}</Timed>
+              </View>
             </View>
           ) : sideways ? (
           <View pointerEvents="box-none" onLayout={(e) => setZoneTall(Math.round(e.nativeEvent.layout.height))} style={{ gap: parts.videoZones.gap, paddingBottom: own ? space.md : space.xs }} testID="video-zone-sideways">
@@ -3079,6 +3083,8 @@ function ownFull(turned: boolean, win: { width: number; height: number }): objec
 
 /** A wide video's page: how tall its video strip is across `width`. */
 export const stripHeightFor = (aspect: number, width: number) => Math.round(width / Math.min(aspect, parts.watchPage.maxAspect));
+/** What the two rows of buttons and the line over a wide video take together. */
+const STRIP_NEEDS = touchTarget.min * 2 + space.lg + space.md + space.xxs;
 /** Too short for the kind and the line's buttons over the picture (parts.watchPage.overlayMin, times the text size). */
 export const isShortStrip = (height: number, fontScale: number) => height < parts.watchPage.overlayMin * fontScale;
 
