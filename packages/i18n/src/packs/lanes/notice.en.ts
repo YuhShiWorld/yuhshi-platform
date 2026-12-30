@@ -763,4 +763,11 @@ export const noticeEn = {
   'room.stopped': "Something else rang in between, so the test stopped.",
   'room.lost': "The alert didn’t arrive. In Settings, under Notifications, you can check whether alerts reach this device.",
   'room.off': "Only an alert can play this device’s own sound, and alerts are off here. Turn them on in Settings, under Notifications, or choose one of YuhShi’s sounds.",
+  // Will saved videos stay?
+  'vkeep.yes': "Your browser agreed to keep your saved videos, also when this device is short of space.",
+  'vkeep.no': "Your browser may delete saved videos when this device is short of space.",
+  'vkeep.ask': "Ask it to keep them",
+  'vkeep.refused': "Your browser said no for now, so it may still delete them when space is short. It says yes more easily once YuhShi is installed or may send alerts. YuhShi asks again by itself.",
+  'vkeep.refusedAsk': "The answer was no, so your browser may still delete them when space is short. You can ask it again here another day.",
+  'vkeep.week': "Safari may delete saved videos when you don’t use YuhShi for a week. Putting YuhShi on this device helps. Save them again there, as they don’t move with it.",
 } as const;

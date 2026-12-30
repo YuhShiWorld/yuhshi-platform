@@ -40,6 +40,7 @@ STATES += [(P + 'not-here', '/settings', True, P + 'not-here')]
 STATES += [(P + 'ready' + n, '/settings/notifications', True, P + 'ready' + n) for n in ('', '-none')]
 STATES += [(P + 'hour' + n, '/notifications', True, P + 'hour' + n) for n in ('', '-on', '-hidden', '-ask', '-problem')]
 STATES += [(P + 'room' + n, SOUNDS, True, P + 'room' + n) for n in ('', '-soon', '-ask', '-missed', '-changed', '-furthest', '-heard', '-off')]
+STATES += [(P + 'saved' + n, '/settings/video', True, P + 'saved' + n) for n in ('-no', '-refused', '-week')]
 WAYS = {'-phone-none': 'elsewhere', '-phone-lite': 'elsewhere', '-home-code': 'ios', '-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -125,6 +126,8 @@ def answer(api, method, path, req):
             return 503, {'ok': False}
         held = setup.endswith('-held')
         return 200, {'ok': True, 'here': True, 'reachedAt': '2026-12-25T09:00:00.000Z', 'quiet': held, 'quietUntil': '2026-12-26T06:00:00.000Z' if held else None, 'mode': 'calls' if held else 'important', 'full': held}
+    if path == '/v1/videos/available' and setup.startswith(P + 'saved'):
+        return 200, {'ok': True, 'available': ['vid_a', 'vid_b']}
     if path == '/v1/me/push/test':
         return 200, {'ok': True}
     if path == '/v1/me/push/tones':
@@ -198,6 +201,17 @@ def prepare(page, setup):
         else:
             tid('here-do-lite').click()
             tid('lite-until' if n == 'day-trying' else 'lite-day').wait_for()
+    elif n.startswith('saved'):
+        page.add_init_script(f"window.__yuhPermissions = {{ camera: 'granted', microphone: 'granted' }}; window.__yuhPush = 'off'; window.__yuhInstall = '{'ios' if n == 'saved-week' else 'other'}'; Object.defineProperty(navigator, 'storage', {{ configurable: true, value: {{ persisted: async () => false, persist: async () => false, estimate: async () => ({{ usage: 60e6, quota: 2e9 }}) }} }});")
+        if n == 'saved-week':
+            page.add_init_script("Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1' });")
+        page.evaluate(KEEP)
+        page.reload()
+        tid('kept-no').wait_for()
+        if n == 'saved-refused':
+            tid('kept-ask').click()
+            tid('kept-refused').wait_for()
+        tid('kept-safely').scroll_into_view_if_needed()
     elif n.startswith('device'):
         page.add_init_script("window.__yuhPermissions = { camera: 'blocked', microphone: 'granted', keep: 'ask' }; window.__yuhPush = 'off';")
         if n == 'device-lite':

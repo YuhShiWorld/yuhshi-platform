@@ -82,6 +82,7 @@ import { BulkEdit, MineWords } from './MineEdit';
 import { ExceptButton } from '../components/Except';
 import { SaveToSheet } from '../components/Lists';
 import { nudgeLaterOffline } from '../later-offline';
+import { KeptSafely } from '../components/KeptSafely';
 import { Comments, CommentsSheet, type CommentsVideo } from '../components/Comments';
 import { edits } from '@yuhshi/registers/edits';
 import { forgetClips } from '../create/camera/clips';
@@ -4649,6 +4650,8 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [note, setNote] = useState<string | null>(null);
   // Tap to download, tap again while it downloads to stop it; nothing is kept (owner, 2026-12-11, as Save to phone).
+  /** Saved here just now, not on an earlier day. */
+  const [just, setJust] = useState(false);
   const running = useRef<AbortController | null>(null);
   const me = snap.me?.userId ?? '';
   useEffect(() => {
@@ -4661,6 +4664,7 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
   // More (owner, 2026-12-10): one row; its size at the end, then progress and "Saved" in the same place.
   if (state === 'done') {
     return (
+      <>
       <Row
         icon="delete"
         title={w.t('video.removeDownload')}
@@ -4670,6 +4674,8 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
         action
         testID="download-remove"
       />
+      <Padded><KeptSafely just={just} /></Padded>
+      </>
     );
   }
   const off = waitWifi || snap.connection === 'offline';
@@ -4712,6 +4718,7 @@ function DownloadButton({ item, who }: { item: Item; who: string }) {
         }
         const now = new Date().toISOString();
         await addDownload({ id: item.id, ownerId: me, format: item.format, title: item.title, creator: who, seconds: item.seconds, aspect: item.aspect, bytes: sealed.length, savedAt: now, openedAt: now, loudness: item.loudness ?? null }, sealed);
+        setJust(true);
         setState('done');
       }}
       action
@@ -4756,6 +4763,7 @@ export function Downloaded() {
       <Padded>
         <Text variant={control.label} style={{ paddingTop: space.md }}>{w.t('video.downloads')}</Text>
       </Padded>
+      <Padded><KeptSafely /></Padded>
       {list.map((d) => (
         <Padded key={d.id}>
           <View style={{ gap: space.xs, paddingVertical: space.sm }}>
