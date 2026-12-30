@@ -50,8 +50,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
           <p className="eyebrow">Coming country by country</p>
-          <h1 id="hero-title">The world is waiting. Collect all {places.length} countries and territories.</h1>
-          <p className="lead">Meet real people through one-minute cultural exchanges. Share a word, a sound or a breakfast from your world, discover theirs, and collect a stamp for every country you meet.</p>
+          <h1 id="hero-title"><span style={{ display: 'block' }}>The world is waiting.</span> {places.length} countries and territories. Each one you meet leaves a stamp in your YuhPassport.</h1>
+          <p className="lead">Meet real people through one-minute cultural exchanges. Share a word, a sound or a breakfast from your world and discover theirs.</p>
           <a className="primary" href="#pledge">
             Get your free passport
           </a>
