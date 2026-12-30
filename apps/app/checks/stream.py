@@ -81,7 +81,8 @@ def open_page(browser, base, asked, width=360, breaks=lambda file: False, lang='
 
 
 NOW = "(id) => { const v = document.querySelector(`[data-testid=\"video-player-${id}\"] video, video[data-testid=\"video-player-${id}\"]`); return v ? { t: v.currentTime, blob: v.src.startsWith('blob:'), paused: v.paused, w: v.videoWidth } : null; }"
-SHOWN = "() => { const v = [...document.querySelectorAll('[data-testid^=\"video-player-\"]')][0]; return v && v.getAttribute('data-testid').slice(13); }"
+# The video on the stage; the ones waiting beside it (rule "instant-video") have a player of their own in the page too.
+SHOWN = "() => { const v = document.querySelector('[data-testid^=\"watch-vid_\"]'); return v && v.getAttribute('data-testid').slice(6); }"
 
 
 def plays(page, vid, after=0.3, blob=None):
