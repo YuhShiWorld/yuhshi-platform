@@ -273,3 +273,18 @@ audio { display: block; inline-size: 100%; max-inline-size: 22.5rem; }
   .day-head > div { order: -1; flex: 1 0 100%; }
 }
 select { text-overflow: ellipsis; }
+
+/* A picture staff look at keeps its room before it has loaded, so the buttons under it never move while someone presses
+   them (2026-12-30: Something to change was missed that way). The whole picture shows inside it. */
+.picture-room {
+  inline-size: min(100%, 20rem);
+  block-size: 15rem;
+  object-fit: contain;
+  align-self: flex-start;
+  background: var(--yh-background-secondary);
+  border-radius: var(--yh-card-radius);
+}
+.picture-room.large {
+  inline-size: min(100%, 30rem);
+  block-size: min(24rem, 60vh);
+}

@@ -161,7 +161,7 @@ function SurveyCard({ item: i, reasons, onChange, announce }: { item: Item; reas
       {i.pictures.length ? (
         <div className="row">
           {i.pictures.map((p, n) => (
-            <img key={p.id} src={`/internal/v1/surveys/${encodeURIComponent(i.id)}/pictures/${encodeURIComponent(p.id)}?w=1280`} alt={`Picture ${n + 1} of ${i.pictures.length} people try`} style={{ maxWidth: '100%', maxHeight: 480, objectFit: 'contain' }} />
+            <img key={p.id} src={`/internal/v1/surveys/${encodeURIComponent(i.id)}/pictures/${encodeURIComponent(p.id)}?w=1280`} alt={`Picture ${n + 1} of ${i.pictures.length} people try`} className="picture-room large" />
           ))}
         </div>
       ) : null}

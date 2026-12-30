@@ -237,7 +237,7 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
           {i.sentAt ? `, ${when(i.sentAt)}` : ''}
         </p>
       </div>
-      {i.picture ? <img src={`/internal/v1/ads/${encodeURIComponent(i.id)}/picture`} alt={`The picture of the ad: ${i.headline}`} style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} /> : null}
+      {i.picture ? <img src={`/internal/v1/ads/${encodeURIComponent(i.id)}/picture`} alt={`The picture of the ad: ${i.headline}`} className="picture-room large" /> : null}
       {i.video ? <video className="review-video" src={`/internal/v1/ads/${encodeURIComponent(i.id)}/video`} controls muted preload="metadata" aria-label="The video of the ad" /> : null}
       {i.tag ? <p dir="auto">{`Mission on the YuhTopic “${i.tag}”. Reward: ${i.reward}`}</p> : null}
       {i.pictureHeld ? <p className="message attention">The picture check wants a person to look at this picture. Approving the ad shows it.</p> : null}
@@ -256,7 +256,7 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
           {i.cards.map((c, n) => (
             <li key={c.id} className="stack">
               <strong dir="auto">{`Card ${n + 1}: ${c.headline || c.thing?.title || 'no headline'}`}</strong>
-              {c.picture ? <img src={`/internal/v1/ads/${encodeURIComponent(i.id)}/cards/${encodeURIComponent(c.id)}/picture`} alt={`The picture of card ${n + 1}: ${c.headline}`} style={{ maxWidth: '100%', maxHeight: 240, objectFit: 'contain' }} /> : null}
+              {c.picture ? <img src={`/internal/v1/ads/${encodeURIComponent(i.id)}/cards/${encodeURIComponent(c.id)}/picture`} alt={`The picture of card ${n + 1}: ${c.headline}`} className="picture-room" /> : null}
               {c.pictureHeld ? <p className="message attention">The picture check wants a person to look at this card’s picture.</p> : null}
               {c.link ? <a href={c.link} target="_blank" rel="noopener noreferrer nofollow" className="break" dir="ltr">{c.link.replace(/([/.-])/g, '$1\u200b')}</a> : c.thing ? <p className="muted">{`Opens ${c.thing.title}`}</p> : null}
             </li>

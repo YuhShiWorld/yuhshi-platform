@@ -201,7 +201,7 @@ jobs:
           retention-days: 7
 
   web-screens:
-    name: Console and site screens${{ matrix.browser != 'chromium' && format(' in {0}', matrix.browser) || '' }}
+    name: ${{ matrix.what }} screens${{ matrix.browser != 'chromium' && format(' in {0}', matrix.browser) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -209,6 +209,8 @@ jobs:
       matrix:
         # Every browser engine (rule 36): Chrome, Edge, Android (Chromium), Safari (WebKit) and Firefox.
         browser: [chromium, webkit, firefox]
+        # Apart, because together they no longer fit in the time (2026-12-30: WebKit was cut off at 35 minutes).
+        what: [Console, Site]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -251,32 +253,35 @@ jobs:
         run: |
           (cd apps/console && npx next start -p 3199 &) && (cd apps/site && npx next start -p 3240 &)
           sleep 8
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/l20.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m3.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m4.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m1.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m5.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/company.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/control.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m2.py /tmp/l20-console
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m1.py /tmp/l20-site/m1
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m4.py /tmp/l20-site/m4
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m5.py /tmp/l20-site/m5
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m3.py /tmp/l20-site/m3
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/shops.py /tmp/l20-site/shops
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m.py /tmp/l20-site/m
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m2.py /tmp/l20-site/m2
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/partners.py /tmp/l20-site/partners
-          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/company.py /tmp/l20-site/company
-          DOORS_ENGINE=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/doors.py
-          if [ "${{ matrix.browser }}" = chromium ]; then python3 apps/site/checks/doors.py; fi
+          if [ "${{ matrix.what }}" = Console ]; then
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/l20.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m3.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m4.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m1.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m5.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/company.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/control.py /tmp/l20-console
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m2.py /tmp/l20-console
+            DOORS_ENGINE=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/doors.py
+          else
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m1.py /tmp/l20-site/m1
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m4.py /tmp/l20-site/m4
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m5.py /tmp/l20-site/m5
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m3.py /tmp/l20-site/m3
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/shops.py /tmp/l20-site/shops
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m.py /tmp/l20-site/m
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m2.py /tmp/l20-site/m2
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/partners.py /tmp/l20-site/partners
+            L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/company.py /tmp/l20-site/company
+            if [ "${{ matrix.browser }}" = chromium ]; then python3 apps/site/checks/doors.py; fi
+          fi
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: l20-web-${{ matrix.browser }}
+          name: l20-web-${{ matrix.what }}-${{ matrix.browser }}
           path: |
             /tmp/l20-console
             /tmp/l20-site
