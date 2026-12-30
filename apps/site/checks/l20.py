@@ -12,6 +12,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+from shot import whole
+
 BASE = os.environ.get('SITE', 'http://127.0.0.1:3240')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-site'
 os.makedirs(OUT, exist_ok=True)
@@ -53,7 +55,7 @@ with sync_playwright() as p:
                 pg.locator('.day-soon' if path.endswith('soon') else '.day-on').wait_for()
             problems = pg.evaluate(CHECK)
             tag = f"site{path.replace('/', '-').replace('#', '-').replace('?', '-').replace('&', '-').replace('=', '-')}-{w}-{scheme}-x{z}"
-            pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=bool(os.environ.get('ONLY')))
+            whole(pg, os.path.join(OUT, tag + '.png')) if os.environ.get('ONLY') else pg.screenshot(path=os.path.join(OUT, tag + '.png'))
             # The not-found page answers 404 on purpose; that is its only expected console message.
             errs = [e for e in errs if not (path.endswith('nowhere') and '404' in e)]
             # With no server behind the site, a page about one thing says so and answers 503 (rule "every-door").

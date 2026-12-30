@@ -10,6 +10,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+from shot import whole
+
 BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-m3'
 os.makedirs(OUT, exist_ok=True)
@@ -164,7 +166,7 @@ with sync_playwright() as p:
                 page.wait_for_timeout(300)
             problems = page.evaluate(CHECK.replace('#root *', 'body *'))
             tag = f'{name}-{width}-{scheme}-{d}' + (f'-x{zoom}' if zoom != 1 else '')
-            page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
+            whole(page, os.path.join(OUT, tag + '.png'))
             errs = [e for e in errors if 'Failed to load resource' not in e]
             if problems or errs:
                 report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
