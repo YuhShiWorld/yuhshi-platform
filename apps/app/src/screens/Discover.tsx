@@ -2486,11 +2486,11 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
       {/* The creator's picture and Keep up on one line, then the actions as one even bar across the width, so nothing
           ever goes off the screen at any width or text size (NEW UPDATE, 2026-12-22). */}
       {item.creator ? (
-        <View style={{ paddingHorizontal: edge, flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="watch-page-who">
+        <View style={{ paddingHorizontal: edge, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }} testID="watch-page-who">
           <View accessible accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who}>
             <PersonDoor person={item.creator} name={who}><Avatar name={who} size={36} hue={threadHue(item.creator.userId)} /></PersonDoor>
           </View>
-          <PersonDoor person={item.creator} name={who} inside style={{ flex: 1, minWidth: 0 }}><Text variant="body.secondary" style={{ fontWeight: '600' }} aria-hidden testID="watch-page-who-name">{who}</Text></PersonDoor>
+          <PersonDoor person={item.creator} name={who} inside style={{ flexGrow: 1, flexShrink: 1, flexBasis: 88, minWidth: 0 }}><Text variant="body.secondary" style={{ fontWeight: '600' }} aria-hidden testID="watch-page-who-name">{who}</Text></PersonDoor>
           {!mine ? <View style={{ flexShrink: 0 }}><KeepUpButton userId={item.creator.userId} name={who} value={keeping} onChange={onKeeping} /></View> : null}
         </View>
       ) : null}

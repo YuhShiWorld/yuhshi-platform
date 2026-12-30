@@ -2551,7 +2551,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'ads.need.words': "أضف عنوانًا ثانيًا وانظر أيهما أفضل",
   'ads.rule.title': "القواعد",
   'ads.rule.hint': "إيقاف الإعلانات أو تغيير ما تستخدمه في اليوم تلقائيًا",
-  'ads.rule.about': "ينظر YuhShi كل ساعة. تنتظر القاعدة ما دام الإعلان يتعلم، ولا تعمل على الإعلان الواحد أكثر من مرة في اليوم.",
+  'ads.rule.about': "ينظر YuhShi طوال اليوم. تنتظر القاعدة ما دام الإعلان يتعلم، ولا تعمل على الإعلان الواحد أكثر من مرة في اليوم.",
   'ads.rule.add': "إضافة قاعدة",
   'ads.rule.when': "متى",
   'ads.rule.costOver': "النتيجة الواحدة مكلفة",

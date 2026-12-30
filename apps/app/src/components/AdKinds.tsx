@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PixelRatio, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { ads as ADS } from '@yuhshi/registers/ads';
-import { borderWidth, parts, radius, space, touchTarget } from '@yuhshi/tokens';
+import { borderWidth, control, parts, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Icon, OnVideo, PassThroughScrims, Skeleton, Text, TextField, useInputKind, useReducedMotion, useTheme } from '@yuhshi/ui';
 import type { ShownAd } from '../ads';
 import { useApp } from '../context';
@@ -382,6 +382,7 @@ const COVER = { position: 'absolute', top: 0, start: 0, end: 0, bottom: 0 } as c
 /** A full-screen ad between two people's YuhYarns: its words on the picture's own shade, Skip always there. */
 export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen: () => void; onSkip: () => void; onWhy: () => void }) {
   const { w } = useApp();
+  const shadow = { text: parts.rail.textShadowStrong };
   return (
     <OnVideo>
       <View style={{ flex: 1, backgroundColor: '#000' }} testID="yarn-ad">
@@ -392,14 +393,14 @@ export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen
         <View pointerEvents="box-none" style={[COVER, { padding: space.lg, justifyContent: 'space-between', gap: space.md }]}>
           <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <StageMark onWhy={onWhy} />
-            <Text variant="body.secondary" color="#fff" style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{isolate(ad.by)}</Text>
+            <Text variant="body.secondary" color="#fff" style={[{ flex: 1, fontWeight: '700' }, shadow.text as object]} numberOfLines={1}>{isolate(ad.by)}</Text>
             <View style={{ backgroundColor: A.mark, borderRadius: radius.full }}><Button size="sm" variant="secondary" label={w.t('ads.skip')} onPress={onSkip} testID="yarn-ad-skip" /></View>
           </View>
           <View pointerEvents="box-none" style={{ gap: space.sm }}>
-            {ad.headline ? <Text variant="heading.card" color="#fff" numberOfLines={2} {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
-            {ad.words ? <Text variant="body.secondary" color="#fff" numberOfLines={3} {...dirOf(ad.lang)}>{ad.words}</Text> : null}
-            <AdCreator ad={ad} color="#fff" />
-            {ad.ai ? <Text variant="meta.footnote" color="#fff" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
+            {ad.headline ? <Text variant="heading.card" color="#fff" style={shadow.text as object} numberOfLines={2} {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
+            {ad.words ? <Text variant="body.secondary" color="#fff" style={shadow.text as object} numberOfLines={3} {...dirOf(ad.lang)}>{ad.words}</Text> : null}
+            <AdCreator ad={ad} color="#fff" style={shadow.text as object} />
+            {ad.ai ? <Text variant="meta.footnote" color="#fff" style={shadow.text as object} testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
             <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="yarn-ad-open" /></View>
           </View>
         </View>
@@ -410,6 +411,8 @@ export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen
 
 /** Under this height for each step of text size, a stage keeps only what has to be said: the mark, who paid, the buttons. */
 const TIGHT = 240;
+/** Under this width the seconds to Skip stand alone, so both buttons stay on one line. */
+const NARROW = 260;
 /**
  * An in-stream ad at a break in a long video (registers/ads.v1.json places.instream): it plays with its sound, Skip after
  * a few seconds, and the video goes on after it. A screen reader hears that it is an ad and that Skip is there.
@@ -418,7 +421,8 @@ export function InstreamAdStage({ ad, onOpen, onDone, onWhy }: { ad: ShownAd; on
   const { w } = useApp();
   const wait = ad.skipAfter ?? 5;
   const [left, setLeft] = useState(wait);
-  const [tall, setTall] = useState(0);
+  const [room, setRoom] = useState({ tall: 0, wide: 0 });
+  const shadow = { text: parts.rail.textShadowStrong };
   useEffect(() => {
     const t = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
     const end = setTimeout(onDone, Math.max(wait, Math.round(ad.video?.seconds ?? wait)) * 1000 + 500);
@@ -428,24 +432,25 @@ export function InstreamAdStage({ ad, onOpen, onDone, onWhy }: { ad: ShownAd; on
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const { tall, wide } = room;
   const tight = tall > 0 && tall < TIGHT * PixelRatio.getFontScale();
   // Little room at large text: the seconds alone; the whole sentence is read out.
-  const waits = tight && PixelRatio.getFontScale() > 1.4 ? w.number(left) : w.t('ads.skipIn', { n: w.number(left) });
+  const waits = tight && wide < NARROW * PixelRatio.getFontScale() ? w.number(left) : w.t('ads.skipIn', { n: w.number(left) });
   return (
     <OnVideo>
-      <View onLayout={(e) => setTall(Math.round(e.nativeEvent.layout.height))} style={[COVER, { backgroundColor: '#000' }]} accessibilityLabel={w.t('ads.afterAd')} testID="instream-ad">
+      <View onLayout={(e) => setRoom({ tall: Math.round(e.nativeEvent.layout.height), wide: Math.round(e.nativeEvent.layout.width) })} style={[COVER, { backgroundColor: '#000' }]} accessibilityLabel={w.t('ads.afterAd')} testID="instream-ad">
         {ad.video ? <AdVideo stage id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} cut={ad.video} /> : null}
         <PassThroughScrims />
         <View pointerEvents="box-none" style={[COVER, { padding: tight ? space.sm : space.md, justifyContent: 'space-between', gap: space.xs }]}>
           <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <StageMark onWhy={onWhy} />
             <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}>
-              {ad.paidLabel ? <AdCreator ad={tight ? { ...ad, creator: null } : ad} color="#fff" /> : <Text variant="meta.footnote" color="#fff">{w.t('ads.afterAd')}</Text>}
+              {ad.paidLabel ? <AdCreator ad={tight ? { ...ad, creator: null } : ad} color="#fff" style={shadow.text as object} /> : <Text variant="meta.footnote" color="#fff" style={shadow.text as object}>{w.t('ads.afterAd')}</Text>}
             </View>
           </View>
           <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
             <Button size="sm" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="instream-ad-open" />
-            <View style={{ backgroundColor: A.mark, borderRadius: radius.full }}><Button size="sm" variant="secondary" disabled={left > 0} label={left > 0 ? waits : w.t('ads.skip')} accessibilityLabel={left > 0 ? w.t('ads.skipIn', { n: w.number(left) }) : w.t('ads.skip')} onPress={onDone} testID="instream-ad-skip" /></View>
+            <View style={{ backgroundColor: A.mark, borderRadius: radius.full }}>{left > 0 ? <View accessible accessibilityLabel={w.t('ads.skipIn', { n: w.number(left) })} style={{ minHeight: control.heightSmall, justifyContent: 'center', paddingHorizontal: space.md }} testID="instream-ad-wait"><Text variant="label.control" color="#fff">{waits}</Text></View> : <Button size="sm" variant="secondary" label={w.t('ads.skip')} onPress={onDone} testID="instream-ad-skip" />}</View>
           </View>
         </View>
       </View>

@@ -2347,7 +2347,7 @@ export const m5En = {
   'ads.need.words': "Add a second headline and see which one does better",
   'ads.rule.title': "Rules",
   'ads.rule.hint': "Pause ads or change what they use a day, by themselves",
-  'ads.rule.about': "YuhShi looks every hour. A rule waits while an ad is still learning, and acts on one ad at most once a day.",
+  'ads.rule.about': "YuhShi looks all day long. A rule waits while an ad is still learning, and acts on one ad at most once a day.",
   'ads.rule.add': "Add a rule",
   'ads.rule.when': "When",
   'ads.rule.costOver': "One result costs too much",

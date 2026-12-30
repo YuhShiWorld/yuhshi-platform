@@ -1991,7 +1991,7 @@
   ]
  },
  "rules": {
-  "rule": "Rules a business writes once and YuhShi keeps every hour: when something is so, tell me, pause the ad, or use less or more a day. A rule only ever looks at totals of an ad, never at a person. It waits while an ad is still learning, and acts on one ad at most once a day. Using more never goes above the most the business wrote down, nor above what a second person agreed to. Everything a rule did is listed.",
+  "rule": "Rules a business writes once and YuhShi keeps all day long: when something is so, tell me, pause the ad, or use less or more a day. A rule only ever looks at totals of an ad, never at a person. It waits while an ad is still learning, and acts on one ad at most once a day. Using more never goes above the most the business wrote down, nor above what a second person agreed to. Everything a rule did is listed.",
   "whens": [
    "costOver",
    "costUnder",
