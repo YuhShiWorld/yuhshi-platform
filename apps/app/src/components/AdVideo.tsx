@@ -16,5 +16,5 @@ export function AdVideo({ id, copies, label, show = null, cut = null }: { id: st
   });
   useCut(player, cut);
   useWatched(player, show, cut);
-  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} testID="ad-video-player" />;
+  return <VideoView playsInline player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} testID="ad-video-player" />;
 }

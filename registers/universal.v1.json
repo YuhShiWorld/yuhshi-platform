@@ -769,6 +769,10 @@
   {
    "id": "link-pictures",
    "rule": "Pictures of shared links (owner, 2026-12-30): the picture of a shared yuhshi.com link is drawn only by apps/site/lib/card.ts, in the one approved design, from what the page itself says in its head (/api/card/{path}.png), never from words in the address. Every page has it through cardOf(); a page behind a secret address uses saidCard(), so its address is in no picture. A video's link carries a frame only when it is posted to everyone and is its creator's alone: never a YuhYarn, a YuhDuet, a drop or a video from a call. Every kind of posted video shares the address videoKind() gives, and formatsOf() says what that address may show, in the app and on the site alike."
+  },
+  {
+   "id": "instant-video",
+   "rule": "Instant video (registers/video.v1.json playback.instant; owner, 2026-12-30: \"surpass YouTube experience\", \"applicable through out YuhShi ecosystem\"): in YuhVids and the YuhYarn player the next videos load in the player that will play them (VideoDeck, DeckSeat), never in one that is thrown away. The next video comes with the finger, shows its picture at once and plays when the finger lets go; at once with reduced motion. A still is under every video until its first picture, waiting shows only after half a second, and every VideoView asks to play inside its page."
   }
  ]
 }

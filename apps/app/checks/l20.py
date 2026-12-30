@@ -1049,6 +1049,8 @@ STATES = [
     ('discover-guide-sheet', '/discover', True, 'video-guide-sheet'),
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
+    # Rule "instant-video" (owner, 2026-12-30): halfway through a swipe, with the next video already at the edge.
+    ('discover-swipe-half', '/discover', True, 'swipe-half'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
     # Owner, 2026-12-23: the details fade while it plays and come back with a tap, and the knob can be pulled.
     ('discover-wide-scrub', '/discover', True, 'video-wide-scrub'),
@@ -2787,6 +2789,64 @@ def checks():
                         page.wait_for_timeout(400)
                     if page.evaluate("() => [...document.querySelectorAll('video')].some((v) => v.paused && v.currentTime > 0)"):
                         errors.append('swipe: a swipe paused the video')
+                if setup == 'swipe-half':
+                    # The next video comes with the finger, and the player that got it ready is the one that plays it: the
+                    # same <video>, at once, with no waiting ring and nothing fetched again.
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.locator('[data-testid="video-player-vid_V2"] video').wait_for(state='attached')
+                    page.wait_for_function("() => { const v = document.querySelector('[data-testid=\"video-player-vid_V2\"] video'); return v && v.readyState >= 2; }")
+                    page.evaluate('''() => {
+                      const v = document.querySelector('[data-testid="video-player-vid_V2"] video');
+                      v.dataset.kept = '1';
+                      window.__ring = 0;
+                      new MutationObserver(() => { if (document.querySelector('[data-testid="play-waiting"]')) window.__ring++; }).observe(document.body, { childList: true, subtree: true });
+                    }''')
+                    if width < 1024:
+                        box = page.get_by_test_id('watch-vid_V1').bounding_box()
+                        x, y = box['x'] + box['width'] * 0.45, box['y'] + box['height'] * 0.6
+                        cdp = ctx.new_cdp_session(page)
+                        touch = lambda kind, at=None: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if at is None else [{'x': x, 'y': at}]})
+
+                        def drag(share):
+                            touch('touchStart', y)
+                            for i in range(1, 9):
+                                page.wait_for_timeout(16)
+                                touch('touchMove', y - box['height'] * share * i / 8)
+                        drag(0.4)
+                        edge = page.get_by_test_id('peek-of-vid_V2')
+                        # The last step of the finger may still be on its way on a busy machine.
+                        for _ in range(20):
+                            if not edge.count() or abs(edge.bounding_box()['y'] - box['y'] - box['height'] * 0.6) <= 12:
+                                break
+                            page.wait_for_timeout(50)
+                        if edge.count():
+                            top = edge.bounding_box()['y'] - box['y']
+                            # Taken over from a button the finger started on, the swipe counts from there: up to one step less.
+                            if not -12 <= top - box['height'] * 0.6 <= box['height'] * 0.05 + 12:
+                                errors.append(f'swipe: the next video is at {top:.0f}, not at the edge of the swipe')
+                        elif not page.get_by_test_id('watch-page-vid_V1').count():
+                            errors.append('swipe: nothing comes with the finger')
+                        touch('touchEnd')
+                    else:
+                        page.keyboard.press('ArrowDown')
+                    page.get_by_test_id('watch-vid_V2').wait_for()
+                    page.wait_for_function("() => { const v = document.querySelector('[data-testid=\"watch-vid_V2\"] video'); return v && !v.paused && v.currentTime > 0; }", timeout=3000)
+                    if not page.evaluate("() => document.querySelector('[data-testid=\"watch-vid_V2\"] video').dataset.kept === '1'"):
+                        errors.append('swipe: the next video got a new player')
+                    if page.evaluate('() => window.__ring'):
+                        errors.append('swipe: the waiting ring showed for a video that was ready')
+                    if page.evaluate("() => [...document.querySelectorAll('video')].filter((v) => !v.paused).length") != 1:
+                        errors.append('swipe: more than one video plays')
+                    page.wait_for_timeout(300)
+                    if width < 1024:
+                        # And the picture for the eye: held halfway back.
+                        box = page.get_by_test_id('watch-vid_V2').bounding_box()
+                        y = box['y'] + box['height'] * 0.3
+                        touch('touchStart', y)
+                        for i in range(1, 9):
+                            page.wait_for_timeout(16)
+                            touch('touchMove', y + box['height'] * 0.4 * i / 8)
+                        page.wait_for_timeout(100)
                 if setup == 'video-bits':
                     page.get_by_test_id('watch-vid_V1').wait_for()
                     page.keyboard.press('ArrowDown')
@@ -3046,7 +3106,7 @@ def checks():
                             page.mouse.click(x, y)
                             if setup == 'video-tap-pulse':
                                 page.get_by_test_id('play-pulse').wait_for()
-                                page.wait_for_timeout(150)
+                                page.wait_for_timeout(100)
                             else:
                                 page.get_by_test_id('play-resting').wait_for()
                         else:
@@ -3807,7 +3867,7 @@ def checks():
                         except Exception:
                             problems.append(f'sideways details did not fade away while the video played: {page.evaluate(row)}')
                 if setup == 'video-wide-scrub' and page.get_by_test_id('watch-page-line-tools').count():
-                    vid = "document.querySelector('video')"
+                    vid = "document.querySelector('[data-testid^=\"watch-vid\"] video')"
                     page.evaluate(f"() => {vid}?.play?.().catch(() => undefined)")
                     tools = "(() => { const e = document.querySelector('[data-testid=watch-page-line-tools]'); return e ? [getComputedStyle(e).opacity, Math.round(e.getBoundingClientRect().height)] : null; })()"
                     try:
@@ -3829,18 +3889,29 @@ def checks():
                         problems.append(f'a tap did not bring the details back: {back}')
                     if page.evaluate(f"() => {vid}?.paused"):
                         problems.append('the tap that brought the details back paused the video')
-                    # Pulling the knob along the line moves the video there.
+                    # Pulling the knob along the line moves the video there: with a finger where there is touch, else with the
+                    # mouse. To 30%, where playing on by itself never brings a video that has been on for seconds; and the video
+                    # on the stage, read as it lands (until 2026-12-30 this read a hidden one that was loading ahead).
+                    # (On a very small video the line moves when the details come back, so it is read again.)
+                    line = page.get_by_test_id('video-progress').first.bounding_box()
                     y = line['y'] + line['height'] / 2
-                    page.mouse.move(line['x'] + 4, y)
-                    page.mouse.down()
+                    page.evaluate(f"() => {{ const v = {vid}; window.__landed = null; v?.addEventListener('seeking', () => {{ window.__landed = v.currentTime / v.duration; }}); }}")
+                    finger = ctx.new_cdp_session(page) if width < 1024 else None
+                    at = lambda kind, x=None: finger.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if x is None else [{'x': x, 'y': y}]})
+                    if finger:
+                        at('touchStart', line['x'] + 4)
+                    else:
+                        page.mouse.move(line['x'] + 4, y)
+                        page.mouse.down()
                     for k in range(1, 9):
-                        page.mouse.move(line['x'] + line['width'] * 0.7 * k / 8, y)
-                        page.wait_for_timeout(120)
-                    page.mouse.up()
+                        x = line['x'] + line['width'] * 0.3 * k / 8
+                        at('touchMove', x) if finger else page.mouse.move(x, y)
+                        page.wait_for_timeout(60)
+                    at('touchEnd') if finger else page.mouse.up()
                     page.wait_for_timeout(500)
-                    got = page.evaluate(f"() => {{ const v = {vid}; return v && v.duration ? v.currentTime / v.duration : null; }}")
-                    if got is None or abs(got - 0.7) > 0.12:
-                        problems.append(f'pulling the knob to 70% left the video at {got}')
+                    got = page.evaluate('() => window.__landed')
+                    if got is None or abs(got - 0.3) > 0.05:
+                        problems.append(f'pulling the knob to 30% left the video at {got}')
                     # One playhead on every player (owner, 2026-12-23): the video line carries the Orbit spark too.
                     if not page.evaluate("() => { const k = document.querySelector('[data-testid=video-progress-knob]'); return !!(k && k.dataset.spark && k.querySelector('path')); }"):
                         problems.append('the video line does not carry the Orbit spark as its knob')

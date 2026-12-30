@@ -126,7 +126,7 @@ function Playing({ m, p, title, host, soundOn, height, copy, onFoot }: { m: Live
     <>
       <View style={{ height, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.background }}>
       <View style={{ width: '100%', height: '100%' }} accessible accessibilityRole="image" accessibilityLabel={w.t('party.said', { title })} testID="party-video">
-        <VideoView player={player} nativeControls={false} contentFit="contain" style={{ width: '100%', height: '100%' }} />
+        <VideoView playsInline player={player} nativeControls={false} contentFit="contain" style={{ width: '100%', height: '100%' }} />
         <View pointerEvents="none" style={{ position: 'absolute', start: space.sm, end: space.sm, bottom: space.sm, alignItems: 'center' }}><CaptionLines captions={p.captions} time={t} testID="party-captions" /></View>
       </View>
         {/* Where there is little room the host's buttons sit on the picture. */}

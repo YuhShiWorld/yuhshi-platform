@@ -135,7 +135,7 @@ function Tile({ person, base, t, playing, muted, box, index, shown, keep }: { pe
   const small = person.userId && !person.clear && width < SMALL_PICTURE;
   return (
     <Animated.View style={{ position: 'absolute', start: place_.x, top: place_.y, width: place_.w, height: place_.h, opacity: shown ? 1 : 0, zIndex: shown ? 1 : 0, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong }} accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'} aria-hidden={!shown} accessibilityLabel={words ?? undefined} testID={`drop-tile-${index}`}>
-      <VideoView player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+      <VideoView playsInline player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
       {/* The name sits on a small dark glass over the picture, so it reads on any picture in both themes. */}
       <View pointerEvents="none" style={{ position: 'absolute', start: space.xs, bottom: space.xs, maxWidth: width - space.xs * 2 - keep, flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.xs, paddingVertical: space.xxs, borderRadius: radius.md, backgroundColor: ON_PICTURE.glassStrong }}>
         {small ? <Icon name="hide" size={16} color={ON_PICTURE.ink} /> : null}

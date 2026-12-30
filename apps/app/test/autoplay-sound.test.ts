@@ -33,7 +33,7 @@ describe('rule "autoplay-sound"', () => {
     }
   });
   it("the only other muting is the browser refusing sound until the first tap, and the person's own mute", () => {
-    const d = read(join(root, 'screens', 'Discover.tsx'));
+    const d = read(join(root, 'screens', 'Discover.tsx')) + read(join(root, 'playing.tsx'));
     // Refused by the browser: muted, then sound back at the first tap; never when the person chose muted.
     expect(d).toMatch(/if \(!autoPlay \|\| chosenMute \|\| Platform\.OS !== 'web' \|\| soundAllowed\(\)\) return;/);
     expect(d).toMatch(/onSoundAllowed\(\(\) => \{\s*player\.muted = false;/);

@@ -283,6 +283,16 @@
   }
  },
  "playback": {
+  "instant": {
+   "decided": "Owner, 2026-12-30: \"When you swipe for next video or so, there is a quick play loader before shows and delay screen. Why?\", \"Even when you pause or replay after pause, there is a quick loader\", \"fix that and add all improvements to make things even far better and surpass YouTube experience\", \"This should be applicable through out YuhShi ecosystem\".",
+   "what": "The next video starts with the swipe. The player that got it ready is the one that plays it; it comes with the finger, already showing its own first picture, and plays with its sound from the moment the finger lets go. The one before stays ready for a swipe back. Until a video's first picture its still or chosen thumbnail shows, never a dark screen.",
+   "ringAfterMs": 500,
+   "ring": "A turning ring means waiting for the network, and shows only once a wait has lasted ringAfterMs. A tap on pause or play shows its symbol alone.",
+   "ahead": { "wifi": 2, "mobile": 1, "behind": 1 },
+   "order": "The videos after this one load only once this one can play, and only their first seconds where a video has sizes (stream.waitingSeconds). Nothing is loaded ahead on YuhShi Lite, with Data Saver or with the device's own reduced data.",
+   "still": "With reduced motion, on a wide video's page, sideways and under YuhComments the next video comes at once, without the slide.",
+   "code": "apps/app/src/video-deck.tsx (VideoDeck, DeckSeat), apps/app/src/playing.tsx (usePlaying, Playing), Peek and slide in apps/app/src/screens/Discover.tsx, PlayWaiting and PlayPulse in @yuhshi/ui"
+  },
   "autoNext": {
    "decided": "Owner, 2026-12-23: \"Add video auto replay after it finishes ... how many times it auto replays before moving to next video automatically ... a still watching? with the video paused alert ... to prevent user maybe falling asleep ... wasting data or battery\", then \"For video in sets move to next set automatically as well same thing for bits. When all sets and bits finishes, move to next automatically ... The rule mentioned before now should apply to standalone videos without set or bit.\" This replaces 'never loops and never moves on by itself'.",
    "inSets": "A video in a set plays once and the next one starts; when the set ends the next set starts by itself. The YuhBits of a video play straight through, and after the last one it moves on the same way. No replays in a set or a video with YuhBits.",
@@ -558,6 +568,7 @@
   "longestHours": 3,
   "tries": 3,
   "aheadSeconds": 16,
+  "waitingSeconds": 4,
   "keptSeconds": 600,
   "everyMs": 60000,
   "order": "The newest video first, one at a time, with the lowest priority on the server, so calls come first",

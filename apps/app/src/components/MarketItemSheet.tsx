@@ -320,7 +320,7 @@ function VideoPreview({ item, zoom, headers, label }: { item: MarketItem; zoom: 
   });
   const aspect = item.clip!.width && item.clip!.height ? item.clip!.width / item.clip!.height : 16 / 9;
   const most = zoom ? height * 0.55 : width >= parts.market.wideFrom ? parts.market.viewWide : parts.market.view;
-  return <VideoView player={player} surfaceType={item.clean ? 'surfaceView' : 'textureView'} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', maxWidth: Math.round(most * aspect), aspectRatio: aspect, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={zoom ? 'market-video-zoomed' : 'market-video'} />;
+  return <VideoView playsInline player={player} surfaceType={item.clean ? 'surfaceView' : 'textureView'} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', maxWidth: Math.round(most * aspect), aspectRatio: aspect, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={zoom ? 'market-video-zoomed' : 'market-video'} />;
 }
 
 /** The same lists videos are saved to: Watch later, Favourites and the person's own (rule 34). */

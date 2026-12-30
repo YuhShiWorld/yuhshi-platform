@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Image } from 'react-native';
 import { useApp } from '../context';
 
-export function StillImage({ id, cover = false, blur, thumb = false }: { id: string; cover?: boolean; blur?: number; thumb?: boolean }) {
+export function StillImage({ id, cover = false, blur, thumb = false, full = false }: { id: string; cover?: boolean; blur?: number; thumb?: boolean; /** As bright as the video it stands in for. */ full?: boolean }) {
   const { platform } = useApp();
   const [token, setToken] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -22,7 +22,7 @@ export function StillImage({ id, cover = false, blur, thumb = false }: { id: str
       onError={() => setFailed(true)}
       accessible={false}
       aria-hidden
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }}
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: full ? 1 : 0.85 }}
       testID={`still-image-${id}`}
     />
   );

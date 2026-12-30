@@ -84,7 +84,15 @@ export function useFollowed(id: string, file: Source, stream: Stream | null | un
 /** Feeds the player from the list, goes back to the file when that fails, and carries on from the same moment. */
 export function useFeed(id: string, player: VideoPlayer, o: { feed: string | null; failed: () => void; followed: boolean; autoPlay: boolean }): void {
   const { feed, failed, followed, autoPlay } = o;
+  // Off while the video only gets ready, on once it is watched (video-deck.tsx).
   const wants = useRef(autoPlay);
+  wants.current = autoPlay;
+  const list = useRef<Hls | null>(null);
+  useEffect(() => {
+    if (list.current) list.current.config.maxBufferLength = autoPlay ? video.stream.aheadSeconds : video.stream.waitingSeconds;
+    // Phones: only the first seconds of a video that waits; as the player likes once it is watched.
+    else if (Platform.OS !== 'web') player.bufferOptions = { preferredForwardBufferDuration: autoPlay ? 0 : video.stream.waitingSeconds };
+  }, [autoPlay, player]);
   useEffect(() => {
     const at = stood.get(id);
     stood.delete(id);
@@ -126,7 +134,7 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
       if (!el) return void (tries++ < 40 ? (timer = setTimeout(start, 25)) : failed());
       const E = engine!;
       // No more ahead than a swipe away wastes; never a larger picture than it is shown.
-      hls = new E({ enableWorker: true, maxBufferLength: video.stream.aheadSeconds, maxMaxBufferLength: video.stream.aheadSeconds * 2, capLevelToPlayerSize: true, startPosition: stood.get(id) || -1 });
+      hls = new E({ enableWorker: true, maxBufferLength: wants.current ? video.stream.aheadSeconds : video.stream.waitingSeconds, maxMaxBufferLength: video.stream.aheadSeconds * 2, capLevelToPlayerSize: true, startPosition: stood.get(id) || -1 });
       hls.on(E.Events.MANIFEST_PARSED, () => {
         if (wants.current) player.play();
       });
@@ -138,6 +146,7 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
         if (tries++ < 42 && d.type === E.ErrorTypes.MEDIA_ERROR) return hls!.recoverMediaError();
         failed();
       });
+      list.current = hls;
       hls.loadSource(feed);
       hls.attachMedia(el);
     };
@@ -146,27 +155,7 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
     return () => {
       clearTimeout(timer);
       hls?.destroy();
+      list.current = null;
     };
   }, [feed, id, player, failed]);
-}
-
-/** Loads the first seconds of a video that comes next, small, so a swipe shows it at once. Never the whole file. */
-export async function warmStream(base: string, id: string, limit: number): Promise<void> {
-  const at = `${base}/v1/videos/${id}/stream/`;
-  const get = async (url: string, range?: string) => {
-    const r = await fetch(url, { credentials: 'same-origin', ...(range ? { headers: { range } } : {}) });
-    return r.ok ? r : null;
-  };
-  const list = await (await get(streamUri(base, id, limit)))?.text();
-  const level = list?.split('\n').find((l) => l && !l.startsWith('#'));
-  const sound = /AUDIO="(\w+)"/.exec(list?.split('\n').find((l) => l.startsWith('#EXT-X-STREAM-INF')) ?? '')?.[1];
-  for (const name of [level, sound && `${sound}.m3u8`]) {
-    if (!name) continue;
-    const pieces = await (await get(at + name))?.text();
-    const map = /#EXT-X-MAP:URI="([^"]+)",BYTERANGE="(\d+)@(\d+)"/.exec(pieces ?? '');
-    const one = /#EXT-X-BYTERANGE:(\d+)@(\d+)/.exec(pieces ?? '');
-    if (!map || !one) continue;
-    await get(at + map[1], `bytes=${map[3]}-${Number(map[3]) + Number(map[2]) - 1}`).then((r) => r?.arrayBuffer());
-    await get(at + map[1], `bytes=${one[2]}-${Number(one[2]) + Number(one[1]) - 1}`).then((r) => r?.arrayBuffer());
-  }
 }

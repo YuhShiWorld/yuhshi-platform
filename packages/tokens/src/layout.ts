@@ -325,7 +325,7 @@ export const parts = {
   /** All of YuhShi (owner, 2026-12-23): the tiles in Search. `across` by room: very little, a phone, wide. */
   places: { tile: 128, art: 48, gap: space.sm, across: { small: 2, phone: 3, wide: 5 }, smallBelow: 330, largeText: 1.4 },
   liteTag: { text: 'Lite', word: 0.24, minWord: 10, gap: 0.13, wordTop: 0.1826, wordBottom: 0.754, height: 1.7, padX: 0.62, corner: 0.3, line: 0.075, minLine: 1.5, fill: 'none' },
-  playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
+  playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, showMs: 420, reducedMs: 420, waitAfterMs: 500, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
   /**
    * The controls circle (owner, 2026-12-03; every phone from 2026-12-10, never the old panel): a regular circle with
    * short labels, a compact one (small phones, short video areas, large text) with icons only. Controls glide out
@@ -384,7 +384,7 @@ export const parts = {
    * the gesture starts after 6 points; the other direction needs 1.5 times as much movement to count. After keyboard use,
    * the screen goes back to pointer use just after a tap or click lands, or 400 ms after a swipe ends, never mid-press.
    */
-  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, axisRatio: 1.5, pointerSettleMs: 400 },
+  gesture: { flick: 0.3, share: 0.2, maxDistance: 120, start: 6, give: 0.25, axisRatio: 1.5, pointerSettleMs: 400 },
   /**
    * The on-screen keyboard (owner, 2026-12-10: "the text field should stay above the keyboard area at all times ... across
    * the entire YuhShi ecosystem ... across all devices"): the field being typed in keeps at least `gap` points clear of
