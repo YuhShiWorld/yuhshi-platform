@@ -27,7 +27,9 @@ import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import type { KindFlag } from '@yuhshi/registers/kind-words';
 import { hurtful } from '../kind-words';
-import { KindAsk } from './KindWords';
+import { KindAsk, PublicWords, type WordsCover } from './KindWords';
+import { OffBar } from './Violation';
+import { useOff } from '../account-status';
 import { AppSheet } from './AppSheet';
 import { MentionText } from './Mentions';
 import { LinkPreviewFor, linkWhileWriting } from './LinkPreview';
@@ -58,6 +60,8 @@ export type Comment = {
   attachment?: Attachment;
   /** Written by the video's creator (the Creator chip). */
   creator?: boolean;
+  /** Words that may hurt: covered for readers, or held until a person has looked (Kind Words). */
+  kindWords?: WordsCover;
   /** The comment's language, when it differs from yours and can be shown in yours ("See in English"). */
   lang?: string;
   /** Its place under Top (NEW UPDATE, 2026-12-18): a place only, never a count. */
@@ -558,7 +562,9 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
             <Button size="sm" variant="ghost" label={w.t('common.cancel')} onPress={() => c.setEditing(null)} />
           </View>
         </View>
-      ) : !item.words && item.attachment ? null : (
+      ) : (
+        <PublicWords cover={item.kindWords} words={item.words} mine={item.mine} testID={`comment-covered-${item.id}`}>
+      {!item.words && item.attachment ? null : (
         // Four lines, then Read more; @mentions open people; times jump the video.
         <ReadMore
           moreLabel={w.t('comments.readMore')}
@@ -598,6 +604,8 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
         </Pressable>
       ) : null}
       {item.attachment ? <AttachmentView videoId={c.videoId} a={item.attachment} /> : null}
+        </PublicWords>
+      )}
       {item.status === 'waiting' ? <Text variant="meta.footnote" tone="secondary">{c.owner ? w.t('video.waitingYou') : w.t('video.waitingCreator')}</Text> : null}
       {item.mine && item.reactions ? <Totals totals={item.reactions} testID={`comment-reactions-${item.id}`} /> : null}
     </ThreadItem>
@@ -613,9 +621,9 @@ function ReactPanel({ name, chosen, onPick, testID }: { name: string; chosen: st
   const { colors } = useTheme();
   const [more, setMore] = useState(false);
   const tile = (k: string) => (
-    <View key={k} style={{ alignItems: 'center', width: C.reactionTile }}>
+    <View key={k} style={{ alignItems: 'center', width: w.t(`video.reaction.${k}` as WordKey).split(/\s/).some((p) => [...p].length > 10) ? C.reactionTile * 1.5 : C.reactionTile }}>
       <IconButton icon={REACTION_ICONS[k] ?? 'rail-react'} accessibilityLabel={w.t(`video.reaction.${k}` as WordKey)} selected={chosen === k} onPress={() => onPick(k)} testID={`${testID}-${k}`} />
-      <Text variant="meta.footnote" tone={chosen === k ? 'primary' : 'secondary'} numberOfLines={2} style={{ textAlign: 'center' }}>{w.t(`video.reaction.${k}` as WordKey)}</Text>
+      <Text variant="meta.footnote" tone={chosen === k ? 'primary' : 'secondary'} numberOfLines={3} style={{ textAlign: 'center' }}>{w.t(`video.reaction.${k}` as WordKey)}</Text>
     </View>
   );
   return (
@@ -694,6 +702,7 @@ export function CommentBar({ c, country = null, onPanel, onTyping, at = null }: 
   const videoTake: AssetRef = useRef(null);
   const photoStart: StartRef = useRef(null);
   const soundStart: StartRef = useRef(null);
+  const off = useOff('comments');
   const offline = snap.connection === 'offline';
   const base = mediaBase(c.videoId);
   const id = c.videoId;
@@ -747,6 +756,8 @@ export function CommentBar({ c, country = null, onPanel, onTyping, at = null }: 
       }} onAnyway={() => c.send(true)} testID={`comment-kind-${id}`} /> : null}
     </>
   );
+  // Writing here is off after a violation: said in its place, and the thread stays readable (registers/violations.v1.json).
+  if (off) return <OffBar feature="comments" testID={`comment-off-${id}`} />;
   return (
     <Composer
       draftLabel={w.t('composer.draft')}

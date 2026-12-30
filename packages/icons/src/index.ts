@@ -92,6 +92,7 @@ export type IconName =
   | 'sound-off'
   | 'speed'
   | 'picture-in-picture'
+  | 'show-screen'
   | 'full-screen'
   | 'full-screen-leave'
   | 'skip-back'
@@ -865,6 +866,11 @@ export const icons: Record<IconName, IconEntry> = {
   "picture-in-picture": {
     "group": "playback",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Picture in picture\"><title>Picture in picture</title><path d=\"M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z\"/><path d=\"M13 11.5h5v4h-5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "show-screen": {
+    "group": "playback",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Show screen\"><title>Show screen</title><path d=\"M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z\"/><path d=\"M12 13.75V7.5M9.25 10.25L12 7.5l2.75 2.75\"/><path d=\"M8.5 20.5h7\"/></svg>",
     "mirrorInRtl": false
   },
   "full-screen": {

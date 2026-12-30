@@ -90,7 +90,7 @@ async function handOver(ctx: AppContext, d: Device, a: Alert & { group?: NoticeG
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group, ...(a.kind ? { kind: a.kind } : {}) } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group, ...(a.kind ? { kind: a.kind } : {}) } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.again ? { again: true } : {}), ...(a.noDot || a.ring || a.plain ? { noDot: true } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
       headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.keep ?? (a.live ? P.keepSeconds.live : P.keepSeconds.other)), urgency: a.live ? 'high' : 'normal' },
@@ -183,7 +183,7 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
       if (now_ === 'say') {
         s.last = now.getTime();
         await db.query('UPDATE users SET push_storm_at = $2 WHERE id = $1', [n.user_id, now.toISOString()]);
-        const said = await Promise.all(to.map((d) => sendOne(ctx, d, { id: STORM, title: words(d.lang).t('notice.storm' as never), tag: STORM, url: '/notifications', lang: d.lang, live: false, sound: soundTo(d, groupOf(n.kind), prefs.sounds), group: groupOf(n.kind) })));
+        const said = await Promise.all(to.map((d) => sendOne(ctx, d, { id: STORM, title: words(d.lang).t('notice.storm' as never), tag: STORM, url: '/notifications', lang: d.lang, live: false, sound: soundTo(d, groupOf(n.kind), prefs.sounds), group: groupOf(n.kind), ...(prefs.dot ? {} : { noDot: true }) })));
         if (said.includes('ok')) sent += 1;
       }
       if (now_ !== 'no') continue;
@@ -219,6 +219,7 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
         group,
         kind: n.kind,
         gone,
+        ...(prefs.dot ? {} : { noDot: true }),
         actions: actions.map((id) => ({ id, title: actionWords(d.lang, id, prefs.names ? name : null) })),
       });
       if (r === 'gone') await db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
@@ -366,7 +367,7 @@ export function pushModule(ctx: AppContext) {
       if (!s) return reply;
       const d = (await db.query<Device>(`${DEVICES} AND d.session_id = $1`, [s.sessionId, ctx.now().toISOString()]))[0];
       const u = (await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [s.userId]))[0];
-      const r = d ? await sendOne(ctx, d, { id: 'test', title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true, sound: soundTo(d, 'messages', pushPrefs(u?.push_prefs).sounds), group: 'messages' }) : 'gone';
+      const r = d ? await sendOne(ctx, d, { id: 'test', noDot: true, title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true, sound: soundTo(d, 'messages', pushPrefs(u?.push_prefs).sounds), group: 'messages' }) : 'gone';
       if (r === 'gone' && d) await db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
       return r === 'ok' ? reply.send({ ok: true }) : fail(reply, r === 'later' ? 'unavailable' : 'conflict', r === 'later' ? 'The alert couldn’t be sent just now. Try again in a moment.' : 'Alerts are off on this device. Turn them on again.');
     });

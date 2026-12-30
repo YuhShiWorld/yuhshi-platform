@@ -545,6 +545,24 @@
   }
  ],
  "renditionRule": "Only 240p, 360p, 720p and Listen only are made at first; 144p, 480p and 1080p only once a video is asked for at that size often enough (onDemandAfterRequests, a starting value to tune), and until then the next size down plays. The bitrates are starting targets to test on real phones, not promises.",
+ "stream": {
+  "what": "How a posted video follows the connection (rule \"video-stream\"): YuhShi's server makes the sizes in renditions and the sound alone, cut into pieces, and the player moves between them. Until they are there, and in browsers that can't, the phone's own copy plays as before.",
+  "pieceSeconds": 4,
+  "startHeight": 360,
+  "soundKbps": {
+   "full": 128,
+   "listen": 48
+  },
+  "lightSoundUpTo": 360,
+  "asIsUpTo": 1.2,
+  "longestHours": 3,
+  "tries": 3,
+  "aheadSeconds": 16,
+  "keptSeconds": 600,
+  "everyMs": 60000,
+  "order": "The newest video first, one at a time, with the lowest priority on the server, so calls come first",
+  "setBy": "build (2026-12-29); to tune on the real server and real phones"
+ },
  "onDemandAfterRequests": 3,
  "encoding": {
   "video": "H.264 in MP4",
@@ -1432,13 +1450,13 @@
   "neverRankedAgainstOthers": true
  },
  "storage": {
-  "where": "Google Cloud Storage, Europe and Johannesburg",
+  "where": "Cloudflare R2, or any storage that speaks S3 (registers/hosting.v1.json; owner, 2026-12-29)",
   "originalsKeptAfterPreparation": false,
   "tempFilesClearedHours": 24,
   "archiveAfterDaysUnwatched": 90,
-  "delivery": "Google Cloud CDN (Media CDN quote at volume)",
-  "preparation": "YuhShi's own FFmpeg with OpenH264 as Cloud Run jobs; Google's Transcoder API as fallback, never its automatic subtitles",
-  "live": "Google Live Stream API, paid plans only (L22)"
+  "delivery": "YuhShi's own server behind Cloudflare; every video is sent only after checking who may see it",
+  "preparation": "YuhShi's own FFmpeg with OpenH264 on YuhShi's own server",
+  "live": "YuhShi's own room server (LiveKit) and its recorder, paid plans only (L22)"
  },
  "plans": {
   "freeForEveryone": [
@@ -1556,7 +1574,7 @@
    "small": "a 360p copy made on the phone where its encoder can, so Data Saver never streams more than 360p on mobile data"
   },
   "withoutSmallCopy": "a video without a 360p copy plays its main copy at once (owner, 2026-12-03: nothing waits for a tap); its still shows while it loads",
-  "serverMakesSizes": "240p, Listen only and HLS are made by the preparation pipeline on Google Cloud (W1, OpenH264 inside the LGPL FFmpeg build); until then the phone's copies are served as they are",
+  "serverMakesSizes": "240p, Listen only and HLS are made by YuhShi's own server (stream; OpenH264 inside the LGPL FFmpeg build); until then the phone's copies are served as they are",
   "statuses": {
    "checking": "submitted",
    "review": "submitted",

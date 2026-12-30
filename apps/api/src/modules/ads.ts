@@ -1,3 +1,5 @@
+import { violations as VIOLATIONS } from '@yuhshi/registers/violations';
+import { violate } from '../violations';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import { isCountryCode } from '@yuhshi/geo';
@@ -1291,7 +1293,7 @@ export function adsModule(ctx: AppContext) {
       const v = (await db.query<{ copies: { main: { key: string; type: string } } }>('SELECT v.copies FROM ads a JOIN video_posts v ON v.id = a.video_id AND (v.owner_id = a.maker_id OR EXISTS (SELECT 1 FROM campaign_video_ads y WHERE y.video_id = v.id AND y.org_id = a.org_id AND y.state = \'yes\')) WHERE a.id = $1 AND v.removed_at IS NULL', [req.params.id]))[0];
       return (v ? await serveStored(req, reply, ctx.files, v.copies.main.key, v.copies.main.type) : null) ?? none(reply) ?? reply;
     });
-    app.post<{ Params: { id: string }; Body: { did?: unknown; reason?: unknown; note?: unknown; /** Every waiting format of the same ad. */ together?: unknown } }>('/internal/v1/ads/:id', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { did?: unknown; reason?: unknown; note?: unknown; /** Every waiting format of the same ad. */ together?: unknown; /** It broke a rule, rather than having something to put right. */ counts?: unknown } }>('/internal/v1/ads/:id', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, ROLE);
       if (!staff) return reply;
       const a = await adById(db, req.params.id);
@@ -1304,6 +1306,8 @@ export function adsModule(ctx: AppContext) {
       const now = ctx.now();
       // The same words, photo and thing in several formats are read once; every format still passes its own checks.
       const same = req.body?.together === true && a.bring_id ? (await db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.bring_id = $1 AND a.id <> $2 AND a.state = 'team' ORDER BY a.created_at`, [a.bring_id, a.id])) : [];
+      // One ad in several formats is one violation.
+      let counted = false;
       const said = await decide(a);
       if (said) return fail(reply, 'conflict', said);
       let not = 0;
@@ -1320,6 +1324,14 @@ export function adsModule(ctx: AppContext) {
           await db.query("UPDATE profile_photos SET status = 'shown', checked_at = $2 WHERE (live_id = $1 OR live_id IN (SELECT id FROM ad_cards WHERE ad_id = $1)) AND kind = 'ad' AND status = 'held'", [a.id, now.toISOString()]);
           await db.query("UPDATE ads SET state = 'running', checks = $2, reason = NULL, note = NULL, decided_at = $3, learn_at = $3, learn_views = (SELECT coalesce(sum(d.views), 0) FROM ad_days d WHERE d.ad_id = ads.id), link_at = $3 WHERE id = $1", [a.id, JSON.stringify(checks.map((c) => ({ id: c.id, state: 'ok' }))), now.toISOString()]);
         } else await db.query("UPDATE ads SET state = 'declined', reason = $2, note = $3, decided_at = $4 WHERE id = $1", [a.id, reason, note || null, now.toISOString()]);
+        // Ads that mislead, scam, sell what is banned or use someone else's brand count for the business, when the reviewer
+        // says so (registers/violations.v1.json tracks.ads). What only has to be put right never does.
+        const rule = did === 'decline' && req.body?.counts === true ? (VIOLATIONS.adRules as Record<string, string | null>)[reason as string] : null;
+        const owner = rule ? (await db.query<{ owner_id: string }>('SELECT owner_id FROM orgs WHERE id = $1', [a.org_id]))[0]?.owner_id : null;
+        if (rule && owner && !counted) {
+          counted = true;
+          await db.transaction((tx) => violate(tx as unknown as Parameters<typeof violate>[0], { userId: owner, orgId: a.org_id!, rule, what: 'ad', subjectId: a.id, by: staff!, already: true }, now));
+        }
         await db.query('INSERT INTO ad_decisions (ad_id, did, reason, note, by_id, at) VALUES ($1, $2, $3, $4, $5, $6)', [a.id, did === 'decline' && a.state === 'running' ? 'stop' : did, did === 'decline' ? reason : null, note || null, staff, now.toISOString()]);
         return null;
       }

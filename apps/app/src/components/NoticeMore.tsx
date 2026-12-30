@@ -18,7 +18,7 @@ import { openKeepUpSettings } from './KeepUp';
 import { openThingAlerts } from './ThingAlerts';
 import { thingName } from '../things';
 
-const ICONS: Record<Exclude<AlertAction, AnswerAction>, IconName> = { join: 'live', 'remind-1h': 'notifications', 'watch-later': 'timer', pause: 'pause', answer: 'video', decline: 'close' };
+const ICONS: Record<Exclude<AlertAction, AnswerAction>, IconName> = { join: 'live', 'remind-1h': 'notifications', 'watch-later': 'timer', pause: 'pause', answer: 'video', decline: 'close', stop: 'close', later: 'timer' };
 
 const isToday = (at: string) => new Date(at).toDateString() === new Date().toDateString();
 

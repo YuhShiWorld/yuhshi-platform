@@ -43,7 +43,7 @@ const REFUSALS: Record<GiveRefusal | 'giver-country-closed', string> = {
   'country-closed': 'YuhGifts aren’t open where this person lives yet.',
   'giver-country-closed': 'YuhGifts aren’t open in your country yet.',
   'giver-paused': 'You paused your gifts. They come back when your pause ends.',
-  'giver-restricted': 'Gifts are paused on your account for now. See Decisions about you in Safety.',
+  'giver-restricted': 'Gifts are paused on your account for now. See Account status in Safety.',
   'recipient-restricted': 'This person can’t receive YuhGifts right now.',
   'new-account-limit': 'New accounts can send up to $50 of YuhGifts to one person a day.',
 };
@@ -156,7 +156,7 @@ export function giftsModule(ctx: AppContext) {
           recipientReceiving: toSettings.receiving,
           // Thanks works everywhere (gifts register countriesNote).
           recipientCountryReceive: free || open(ctx, to.country, 'receive'),
-          giverRestricted: Boolean(await activeLimit(ctx.db, giverId, now)),
+          giverRestricted: Boolean(await activeLimit(ctx.db, giverId, now, 'gifts')),
           recipientRestricted: Boolean(await activeLimit(ctx.db, r.id, now)),
           giverPausedUntil: settings.pausedUntil ? new Date(settings.pausedUntil) : null,
           giverAccountCreatedAt: new Date(giver.created_at),
@@ -263,7 +263,7 @@ export function giftsModule(ctx: AppContext) {
       if (!u.age_checked_at) return fail(reply, 'ageCheckNeeded', 'Finish the age check before cashing out.');
       if (cashOutMinimumPoints(u.plan) === null) return fail(reply, 'forbidden', 'Cash-out comes with YuhPass Pro and above.');
       if (!open(ctx, u.country, 'convert')) return fail(reply, 'forbidden', 'Cash-out isn’t open in your country yet.');
-      if (await activeLimit(ctx.db, userId, now)) return fail(reply, 'forbidden', 'Gifts are paused on your account for now. See Decisions about you in Safety.');
+      if (await activeLimit(ctx.db, userId, now, 'gifts')) return fail(reply, 'forbidden', 'Gifts are paused on your account for now. See Account status in Safety.');
       if (typeof pts !== 'number' || !Number.isSafeInteger(pts)) return fail(reply, 'invalid', 'Choose how many YuhPoints to cash out.', { field: 'points' });
       const cents = cashOutCents(u.plan, pts);
       if (cents === null) return fail(reply, 'invalid', `Cash out at least ${cashOutMinimumPoints(u.plan)!.toLocaleString('en')} YuhPoints ($${P.cashOut.minimumUsd}).`, { field: 'points' });

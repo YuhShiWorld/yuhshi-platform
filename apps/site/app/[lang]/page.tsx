@@ -1,6 +1,7 @@
 import { countriesAlphabetical } from '@yuhshi/geo';
 import type { Metadata } from 'next';
 import { href, places } from '@yuhshi/registers';
+import { PassportMap, YuhShiStory } from '../../components/HomeStory';
 import { PledgeForm } from '../../components/PledgeForm';
 import { Footer } from '../../components/Footer';
 import { metadataFor, structuredData } from '../../lib/seo';
@@ -56,6 +57,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </a>
           <div className="fusion" aria-hidden="true" />
         </section>
+
+        <YuhShiStory lang={lang} />
+
+        <PassportMap lang={lang} />
 
         <section aria-labelledby="how-title" className="band">
           <h2 id="how-title">How YuhShi works</h2>

@@ -52,7 +52,33 @@
   "compare-plans": "home",
   "yuhpass": "compare-plans",
   "yuhorg": "compare-plans",
-  "yuhaddon": "compare-plans"
+  "yuhaddon": "compare-plans",
+  "exchanges": "home",
+  "passport": "home",
+  "yuhchat": "home",
+  "missions": "home",
+  "world": "home",
+  "discover": "home",
+  "phrasebook": "world",
+  "yuhsearch": "home",
+  "yuhstudio": "home",
+  "yuhwallet": "home",
+  "yuhlearn": "home",
+  "yuhexplore": "home",
+  "yuhassist": "yuhfaq",
+  "translation": "world",
+  "yuhshi-lite": "home",
+  "kind-words": "yuhsafe",
+  "yuhid": "home",
+  "age-checks": "yuhsafe",
+  "report": "yuhsafe",
+  "report-vulnerability": "yuhsafe",
+  "terms": "home",
+  "privacy": "home",
+  "guidelines": "yuhsafe",
+  "brand": "press",
+  "accessibility": "home",
+  "compliance": "home"
  },
  "labels": {
   "home": {
@@ -207,6 +233,84 @@
   },
   "yuhaddon": {
    "en": "YuhAddon"
+  },
+  "exchanges": {
+   "en": "A YuhShi"
+  },
+  "passport": {
+   "en": "YuhPassport"
+  },
+  "yuhchat": {
+   "en": "YuhChat"
+  },
+  "missions": {
+   "en": "Missions"
+  },
+  "world": {
+   "en": "YuhWorld"
+  },
+  "discover": {
+   "en": "YuhVids"
+  },
+  "phrasebook": {
+   "en": "Phrasebook"
+  },
+  "yuhsearch": {
+   "en": "YuhSearch"
+  },
+  "yuhstudio": {
+   "en": "YuhStudio"
+  },
+  "yuhwallet": {
+   "en": "YuhWallet"
+  },
+  "yuhlearn": {
+   "en": "YuhLearn"
+  },
+  "yuhexplore": {
+   "en": "YuhExplore"
+  },
+  "yuhassist": {
+   "en": "YuhAssist"
+  },
+  "translation": {
+   "en": "Translation"
+  },
+  "yuhshi-lite": {
+   "en": "YuhShi Lite"
+  },
+  "kind-words": {
+   "en": "Kind Words"
+  },
+  "yuhid": {
+   "en": "YuhID"
+  },
+  "age-checks": {
+   "en": "Age checks"
+  },
+  "report": {
+   "en": "Report something"
+  },
+  "report-vulnerability": {
+   "en": "Report a security problem"
+  },
+  "terms": {
+   "en": "Terms"
+  },
+  "privacy": {
+   "en": "Privacy Policy"
+  },
+  "guidelines": {
+   "en": "Community Guidelines"
+  },
+  "brand": {
+   "en": "Brand kit"
+  },
+  "accessibility": {
+   "en": "Accessibility"
+  },
+  "compliance": {
+   "en": "Compliance and licences"
   }
  }
 }

@@ -140,6 +140,8 @@ input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 .check input[type="radio"] { min-block-size: 0; margin-block: 0.15rem 0; padding: 0; }
 /* Before something is sent (rule "before-sending"): each level has its own words and edge, never colour alone. */
 .go { display: inline-grid; justify-items: start; gap: var(--yh-space-xs); max-width: 100%; }
+/* The place for what is missing takes no room while it is empty, so buttons side by side stand on one line. */
+.go > [role="alert"]:empty { position: absolute; }
 .row:has(.go-needs) { align-items: start; }
 .go-needs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-space-xs); }
 .checks { display: grid; gap: var(--yh-space-md); }
@@ -273,3 +275,18 @@ audio { display: block; inline-size: 100%; max-inline-size: 22.5rem; }
   .day-head > div { order: -1; flex: 1 0 100%; }
 }
 select { text-overflow: ellipsis; }
+
+/* A picture staff look at keeps its room before it has loaded, so the buttons under it never move while someone presses
+   them (2026-12-30: Something to change was missed that way). The whole picture shows inside it. */
+.picture-room {
+  inline-size: min(100%, 20rem);
+  block-size: 15rem;
+  object-fit: contain;
+  align-self: flex-start;
+  background: var(--yh-background-secondary);
+  border-radius: var(--yh-card-radius);
+}
+.picture-room.large {
+  inline-size: min(100%, 30rem);
+  block-size: min(24rem, 60vh);
+}

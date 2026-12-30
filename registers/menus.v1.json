@@ -53,6 +53,11 @@
  ],
  "fixed": [
   {
+   "id": "lesson-answer",
+   "where": "app: components/Violation.tsx",
+   "reason": "pairs"
+  },
+  {
    "id": "basic-phone-menu",
    "where": "registers: basic-phone.v1.json",
    "reason": "by-heart"
@@ -683,6 +688,11 @@
    "id": "push-mode",
    "where": "app: components/PushSettings.tsx",
    "reason": "scale"
+  },
+  {
+   "id": "dont-miss-when",
+   "where": "app: components/DontMiss.tsx",
+   "reason": "amounts"
   },
   {
    "id": "try-mode",

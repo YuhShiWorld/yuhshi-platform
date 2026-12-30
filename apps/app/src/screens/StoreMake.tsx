@@ -252,7 +252,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                 {a?.pictures.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                     {a.pictures.map((p, i) => (
-                      <View key={p.id} style={{ width: parts.market.thumb, gap: space.xs }} testID={`store-edit-picture-${p.id}`}>
+                      <View key={p.id} style={{ minWidth: parts.market.thumb, maxWidth: parts.market.thumb * 1.5, gap: space.xs }} testID={`store-edit-picture-${p.id}`}>
                         <View accessible accessibilityRole="image" accessibilityLabel={w.t('market.pageOf', { n: w.number(i + 1), total: w.number(a.pictures.length) })} style={{ height: parts.market.thumb, borderRadius: parts.market.thumbRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
                           <PictureImage path={`/v1/store/apps/${a.id}/pictures/${p.id}?w=320`} />
                         </View>

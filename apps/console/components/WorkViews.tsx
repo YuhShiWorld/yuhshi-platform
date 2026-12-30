@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
+import { RuleSelect } from './RuleCounts';
 import { work as W } from '@yuhshi/registers/work';
 import { call } from '../lib/api';
 import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Announce } from './MarketViews';
@@ -123,6 +124,7 @@ export function WorkSafetyView({ announce }: { announce: Announce }) {
 
 function SafetyCard({ s, announce, done }: { s: Found; announce: Announce; done: () => void }) {
   const [reason, setReason] = useState('');
+  const [rule, setRule] = useState('');
   const { busy, problem, send } = useDecision(announce, done);
   const id = useId();
   return (
@@ -141,8 +143,9 @@ function SafetyCard({ s, announce, done }: { s: Found; announce: Announce; done:
             <label htmlFor={id}>Reason the person reads</label>
             <textarea id={id} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
+          <RuleSelect optional value={rule} onChange={setRule} />
           {problem ? <p className="error" role="alert">{problem}</p> : null}
-          <div className="row"><Go look="danger" busy={Boolean(busy)} working={Boolean(busy)} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('down', `/internal/v1/work/services/${s.id}/take-down`, { reason }, `${s.title} is taken down. Agreed work goes on.`)}>Take down</Go></div>
+          <div className="row"><Go look="danger" busy={Boolean(busy)} working={Boolean(busy)} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('down', `/internal/v1/work/services/${s.id}/take-down`, { reason, ...(rule ? { rule } : {}) }, `${s.title} is taken down. Agreed work goes on.`)}>Take down</Go></div>
         </>
       )}
     </li>

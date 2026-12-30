@@ -12,6 +12,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+from shot import whole
+
 BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console'
 os.makedirs(OUT, exist_ok=True)
@@ -220,6 +222,9 @@ def handler(state):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'review-video.mp4'), 'rb').read())
         if '/decide' in url:
             return send(200, {'ok': True})
+        if url.endswith(('/internal/v1/safety/words', '/internal/v1/safety/closings')):
+            # Accounts to close and words that may hurt: their own states are in m3.py; here there are none waiting.
+            return send(200, {'ok': True, 'items': []})
         return send(404, {'ok': False, 'code': 'notFound', 'message': 'There is nothing here.'})
     return handle
 
@@ -401,14 +406,14 @@ with sync_playwright() as p:
                 page.get_by_role('button', name='Decide').first.click()
                 page.wait_for_timeout(200)
             if state == 'choose':
-                page.get_by_label('Limit for 7 days').first.check()
+                page.get_by_role('radio', name='It breaks a rule').first.check()
                 page.get_by_label('Community Guidelines rule').first.select_option('no-threats')
             if state == 'missing':
                 page.get_by_role('button', name='Decide').first.click()
                 page.wait_for_timeout(200)
             problems = page.evaluate(CHECK.replace("#root *", "body *"))
             tag = f'{name}-{width}-{scheme}-{d}' + (f'-x{zoom}' if zoom != 1 else '')
-            page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
+            whole(page, os.path.join(OUT, tag + '.png'))
             errs = [e for e in errors if 'Failed to load resource' not in e]
             if problems or errs:
                 report.append({'state': tag, 'problems': problems, 'console': errs[:3]})

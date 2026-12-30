@@ -9,6 +9,7 @@ import { dbFingerprintStore } from './fingerprint-store';
 import { buildServer } from './server';
 import { S3FileStore } from './s3-files';
 import { sealedVault } from './sealed-vault';
+import { video } from '@yuhshi/registers/video';
 import { ffmpegBuild } from './video';
 import { ConnectedEmail, smtpFromSettings } from './smtp';
 
@@ -107,6 +108,8 @@ setInterval(() => void quiet('sweepEventReminders', app.jobs.sweepEventReminders
 setInterval(() => void quiet('sweepPubs', app.jobs.sweepPubs).catch((err) => app.log.error(err)), 60 * 1000).unref();
 // YuhPub replays: finished recordings checked (image scan, copyright check) and old ones deleted, every minute.
 setInterval(() => void quiet('checkPubReplays', app.jobs.checkPubReplays).catch((err) => app.log.error(err)), 60 * 1000).unref();
+// Videos that follow the connection: the next one's sizes, one at a time.
+setInterval(() => void quiet('prepareStreams', app.jobs.prepareStreams).catch((err) => app.log.error(err)), video.stream.everyMs).unref();
 // YuhSpace rooms nobody has been in for a few minutes close (an app closed without Leave).
 setInterval(() => void quiet('sweepQuietRooms', app.jobs.sweepQuietRooms).catch((err) => app.log.error(err)), 60 * 1000).unref();
 // YuhPass monthly bonus points (and YuhPass Life's welcome) once each calendar month, checked every hour.

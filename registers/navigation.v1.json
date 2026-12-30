@@ -2496,7 +2496,7 @@
    "tab": "profile",
    "parent": "settings.safety",
    "title": {
-    "en": "Decisions about you"
+    "en": "Account status"
    },
    "back": "pop",
    "needs": [

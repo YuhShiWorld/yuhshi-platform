@@ -253,7 +253,7 @@ function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: 
             <li key={m.id} className={`message${m.staff ? ' good' : ''}`}>
               <p className="muted">{m.staff ? (m.you ? 'You' : m.by ?? 'Another staff member') : 'They wrote'} · {when(m.at)}{m.sign ? ` · ${SIGNS[m.sign]}` : ''}</p>
               <Said m={m} />
-              {m.photo ? <img src={`/internal/v1/support/${c.id}/photos/${m.photo}`} alt="The picture they sent" style={{ maxInlineSize: '100%', borderRadius: 'var(--yh-card-radius)' }} /> : null}
+              {m.photo ? <img src={`/internal/v1/support/${c.id}/photos/${m.photo}`} alt="The picture they sent" className="picture-room" /> : null}
             </li>
           ))}
         </ul>

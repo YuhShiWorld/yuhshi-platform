@@ -46,6 +46,7 @@ import { spacesModule } from './modules/spaces';
 import { kinModule } from './modules/kin';
 import { blogModule } from './modules/blog';
 import { rightsModule } from './modules/rights';
+import { prepareStreams } from './video-stream';
 import { checkPubReplays, pubModule, sweepPubs } from './modules/pub';
 import { feedbackModule } from './modules/feedback';
 import { ratingModule } from './modules/rating';
@@ -85,6 +86,7 @@ export interface YuhshiJobs {
   sweepEventReminders(): Promise<{ sent: number }>;
   sweepPubs(): Promise<{ ended: number }>;
   checkPubReplays(): Promise<{ checked: number; expired: number }>;
+  prepareStreams(): Promise<{ prepared: string | null }>;
   sweepQuietRooms(): Promise<number>;
   sweepPlanPoints(): Promise<{ given: number }>;
 }
@@ -246,7 +248,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(passportModule(ctx));
   // The build sessions' own modules (src/lanes).
   for (const lane of lanes) for (const make of lane.modules) await app.register(make(ctx));
-  app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), retranslateSweep: () => retranslateSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepPubs: () => sweepPubs(ctx), checkPubReplays: () => checkPubReplays(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx), sweepPlanPoints: () => sweepPlanPoints(ctx) } satisfies YuhshiJobs);
+  app.decorate('jobs', { prepareStreams: () => prepareStreams(ctx), expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), retranslateSweep: () => retranslateSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepPubs: () => sweepPubs(ctx), checkPubReplays: () => checkPubReplays(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx), sweepPlanPoints: () => sweepPlanPoints(ctx) } satisfies YuhshiJobs);
   app.decorate('mayRun', (job: string) => mayRun(ctx, job));
   app.decorate('laneJobs', lanes.flatMap((lane) => lane.jobs.map((j) => ({ name: j.name, every: j.every, run: () => j.run(ctx) }))));
   return app;

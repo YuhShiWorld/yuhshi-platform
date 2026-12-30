@@ -155,7 +155,7 @@ describe('the standards', () => {
     expect(roundUpAt(p, 'monday')).toBe(7);
     expect(clockIn('Asia/Tokyo', new Date('2026-12-24T16:30:00Z'))).toEqual({ date: '2026-12-25', weekday: 'friday', hour: 1 });
     expect(clockIn('Nowhere/Land', new Date('2026-12-24T16:30:00Z')).hour).toBe(16);
-    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, quietDays: {}, busy: null, calm: [], names: true, sounds: true, roundUpHour: 18, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: 'everything', callsQuiet: 'chosen', answers: ['say-on-way', 'say-later', 'say-yes', 'say-no'] });
+    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, quietDays: {}, busy: null, calm: [], names: true, sounds: true, roundUpHour: 18, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: 'everything', callsQuiet: 'chosen', dot: true, answers: ['say-on-way', 'say-later', 'say-yes', 'say-no'] });
     expect(['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://db5p.notify.windows.com/w/?token=x'].every(isPushAddress)).toBe(true);
     expect(['http://fcm.googleapis.com/x', 'https://evil.com/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.com/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8080/x', 'https://169.254.169.254/x'].some(isPushAddress)).toBe(false);
   });

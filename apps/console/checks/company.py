@@ -9,6 +9,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+from shot import whole
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-company'
@@ -62,7 +64,7 @@ with sync_playwright() as p:
                 page.locator('p.error').wait_for()
             name = f'{base}-{state}-{width}-{scheme}-{d}-x{zoom}'
             found += page.evaluate(CHECK)
-            page.screenshot(path=f'{OUT}/{name}.png', full_page=True)
+            whole(page, f'{OUT}/{name}.png')
             if found:
                 problems[name] = found
             ctx.close()

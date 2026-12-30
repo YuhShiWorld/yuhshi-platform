@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { useKeyboardTop } from '@yuhshi/ui';
 
@@ -67,8 +67,12 @@ const subscribe = (l: () => void) => {
 };
 const shown = () => bars > 0;
 
-/** Call in a docked writing bar: while it is mounted, the app's bottom bar stays away. */
-export function useWritingBar(on = true): void {
+/** Whether the tab a screen belongs to is the one shown: the others stay open behind it, with their writing bars. */
+export const TabShown = createContext(true);
+
+/** Call in a docked writing bar: while it is on screen, the app's bottom bar stays away. One in a tab behind doesn't count. */
+export function useWritingBar(wanted = true): void {
+  const on = useContext(TabShown) && wanted;
   useEffect(() => {
     if (!on) return;
     bars += 1;

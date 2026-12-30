@@ -50,7 +50,7 @@ export async function mayBuy(ctx: AppContext, db: Db, userId: string, cents: num
     [userId, new Date(now.getTime() - DAY).toISOString(), `${now.toISOString().slice(0, 7)}-01T00:00:00.000Z`],
   );
   return decideBuy({
-    amountUsd: cents / 100, now, ageChecked: !!u.age_checked_at, countryBuy: ctx.givingOpen(u.country, 'buy'), restricted: !!(await activeLimit(db, userId, now)),
+    amountUsd: cents / 100, now, ageChecked: !!u.age_checked_at, countryBuy: ctx.givingOpen(u.country, 'buy'), restricted: !!(await activeLimit(db, userId, now, 'gifts')),
     pausedUntil: s.pausedUntil ? new Date(s.pausedUntil) : null, accountCreatedAt: new Date(u.created_at), boughtLastDayUsd: Number(b!.day) / 100, unusedUsd: Number(b!.unused) / 100,
     spentThisMonthUsd: Number(b!.month) / 100, monthlyLimitUsd: s.monthlyLimitMinor === null ? null : s.monthlyLimitMinor / 100, coolingOff: s.coolingOff,
   });
@@ -74,7 +74,7 @@ const WORDS: Record<BuyRefusal, string> = {
   'age-check': 'Finish the age check before buying YuhGifts.',
   'country-closed': 'YuhGifts can’t be bought in your country yet.',
   paused: 'You paused your gifts. They come back when your pause ends.',
-  restricted: 'Gifts are paused on your account for now. See Decisions about you in Safety.',
+  restricted: 'Gifts are paused on your account for now. See Account status in Safety.',
   'daily-limit': 'That is more than anyone can buy in a day.',
   'new-account-limit': 'New accounts can buy up to $100 of YuhGifts a day.',
   'unused-limit': 'You have many YuhGifts you haven’t sent yet. Send some first.',

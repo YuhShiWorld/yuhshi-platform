@@ -860,7 +860,7 @@ class FakeApi:
                 {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'stay-on-yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
                 {'id': 'dcs_5', 'outcome': 'content-removed', 'words': '', 'rule': 'intellectual-property', 'decidedAt': '2026-11-29T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
                 {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'no-harassment', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
-            ], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
+            ], 'standing': 'paused', 'counts': {}, 'off': [], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
         if path.startswith('/v1/people/') and path.endswith('/picture'):
             spec = {'head': 'human', 'background': 'fusion', 'wings': 'leaf-pair', 'ring': 'orbit', 'sparks': 'many', 'pattern': 'dots'}
             if self.picture == 'initials':
@@ -1528,6 +1528,10 @@ CHECK = r"""
       // The hyphen drawn at the end of the line above belongs to a soft hyphen, not to this part of the word.
       if (bits.length > 1 && node.textContent[m.index - 1] === '\u00AD' && bits[0].width < bits[0].height / 2) bits = bits.slice(1);
       const high = Math.min(...bits.map((q) => q.top)), low = Math.max(...bits.map((q) => q.top));
+      // On a 180 px wide view a pretend language's longest words can't fit any line, as a long German word can't: it may turn there.
+      if (innerWidth <= 200 && /^(en-X[AB]|ar-XB)$/.test(localStorage.getItem('yuh_lang') ?? '') && m[0].length >= 9) continue;
+      // Nor does any screen this narrow owe a line to a made-up word of 19 letters or more.
+      if (innerWidth < 480 && /^(en-X[AB]|ar-XB)$/.test(localStorage.getItem('yuh_lang') ?? '') && m[0].length >= 19) continue;
       if (bits.length > 1 && low - high > Math.min(...bits.map((q) => q.height)) / 2) problems.push('word broken: ' + m[0].slice(0, 30) + ' ' + bits.map((q) => `${Math.round(q.left)},${Math.round(q.top)} ${Math.round(q.width)}x${Math.round(q.height)}`).join(' | '));
     }
   }
@@ -1724,6 +1728,7 @@ def stop_note():
                 NOW['page'].screenshot(path=os.path.join(OUT, f"stopped-{NOW['name']}-{NOW['width']}-{NOW['scheme']}-{NOW['lang']}-x{NOW['zoom']}.png"))
                 print('L20 page text:', NOW['page'].evaluate("() => document.body.innerText.slice(0, 1200)"), flush=True)
                 print('L20 page marks:', NOW['page'].evaluate("() => [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).slice(0, 80).join(' ')"), flush=True)
+                print('L20 page end:', NOW['page'].evaluate("() => [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).slice(-50).join(' ') + ' | in the fields: ' + JSON.stringify([...document.querySelectorAll('input, textarea')].map((e) => [e.getAttribute('data-testid'), e.value.slice(0, 60)])) + ' | focus: ' + (document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName)"), flush=True)
             except Exception as e:
                 print('L20 could not picture the page:', e, flush=True)
         raise
@@ -1759,6 +1764,11 @@ def checks():
         if os.environ.get('L20_CI'):
             # CI: the most fragile sizes of every state; the full matrix runs before each screen PR.
             combos = [(360, 'light', 'en', 1), (360, 'light', 'en', 2), (390, 'dark', 'ar', 1), (768, 'light', 'en', 1), (1280, 'dark', 'en', 1)]
+        # L20_LANG=long, tall, rtl or all: the pretend languages (packages/i18n/src/pseudo.ts) instead, so a screen is known to
+        # hold before a real long, tall or right-to-left language is written.
+        pretend = {'long': ['en-XA'], 'tall': ['en-XB'], 'rtl': ['ar-XB'], 'all': ['en-XA', 'en-XB', 'ar-XB']}.get(os.environ.get('L20_LANG', ''))
+        if pretend:
+            combos = [(width, scheme, code, zoom) for code in pretend for width, scheme, zoom in ((360, 'light', 1), (1280, 'dark', 1), (360, 'light', 2))]
         only = os.environ.get('L20_ONLY')
         if only:
             combos = [c for c in combos if any(f'{c[0]}-{c[1]}-{c[2]}-x{c[3]}'.find(o) >= 0 for o in only.split(','))]
@@ -1770,6 +1780,9 @@ def checks():
         if os.environ.get('L20_BROWSER') == 'firefox':
             inside_editor = ('m2-music', 'm2-music-added', 'm2-music-none', 'm2-day-video', 'draw-video', 'draw-video-blur', 'draw-template-video')
             states = [st for st in states if st[0] not in inside_editor]
+        if pretend:
+            # These look for words a person would type or read, which a pretend language has no meaning for.
+            states = [st for st in states if st[3] not in ('similar-none', 'video-save', 'jump-dark', 'jump-request', 'search-country')]
         # L20_SHARD=i/n: this run checks every n-th state from i, so CI can share the states across n machines.
         shard = os.environ.get('L20_SHARD')
         if shard:
@@ -2028,6 +2041,7 @@ def checks():
                     page.get_by_test_id('unblock-usr_01JD3Z8K7Q2M4N5P6R7S8T9V0X').click()
                     page.wait_for_timeout(200)
                 if setup == 'appeal':
+                    page.get_by_test_id('decision-dcs_2').click()
                     page.get_by_test_id('appeal-dcs_2').click()
                     page.wait_for_timeout(200)
                 if setup == 'help':
@@ -2250,17 +2264,17 @@ def checks():
                             # Three taps on the end side: Ana's second YuhYarn, then the next person (the round of
                             # everyone kept up with), then "You're up to date" with today's trail of flags.
                             for _ in range(3):
-                                page.mouse.click(card['x'] + card['width'] * (0.2 if lang == 'ar' else 0.8), card['y'] + card['height'] / 2)
+                                page.mouse.click(card['x'] + card['width'] * (0.2 if lang.startswith('ar') else 0.8), card['y'] + card['height'] / 2)
                                 page.wait_for_timeout(350)
                             page.get_by_test_id('yarn-end').wait_for()
                             page.get_by_test_id('yarn-trail').wait_for()
                         if setup == 'yarn-up-next':
                             # Ana's last YuhYarn, a second from its end: Up next names Amara, with Later only when
                             # someone else is left.
-                            page.mouse.click(card['x'] + card['width'] * (0.2 if lang == 'ar' else 0.8), card['y'] + card['height'] / 2)
+                            page.mouse.click(card['x'] + card['width'] * (0.2 if lang.startswith('ar') else 0.8), card['y'] + card['height'] / 2)
                             page.wait_for_timeout(400)
                             seg = page.get_by_test_id('yarn-progress-2').bounding_box()
-                            page.mouse.click(seg['x'] + seg['width'] * (0.08 if lang == 'ar' else 0.92), seg['y'] + seg['height'] / 2)
+                            page.mouse.click(seg['x'] + seg['width'] * (0.08 if lang.startswith('ar') else 0.92), seg['y'] + seg['height'] / 2)
                             page.get_by_test_id('yarn-up-next').wait_for(timeout=4000)
                         if setup == 'yarn-hop':
                             # N: the next person; Brazil to the Philippines hops from flag to flag.
@@ -3445,6 +3459,7 @@ def checks():
                     page.get_by_test_id('jump-query').fill('se' if setup == 'jump' else 'zzzz')
                     page.wait_for_timeout(200)
                 if setup == 'counter':
+                    page.get_by_test_id('decision-dcs_5').click()
                     page.get_by_test_id('counter-dcs_5').click()
                     page.wait_for_timeout(200)
                 if setup == 'age-start':
@@ -3460,13 +3475,21 @@ def checks():
                     page.wait_for_timeout(500)
                 for lane in LANES:
                     if any(name == st[0] for st in lane.STATES):
-                        lane.prepare(page, setup)
+                        try:
+                            lane.prepare(page, setup)
+                        except Exception as e:
+                            # Some states look for words a person types; in a pretend language those say so and the run goes on.
+                            if not pretend:
+                                raise
+                            lost = str(e).splitlines()[0][:140]
+                            print(f'L20 not reached in {lang}: {name} ({lost})', flush=True)
                 # A sheet still opening or making room for the keyboard is not yet where it will stand (m5-ga-say in WebKit,
                 # CI, 2026-12-26: measured above the line on its way): every sheet stands still before anything is measured.
                 page.evaluate(SHEETS_STILL)
                 problems = page.evaluate(CHECK)
                 for lane in LANES:
-                    if any(name == st[0] for st in lane.STATES):
+                    # A lane's own checks read words, which a pretend language doesn't have.
+                    if not pretend and any(name == st[0] for st in lane.STATES):
                         problems += lane.check(page, name)
                 # The bottom bar passes through only over a playing video (owner, 2026-12-18); the end of a set and the
                 # screens without a video keep the plain bar, and nothing scrollable ends under it.
@@ -3948,8 +3971,8 @@ def checks():
                 # Your own small picture in a call: its words and button stay inside it (2026-12-24: at 360 px, 200% text they ran out of it).
                 if page.evaluate("""() => [...document.querySelectorAll('[data-testid^="now-camera-"]:not([data-testid="now-camera-retry"])')].some((t) => { const b = t.getBoundingClientRect(); return b.width > 0 && [...t.querySelectorAll('*')].some((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1); }); })"""):
                     problems.append('the words in your own picture run out of it')
-                # The ＋ never lies over the tabs beside it (2026-12-24: over a video at 360 px, 200% text it covered half of two).
-                if page.evaluate("""() => { const m = document.querySelector('[data-testid="create-mark"]')?.getBoundingClientRect(); if (!m || !m.width) return false; return [...document.querySelectorAll('[data-testid^="tab-"]:not([data-testid="tab-create"]):not([data-testid^="tab-dot-"]) svg')].some((e) => { if (e.closest('[data-testid^="tab-dot-"], [data-testid="tab-create"]')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && Math.min(m.right, r.right) - Math.max(m.left, r.left) > 1 && Math.min(m.bottom, r.bottom) - Math.max(m.top, r.top) > 1; }); }"""):
+                # The ＋ never lies over the tabs beside it (2026-12-24: over a video at 360 px, 200% text it covered half of two). Pages are named tab-home-…, tabs are not.
+                if page.evaluate("""() => { const m = document.querySelector('[data-testid="create-mark"]')?.getBoundingClientRect(); if (!m || !m.width) return false; return [...document.querySelectorAll('[data-testid^="tab-"]:not([data-testid="tab-create"]):not([data-testid^="tab-dot-"]):not([data-testid^="tab-home-"]) svg')].some((e) => { if (e.closest('[data-testid^="tab-dot-"], [data-testid="tab-create"]')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && Math.min(m.right, r.right) - Math.max(m.left, r.left) > 1 && Math.min(m.bottom, r.bottom) - Math.max(m.top, r.top) > 1; }); }"""):
                     problems.append('the ＋ button covers a tab beside it')
                 errs = [e for e in errors if 'Failed to load resource' not in e]
                 if problems or errs:

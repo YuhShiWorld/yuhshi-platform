@@ -1,3 +1,4 @@
+import { violate } from '../violations';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -82,17 +83,15 @@ async function removeForCopyright(db: Db, now: Date, caseRow: { id: string; subj
   if (!caseRow.subject_user_id) return;
   const photoId = caseRow.subject_ref?.match(/pho_[0-9A-HJKMNP-TV-Z]{26}/)?.[0];
   if (photoId) await db.query("UPDATE profile_photos SET status = 'withheld', withheld_case = $3 WHERE id = $1 AND user_id = $2 AND status = 'shown'", [photoId, caseRow.subject_user_id, caseRow.id]);
-  await db.query(
-    "INSERT INTO decisions (id, report_id, case_id, reviewer_id, target_id, outcome, rule, decided_at) VALUES ($1, NULL, $2, $3, $4, 'content-removed', 'intellectual-property', $5)",
-    [newId('decision', now.getTime()), caseRow.id, reviewerId, caseRow.subject_user_id, now.toISOString()],
-  );
+  // Copyright counts on its own (registers/violations.v1.json tracks.copyright), and a counter-notice takes it back.
+  await db.transaction((tx) => violate(tx as unknown as Db, { userId: caseRow.subject_user_id!, rule: 'intellectual-property', what: photoId ? 'photo' : 'post', subjectId: photoId ?? null, by: reviewerId, caseId: caseRow.id, already: true }, now));
 }
 
 /** Upheld copyright removals for a member within the register's window (repeat infringers, G6). */
 export async function copyrightStrikes(db: Db, userId: string, now: Date): Promise<number> {
   const since = new Date(now.getTime() - cases.repeatInfringers.countWithinDays * DAY).toISOString();
   const r = await db.query<{ n: number }>(
-    "SELECT count(*)::int AS n FROM decisions WHERE target_id = $1 AND case_id IS NOT NULL AND outcome = 'content-removed' AND rule = 'intellectual-property' AND reversed_at IS NULL AND decided_at > $2",
+    "SELECT count(*)::int AS n FROM decisions WHERE target_id = $1 AND case_id IS NOT NULL AND number IS NOT NULL AND rule = 'intellectual-property' AND reversed_at IS NULL AND decided_at > $2",
     [userId, since],
   );
   return r[0]?.n ?? 0;

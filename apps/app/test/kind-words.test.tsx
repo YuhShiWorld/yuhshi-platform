@@ -134,7 +134,7 @@ it('every rule and every step has its words, in both languages', () => {
   for (const lang of ['en', 'ar']) {
     const w = words(lang);
     for (const r of K.rules) expect(w.t(`kw.rule.${r.id}` as WordKey)).not.toMatch(/^kw\./);
-    for (const s of K.people.steps) expect(w.t(`kw.people.${s}` as WordKey)).not.toMatch(/^kw\./);
+    for (const s of K.people.lines) expect(w.t(`kw.people.${s}` as WordKey)).not.toMatch(/^kw\./);
   }
   for (const r of K.rules) expect(words('en').t(`kw.rule.${r.id}` as WordKey)).toBe(r.words.en);
 });

@@ -7,6 +7,7 @@ import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { KIN_NO_CONTACT, kinFeed } from './kin-talk';
+import { markWords, wordsRefused } from '../public-words';
 import { notify } from './notifications';
 import { offPlatformWords } from './posts';
 import { blockedWith, cleanText } from './spaces';
@@ -111,8 +112,11 @@ export function kinModule(ctx: AppContext) {
       const body = cleanText(req.body?.body, K.posts.max);
       if (!body || body.length > K.posts.max) return fail(reply, 'invalid', `Write up to ${K.posts.max} characters.`, { field: 'body' });
       if (offPlatformWords(body)) return fail(reply, 'invalid', KIN_NO_CONTACT, { field: 'body' });
+      const unkind = await wordsRefused(ctx.db, m.id, body, ctx.now());
+      if (unkind) return fail(reply, 'forbidden', unkind, { field: 'body' });
       const id = newId('kinPost');
       await ctx.db.query('INSERT INTO kin_posts (id, group_id, author_id, body, created_at) VALUES ($1, $2, $3, $4, $5)', [id, g.id, m.id, body, ctx.now().toISOString()]);
+      await markWords(ctx.db, { kind: 'kin-post', id, userId: m.id, words: body, now: ctx.now() });
       return reply.send({ ok: true, id });
     });
     app.post<{ Params: { id: string; pid: string } }>('/v1/kin/:id/posts/:pid/delete', async (req, reply) => {

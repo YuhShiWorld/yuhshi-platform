@@ -1,3 +1,4 @@
+import { coverOf, coversOf, markWords, wordsRefused } from '../public-words';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { liveHoursFor, liveRules, newId, planAllowances } from '@yuhshi/contracts';
 import { familyOwner } from '../billing-plans';
@@ -467,8 +468,9 @@ export function pubModule(ctx: AppContext) {
          ORDER BY p.reacted_at DESC LIMIT ${CALLS.reactions.atOnce}`,
         [s.id, new Date(ctx.now().getTime() - CALLS.reactions.freshMs).toISOString(), m.id]) : [];
       const found = await people(db, [...new Set([...rows, ...reacted].map((r) => r.user_id))], ctx.now());
+      const covers = await coversOf(db, 'pub-line', rows.map((r) => r.id));
       const person = (id: string) => ({ userId: id, name: found.get(id)?.displayName ?? (found.get(id)?.username ? `@${found.get(id)!.username}` : null), country: found.get(id)?.country ?? null });
-      return reply.send({ ok: true, reactions: reacted.map((r) => ({ ...person(r.user_id), id: r.reaction, at: iso(r.reacted_at) })), lines: rows.reverse().map((r) => ({ id: r.id, userId: r.user_id, name: found.get(r.user_id)?.displayName ?? (found.get(r.user_id)?.username ? `@${found.get(r.user_id)!.username}` : null), isHost: r.user_id === s.host_id, words: r.words, at: iso(r.at) })) });
+      return reply.send({ ok: true, reactions: reacted.map((r) => ({ ...person(r.user_id), id: r.reaction, at: iso(r.reacted_at) })), lines: rows.reverse().filter((r) => !coverOf(covers.get(r.id), r.user_id === m.id).hide).map((r) => ({ ...(covers.has(r.id) ? { kindWords: covers.get(r.id) } : {}), id: r.id, userId: r.user_id, name: found.get(r.user_id)?.displayName ?? (found.get(r.user_id)?.username ? `@${found.get(r.user_id)!.username}` : null), isHost: r.user_id === s.host_id, words: r.words, at: iso(r.at) })) });
     });
 
     app.post<{ Params: { id: string }; Body: { words?: unknown } }>('/v1/pub/:id/chat', async (req, reply) => {
@@ -483,8 +485,11 @@ export function pubModule(ctx: AppContext) {
       const t = ctx.now();
       const recent = (await db.query('SELECT 1 FROM pub_chat WHERE stream_id = $1 AND user_id = $2 AND at > $3', [s.id, m.id, new Date(t.getTime() - P.chat.everySeconds * 1000).toISOString()])).length;
       if (recent) return fail(reply, 'conflict', 'One moment before your next line.');
+      const unkind = await wordsRefused(db, m.id, words, t);
+      if (unkind) return fail(reply, 'forbidden', unkind, { field: 'words' });
       const id = newId('pubChat', t.getTime());
       await db.query('INSERT INTO pub_chat (id, stream_id, user_id, words, at) VALUES ($1, $2, $3, $4, $5)', [id, s.id, m.id, words, t.toISOString()]);
+      await markWords(db, { kind: 'pub-line', id, userId: m.id, words, now: t });
       return reply.send({ ok: true, id });
     });
 

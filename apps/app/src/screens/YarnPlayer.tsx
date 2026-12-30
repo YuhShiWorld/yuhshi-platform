@@ -1016,7 +1016,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
 
       {/* Loaded ahead, out of sight. */}
       <View pointerEvents="none" aria-hidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }} testID="yarn-ahead">
-        {ahead.map((y) => <Warm key={y.id} id={y.id} copy={playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy} />)}
+        {ahead.map((y) => <Warm key={y.id} id={y.id} stream={y.stream} plan={playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite })} />)}
       </View>
 
       {(sheet === 'reply' || sheet === 'answer') && item.creator && replies ? (

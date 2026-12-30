@@ -118,7 +118,7 @@ function Card({ item, onDone }: { item: Held; onDone: (words: string) => void })
         ) : video ? (
           <video className="review-video" src={src} controls muted preload="metadata" onError={() => setBroken(true)} aria-label="The short video" />
         ) : (
-          <img src={src} alt="The picture being checked" onError={() => setBroken(true)} style={{ maxInlineSize: 'min(100%, 24rem)', maxBlockSize: '60vh', objectFit: 'contain', alignSelf: 'flex-start', borderRadius: 'var(--yh-card-radius)' }} />
+          <img src={src} alt="The picture being checked" onError={() => setBroken(true)} className="picture-room large" />
         )}
       </div>
       <div className="field">

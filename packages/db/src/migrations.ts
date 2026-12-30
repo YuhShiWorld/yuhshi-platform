@@ -2342,7 +2342,16 @@ export const migrations: Array<{ id: string; sql: string }> = [
     id: 'm_016_culture_art',
     // Culture gifts and patterns beside lenses and stamps (registers/lenses.v1.json culture.kinds): a pattern's drawn line.
     sql: `ALTER TABLE culture_lenses ADD COLUMN pattern text;`,
+  },  {
+    id: 'm_017_video_stream',
+    // A posted video's sizes and sounds in pieces (registers/video.v1.json stream), and which other sizes players would have used.
+    sql: `
+      ALTER TABLE video_posts ADD COLUMN stream jsonb, ADD COLUMN stream_tries int NOT NULL DEFAULT 0, ADD COLUMN stream_next timestamptz,
+        ADD COLUMN stream_asked jsonb NOT NULL DEFAULT '{}', ADD COLUMN stream_more text[] NOT NULL DEFAULT '{}';
+      CREATE INDEX video_posts_stream ON video_posts (posted_at DESC) WHERE status = 'posted' AND stream IS NULL;
+    `,
   },
+
 
   ...noticeMigrations,
 ];

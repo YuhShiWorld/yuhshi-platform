@@ -4,6 +4,7 @@
  * minutes before, and an event room. Upcoming, Going and Hosting; one page per event; a host form. No public numbers:
  * only the host sees how many are going and how many came.
  */
+import { DontMiss } from '../components/DontMiss';
 import { wasUseful } from '../popups';
 import { BringButton } from '../components/BringHost';
 import { changes, keepsThing } from '../thing-address';
@@ -306,6 +307,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
       {ev.youAreHost ? <HostPart ev={ev} onChanged={load} onSay={setNote} /> : null}
       <RecordingPart ev={ev} onChanged={load} onSay={setNote} />
       <Section>
+        {(ev.youAreGoing || ev.youAreHost) && !ev.live && !finished ? <DontMiss thing={{ kind: 'event', subject: ev.id, starts: ev.startsAt }} /> : null}
         <Row icon="friends" title={hostName(w, ev.host)} detail={w.t('events.hostedBy')} trailing={ev.host?.country ? <Flag code={ev.host.country} size={20} /> : undefined} testID="event-host" />
         <Row icon="idea" title={w.t(`events.topic.${ev.topic}` as WordKey)} detail={w.t('events.kind')} testID="event-topic" />
         {ev.place ? <Row icon="map" title={w.country(ev.place)} detail={w.t('events.about.place')} trailing={<Flag code={ev.place} size={20} />} testID="event-place" /> : null}

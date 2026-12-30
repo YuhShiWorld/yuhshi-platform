@@ -20,7 +20,7 @@ describe('company pages', () => {
     for (const c of contacts.contacts) expect(mailbox(c.id), c.id).toBe(c.kind === 'mailbox' && c.status === 'in-use' ? c.address : null);
   });
   it('offer every official logo as SVG and PNG', () => {
-    const page = readFileSync(join(root, 'app/[lang]/newsroom/page.tsx'), 'utf8');
+    const page = readFileSync(join(root, 'components/LogoFiles.tsx'), 'utf8');
     for (const l of companyPages.logos) {
       expect(page).toContain(`'${l}'`);
       for (const type of ['svg', 'png']) expect(existsSync(join(root, `public/brand/${l}.${type}`)), `${l}.${type}`).toBe(true);

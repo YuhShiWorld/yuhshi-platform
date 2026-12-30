@@ -10,9 +10,10 @@ x-settings: &settings { yuhshi.settings: "${SETTINGS:-}" }
 services:
   database:
     <<: *logs
-    image: postgres:17
+    image: postgres:19
     environment: { POSTGRES_USER: yuhshi, POSTGRES_DB: yuhshi, POSTGRES_PASSWORD: "${DATABASE_PASSWORD:?}" }
-    volumes: ["database:/var/lib/postgresql/data"]
+    # The whole folder: from 18 on, each big version keeps its data in a folder of its own inside it.
+    volumes: ["database:/var/lib/postgresql"]
     healthcheck: { test: [CMD, pg_isready, -U, yuhshi], interval: 5s, timeout: 5s, retries: 30 }
   # Pictures, sounds and videos on this server's own disk (SeaweedFS, Apache-2.0), through the same S3 door as a company's.
   storage:

@@ -3,6 +3,7 @@
  * runs, which ad a place shows and what that costs, and what the clock does. Nothing about a person is used to choose an
  * ad: only the place, the country, the language and the topic of what is open now.
  */
+import { adLimit, notStopped } from './violations';
 import { countArea, countChance, dayLeft } from './ad-limits';
 import { checkLink } from './check-links';
 import { createHmac, randomBytes } from 'node:crypto';
@@ -442,7 +443,7 @@ async function choose(ctx: AppContext, userId: string, ask: Asked, { country, ho
       WHERE a.state = 'running' AND NOT a.paused AND NOT coalesce(c.paused, false) AND a.format = ANY($1) AND (a.countries = '{}' OR $2::text = ANY(a.countries)) AND (a.countries_out = '{}' OR ($2::text IS NOT NULL AND NOT $2::text = ANY(a.countries_out))) AND (a.languages = '{}' OR $3 = ANY(a.languages))
         AND (a.devices = '{}' OR $8::text = ANY(a.devices)) AND (a.topics = '{}' OR $5::text = ANY(a.topics)) AND a.starts_on <= $4::date AND (a.ends_on IS NULL OR a.ends_on >= $4::date) AND (a.rights_until IS NULL OR a.rights_until >= $9::date)
         AND (a.places = '{}' OR $7 = ANY(a.places)) AND ($5::text IS NULL OR NOT lower($5::text) IN (SELECT lower(v) FROM unnest(a.avoid) v)) AND NOT $7 = ANY(a.avoid) AND (a.test_won IS NULL OR a.test_won = a.id OR NOT a.test_keep)
-        AND NOT a.practice AND NOT EXISTS (SELECT 1 FROM ad_holds z WHERE z.org_id = a.org_id)
+        AND NOT a.practice AND NOT EXISTS (SELECT 1 FROM ad_holds z WHERE z.org_id = a.org_id) AND ${notStopped('$10')}
         AND NOT EXISTS (SELECT 1 FROM ad_helps e WHERE e.org_id = a.org_id AND e.ended_at IS NULL AND e.to_at > $10::timestamptz AND e.thing_kind = a.thing_kind AND e.thing_id = a.thing_id AND ($11::text IS NULL OR $11 = ANY(e.out)))
         AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = a.org_id AND p.user_id = $6)
         AND NOT EXISTS (SELECT 1 FROM hidden_items h WHERE h.user_id = $6 AND h.subject_kind = 'ad' AND (h.subject_id = a.id OR (a.bring_id IS NOT NULL AND h.subject_id IN (SELECT y.id FROM ads y WHERE y.bring_id = a.bring_id))))
@@ -553,7 +554,7 @@ export async function letterSponsor(ctx: AppContext, o: { country: string | null
        LEFT JOIN LATERAL (SELECT sum(views) AS views, sum(clicks) AS clicks, sum(milli) FILTER (WHERE day = $3::date) AS today FROM ad_days WHERE ad_id = a.id) d ON true
        LEFT JOIN LATERAL (SELECT sum(left_milli) AS n FROM ad_money WHERE org_id = a.org_id) m ON true
       WHERE a.state = 'running' AND NOT a.paused AND a.format = 'letter' AND (a.countries = '{}' OR $1::text = ANY(a.countries)) AND (a.countries_out = '{}' OR ($1::text IS NOT NULL AND NOT $1::text = ANY(a.countries_out))) AND (a.languages = '{}' OR $2 = ANY(a.languages))
-        AND a.starts_on <= $3::date AND (a.ends_on IS NULL OR a.ends_on >= $3::date) AND (a.rights_until IS NULL OR a.rights_until >= $4::date) AND NOT EXISTS (SELECT 1 FROM ad_holds z WHERE z.org_id = a.org_id)
+        AND a.starts_on <= $3::date AND (a.ends_on IS NULL OR a.ends_on >= $3::date) AND (a.rights_until IS NULL OR a.rights_until >= $4::date) AND NOT EXISTS (SELECT 1 FROM ad_holds z WHERE z.org_id = a.org_id) AND ${notStopped('$5')}
         AND NOT EXISTS (SELECT 1 FROM ad_helps e WHERE e.org_id = a.org_id AND e.ended_at IS NULL AND e.to_at > $5::timestamptz AND e.thing_kind = a.thing_kind AND e.thing_id = a.thing_id AND ($1::text IS NULL OR $1 = ANY(e.out))) LIMIT 100`,
     [o.country, o.lang, today, rightsDay(now), now.toISOString()],
   ))).filter((r) => Number(r.left) >= unitMilli('views', r.bid_cents, share) && Number(r.today) + unitMilli('views', r.bid_cents, share) <= r.daily_cents * MILLI);
@@ -744,6 +745,7 @@ async function takeMoney(tx: Db, a: Ad, milli: number, today: string, now: Date,
   if (!milli || milli > have || spent + milli > a.daily_cents * MILLI || a.state !== 'running') return 0;
   // Spending stopped after a strange sign-in: what is still on a screen uses nothing either.
   if ((await tx.query('SELECT 1 FROM ad_holds WHERE org_id = $1', [a.org_id])).length) return 0;
+  if (a.org_id && (await adLimit(tx, a.org_id, now))) return 0;
   // A second person hasn't agreed to more than this a day for the whole business.
   if ((await dayLeft(tx, [a.org_id!], today)).get(a.org_id!)! < milli) return 0;
   // A campaign's daily budget is shared by all its ads.

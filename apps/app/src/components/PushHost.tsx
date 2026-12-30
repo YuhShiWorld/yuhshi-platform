@@ -10,8 +10,12 @@ import { heardNotices } from '../dots';
 import type { NoticeGroup } from '@yuhshi/registers/notice';
 import { UndoLine, type Undoing } from './UndoLine';
 import { testCame } from '../alert-health';
+import { alarmOn } from './AlarmHost';
+import { allAlarms, comingUrl, settleAlarm, toldStop } from '../coming';
+import { alarmId } from '@yuhshi/registers/notice';
 import { ComingHost, openComing } from './ComingHost';
-import { onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
+import { dropAlarm, onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
+import { IconMenuHost } from './QuietHour';
 import { answerCall, declinePath } from '../calls/answer';
 import { ringFor, stopTone } from '../tones/play';
 import { setRingPrefs, soundsOn } from '../tones/ring-prefs';
@@ -87,6 +91,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
     if (was.current && snap.status === 'signed-out') {
       void pushOff().catch(() => undefined);
       stopTone();
+      (navigator as { clearAppBadge?: () => Promise<void> } | undefined)?.clearAppBadge?.().catch(() => undefined);
       void forgetSounds(was.current).catch(() => undefined);
     }
     was.current = me;
@@ -101,20 +106,33 @@ export function PushHost({ nav }: { nav: Navigate }) {
     return platform.onConnectionChange(look);
   }, [me, prefs.remindWifi, platform, session, setPrefs]);
   // What was chosen rings here while YuhShi is open in any tab; otherwise the device does it.
-  useEffect(() => (me ? onRing((group, kind) => ringFor(me, group as NoticeGroup, { sounds: soundsOn(), kind }), stopTone) : undefined), [me]);
+  useEffect(() => (me ? onRing((group, kind) => alarmOn() ? Promise.resolve(true) : ringFor(me, group as NoticeGroup, { sounds: soundsOn(), kind }), stopTone) : undefined), [me]);
   useEffect(() => {
     if (!me) return;
+    const stopAlarm = (id: string, later: boolean) => {
+      const a = allAlarms().find((x) => alarmId(x) === id);
+      if (a) settleAlarm(platform, me, a, later);
+      void dropAlarm(id).catch(() => undefined);
+      void session.api.post('/v1/me/alarms/stop', { id, lang, ...(later ? { later: true } : {}) }).then((r) => r.ok && toldStop(platform, me, id));
+    };
     return onAlerts(
       (t) => {
         // A ringing call: Answer answers it, a tap on it opens YuhShi, where it is asked.
         if (t.id.startsWith('ring:')) return void (t.url.includes('answer=') && answerCall(t.id.slice(5)));
+        // An alarm: a tap stops it and opens what it was for.
+        if (t.id.startsWith('alarm:')) {
+          const a = allAlarms().find((x) => alarmId(x) === t.id);
+          stopAlarm(t.id, false);
+          if (t.url.startsWith('/coming/')) return openComing(nav, t.url);
+          return a ? openComing(nav, comingUrl(a)) : undefined;
+        }
         // A coming date this phone rang by itself.
         if (t.id.startsWith('coming:')) return openComing(nav, t.url);
         if (!t.url.startsWith('/notifications')) return nav.open('settings.notifications');
         openNote(t.id, t.url.includes('more=1'));
         nav.open('notifications');
       },
-      (id, action) => id.startsWith('ring:') ? void session.api.post(declinePath(id.slice(5))) : void session.api.post<{ said: string; undo?: number }>(`/v1/notifications/${encodeURIComponent(id)}/act`, { action, lang }).then((r) => {
+      (id, action) => id.startsWith('alarm:') ? stopAlarm(id, action === 'later') : id.startsWith('ring:') ? void session.api.post(declinePath(id.slice(5))) : void session.api.post<{ said: string; undo?: number }>(`/v1/notifications/${encodeURIComponent(id)}/act`, { action, lang }).then((r) => {
         if (r.ok) return setUndoing({ id, said: r.data.said, seconds: r.data.undo ?? 0 });
         // Not done: the notice opens with the same buttons, and says why when tapped there.
         openNote(id, true);
@@ -125,6 +143,6 @@ export function PushHost({ nav }: { nav: Navigate }) {
         void session.api.get<{ unread: number; gone?: string[] }>('/v1/notifications').then((r) => r.ok && heardNotices(r.data));
       },
     );
-  }, [me, nav, session, lang]);
-  return me ? <><ComingHost me={me} />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;
+  }, [me, nav, session, lang, platform]);
+  return me ? <><ComingHost me={me} /><IconMenuHost />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;
 }

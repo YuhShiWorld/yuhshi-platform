@@ -213,6 +213,28 @@
    "what": "Your account was recovered; comes through quiet hours"
   },
   {
+   "id": "violation",
+   "default": true,
+   "what": "A person at YuhShi decided that something you did or shared breaks a rule: opens Account status, with what follows and how to appeal. Always told",
+   "always": true
+  },
+  {
+   "id": "appeal-answered",
+   "default": true,
+   "what": "Someone else looked again at a decision you appealed. Always told",
+   "always": true
+  },
+  {
+   "id": "limit-over",
+   "default": true,
+   "what": "Everything that was off for you is on again"
+  },
+  {
+   "id": "words-cleared",
+   "default": true,
+   "what": "A person looked at your words that were held: everyone can read them now"
+  },
+  {
    "id": "hop-open",
    "default": true,
    "what": "YuhHop opened in your country, for people who asked to be told"

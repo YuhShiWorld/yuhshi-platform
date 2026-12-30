@@ -20,7 +20,7 @@ const REASON: Record<string, string> = {
 };
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const Name = ({ name }: { name: string }) => <span dir="ltr" className="break">{breakable(`@${name}`)}</span>;
-const Shown = ({ id, alt }: { id: string; alt: string }) => <img src={`/internal/v1/portfolios/pictures/${encodeURIComponent(id)}?w=640`} alt={alt} style={{ maxWidth: 'min(100%, 20rem)', height: 'auto', borderRadius: 'var(--yh-card-radius)' }} />;
+const Shown = ({ id, alt }: { id: string; alt: string }) => <img src={`/internal/v1/portfolios/pictures/${encodeURIComponent(id)}?w=640`} alt={alt} className="picture-room" />;
 
 export function PortfoliosView({ announce }: { announce: (words: string) => void }) {
   const [data, setData] = useState<Loaded | null>(null);

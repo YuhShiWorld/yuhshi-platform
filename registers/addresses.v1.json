@@ -16,13 +16,13 @@
   {
    "id": "exchanges",
    "path": "/exchanges",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "passport",
    "path": "/passport",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -34,7 +34,7 @@
   {
    "id": "yuhchat",
    "path": "/chat",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -46,19 +46,19 @@
   {
    "id": "missions",
    "path": "/missions",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "world",
    "path": "/world",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "discover",
    "path": "/discover",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -70,13 +70,13 @@
   {
    "id": "phrasebook",
    "path": "/phrasebook",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhsearch",
    "path": "/search",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -88,7 +88,7 @@
   {
    "id": "yuhstudio",
    "path": "/studio",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -130,7 +130,7 @@
   {
    "id": "yuhwallet",
    "path": "/wallet",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -142,7 +142,7 @@
   {
    "id": "yuhlearn",
    "path": "/learn",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -214,7 +214,7 @@
   {
    "id": "yuhexplore",
    "path": "/explore",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -226,7 +226,7 @@
   {
    "id": "yuhassist",
    "path": "/assistant",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -238,7 +238,7 @@
   {
    "id": "translation",
    "path": "/translate",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -268,7 +268,7 @@
   {
    "id": "yuhshi-lite",
    "path": "/lite",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -286,19 +286,19 @@
   {
    "id": "kind-words",
    "path": "/kind-words",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "guidelines",
-   "path": "/guidelines",
-   "status": "planned",
+   "path": "/legal/guidelines",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "age-checks",
    "path": "/age-checks",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -310,13 +310,13 @@
   {
    "id": "report",
    "path": "/report",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "report-vulnerability",
    "path": "/report-vulnerability",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -400,7 +400,7 @@
   {
    "id": "brand",
    "path": "/brand",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -454,19 +454,19 @@
   {
    "id": "accessibility",
    "path": "/accessibility",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "terms",
-   "path": "/terms",
-   "status": "planned",
+   "path": "/legal/terms",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "privacy",
-   "path": "/privacy",
-   "status": "planned",
+   "path": "/legal/privacy",
+   "status": "live",
    "indexable": true
   },
   {
@@ -478,13 +478,13 @@
   {
    "id": "compliance",
    "path": "/compliance",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhid",
    "path": "/account",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -568,6 +568,21 @@
    "from": "/plans/addon",
    "to": "/pricing/extras",
    "since": "2026-12-24"
+  },
+  {
+   "from": "/terms",
+   "to": "/legal/terms",
+   "since": "2026-12-29"
+  },
+  {
+   "from": "/privacy",
+   "to": "/legal/privacy",
+   "since": "2026-12-29"
+  },
+  {
+   "from": "/guidelines",
+   "to": "/legal/guidelines",
+   "since": "2026-12-29"
   }
  ],
  "hosts": {
@@ -579,7 +594,12 @@
  "pay": {
   "decided": "YuhShi Address Framework section 6 (owner, 2026-12-09: \"Approve\"): short secret addresses on pay.yuhshi.com that end by themselves, are never logged or in search and send no referrer",
   "receipt": "/r/{code}",
-  "notYet": { "/i/{code}": "invoice", "/l/{code}": "pay link", "/q/{code}": "quote", "/s/{code}": "standing payment" }
+  "notYet": {
+   "/i/{code}": "invoice",
+   "/l/{code}": "pay link",
+   "/q/{code}": "quote",
+   "/s/{code}": "standing payment"
+  }
  },
  "items": {
   "decided": "owner, 2026-12-09: \"Approve all\" (web address system with 19 improvements)",
@@ -730,7 +750,7 @@
    {
     "id": "set",
     "path": "/set/{code}",
-    "status": "planned"
+    "status": "live"
    },
    {
     "id": "yarn",
@@ -795,7 +815,7 @@
    "ios": "/.well-known/apple-app-site-association",
    "android": "/.well-known/assetlinks.json",
    "host": "app.yuhshi.com: the app's own screens open in the app when it is installed; yuhshi.com's pages stay pages, with Open in YuhShi",
-   "shared": ["glint", "drop", "yarn", "live", "@"],
+   "shared": ["glint", "drop", "set", "yarn", "live", "@"],
    "appleTeam": "",
    "androidCerts": [],
    "liteCerts": [],

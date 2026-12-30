@@ -270,7 +270,7 @@ export function PieceEdit({ nav }: { nav: Navigate }) {
             {p?.pictures.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {p.pictures.map((x, i) => (
-                  <View key={x.id} style={{ width: parts.work.thumb, gap: space.xs }} testID={`piece-shot-${x.id}`}>
+                  <View key={x.id} style={{ minWidth: parts.work.thumb, maxWidth: parts.work.thumb * 1.5, gap: space.xs }} testID={`piece-shot-${x.id}`}>
                     <View accessible accessibilityRole="image" accessibilityLabel={w.t('pf.pictureOf', { title: isolate(p.title), n: w.number(i + 1), total: w.number(p.pictures.length) })} style={{ height: parts.work.thumb, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
                       <PictureImage path={`/v1/portfolios/${me}/pictures/${x.id}`} />
                     </View>

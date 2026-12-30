@@ -3,6 +3,7 @@ import { deviceMayEmit, eventCatalog, isId, newId, requiresAgeCheck, verifyChain
 import { appendToStream, readStream } from '@yuhshi/db';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { featureOfOp, limitWords } from '../violations';
 import { activeLimit, applySafetyOp, blockedEitherWay, isSafetyOp } from './safety';
 import { applyCoverOp, applyPictureOp } from './pictures';
 import { applyExchangeOp, EXCHANGE_OPS } from './exchanges';
@@ -120,10 +121,11 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
     const refused = await applySafetyOp(ctx, tx, userId, opId, type, subject, payload);
     if (refused) return refused;
   } else {
-    const limit = await activeLimit(tx, userId, ctx.now());
-    if (limit && (limit.outcome !== 'limit' || requiresAgeCheck(type))) {
+    const feature = featureOfOp(type);
+    const limit = await activeLimit(tx, userId, ctx.now(), feature);
+    if (limit && (limit.outcome !== 'limit' || limit.limits !== null || requiresAgeCheck(type))) {
       const when = limit.until ? `until ${limit.until.slice(0, 10)}` : 'now';
-      return { opId, state: 'failed', code: 'forbidden', message: `You can't do this ${when}. Safety in Settings shows why and how to appeal.` };
+      return { opId, state: 'failed', code: 'forbidden', message: feature ? limitWords(limit, feature) : `You can't do this ${when}. Safety in Settings shows why and how to appeal.` };
     }
     if (type === 'profile.picture_set' || type === 'profile.cover_set') {
       const refused = await (type === 'profile.picture_set' ? applyPictureOp : applyCoverOp)(tx, userId, opId, subject, payload, ctx.now());

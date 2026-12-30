@@ -40,6 +40,19 @@ STATES = [
     ('m3-kind-list', '/chat', True, 'm3-kind-list'),
     ('m3-kind-support', '/support', True, 'm3-kind-support'),
     ('m3-kind-choices', '/settings/safety', True, 'm3-kind-choices'),
+    # Violations (registers/violations.v1.json; owner, 2026-12-29): the window, account status, limits and public words.
+    ('m3-vio-window', '/home', True, 'm3-vio-window'),
+    ('m3-vio-paused', '/home', True, 'm3-vio-paused'),
+    ('m3-vio-appeal', '/home', True, 'm3-vio-appeal'),
+    ('m3-vio-good', '/settings/safety/decisions', True, 'm3-vio-good'),
+    ('m3-vio-status', '/settings/safety/decisions', True, 'm3-vio-status'),
+    ('m3-vio-offline', '/settings/safety/decisions', True, 'm3-vio-offline'),
+    ('m3-vio-one', '/settings/safety/decisions', True, 'm3-vio-one'),
+    ('m3-vio-lesson', '/settings/safety/decisions', True, 'm3-vio-lesson'),
+    ('m3-vio-how', '/settings/safety/decisions', True, 'm3-vio-how'),
+    ('m3-vio-rules', '/settings/safety/decisions', True, 'm3-vio-rules'),
+    ('m3-vio-chat-off', '/chat', True, 'm3-vio-chat-off'),
+    ('m3-vio-kin', '/discover/interests', True, 'm3-vio-kin'),
     ('m3-lic', '/market/licensing', True, 'm3-lic'),
     ('m3-lic-only', '/market/licensing', True, 'm3-lic-only'),
     ('m3-lic-none', '/market/licensing', True, 'm3-lic-none'),
@@ -798,7 +811,91 @@ def prepare_kind(page, setup):
     page.wait_for_timeout(500)
 
 
+AT = '2026-12-02T10:00:00.000Z'
+def decision(n, outcome, rule, what, **more):
+    return {'id': f'dcs_{n}', 'outcome': outcome, 'words': '', 'rule': rule, 'decidedAt': AT, 'appealUntil': '2099-01-01T00:00:00.000Z', 'track': 'community', 'counting': True, 'what': what, 'taken': True, 'seen': True, 'closing': False, 'reversed': False, 'learned': False, 'lesson': False, **more}
+NEXT = {'outcome': 'limit', 'days': 7, 'limits': ['comments'], 'closing': False}
+WARNING = decision(1, 'warning', 'no-harassment', 'comment', number=1, its='You’re an idiot if you think that is how jollof is made in Accra', until='2099-12-09T10:00:00.000Z', next={**NEXT, 'days': 1})
+STATUS = {'ok': True, 'standing': 'limited', 'limit': None, 'counts': {'community': 3, 'selling': 1},
+    'off': [{'feature': 'ads', 'until': '2099-12-20T10:00:00.000Z', 'org': 'Amara Ngozi Foods and Kitchen of Enugu', 'decisionId': 'dcs_5'}, {'feature': 'comments', 'until': '2099-12-05T10:00:00.000Z', 'decisionId': 'dcs_3'}, {'feature': 'live', 'until': '2099-12-09T10:00:00.000Z', 'decisionId': 'dcs_3'}, {'feature': 'messages', 'until': '2099-12-09T10:00:00.000Z', 'decisionId': 'dcs_3'}],
+    'decisions': [
+        decision(3, 'limit', 'no-threats', 'comment', number=3, limits=['comments'], until='2099-12-05T10:00:00.000Z', more={'limits': ['live', 'messages'], 'until': '2099-12-09T10:00:00.000Z'}, next=NEXT),
+        decision(5, 'limit', 'fair-work', 'ad', track='ads', number=2, limits=['ads'], until='2099-12-20T10:00:00.000Z', org='Amara Ngozi Foods and Kitchen of Enugu', next={**NEXT, 'limits': ['ads']}),
+        decision(4, 'warning', 'fair-work', 'market-item', track='selling', number=1, next={**NEXT, 'limits': ['selling']}, appeal={'status': 'open'}),
+        decision(2, 'content-removed', 'no-spam', 'kin-post', counting=False, reversed=True, appeal={'status': 'decided', 'outcome': 'overturned'}),
+    ]}
+
+
+def prepare_vio_kin(page):
+    """Words anyone can read (Kind Words): covered, held, and one's own as its writer sees them. YuhKin's answers are m4.py's."""
+    from . import m4
+
+    def answer(route):
+        u = urlparse(route.request.url)
+        status, data = m4.kin_answer('m4-kin-feed', route.request.method, u.path, parse_qs(u.query))
+        if u.path.endswith('/posts') and route.request.method == 'GET':
+            words = [('You are such an idiot, everyone in Kumasi knows it', {'rule': 'B1', 'level': 2, 'state': 'may'}), ('', {'rule': 'T1', 'level': 3, 'state': 'held'}), None, ('You people are all pathetic liars', {'rule': 'B1', 'level': 2, 'state': 'may'})]
+            for p, w in zip(data['posts'], words):
+                if w:
+                    p.update(body=w[0], kindWords=w[1], replies=0)
+        route.fulfill(status=status, content_type='application/json', body=json.dumps(data))
+
+    page.route(re.compile(r'/v1/kin(/|$)'), answer)
+    page.reload()
+    page.get_by_test_id('interest-music').first.click()
+    page.get_by_test_id('kin-covered-kpo_1').first.wait_for()
+    page.get_by_test_id('kin-covered-kpo_4-mine').first.scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+
+
+def prepare_vio(page, setup):
+    give = lambda data, status=200: (lambda route: route.fulfill(status=status, content_type='application/json', body=json.dumps(data)))
+    tap = lambda t: page.get_by_test_id(t).first.click()
+    see = lambda t: page.get_by_test_id(t).first.wait_for(timeout=15000)
+    fresh = lambda d, standing: {'ok': True, 'standing': standing, 'limit': None, 'counts': {'community': 1}, 'off': [], 'decisions': [{**d, 'seen': False}]}
+    good = {'ok': True, 'standing': 'good', 'limit': None, 'counts': {}, 'off': [], 'decisions': []}
+    pause = decision(9, 'suspension', 'never-allowed', 'post', number=1, until='2099-12-31T10:00:00.000Z', closing=True)
+    data = {'m3-vio-window': fresh(WARNING, 'warned'), 'm3-vio-appeal': fresh(WARNING, 'warned'), 'm3-vio-paused': {**fresh(pause, 'paused'), 'limit': {'outcome': 'suspension', 'until': '2099-12-31T10:00:00.000Z'}},
+            'm3-vio-good': good, 'm3-vio-how': good, 'm3-vio-rules': good, 'm3-vio-kin': good, 'm3-vio-lesson': {**good, 'standing': 'warned', 'counts': {'community': 1}, 'decisions': [{**WARNING, 'lesson': True}]}}.get(setup, STATUS)
+    page.route('**/v1/me/decisions', give(data))
+    page.route('**/v1/me/decisions/*/seen', give({'ok': True}))
+    if setup == 'm3-vio-kin':
+        return prepare_vio_kin(page)
+    if setup == 'm3-vio-offline':
+        page.unroute('**/v1/me/decisions')
+        page.route('**/v1/me/decisions', give({'ok': False, 'code': 'internal', 'message': 'Something went wrong on our side.'}, 500))
+    page.reload()
+    if setup in ('m3-vio-window', 'm3-vio-paused', 'm3-vio-appeal'):
+        see('violation-window')
+        if setup == 'm3-vio-appeal':
+            tap('violation-disagree')
+            see('appeal-note-dcs_1')
+        return page.wait_for_timeout(500)
+    if setup == 'm3-vio-chat-off':
+        page.locator('[data-testid^="chat-row-"]').first.click()
+        see('chat-off')
+        return page.wait_for_timeout(400)
+    see('decisions')
+    page.wait_for_timeout(500)
+    if setup == 'm3-vio-one':
+        tap('decision-dcs_3')
+        see('decision-sheet')
+    if setup == 'm3-vio-lesson':
+        tap('decision-dcs_1')
+        tap('decision-lesson')
+        see('lesson')
+    if setup == 'm3-vio-how':
+        tap('open-how')
+        see('how-sheet')
+    if setup == 'm3-vio-rules':
+        tap('open-rules')
+        see('rules-sheet')
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if (setup or '').startswith('m3-vio'):
+        return prepare_vio(page, setup)
     if (setup or '').startswith('m3-kind'):
         return prepare_kind(page, setup)
     if setup.startswith('m3-lic'):
@@ -916,6 +1013,10 @@ def prepare(page, setup):
 
 
 def check(page, name):
+    if name == 'm3-vio-kin':
+        return ['hurtful words show before the reader chose to see them'] if page.locator('body').inner_text().find('Kumasi knows') >= 0 else []
+    if name.startswith('m3-vio'):
+        return []
     if name.startswith('m3-kind'):
         out = []
         if name in ('m3-kind-covered', 'm3-kind-list') and page.locator('body').inner_text().find('pathetic') >= 0:
@@ -928,7 +1029,11 @@ def check(page, name):
         if any(x > 48 for x in empty):
             problems.append(f'store: a card with empty room under its words {empty}')
     if name.startswith('m3-market') and name not in ('m3-market-empty', 'm3-market-offline', 'm3-market-elsewhere'):
-        # Cards in a row are one width, and no card runs past the page.
+        # Cards in a row are one width, and no card runs past the page. On a busy machine they come a moment later.
+        try:
+            page.locator('[data-part="market-card"]').first.wait_for(timeout=15000)
+        except Exception:
+            pass
         widths = page.eval_on_selector_all('[data-part="market-card"]', 'els => els.map(e => Math.round(e.getBoundingClientRect().width))')
         if not widths:
             problems.append('market: no cards on the page')

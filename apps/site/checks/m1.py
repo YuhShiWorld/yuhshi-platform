@@ -17,6 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import sync_playwright
 
+from shot import whole
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..', '..')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-site-m1'
@@ -75,7 +77,7 @@ try:
                 pg.wait_for_timeout(300)
                 tag = f'm1-{name}-{w}-{scheme}-x{z}'
                 problems = pg.evaluate(CHECK)
-                pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
+                whole(pg, os.path.join(OUT, tag + '.png'))
                 if problems:
                     report.append({'state': tag, 'problems': problems})
                 c.close()

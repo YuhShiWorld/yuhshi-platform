@@ -63,7 +63,7 @@ async function waitingFor(ctx: AppContext, me: string) {
     [me, ctx.now().toISOString()]);
   const out = [];
   for (const r of rows) {
-    if ((await blockedEitherWay(ctx.db, me, r.asker_id)) || (await isAway(ctx.db, me, r.asker_id)) || (await isAway(ctx.db, r.asker_id, me)) || (await activeLimit(ctx.db, r.asker_id, ctx.now()))) continue;
+    if ((await blockedEitherWay(ctx.db, me, r.asker_id)) || (await isAway(ctx.db, me, r.asker_id)) || (await isAway(ctx.db, r.asker_id, me)) || (await activeLimit(ctx.db, r.asker_id, ctx.now(), 'meet'))) continue;
     const never = await ctx.db.query('SELECT 1 FROM exchange_feedback WHERE ((user_id = $1 AND about_id = $2) OR (user_id = $2 AND about_id = $1)) AND choices && $3 LIMIT 1', [me, r.asker_id, exchanges.feedback.never]);
     if (never.length || !comfortFits(await wantsOf(ctx, r.asker_id, r.prompt), await wantsOf(ctx, me, r.prompt))) continue;
     out.push({ id: r.id, country: r.country, languages: r.languages });
@@ -95,7 +95,7 @@ export function welcomeCircleModule(ctx: AppContext) {
       const now = await page(userId);
       if (!['none', 'left', 'declined', 'stopped'].includes(now.state)) return reply.send(now);
       if (now.askAgainAt) return fail(reply, 'rateLimited', 'You can ask again later.', { field: 'askAgainAt' });
-      if (now.ageCheck || now.needs.length || (await activeLimit(ctx.db, userId, ctx.now()))) return fail(reply, 'forbidden', 'You can’t join the welcome circle yet.', { field: 'needs' });
+      if (now.ageCheck || now.needs.length || (await activeLimit(ctx.db, userId, ctx.now(), 'meet'))) return fail(reply, 'forbidden', 'You can’t join the welcome circle yet.', { field: 'needs' });
       const wrong = notUnderstood(req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {});
       if (wrong.length) return fail(reply, 'invalid', 'Read the rules once more and answer again.', { field: wrong[0]! });
       const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, R.volunteer.noteMax) || null : null;
@@ -118,7 +118,7 @@ export function welcomeCircleModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const w = await one(ctx.db, userId);
-      if (w?.state !== 'active' || (await held(ctx.db, userId)) || (await activeLimit(ctx.db, userId, ctx.now()))) return fail(reply, 'forbidden', 'You aren’t welcoming people right now.');
+      if (w?.state !== 'active' || (await held(ctx.db, userId)) || (await activeLimit(ctx.db, userId, ctx.now(), 'meet'))) return fail(reply, 'forbidden', 'You aren’t welcoming people right now.');
       if ((await going(ctx.db, userId)) >= R.volunteer.openAtMost) return fail(reply, 'rateLimited', 'Finish a welcome that is going on first.');
       if (!(await waitingFor(ctx, userId)).some((x) => x.id === req.params.id)) return fail(reply, 'notFound', 'Someone else is welcoming them already.');
       const now = ctx.now();

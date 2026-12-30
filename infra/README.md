@@ -45,7 +45,7 @@ platform (`share-direct.ts`, 256 MB), which must go in pieces before live opens.
 What each part reads: `registers/hosting.v1.json` under `providers`.
 
 - **The API:** `apps/api/Dockerfile`, on any container service.
-- **The database:** any PostgreSQL 17, through `DATABASE_URL`.
+- **The database:** any PostgreSQL 17 or newer, through `DATABASE_URL`.
 - **Media:** Cloud Storage (`YUHSHI_FILES_BUCKET`) or any S3-compatible storage (`S3_ENDPOINT`, `S3_REGION`,
   `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`).
 - **Keys:** Google Secret Manager (`YUHSHI_VAULT=google`), or sealed in the database on any provider

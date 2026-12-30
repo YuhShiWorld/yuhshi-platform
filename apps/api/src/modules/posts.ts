@@ -20,6 +20,7 @@ import { noRoomFor } from '../kept-files';
 import { awayFor, notAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
+import { askForSize, dropStream, isStreamFile, masterList, streamKey, type Made } from '../video-stream';
 import { bestThumbnailTime, intake, intakeFile, joinClips, longRunMs, pictureTint, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
 import { decode, sizeFor } from '@yuhshi/scan';
 import { sizeKey, uploadPicture, widths } from './photos';
@@ -34,6 +35,8 @@ import { notify } from './notifications';
 import { award, awardViewMilestones } from './points';
 import { linkable } from './links';
 import { askedNames, checkMentions, mentionHints } from './mentions';
+import { coverOf, coversOf, guidelineFor, markWords, wordsRefused } from '../public-words';
+import { undoFor, violate } from '../violations';
 import { activeLimit, blockedEitherWay, resolvePerson, takingPart } from './safety';
 import type { OpResult } from './sync';
 import { meeting } from '@yuhshi/registers/meeting';
@@ -93,6 +96,8 @@ export type Post = {
   width: number;
   height: number;
   copies: Copies;
+  /** Its sizes and sounds in pieces, once made (video-stream.ts). */
+  stream?: Made | null;
   rule: string | null;
   reviewed_by: string | null;
   appealed: boolean;
@@ -326,6 +331,7 @@ async function makeThumbnail(ctx: AppContext, scanner: ImageScanner, v: Post, pa
 }
 
 async function dropFiles(ctx: AppContext, copies: Copies) {
+  if (copies.main) await dropStream(ctx, copies.main.key);
   for (const c of [copies.main, copies.small, copies.still, copies.thumb]) if (c) await ctx.files.remove(c.key);
 }
 
@@ -410,6 +416,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (payload.small && (!small || Math.abs(small.seconds - main.seconds) > 1)) return no('invalid', 'The smaller copy of this video doesn’t match. Send it again from the app.');
     const length = lengthProblem(format as VideoFormatId, main.seconds);
     if (length) return no('invalid', length.reason === 'too-short' ? `Make it at least ${length.limit} seconds.` : `Keep it under ${length.limit} seconds.`);
+    const unkind = await wordsRefused(tx as unknown as Db, userId, `${title}\n${description}`, now);
+    if (unkind) return no('forbidden', unkind);
     const cap = captionsFrom(payload.captions, main.seconds);
     if ('problem' in cap) return no('invalid', cap.problem);
     const copy = (u: Up): Copy => ({ key: u.storage_key, bytes: Number(u.bytes), width: u.width, height: u.height, type: u.content_type });
@@ -552,9 +560,14 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     }
     const mention = await mentionProblem(tx, userId, words, replyTo);
     if (mention) return no('forbidden', mention);
+    const unkind = await wordsRefused(tx as unknown as Db, userId, words, now);
+    if (unkind) return no('forbidden', unkind);
     const status = !own && v.hold_comments ? 'waiting' : 'shown';
     await tx.query('INSERT INTO video_comments (id, video_id, user_id, words, status, at, parent_id, reply_to, attachment_kind, attachment_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [subject, v.id, userId, words, status, now.toISOString(), parentId, replyTo === userId ? null : replyTo, attachment?.kind ?? null, attachment?.id ?? null]);
     if (attachment) await attach(tx, attachment, subject);
+    // Kind Words in public (public-words.ts): covered for readers, or held until a person has looked.
+    const cover = await markWords(tx as unknown as Db, { kind: 'comment', id: subject, userId, words, now });
+    if (cover?.state === 'held') return { payload: { video: v.id } };
     // Notifications (owner, 2026-12-09): the person replied to, people mentioned, and the creator when it waits for approval.
     if (status === 'shown') await tellAboutComment(tx, { id: subject, videoId: v.id, userId, words, replyTo, now });
     else await notify(tx, { userId: v.owner_id, kind: 'comments-waiting', subject: v.id, actorId: null, link: { videoId: v.id }, now });
@@ -687,6 +700,9 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
     await tx.query('UPDATE video_posts SET scanned_by = $2 WHERE id = $1', [v.id, by]);
     if (d.status === 'refused') return removeVideo(tx, v, now, d.rule, d.reason);
     if (d.status === 'held') return void (await tx.query("UPDATE video_posts SET status = 'held', rule = $2 WHERE id = $1", [v.id, d.rule]));
+    // Words that may hurt in its title or description: a person reads them before anyone else (public-words.ts).
+    const words = guidelineFor([v.title, v.description, v.card?.words].filter(Boolean).join('\n'));
+    if (words && v.reviewed_by === null) return void (await tx.query("UPDATE video_posts SET status = 'held', rule = $2 WHERE id = $1", [v.id, words]));
     // A person looks at a new account's first public videos before anyone else sees them.
     if ((await meantForEveryone(tx, v)) && (await reviewedPublic(tx, v.owner_id)) < video.publishing.firstPublicReviewedByPerson) {
       return void (await tx.query("UPDATE video_posts SET status = 'review' WHERE id = $1", [v.id]));
@@ -786,6 +802,8 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     creator: creator ?? null,
     // Sizes let the app say how much data a video uses before it plays (Data Saver).
     copies: v.copies.main ? { main: { bytes: v.copies.main.bytes, height: Math.min(v.copies.main.width, v.copies.main.height) }, small: v.copies.small ? { bytes: v.copies.small.bytes, height: Math.min(v.copies.small.width, v.copies.small.height) } : null } : { main: { bytes: 0, height: 0 }, small: null },
+    // It can follow the connection, and be listened to alone (megabytes, said before it plays).
+    ...(v.stream ? { stream: { listenBytes: v.stream.sounds.find((s) => s.id === 'listen')?.bytes ?? null } } : {}),
     // A text YuhYarn: the words and the colour card, drawn by the app (nothing to download).
     card: v.card ?? null,
     // Data Saver shows this still (a few KB) before the video plays.
@@ -837,7 +855,7 @@ export function postsModule(ctx: AppContext) {
       const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
       if (!me?.real_name || !me.display_name) return fail(reply, 'forbidden', 'Add your real name and the name people will see before posting videos.');
       if (!me.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before posting videos. It takes a minute.');
-      const limit = await activeLimit(ctx.db, userId, ctx.now());
+      const limit = await activeLimit(ctx.db, userId, ctx.now(), 'posts');
       if (limit) return fail(reply, 'forbidden', 'You can’t post videos now. Safety in Settings shows why and how to appeal.');
       if (await pausedForReview(ctx.db, userId)) return fail(reply, 'forbidden', 'Adding pictures and videos is paused while a person reviews your account.');
       const f = videoFormat(format);
@@ -886,7 +904,7 @@ export function postsModule(ctx: AppContext) {
       const me = (await ctx.db.query<{ age_checked_at: string | null; real_name: string | null; display_name: string | null }>('SELECT age_checked_at, real_name, display_name FROM users WHERE id = $1', [userId]))[0];
       if (!me?.real_name || !me.display_name) return 'Add your real name and the name people will see before posting videos.';
       if (!me.age_checked_at) return 'Finish the age check before posting videos. It takes a minute.';
-      if (await activeLimit(ctx.db, userId, ctx.now())) return 'You can’t post videos now. Safety in Settings shows why and how to appeal.';
+      if (await activeLimit(ctx.db, userId, ctx.now(), 'posts')) return 'You can’t post videos now. Safety in Settings shows why and how to appeal.';
       if (await pausedForReview(ctx.db, userId)) return 'Adding pictures and videos is paused while a person reviews your account.';
       return null;
     };
@@ -1048,6 +1066,23 @@ export function postsModule(ctx: AppContext) {
       const c = req.query.copy === 'small' && v.copies.small ? v.copies.small : v.copies.main;
       // Read from storage only the part the player asks for (long YuhSagas are never loaded whole).
       return (await serveStored(req, reply, ctx.files, c.key, c.type)) ?? missing();
+    });
+
+    // The same video in pieces that follow the connection (registers/video.v1.json stream), for the same people. `most`: the
+    // size their own choice allows; `want`: one their player would use that may not be made yet.
+    app.get<{ Params: { id: string; file: string }; Querystring: { most?: string; want?: string } }>('/v1/videos/:id/stream/:file', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const missing = () => fail(reply, 'notFound', 'There is nothing here.');
+      const v = await postFor(ctx.db, req.params.id);
+      if (!v?.stream || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return missing();
+      const { file } = req.params;
+      if (file === 'video.m3u8') {
+        if (req.query.want) await askForSize(ctx.db, v.id, req.query.want);
+        return reply.header('content-type', 'application/vnd.apple.mpegurl').header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').send(masterList(v.stream, Number(req.query.most) || Infinity));
+      }
+      if (!isStreamFile(file)) return missing();
+      return (await serveStored(req, reply, ctx.files, streamKey(v.copies.main.key, file), file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp4', video.stream.keptSeconds)) ?? missing();
     });
 
     // The still before a Data Saver tap: the same people who may watch, nothing else.
@@ -1764,6 +1799,7 @@ export function postsModule(ctx: AppContext) {
       const kinds = mineIds.length ? await ctx.db.query<{ comment_id: string; kind: string; n: number }>('SELECT comment_id, kind, count(*)::int AS n FROM comment_reactions WHERE comment_id = ANY($1) GROUP BY comment_id, kind', [mineIds]) : [];
       // A photo, sound file, video or sticker: others see media only once YuhShi has shown it (comment-media.ts).
       const attached = await attachmentsFor(ctx.db, userId, rows);
+      const covers = await coversOf(ctx.db, 'comment', rows.map((r) => r.id));
       const totalsFor = (id: string) => {
         const k = kinds.filter((r) => r.comment_id === id);
         const total = k.reduce((n, r) => n + r.n, 0);
@@ -1785,9 +1821,11 @@ export function postsModule(ctx: AppContext) {
           const left = mine ? editSecondsLeft(iso(c.at)!, now) : 0;
           // A removed top comment keeps its place for its replies: no words, no name.
           if (c.status === 'removed') return { id: c.id, words: '', status: 'removed', at: iso(c.at), person: null, mine: false, edited: false, parentId: null, replyTo: null };
+          const { hide, ...kind } = coverOf(covers.get(c.id), mine);
           return {
             id: c.id,
-            words: c.words,
+            words: hide ? '' : c.words,
+            ...kind,
             status: c.status,
             at: iso(c.at),
             person: who.get(c.user_id) ?? null,
@@ -1801,7 +1839,7 @@ export function postsModule(ctx: AppContext) {
             edited: showsEdited({ editedAt: c.edited_at ? iso(c.edited_at) : null, firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }),
             ...(mine ? { editSeconds: c.edits < EDITS.words.maxEdits ? left : 0, editsLeft: Math.max(0, EDITS.words.maxEdits - c.edits) } : {}),
             ...(mine ? { reactions: totalsFor(c.id) } : { reaction: myReactions.get(c.id) ?? null }),
-            ...(attached.has(c.id) ? { attachment: attached.get(c.id) } : {}),
+            ...(attached.has(c.id) && !hide ? { attachment: attached.get(c.id) } : {}),
           };
         }),
       });
@@ -1839,7 +1877,7 @@ export function postsModule(ctx: AppContext) {
       if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
       const v = await postFor(ctx.db, req.params.id);
       const c = v && isId(req.params.commentId, 'comment') ? (await ctx.db.query<{ id: string; user_id: string; words: string; status: string; lang: string | null }>('SELECT id, user_id, words, status, lang FROM video_comments WHERE id = $1 AND video_id = $2', [req.params.commentId, v.id]))[0] : undefined;
-      if (!v || !c || !(await maySee(ctx.db, userId, v)) || (c.status !== 'shown' && c.user_id !== userId) || (await blockedEitherWay(ctx.db, userId, c.user_id))) return fail(reply, 'notFound', 'This YuhComment isn’t available.');
+      if (!v || !c || !(await maySee(ctx.db, userId, v)) || (c.status !== 'shown' && c.user_id !== userId) || (await blockedEitherWay(ctx.db, userId, c.user_id)) || coverOf((await coversOf(ctx.db, 'comment', [c.id])).get(c.id), c.user_id === userId).hide) return fail(reply, 'notFound', 'This YuhComment isn’t available.');
       // RATING: a translation many people called offensive is hidden for everyone until it is fixed; the original shows.
       if (await translationHidden(ctx.db, 'comments', c.id, to)) return reply.send({ ok: true, hidden: true, lang: to, from: c.lang });
       // The writer's own choices (RATING creator choices): no translation when they keep their words as written, and
@@ -1912,6 +1950,7 @@ export function postsModule(ctx: AppContext) {
           // The earlier words are kept 30 days for safety review only, never shown.
           await tx.query('INSERT INTO word_versions (id, kind, subject_id, owner_id, words, saved_at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('event', now.getTime()), 'comment', req.params.commentId, userId, JSON.stringify({ words: c.words }), now.toISOString()]);
           await tx.query('UPDATE video_comments SET words = $2, edits = edits + 1, edited_at = $3 WHERE id = $1', [req.params.commentId, words, editedAt.toISOString()]);
+          await markWords(tx as unknown as Db, { kind: 'comment', id: req.params.commentId, userId, words, now });
         });
         return reply.send({ ok: true, edited: showsEdited({ editedAt: editedAt.toISOString(), firstSeenAt: c.first_seen_at ? iso(c.first_seen_at) : null }), editsLeft: allowed.left });
       }
@@ -1999,7 +2038,14 @@ export function postsModule(ctx: AppContext) {
         if (outcome === 'post') {
           await tx.query('UPDATE video_posts SET rule = NULL, reason = NULL, removed_at = NULL WHERE id = $1', [v.id]);
           await post(tx, v, now);
-        } else await removeVideo(tx, v, now, rule!, null);
+          // Looked at again and fine after all: the violation goes with it.
+          await undoFor(tx as unknown as Db, 'post', v.id, now);
+        } else {
+          await removeVideo(tx, v, now, rule!, null);
+          // Looked at again and still away: it was counted the first time.
+          const before = await tx.query("SELECT 1 FROM decisions WHERE what = 'post' AND subject_id = $1 AND reversed_at IS NULL", [v.id]);
+          if (!before.length) await violate(tx as unknown as Db, { userId: v.owner_id, rule: rule!, what: 'post', subjectId: v.id, by: staffId, already: true }, now);
+        }
       });
       return reply.send({ ok: true });
     });

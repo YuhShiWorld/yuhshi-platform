@@ -5,8 +5,13 @@ export const notifications = notificationsRegister;
 export type NotificationKind = (typeof notificationsRegister.kinds)[number]['id'];
 export const NOTIFICATION_KINDS = notificationsRegister.kinds.map((k) => k.id) as NotificationKind[];
 
+const ALWAYS = new Set(notificationsRegister.kinds.filter((k) => (k as { always?: boolean }).always).map((k) => k.id));
+export const alwaysTold = (kind: string): boolean => ALWAYS.has(kind);
+
 /** Whether a person wants this kind (their Settings choice, or the register's default). */
 export function wants(settings: Partial<Record<string, boolean>> | null | undefined, kind: NotificationKind): boolean {
+  // What a person must know about their account can't be switched off.
+  if (ALWAYS.has(kind)) return true;
   const own = settings?.[kind];
   if (typeof own === 'boolean') return own;
   return notificationsRegister.kinds.find((k) => k.id === kind)?.default ?? false;

@@ -190,7 +190,7 @@
   },
   {
    "id": "screen",
-   "icon": "share",
+   "icon": "show-screen",
    "ask": "optional",
    "for": "Showing your screen in a YuhGo, a G-YuhGo, or on stage in YuhEvents and YuhSpace rooms (registers/calls.v1.json screenShare)",
    "when": "Every time, by the browser, after YuhShi says what the others will see",

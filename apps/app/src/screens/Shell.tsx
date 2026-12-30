@@ -14,12 +14,16 @@ import { BringHost } from '../components/BringHost';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
 import { InstallHost } from '../components/InstallHost';
+import { AlarmHost } from '../components/AlarmHost';
+import { useIconDot } from '../icon-dot';
+import { dotOn, onRingPrefs } from '../tones/ring-prefs';
 import { LiteHost } from '../components/LiteHost';
+import { ViolationHost } from '../components/Violation';
 import { useBusy } from '../popups';
 import { DuetHost } from '../components/DuetHost';
 import { LeavingHost } from '../components/LeavingHost';
 import { YarnHost } from '../components/YarnHost';
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
 import { stopSpeaking } from '../speak';
 import { hideShown, moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
@@ -29,7 +33,7 @@ import { useApp } from '../context';
 import { onHardToFind } from '../hard-to-find';
 import { floatsOver, setFloatFoot, setFloatPictureOk, setMini, useMini } from '../mini-player';
 import { openYarns } from '../yarns';
-import { MyPhrases } from '../components/Phrases';
+import { MyPhrases, UsefulPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { AboutScreen, ReadingBar } from '../components/AboutScreen';
 import { useJumpKeys } from '../jump-keys';
@@ -44,7 +48,7 @@ import { BarOverVideo, BarPlain, BarVideo, ConnectionBanner, HomeBar, LargeTitle
 import { YuhHome } from './Home';
 import { setImmersive } from '../mood';
 import { useTabDots } from '../dots';
-import { useKeyboardOpen, useWritingBarShown } from '../typing';
+import { TabShown, useKeyboardOpen, useWritingBarShown } from '../typing';
 import { TabHome } from './TabHome';
 import { Profile } from './Profile';
 import { NotFound } from './NotFound';
@@ -98,7 +102,7 @@ const YuhCheck = part('YuhCheck.YuhCheck', () => import('./YuhCheck').then((m) =
 const ReportSomeone = part('Safety.ReportSomeone', () => import('./Safety').then((m) => m.ReportSomeone));
 const BlockedPeople = part('Safety.BlockedPeople', () => import('./Safety').then((m) => m.BlockedPeople));
 const MyReports = part('Safety.MyReports', () => import('./Safety').then((m) => m.MyReports));
-const DecisionsAboutMe = part('Safety.DecisionsAboutMe', () => import('./Safety').then((m) => m.DecisionsAboutMe));
+const AccountStatusScreen = part('AccountStatus.AccountStatusScreen', () => import('./AccountStatus').then((m) => m.AccountStatusScreen));
 const GetHelpNow = part('Help.GetHelpNow', () => import('./Help').then((m) => m.GetHelpNow));
 const AgeCheck = part('Help.AgeCheck', () => import('./Help').then((m) => m.AgeCheck));
 const PictureScreen = part('Picture.PictureScreen', () => import('./Picture').then((m) => m.PictureScreen));
@@ -243,7 +247,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.video':
       return <VideoSettings />;
     case 'world.phrasebook':
-      return <TabHome tab="phrasebook" top={<MyPhrases />} />;
+      return <TabHome tab="phrasebook" top={<><MyPhrases /><UsefulPhrases /></>} />;
     case 'tab.profile':
       return <Profile nav={nav} />;
     case 'settings':
@@ -281,7 +285,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.safety.reports':
       return <MyReports />;
     case 'settings.safety.decisions':
-      return <DecisionsAboutMe />;
+      return <AccountStatusScreen nav={nav} />;
     case 'settings.safety.legal':
       return <LegalNoticeScreen />;
     case 'settings.safety.rights':
@@ -365,6 +369,9 @@ export function Shell() {
   const [feedbackPrefill, setFeedbackPrefill] = useState<{ kind: string; words: string } | null>(null);
   const mini = useMini();
   const dots = useTabDots();
+  // The same news as the dots inside, as one plain dot on YuhShi's icon; never in discreet mode.
+  const mayDot = useSyncExternalStore(onRingPrefs, dotOn, () => false);
+  useIconDot(mayDot && prefs.discreet !== true && Object.keys(dots).length > 0);
   // Which tabs' top screens show a large greeting in place of the bar's title (decision 11, 2026-12-08).
   const [titleHidden, setTitleHidden] = useState<Partial<Record<Tab, boolean>>>({});
   const titleSetters = useRef<Partial<Record<Tab, (hidden: boolean) => void>>>({});
@@ -569,7 +576,7 @@ export function Shell() {
       return (
         <View key={tab} style={{ flex: 1, display: visible ? 'flex' : 'none' }} aria-hidden={!visible} testID={visible ? `screen-${id}` : undefined}>
           <Suspense fallback={<LoadingScreen />}>
-            <DiscoverHome nav={nav} active={visible} onBack={parentId ? nav.back : undefined} />
+            <TabShown.Provider value={visible}><DiscoverHome nav={nav} active={visible} onBack={parentId ? nav.back : undefined} /></TabShown.Provider>
           </Suspense>
         </View>
       );
@@ -609,7 +616,7 @@ export function Shell() {
         <ConnectionBannerSlot />
         <View style={{ flex: 1 }}>
           <LargeTitleContext.Provider value={titleSetter(tab)}>
-            <Suspense key={visible ? popped : 0} fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>
+            <TabShown.Provider value={visible}><Suspense key={visible ? popped : 0} fallback={<LoadingScreen />}>{body(id, nav)}</Suspense></TabShown.Provider>
           </LargeTitleContext.Provider>
         </View>
       </View>
@@ -696,8 +703,11 @@ export function Shell() {
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
+        {/* A decision about something this person did or shared: opens once by itself, before anything else that waits. */}
+        <ViolationHost nav={nav} />
         <InstallHost nav={nav} />
         <LiteHost />
+        <AlarmHost nav={nav} />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}

@@ -75,7 +75,7 @@ export const plans: Record<string, Plan> = {
   go_rooms: shared('host_id', { others: ['ended_by'] }), go_room_people: del('user_id'),
   pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_outside: del('user_id', { notGiven: 'Where your YuhPubs also went out, for 30 days. You can see them under YuhPub replays.' }), pub_outside_saved: del('user_id', { notGiven: 'The stream addresses you kept, by name; their keys are never given.' }), pub_hour_credits: del('user_id'), pub_hour_spent: del('user_id'),
   kin_groups: shared('proposed_by', { others: ['approved_by'] }), kin_members: del('user_id'), kin_posts: special('author_id', 'With replies from others only its words go; without, all of it.', { others: ['hidden_by'] }), kin_replies: del('author_id', { others: ['hidden_by'] }), kin_announcements: none('What YuhShi announced in a YuhKin, and which staff did it.', ['made_by', 'decided_by']),
-  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'), duets: del('maker_id', { others: ['creator_id'] }), room_asks: del('host_id'), room_answers: del('user_id'), watch_parties: none('Which video a YuhEvent is watching together; goes with the event.'),
+  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'), duets: del('maker_id', { others: ['creator_id'] }), room_asks: del('host_id'), room_answers: del('user_id'), room_reactions: del('user_id', { notGiven: 'Shown for a moment in a room, gone within minutes.' }), room_reactions_off: none('Which rooms have reactions off; nobody’s name.'), watch_parties: none('Which video a YuhEvent is watching together; goes with the event.'),
   yuh_spaces: special('founder_id', 'Passes to the person who has helped run it longest, or closes when nobody else is in it.'),
   yuh_space_members: del('user_id'), yuh_space_asks: del(['user_id', 'by_id']), yuh_space_bans: safety('user_id', 'at', { others: ['by_id'] }), yuh_space_channel_seen: del('user_id'), yuh_space_channels: shared('created_by'), yuh_space_contacts: del('from_id'),
   yuh_space_discussions: special('author_id', 'With replies from others only its first words go; without, all of it.', { others: ['hidden_by'] }),
@@ -140,12 +140,13 @@ export const plans: Record<string, Plan> = {
   points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
 
   // Safety
-  reports: safety(['reporter_id', 'target_id'], 'created_at'), decisions: safety('target_id', 'decided_at', { others: ['reviewer_id'] }), appeals: safety('appellant_id', 'created_at', { others: ['reviewer_id'] }),
+  reports: safety(['reporter_id', 'target_id'], 'created_at'), decisions: safety('target_id', 'decided_at', { others: ['reviewer_id', 'second_by', 'org_id'] }), public_words: del('user_id', { others: ['decided_by'] }), appeals: safety('appellant_id', 'created_at', { others: ['reviewer_id'] }),
   cases: safety(['subject_user_id', 'filed_by'], 'created_at', { others: ['decided_by'], why: 'Each has its own delete date too.' }), name_holds: none('Names held by a rights case.'),
 
   // YuhSupport: the person's own cases go with them; a case also ends two years after it closes
   search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
   call_backs: del(['user_id', 'with_id'], { notGiven: 'That you said you would call someone back, kept until a day after.' }),
+  alarms: del('user_id'),
   call_rings: del('user_id', { notGiven: 'That a call rang, kept for a day; the calls themselves are in your data.' }),
   push_devices: del('user_id', { notGiven: 'Only where your alerts go; giving it out would let others send to your device.' }), push_news: none('Until when Keep ups were told.'),
   post_log: del('user_id'), post_since: none('Until when each kind of email was looked for.'), post_paused: none('Which email staff paused for safety.', ['staff_id']), post_stopped: none('Fingerprints of addresses that bounced; never the address.'),

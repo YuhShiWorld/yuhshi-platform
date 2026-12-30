@@ -8,3 +8,5 @@
 .group { display: grid; gap: var(--yh-space-sm); justify-items: start; }
 .cards { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); align-items: start; }
 .cards > li { min-width: 0; }
+/* A heading keeps a little room from what it stands over. */
+.page > section > h2 { margin-block-end: var(--yh-space-sm); }

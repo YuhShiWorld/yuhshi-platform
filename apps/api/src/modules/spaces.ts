@@ -1,3 +1,4 @@
+import { coverOf, coversOf, markWords, nameProblem, wordsRefused, type Cover } from '../public-words';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
@@ -38,6 +39,16 @@ export async function blockedWith(db: Db, userId: string): Promise<Set<string>> 
 /** Where people write to people, web links are fine; ways to reach someone outside YuhShi are not (registers/link-previews.v1.json). */
 export const SPACE_NO_CONTACT = 'This can’t share phone numbers, addresses, other apps or payment details. People reach you on YuhShi.';
 export const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/\r\n/g, '\n').slice(0, max + 1) : '');
+
+/** The words with their cover; nothing of what is held from everyone but its writer. */
+export const said = (covers: Map<string, Cover>, id: string, body: string, mine: boolean): { body: string; kindWords?: Cover } => {
+  const { hide, ...kind } = coverOf(covers.get(id), mine);
+  return { body: hide ? '' : body, ...kind };
+};
+const saidTitle = (covers: Map<string, Cover>, id: string, title: string, mine: boolean): { title: string; kindWords?: Cover } => {
+  const { body, ...kind } = said(covers, id, title, mine);
+  return { title: body, ...kind };
+};
 
 export function spacesModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
@@ -166,6 +177,8 @@ export function spacesModule(ctx: AppContext) {
       if (!m.age_checked_at) return fail(reply, 'ageCheckNeeded', 'Check your age first. YuhSpace is for adults.');
       const f = await fields(req.body ?? {}, reply, false);
       if (!f) return reply;
+      const unkindName = nameProblem([req.body?.name, req.body?.about].filter((x) => typeof x === 'string').join('\n'));
+      if (unkindName) return fail(reply, 'invalid', unkindName, { field: 'name' });
       const count = Number((await ctx.db.query<{ n: number | string }>('SELECT count(*) AS n FROM yuh_spaces WHERE founder_id = $1 AND deleted_at IS NULL', [m.id]))[0]?.n ?? 0);
       if (count >= S.createPerPerson) return fail(reply, 'rateLimited', `You can create up to ${S.createPerPerson} spaces.`);
       const id = newId('space');
@@ -194,6 +207,8 @@ export function spacesModule(ctx: AppContext) {
       if (!r) return reply;
       const f = await fields(req.body ?? {}, reply, true);
       if (!f) return reply;
+      const unkindName = nameProblem([req.body?.name, req.body?.about].filter((x) => typeof x === 'string').join('\n'));
+      if (unkindName) return fail(reply, 'invalid', unkindName, { field: 'name' });
       const cols = Object.keys(f) as (keyof typeof f)[];
       if (cols.length) await ctx.db.query(`UPDATE yuh_spaces SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = $${cols.length + 2} WHERE id = $1`, [r.sp.id, ...cols.map((c) => f[c]), ctx.now().toISOString()]);
       return reply.send({ ok: true, space: await spaceView((await getSpace(ctx.db, r.sp.id))!, m.id, r.role) });
@@ -353,6 +368,12 @@ export function spacesModule(ctx: AppContext) {
       return reply.send({ ok: true, space: await spaceView(r.sp, m.id, r.role) });
     });
 
+    /** Hurtful words while a Warning runs: refused, with the rule. */
+    const unkind = async (userId: string, words: string, reply: FastifyReply): Promise<boolean> => {
+      const why = await wordsRefused(ctx.db, userId, words, ctx.now());
+      if (why) fail(reply, 'forbidden', why, { field: 'body' });
+      return Boolean(why);
+    };
     /** People's names for a list of authors, and the people this reader must never see. */
     async function authors(ids: string[], readerId: string) {
       const found = await people(ctx.db, [...new Set(ids)], ctx.now());
@@ -376,7 +397,8 @@ export function spacesModule(ctx: AppContext) {
         [r.sp.id, mod],
       );
       const a = await authors(rows.map((x) => x.author_id), m.id);
-      return reply.send({ ok: true, posts: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, author: a.view(x.author_id), body: x.body, videoId: x.video_id, at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id })) });
+      const covers = await coversOf(ctx.db, 'space-post', rows.map((x) => x.id));
+      return reply.send({ ok: true, posts: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, author: a.view(x.author_id), ...said(covers, x.id, x.body, x.author_id === m.id), videoId: x.video_id, at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id })) });
     });
     app.post<{ Params: { id: string }; Body: { body?: unknown; videoId?: unknown } }>('/v1/spaces/:id/posts', async (req, reply) => {
       const m = await who(req, reply);
@@ -388,8 +410,10 @@ export function spacesModule(ctx: AppContext) {
       if (offPlatformWords(body)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
       const videoId = typeof req.body?.videoId === 'string' && req.body.videoId ? req.body.videoId : null;
       if (videoId && !(await ctx.db.query("SELECT 1 FROM video_posts WHERE id = $1 AND owner_id = $2 AND status = 'posted' AND deleted_at IS NULL AND removed_at IS NULL", [videoId, m.id])).length) return fail(reply, 'invalid', 'Choose one of your own videos.', { field: 'videoId' });
+      if (await unkind(m.id, body, reply)) return reply;
       const id = newId('spacePost');
       await ctx.db.query('INSERT INTO yuh_space_posts (id, space_id, author_id, body, video_id, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, r.sp.id, m.id, body, videoId, ctx.now().toISOString()]);
+      await markWords(ctx.db, { kind: 'space-post', id, userId: m.id, words: body, now: ctx.now() });
       return reply.send({ ok: true, id });
     });
 
@@ -405,7 +429,8 @@ export function spacesModule(ctx: AppContext) {
         [r.sp.id, mod],
       );
       const a = await authors(rows.map((x) => x.author_id), m.id);
-      return reply.send({ ok: true, discussions: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, title: x.title, author: a.view(x.author_id), at: iso(x.created_at), lastAt: iso(x.last_at), pinned: x.pinned, locked: x.locked, hidden: Boolean(x.hidden_at) })) });
+      const covers = await coversOf(ctx.db, 'space-discussion', rows.map((x) => x.id));
+      return reply.send({ ok: true, discussions: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, ...saidTitle(covers, x.id, x.title, x.author_id === m.id), author: a.view(x.author_id), at: iso(x.created_at), lastAt: iso(x.last_at), pinned: x.pinned, locked: x.locked, hidden: Boolean(x.hidden_at) })) });
     });
     app.post<{ Params: { id: string }; Body: { title?: unknown; body?: unknown } }>('/v1/spaces/:id/discussions', async (req, reply) => {
       const m = await who(req, reply);
@@ -417,9 +442,11 @@ export function spacesModule(ctx: AppContext) {
       if (title.length < 3 || title.length > L.titleMax) return fail(reply, 'invalid', `Give it a title of 3 to ${L.titleMax} characters.`, { field: 'title' });
       if (!body || body.length > L.discussionMax) return fail(reply, 'invalid', `Write up to ${L.discussionMax} characters.`, { field: 'body' });
       if (offPlatformWords(`${title}\n${body}`)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
+      if (await unkind(m.id, `${title}\n${body}`, reply)) return reply;
       const id = newId('discussion');
       const t = ctx.now().toISOString();
       await ctx.db.query('INSERT INTO yuh_space_discussions (id, space_id, author_id, title, body, created_at, last_at) VALUES ($1, $2, $3, $4, $5, $6, $6)', [id, r.sp.id, m.id, title, body, t]);
+      await markWords(ctx.db, { kind: 'space-discussion', id, userId: m.id, words: `${title}\n${body}`, now: ctx.now() });
       return reply.send({ ok: true, id });
     });
     async function discussionIn(spaceId: string, did: string) {
@@ -435,11 +462,12 @@ export function spacesModule(ctx: AppContext) {
       if (!d || (d.hidden_at && !mod)) return fail(reply, 'notFound', 'This discussion is not available.');
       const replies = await ctx.db.query<{ id: string; author_id: string; body: string; created_at: string | Date; hidden_at: string | Date | null }>(`SELECT id, author_id, body, created_at, hidden_at FROM yuh_space_replies WHERE discussion_id = $1 AND ($2 OR hidden_at IS NULL) ORDER BY created_at, id LIMIT 500`, [d.id, mod]);
       const a = await authors([d.author_id, ...replies.map((x) => x.author_id)], m.id);
+      const [top, covers] = [await coversOf(ctx.db, 'space-discussion', [d.id]), await coversOf(ctx.db, 'space-reply', replies.map((x) => x.id))];
       if (a.blocked.has(d.author_id)) return fail(reply, 'notFound', 'This discussion is not available.');
       return reply.send({
         ok: true,
-        discussion: { id: d.id, title: d.title, body: d.body, author: a.view(d.author_id), at: iso(d.created_at), pinned: d.pinned, locked: d.locked, hidden: Boolean(d.hidden_at), yours: d.author_id === m.id },
-        replies: replies.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, author: a.view(x.author_id), body: x.body, at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id })),
+        discussion: { id: d.id, ...saidTitle(top, d.id, d.title, d.author_id === m.id), ...said(top, d.id, d.body, d.author_id === m.id), author: a.view(d.author_id), at: iso(d.created_at), pinned: d.pinned, locked: d.locked, hidden: Boolean(d.hidden_at), yours: d.author_id === m.id },
+        replies: replies.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, author: a.view(x.author_id), ...said(covers, x.id, x.body, x.author_id === m.id), at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id })),
       });
     });
     app.post<{ Params: { id: string; did: string }; Body: { body?: unknown } }>('/v1/spaces/:id/discussions/:did/replies', async (req, reply) => {
@@ -454,10 +482,13 @@ export function spacesModule(ctx: AppContext) {
       const body = cleanText(req.body?.body, L.replyMax);
       if (!body || body.length > L.replyMax) return fail(reply, 'invalid', `Write up to ${L.replyMax} characters.`, { field: 'body' });
       if (offPlatformWords(body)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
+      if (await unkind(m.id, body, reply)) return reply;
       const id = newId('spaceReply');
       const t = ctx.now();
       await ctx.db.query('INSERT INTO yuh_space_replies (id, discussion_id, space_id, author_id, body, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, d.id, r.sp.id, m.id, body, t.toISOString()]);
       await ctx.db.query('UPDATE yuh_space_discussions SET last_at = $2 WHERE id = $1', [d.id, t.toISOString()]);
+      // Held until a person has looked: nobody is called to it.
+      if ((await markWords(ctx.db, { kind: 'space-reply', id, userId: m.id, words: body, now: t }))?.state === 'held') return reply.send({ ok: true, id });
       const wants = (await ctx.db.query<{ notify_discussions: boolean }>('SELECT notify_discussions FROM yuh_space_members WHERE space_id = $1 AND user_id = $2', [r.sp.id, d.author_id]))[0]?.notify_discussions;
       if (wants) await notify(ctx.db, { userId: d.author_id, kind: 'space-reply', subject: d.id, actorId: m.id, link: { spaceId: r.sp.id, discussionId: d.id }, now: t });
       return reply.send({ ok: true, id });
@@ -475,6 +506,8 @@ export function spacesModule(ctx: AppContext) {
       const on = req.body?.on !== false;
       if (!table || !itemId || !['hide', 'pin', 'lock'].includes(action) || (action !== 'hide' && table !== 'yuh_space_discussions')) return fail(reply, 'invalid', 'Choose what to change.');
       const t = ctx.now().toISOString();
+      // What YuhShi took away after a violation isn't a moderator's to put back; an appeal is.
+      if (action === 'hide' && !on && (await ctx.db.query('SELECT 1 FROM decisions WHERE subject_id = $1 AND taken IS NOT NULL AND reversed_at IS NULL', [itemId])).length) return fail(reply, 'forbidden', 'YuhShi took this away because it broke a rule. Its writer can appeal.');
       const done =
         action === 'hide'
           ? await ctx.db.query(`UPDATE ${table} SET hidden_at = $3, hidden_by = $4 WHERE id = $1 AND space_id = $2 RETURNING id`, [itemId, r.sp.id, on ? t : null, on ? m.id : null])

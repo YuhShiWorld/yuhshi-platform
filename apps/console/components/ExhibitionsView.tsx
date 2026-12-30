@@ -79,7 +79,7 @@ function One({ x, onChange, announce, reload }: { x: Item; onChange: (d: Loaded)
             <p className="muted">{k.by ? <Name name={k.by} /> : null}{k.part ? <> · <bdi>{k.part}</bdi></> : null}</p>
             {k.label ? <p dir="auto">Label: {k.label}</p> : <p className="muted">No label</p>}
             {k.about ? <p dir="auto" className="muted">{k.about}</p> : null}
-            <div className="row">{k.pictures.map((p, n) => <img key={p} src={`/internal/v1/exhibitions/pictures/${encodeURIComponent(p)}`} alt={`${k.title}, picture ${n + 1} of ${k.pictures.length}`} loading="lazy" style={{ maxWidth: 'min(100%, 20rem)', height: 'auto', borderRadius: 'var(--yh-card-radius)' }} />)}</div>
+            <div className="row">{k.pictures.map((p, n) => <img key={p} src={`/internal/v1/exhibitions/pictures/${encodeURIComponent(p)}`} alt={`${k.title}, picture ${n + 1} of ${k.pictures.length}`} loading="lazy" className="picture-room" />)}</div>
           </li>
         ))}
       </ol>

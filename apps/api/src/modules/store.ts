@@ -4,6 +4,7 @@
  * network; a connected app links with Sign in with YuhShi (../store/connect.ts). Either way an app gets only what the
  * member switched on, through `useFor` and nothing else: what is never reachable has no name here to ask by.
  */
+import { ruleIn, violate } from '../violations';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { newId, yuhstoreRules as R } from '@yuhshi/contracts';
@@ -846,7 +847,7 @@ export function storeModule(ctx: AppContext) {
       return reply.send({ ok: true, items: await Promise.all(rows.map(async (a) => ({ id: a.id, code: a.code, name: a.live!.name, line: a.live!.line, kind: a.live!.kind, by: by.get(a.owner_id)?.username ?? null, running: await isRunning(ctx.db, a.id), off: Boolean(a.off_at), pick: Boolean(a.picked_at), own: a.owner_id === staffId, reasons: told.filter((t) => t.subject_id === a.id).map((t) => t.reason) }))), reviews });
     });
     // Off for everyone at once: no app can run, every key ends, people who have it are told why, and payments still held go back.
-    app.post<{ Params: { id: string }; Body: { reason?: unknown } }>('/internal/v1/store/apps/:id/off', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { reason?: unknown; rule?: unknown } }>('/internal/v1/store/apps/:id/off', async (req, reply) => {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');
       if (!staffId) return reply;
       const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '';
@@ -855,7 +856,12 @@ export function storeModule(ctx: AppContext) {
       if (!a?.live) return fail(reply, 'notFound', 'There is no such app.');
       if (a.owner_id === staffId) return fail(reply, 'forbidden', 'Someone else must decide on your own app.');
       const now = ctx.now();
-      const refunds = await ctx.db.transaction((tx) => switchAppOff(tx, now, a, reason));
+      // Counted when the reviewer names the rule it breaks (registers/violations.v1.json tracks.selling).
+      const rule = ruleIn(req.body?.rule);
+      const refunds = await ctx.db.transaction(async (tx) => {
+        if (rule) await violate(tx as unknown as Db, { userId: a.owner_id, rule, what: 'app', subjectId: a.id, by: staffId, already: true }, now);
+        return switchAppOff(tx, now, a, reason);
+      });
       return reply.send({ ok: true, refunds });
     });
     app.post<{ Params: { id: string } }>('/internal/v1/store/reviews/:id/remove', async (req, reply) => {

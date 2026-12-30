@@ -41,7 +41,6 @@
  "address": { "schemes": ["rtmp:", "rtmps:"], "serverMaxChars": 300, "keyMaxChars": 500, "nameMaxChars": 40 },
  "waitsFor": [
   "roomServer: YuhShi's room server and its recorder, as for YuhPub",
-  "Google's and Meta's review of YuhShi's app for live video; stream addresses work without them",
-  "a public page for a YuhPub on yuhshi.com, before a \"Live on YuhShi now\" post can link to one"
+  "Google's and Meta's review of YuhShi's app for live video; stream addresses work without them"
  ]
 }

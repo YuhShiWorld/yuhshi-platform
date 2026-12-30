@@ -1962,4 +1962,24 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pub_people_reacted ON pub_people (stream_id, reacted_at) WHERE reacted_at IS NOT NULL;
     `,
   },
+  {
+    // Reactions in YuhEvents, YuhSpace rooms, live classes and YuhExplore sessions: each person's newest, for seconds.
+    id: 'm5_045_room_reactions',
+    sql: `
+      CREATE TABLE room_reactions (
+        room text NOT NULL,
+        room_id text NOT NULL,
+        user_id text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        reaction text NOT NULL,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (room, room_id, user_id)
+      );
+      CREATE TABLE room_reactions_off (
+        room text NOT NULL,
+        room_id text NOT NULL,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (room, room_id)
+      );
+    `,
+  },
 ];

@@ -87,7 +87,9 @@ self.addEventListener('push', (e) => {
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;
     const heard = a.silent ? false : await rung(pages, a.group, a.kind);
-    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: a.plain ? '/alerts/plain-192.png' : '/alerts/icon-192.png', badge: a.plain ? '/alerts/plain-badge.png' : '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
+    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: a.plain ? '/alerts/plain-192.png' : '/alerts/icon-192.png', badge: a.plain ? '/alerts/plain-badge.png' : '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : a.again ? { renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
+    // A plain dot on the icon, never a number, while nobody has YuhShi open. Opening YuhShi takes it away or keeps it.
+    if (!a.noDot && !pages.length && self.navigator.setAppBadge) await self.navigator.setAppBadge().catch(() => undefined);
     // It stopped ringing: said for a moment, then gone. A missed call takes this place and stays.
     if (a.ring === 'off') {
       await new Promise((go) => setTimeout(go, 4000));
@@ -124,6 +126,13 @@ self.addEventListener('notificationclick', (e) => {
   let { url } = e.notification.data || {};
   e.waitUntil((async () => {
     let more = '';
+    // An alarm the person set: whatever is tapped stops it here and on every device; Again in 5 minutes puts it off.
+    if (ring === 'on' && id.startsWith('alarm:')) {
+      (await shown()).forEach((p) => p.postMessage({ yuhshi: 'ring-over' }));
+      const r = await fetch('/v1/me/alarms/stop', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'yuhshi-request': '1' }, body: JSON.stringify({ id, lang, ...(e.action === 'later' ? { later: true } : {}) }) }).catch(() => null);
+      // Without internet YuhShi opens, where it can be stopped too.
+      if (e.action && r && r.ok) return;
+    } else
     // A ringing call. Decline needs no screen; Answer opens YuhShi, which answers at once.
     if (ring === 'on') {
       const call = id.slice(5);
@@ -135,7 +144,7 @@ self.addEventListener('notificationclick', (e) => {
       if (e.action === 'answer') url = `/?answer=${encodeURIComponent(call)}`;
     }
     // A button that needs no screen: done here with this device's own sign-in, and a quiet line says what was done.
-    if (e.action && e.action !== 'join' && e.action !== 'answer') {
+    if (e.action && e.action !== 'join' && e.action !== 'answer' && !id.startsWith('alarm:')) {
       const did = await act(id, e.action, lang);
       if (did) {
         const undo = did.undo && e.notification.data.undo && ((self.Notification && self.Notification.maxActions) || 0) > 0;

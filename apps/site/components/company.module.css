@@ -19,3 +19,7 @@
 .stage img { max-width: 100%; height: auto; }
 .links { display: flex; flex-wrap: wrap; gap: 0 var(--yh-space-lg); }
 .links a { display: inline-flex; align-items: center; min-height: var(--yh-control-height); }
+.swatches { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.swatches > li { min-width: 0; display: flex; gap: var(--yh-space-md); align-items: center; }
+.swatches h3, .swatches p { margin: 0; }
+.swatch { flex: none; width: 4rem; height: 4rem; border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); }

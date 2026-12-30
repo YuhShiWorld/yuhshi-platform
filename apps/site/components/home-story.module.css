@@ -1,0 +1,24 @@
+/* The home page's example of a YuhShi and the passport's map. */
+.story { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-xl); max-width: 44rem; width: 100%; }
+.turns { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-space-lg); }
+.turns > li { display: grid; gap: var(--yh-space-xs); max-width: min(100%, 26rem); min-width: 0; }
+.me { justify-self: start; }
+.them { justify-self: end; }
+.who { color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); }
+.who strong { color: var(--yh-text-primary); }
+.words { padding: var(--yh-space-md) var(--yh-space-lg); border-radius: var(--yh-card-radius); overflow-wrap: anywhere; }
+.me .words { background: var(--yh-background-secondary); }
+.them .words { background: var(--yh-brand-fill); color: var(--yh-brand-on-fill); }
+.stamps { display: flex; flex-wrap: wrap; gap: var(--yh-space-lg); align-items: center; justify-content: space-between; }
+.stamps > p { flex: 1 1 min(100%, 14rem); min-width: 0; }
+.pair { display: flex; flex-wrap: wrap; gap: var(--yh-space-md); }
+.pair svg { display: block; width: 6.5rem; height: 6.5rem; }
+.map { width: 100%; max-width: 64rem; margin-inline: auto; direction: ltr; }
+.map svg { display: block; width: 100%; height: auto; }
+.rest { stroke: var(--yh-border-control); stroke-width: 1.45; opacity: 0.55; }
+.lit path { stroke: var(--yh-brand-text); stroke-width: 1.9; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] :is(.turns > li, .stamps, .lit) { transition: opacity var(--yh-motion-panel) ease-out, transform var(--yh-motion-panel) ease-out; transition-delay: calc(var(--n) * 450ms); }
+  [data-reveal='wait'] :is(.turns > li, .stamps) { opacity: 0; transform: translateY(0.75rem); }
+  [data-reveal='wait'] .lit { opacity: 0; transform: scale(0.6); }
+}

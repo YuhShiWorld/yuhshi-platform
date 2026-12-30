@@ -19,7 +19,7 @@ function AdCard({ a, lang }: { a: LibraryAd; lang: string }) {
   const places = placeWords(a.places);
   return (
     <article className="blog-card" data-part="card" lang={a.lang}>
-      {a.picture ? <img src={`/api/ads/${a.id}`} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: 'auto', borderRadius: 'var(--yh-card-radius)' }} /> : null}
+      {a.picture ? <img src={`/api/ads/${a.id}`} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: 'auto', aspectRatio: 'auto 16 / 9', borderRadius: 'var(--yh-card-radius)' }} /> : null}
       <p className="blog-meta"><strong><bdi>{a.by}</bdi></strong> · {formatWord(a.format)}</p>
       {a.headline ? <h3 dir="auto">{a.headline}</h3> : null}
       {a.words ? <p dir="auto">{a.words}</p> : null}

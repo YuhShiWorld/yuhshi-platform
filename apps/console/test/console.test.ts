@@ -116,7 +116,8 @@ describe('safety review (W4.3)', () => {
     const { safety } = await import('@yuhshi/registers');
     expect(Object.keys(OUTCOME_LABEL).sort()).toEqual(safety.outcomes.map((o) => o.id).sort());
     const src = (await import('node:fs')).readFileSync(new URL('../components/SafetyView.tsx', import.meta.url), 'utf8');
-    expect(src).toMatch(/safety\.guidelines\.map/);
+    expect(src).toContain('<RuleSelect');
+    expect((await import('node:fs')).readFileSync(new URL('../components/RuleCounts.tsx', import.meta.url), 'utf8')).toMatch(/safety\.guidelines\.map/);
     expect(src).not.toMatch(/<textarea|type="text"/);
   });
 

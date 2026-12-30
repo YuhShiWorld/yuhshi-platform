@@ -1,11 +1,12 @@
 import { CouldntLoad, useLoaded } from './CouldntLoad';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import now from '../../../../registers/now.v1.json';
 import type { WordKey } from '@yuhshi/i18n';
 import { newId } from '@yuhshi/contracts';
 import { cultureNotesIn } from '@yuhshi/registers/translation';
 import { radius, space, touchTarget } from '@yuhshi/tokens';
-import { Button, Check, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { Button, Check, Choice, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { Padded } from './Chrome';
@@ -102,6 +103,52 @@ export function TapAWord({ original, from, to }: { original: string; from: strin
 }
 
 type Phrase = { id: string; original: string; from: string; meaning: string; to: string; note: string | null };
+
+/** One useful sentence: tap to hear it with the device's own voice, with what it means in the reader's language. In calls and in the Phrasebook. */
+export function SaidPhrase({ line, lang, meaning }: { line: string; lang: string; meaning: string }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  // The phrase is read in its own direction, and stands over its meaning on the reader's side.
+  const dir = { writingDirection: lang === 'ar' ? 'rtl' : 'ltr', textAlign: w.dir === 'rtl' ? 'right' : 'left' } as const;
+  const say = () => {
+    if (Platform.OS !== 'web' || typeof speechSynthesis === 'undefined') return;
+    const u = new SpeechSynthesisUtterance(line);
+    u.lang = lang;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  };
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${line}. ${meaning}`} onPress={say} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm }}>
+      <Icon name="pronounce" color={colors.brand.text} />
+      <View style={{ flex: 1 }}>
+        <Text variant="label.control" style={dir} {...({ lang } as object)}>{line}</Text>
+        <Text variant="meta.footnote" tone="secondary">{meaning}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const USEFUL = now.phrasebook;
+/** Useful sentences, on the device and without a connection: the same ones calls offer (registers/now.v1.json phrasebook). */
+export function UsefulPhrases() {
+  const { w } = useApp();
+  const others = (Object.keys(USEFUL.languages) as (keyof typeof USEFUL.languages)[]).filter((l) => l !== w.lang);
+  const [lang, setLang] = useState(others[0]!);
+  return (
+    <View style={{ paddingTop: space.lg }} testID="useful-phrases">
+      <Padded>
+        <View style={{ gap: space.sm }}>
+          <Text variant="heading.section" accessibilityRole="header">{w.t('phrases.useful')}</Text>
+          <Choice label={w.t('phrases.language')} value={lang} onChange={setLang} options={others.map((l) => ({ value: l, label: languageLabel(l, w.lang) }))} testID="useful-language" flush />
+          <View>
+            {USEFUL.languages[lang].map((line, i) => <SaidPhrase key={`${lang}-${i}`} line={line} lang={lang} meaning={w.t(`now.phrase.${USEFUL.ids[i]}` as WordKey)} />)}
+          </View>
+          <Text variant="meta.footnote" tone="secondary">{w.t('phrases.tapToHear')}</Text>
+        </View>
+      </Padded>
+    </View>
+  );
+}
 
 /** My phrases, at the top of the Phrasebook: what the person saved from translations, newest first. */
 export function MyPhrases() {

@@ -18,6 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import sync_playwright
 
+from shot import whole
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-site-m3'
 os.makedirs(OUT, exist_ok=True)
@@ -144,7 +146,7 @@ try:
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
                 if ('noindex' in robots) != (name in ('service', 'item-closed', 'licence', 'licence-own', 'licence-none')):
                     problems = [*problems, f'robots says {robots!r}']
-                pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
+                whole(pg, os.path.join(OUT, tag + '.png'))
                 if problems or errs:
                     report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
                 c.close()

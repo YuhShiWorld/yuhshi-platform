@@ -10,6 +10,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+from shot import whole
+
 BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-m3'
 os.makedirs(OUT, exist_ok=True)
@@ -69,7 +71,16 @@ JOB = {'id': 'wjb_1', 'title': 'Logos with a story', 'brief': 'A logo for my bak
 BASIC = {'ok': True, 'lines': [{'country': 'NG', 'way': 'dial', 'number': '*384*98*2210#', 'partner': 'africas-talking', 'cost': 'free'}, {'country': 'CI', 'way': 'text', 'number': '+2250700000000', 'partner': 'africas-talking', 'cost': 'usual'}],
          'addresses': [{'partner': 'africas-talking', 'way': 'dial', 'url': 'https://api.yuhshi.com/webhooks/africas-talking/basic/dial?key=sample-key-only-for-this-check'}, {'partner': 'infobip', 'way': 'text', 'url': 'https://api.yuhshi.com/webhooks/infobip/basic/text?key=sample-key-only-for-this-check'}],
          'totals': {'linked': 128, 'daily': None}, 'waitsFor': ['a dial code, a text number or a call number for each country, put in here']}
-STATES = [('m3-basic-phones', 'Basic phones', 'addresses'), ('m3-basic-phones-empty', 'Basic phones', 'empty'), ('m3-basic-phones-error', 'Basic phones', 'error'),
+# The safety desk (registers/violations.v1.json): accounts to close, words that may hurt, reports with what follows.
+BRINGS = {'outcome': 'limit', 'days': 3, 'limits': ['comments'], 'more': {'limits': ['live', 'messages'], 'days': 7}, 'closing': False, 'number': 3, 'track': 'community'}
+AMARA = {'userId': 'usr_1', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': LONG}
+WORDS = [
+    {'kind': 'comment', 'id': 'cmt_1', 'rule': 'T1', 'guideline': 'no-threats', 'level': 3, 'held': True, 'words': 'I will find you and hurt you, just wait until Friday', 'at': '2026-12-02T07:00:00.000Z', 'overdue': True, 'person': AMARA, 'brings': BRINGS},
+    {'kind': 'kin-post', 'id': 'kpo_1', 'rule': 'B1', 'guideline': 'no-harassment', 'level': 2, 'held': False, 'words': 'You are such an idiot', 'at': '2026-12-02T08:00:00.000Z', 'overdue': False, 'person': {'userId': 'usr_2', 'displayName': 'Kofi', 'username': 'kofi.b'}, 'brings': {**BRINGS, 'outcome': 'warning', 'days': 7, 'limits': [], 'more': None, 'number': 1}}]
+CLOSINGS = [{'id': 'dcs_1', 'rule': 'never-allowed', 'what': 'post', 'askedAt': '2026-12-02T06:00:00.000Z', 'earlier': 4, 'person': AMARA}]
+REPORTED = [{'id': 'rpt_1', 'queue': 'urgent', 'reason': 'threat', 'subjectKind': 'comment', 'subjectId': 'cmt_9', 'words': 'Watch your back, I know where you live', 'note': 'He writes this under every video of mine.', 'from': None, 'reportedAt': '2026-12-02T07:00:00.000Z', 'overdue': True, 'person': {**AMARA, 'earlierDecisions': 2, 'counts': {'community': 2}}}]
+STATES = [('m3-safety-desk', 'Reports', 'desk'),
+          ('m3-basic-phones', 'Basic phones', 'addresses'), ('m3-basic-phones-empty', 'Basic phones', 'empty'), ('m3-basic-phones-error', 'Basic phones', 'error'),
           ('m3-market', 'YuhMarket', None), ('m3-market-empty', 'YuhMarket', 'empty'), ('m3-market-error', 'YuhMarket', 'error'), ('m3-market-refused', 'YuhMarket', 'refused'),
           ('m3-market-safety', 'YuhMarket safety', None), ('m3-market-safety-empty', 'YuhMarket safety', 'empty'), ('m3-market-safety-find', 'YuhMarket safety', 'find'),
           ('m3-store', 'YuhStore', None), ('m3-store-empty', 'YuhStore', 'empty'), ('m3-store-error', 'YuhStore', 'error'), ('m3-store-try', 'YuhStore', 'try'), ('m3-store-safety', 'YuhStore safety', None), ('m3-store-safety-find', 'YuhStore safety', 'find'),
@@ -90,6 +101,8 @@ def handler(state):
             return route.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><title>PhraseQuest</title><body style="font:18px system-ui;background:#EEF0FF;padding:20px"><h1>PhraseQuest</h1><p>What does “Medaase” mean?</p>')
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_1', 'connectors': []})
+        if '/internal/v1/safety' in url and state == 'desk':
+            return send(200, {'ok': True, 'brings': {'no-threats': BRINGS}} if url.endswith('/brings') else {'ok': True, 'items': WORDS if url.endswith('/words') else CLOSINGS if url.endswith('/closings') else REPORTED})
         if '/internal/v1/basic-phones' in url and state != 'error':
             return send(200, {**BASIC, 'lines': []} if state == 'empty' else BASIC)
         if '/internal/v1/basic-phones' not in url and '/internal/v1/market' not in url and '/internal/v1/store' not in url and '/internal/v1/work' not in url:
@@ -128,6 +141,14 @@ with sync_playwright() as p:
             page.wait_for_timeout(400)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
+            if state == 'desk':
+                if page.get_by_text('just wait until Friday').count():
+                    errors.append('hurtful words show before the reviewer opens them')
+                page.get_by_role('button', name='Show the words').first.click()
+                page.get_by_role('button', name='It’s fine').last.click()
+                page.get_by_role('radio', name='It breaks a rule').check()
+                page.get_by_label('Community Guidelines rule').select_option('no-threats')
+                page.get_by_test_id('brings-rpt_1').wait_for()
             if state == 'refused':
                 page.get_by_role('button', name='Approve', exact=True).first.click()
                 page.get_by_role('alert').first.wait_for()
@@ -145,7 +166,7 @@ with sync_playwright() as p:
                 page.wait_for_timeout(300)
             problems = page.evaluate(CHECK.replace('#root *', 'body *'))
             tag = f'{name}-{width}-{scheme}-{d}' + (f'-x{zoom}' if zoom != 1 else '')
-            page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
+            whole(page, os.path.join(OUT, tag + '.png'))
             errs = [e for e in errors if 'Failed to load resource' not in e]
             if problems or errs:
                 report.append({'state': tag, 'problems': problems, 'console': errs[:3]})

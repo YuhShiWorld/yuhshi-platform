@@ -1,6 +1,6 @@
 /** NOTICE part 2: dates kept on the device, what a phone schedules, and the address each one opens. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { holdKey, type Coming } from '@yuhshi/registers/notice';
+import { holdKey, notice, type Alarm, type Coming } from '@yuhshi/registers/notice';
 import type { Platform } from '../src/platform';
 
 const tasks = new Map<string, (x: { data: unknown; error: null }) => Promise<void>>();
@@ -15,6 +15,8 @@ vi.mock('expo-notifications', () => ({
   dismissNotificationAsync: async (id: string) => void screen.splice(screen.findIndex((n) => n.request.identifier === id), 1),
   dismissAllNotificationsAsync: async () => undefined,
   scheduleNotificationAsync: async (n: (typeof phone.scheduled)[number]) => { if (phone.scheduled.length >= phone.most) throw new Error('full'); phone.scheduled.push(n); },
+  getAllScheduledNotificationsAsync: async () => [...phone.scheduled],
+  cancelScheduledNotificationAsync: async (id: string) => { phone.scheduled = phone.scheduled.filter((n) => n.identifier !== id); },
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
 const native = await import('../src/push.native');
@@ -66,10 +68,27 @@ describe('dates kept on the device', () => {
   });
 });
 
+describe('an alarm on a phone', () => {
+  const alarm: Alarm = { kind: 'event', subject: 'yev_1', minutes: 10, at: new Date(Date.now() + H).toISOString(), starts: new Date(Date.now() + 1.2 * H).toISOString(), title: "Kofi's event is coming up", open: { event: 'yev_1' } };
+  it('rings once a minute as an alarm, before any date takes the room, until it is stopped here or elsewhere', async () => {
+    expect(await native.keepComing([date(1)], 'quiet', [alarm])).toMatchObject({ alarms: [alarm] });
+    const mine = phone.scheduled.filter((n) => n.identifier.startsWith('alarm:event:yev_1:'));
+    expect(mine).toHaveLength(notice.alarm.ringMinutes);
+    expect(mine[0]).toMatchObject({ content: { sound: 'default', categoryIdentifier: 'yuhshi_stop_later' }, trigger: { channelId: 'yuhshi-alarm' } });
+    await native.dropAlarm('alarm:event:yev_1');
+    expect(phone.scheduled.map((n) => n.identifier.slice(0, 6))).toEqual(['coming']);
+  });
+  it('is left to YuhShi when the phone has no room for all of it', async () => {
+    phone.most = 3;
+    expect(await native.keepComing([], 'device', [alarm])).toEqual({ dates: [], alarms: [] });
+    expect(phone.scheduled).toEqual([]);
+  });
+});
+
 describe('a phone', () => {
   it('rings them itself, on the chosen sound’s channel, and says which it keeps', async () => {
     const list = [date(1), date(2, { course: 'crs/1' })];
-    expect(await native.keepComing(list, 'vibrate')).toEqual(list);
+    expect(await native.keepComing(list, 'vibrate')).toEqual({ dates: list, alarms: [] });
     expect(phone.scheduled[0]).toMatchObject({ identifier: `coming:${list[0]!.id}`, content: { title: list[0]!.title, sound: false }, trigger: { type: 'date', channelId: 'yuhshi-vibrate' } });
     expect(phone.scheduled[1]!.content.data.url).toBe('/coming/course/crs%2F1');
     // Set again each time, so one that was cancelled is gone.
@@ -78,10 +97,10 @@ describe('a phone', () => {
   });
   it('keeps none with alerts off, and only as many as the phone holds', async () => {
     phone.granted = false;
-    expect(await native.keepComing([date(1)], 'device')).toEqual([]);
+    expect(await native.keepComing([date(1)], 'device')).toEqual({ dates: [], alarms: [] });
     phone.granted = true;
     phone.most = 1;
-    expect(await native.keepComing([date(1), date(2)], 'device')).toHaveLength(1);
+    expect((await native.keepComing([date(1), date(2)], 'device')).dates).toHaveLength(1);
     await native.pushOff();
     expect(phone.scheduled).toEqual([]);
   });

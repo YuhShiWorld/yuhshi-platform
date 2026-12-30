@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "source": "Address Framework (owner, 2026-12-09: \"Approve\"): legal pages under /legal with dated past versions. Drafts for counsel: Community Guidelines, Terms and Privacy Policy.",
+ "rule": "A document is shown only once YuhShi's lawyer has approved it and its day has come (inForce). Until then its page says so and gives the points in short, taken from what is built. A version people agreed to is never changed or taken away: a new one gets its own day, says what changed, and the old one keeps its address. English is binding.",
+ "tellDaysBefore": 30,
+ "documents": [
+  { "id": "terms", "path": "/legal/terms", "inForce": [] },
+  { "id": "privacy", "path": "/legal/privacy", "inForce": [] },
+  { "id": "guidelines", "path": "/legal/guidelines", "inForce": [] }
+ ],
+ "versionIs": "{ from: YYYY-MM-DD, approvedBy, approvedOn, changed: [what changed in plain words] }, with its words in apps/site/content/legal/{id}/{from}.md"
+}

@@ -150,7 +150,7 @@ export function SurveyEdit({ nav, kind = 'survey' }: { nav: Navigate; /** A user
               {s?.pictures.length ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
                   {s.pictures.map((p, i) => (
-                    <View key={p.id} style={{ width: parts.talent.thumb, gap: space.xs }}>
+                    <View key={p.id} style={{ minWidth: parts.talent.thumb, maxWidth: parts.talent.thumb * 1.5, gap: space.xs }}>
                       <View accessible accessibilityRole="image" accessibilityLabel={w.t('work.example', { n: w.number(i + 1), total: w.number(s.pictures.length) })} style={{ aspectRatio: p.width / p.height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }}><PictureImage path={`/v1/surveys/${s.id}/pictures/${p.id}?w=320`} /></View>
                       {p.status === 'shown' ? null : <Text variant="meta.footnote" tone="secondary">{w.t('thumbnail.checking')}</Text>}
                       <Button size="sm" variant="secondary" label={w.t('common.remove')} accessibilityLabel={w.t('market.removePicture', { n: w.number(i + 1) })} disabled={busy !== null} onPress={() => run('drop', async () => void took(await session.api.del<{ survey: SurveyDraft }>(`/v1/surveys/${s.id}/pictures/${p.id}`)))} testID={`survey-picture-${i}-remove`} />

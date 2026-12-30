@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { coverOf, coversOf, markWords, wordsRefused, type Cover } from '../public-words';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
@@ -50,12 +51,19 @@ async function feedRows(db: Db, me: string, groupId: string, blocked: readonly s
   if (want && !rows.some((r) => r.id === want)) rows.push(...(await db.query<PostRow>(sql('AND p.id = $4'), [groupId, blocked, reported, want])));
   return rows;
 }
+/** The words with their cover; nothing of what is gone, or held from everyone but its writer. */
+function said(body: string, gone: boolean, cover: Cover | undefined, mine: boolean): { body: string; kindWords?: Cover } {
+  if (gone) return { body: '' };
+  const { hide, ...kind } = coverOf(cover, mine);
+  return { body: hide ? '' : body, ...kind };
+}
 export async function kinFeed(ctx: AppContext, me: string, groupId: string, want: string | null) {
   const now = ctx.now();
   const rows = await feedRows(ctx.db, me, groupId, [...(await blockedWith(ctx.db, me))], want);
   const found = await people(ctx.db, [...new Set(rows.filter((r) => !r.gone).map((r) => r.author_id))], now);
+  const covers = await coversOf(ctx.db, 'kin-post', rows.map((r) => r.id));
   return {
-    posts: rows.map((r) => ({ id: r.id, author: r.gone ? null : person(found, r.author_id), body: r.gone ? '' : r.body, at: iso(r.created_at), yours: r.author_id === me, removed: r.gone, replies: Number(r.replies) })),
+    posts: rows.map((r) => ({ id: r.id, author: r.gone ? null : person(found, r.author_id), ...said(r.body, r.gone, covers.get(r.id), r.author_id === me), at: iso(r.created_at), yours: r.author_id === me, removed: r.gone, replies: Number(r.replies) })),
     // YuhShi speaks here, never one of its staff: who wrote it is only in the Console.
     announcements: (await newsOf(ctx.db, groupId, now)).map((n) => ({ id: n.id, body: n.body, at: iso(n.decided_at) })),
   };
@@ -98,7 +106,8 @@ export function kinTalkModule(ctx: AppContext) {
       if (!x) return reply;
       const { rows, more } = await repliesOf(x.me, x.p!.id, x.blocked, isId(req.query.before, 'kinReply') ? req.query.before : null);
       const found = await people(db, [...new Set(rows.flatMap((r) => (r.to_author ? [r.author_id, r.to_author] : [r.author_id])))], ctx.now());
-      return reply.send({ ok: true, more, replies: rows.map((r) => ({ id: r.id, author: person(found, r.author_id), replyTo: r.to_author ? person(found, r.to_author) : null, body: r.body, at: iso(r.created_at), yours: r.author_id === x.me })) });
+      const covers = await coversOf(db, 'kin-reply', rows.map((r) => r.id));
+      return reply.send({ ok: true, more, replies: rows.map((r) => ({ id: r.id, author: person(found, r.author_id), replyTo: r.to_author ? person(found, r.to_author) : null, ...said(r.body, false, covers.get(r.id), r.author_id === x.me), at: iso(r.created_at), yours: r.author_id === x.me })) });
     });
     app.post<{ Params: { id: string; pid: string }; Body: { body?: unknown; to?: unknown } }>('/v1/kin/:id/posts/:pid/replies', async (req, reply) => {
       const x = await at(req, reply);
@@ -111,8 +120,12 @@ export function kinTalkModule(ctx: AppContext) {
       if (req.body?.to && !to) return fail(reply, 'notFound', 'This reply is not available any more.');
       // A removed post takes no new answers of its own; the people already talking under it may go on.
       if (x.p!.gone && !to) return fail(reply, 'notFound', GONE);
+      const unkind = await wordsRefused(db, x.me, body, ctx.now());
+      if (unkind) return fail(reply, 'forbidden', unkind, { field: 'body' });
       const id = newId('kinReply');
       await db.query('INSERT INTO kin_replies (id, post_id, author_id, to_id, body, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, x.p!.id, x.me, to?.id ?? null, body, ctx.now().toISOString()]);
+      // Held until a person has looked: nobody is called to it.
+      if ((await markWords(db, { kind: 'kin-reply', id, userId: x.me, words: body, now: ctx.now() }))?.state === 'held') return reply.send({ ok: true, id });
       for (const who of new Set([...(x.p!.gone ? [] : [x.p!.author_id]), ...(to ? [to.author_id] : [])])) await tell(ctx, x.g, x.p!.id, x.me, who);
       return reply.send({ ok: true, id });
     });
@@ -125,7 +138,7 @@ export function kinTalkModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
     // In the reader's language: what is on the page, or one post's answers.
-    const said = async (reply: FastifyReply, me: string, to: unknown, words: Words[]) => {
+    const translated = async (reply: FastifyReply, me: string, to: unknown, words: Words[]) => {
       const lang = readLang(to);
       if (!lang) return fail(reply, 'invalid', 'Say which language to show.');
       const out = [];
@@ -136,15 +149,20 @@ export function kinTalkModule(ctx: AppContext) {
     app.post<{ Params: { id: string }; Body: { to?: unknown } }>('/v1/kin/:id/translate', async (req, reply) => {
       const x = await at(req, reply);
       if (!x) return reply;
-      const rows = (await feedRows(db, x.me, x.g.id, x.blocked, null)).filter((r) => !r.gone);
-      return said(reply, x.me, req.body?.to, [...(await newsOf(db, x.g.id, ctx.now())).map((n) => words(n.id, n.made_by, n.body)), ...rows.map((r) => words(r.id, r.author_id, r.body))]);
+      const all = (await feedRows(db, x.me, x.g.id, x.blocked, null)).filter((r) => !r.gone);
+      const covers = await coversOf(db, 'kin-post', all.map((r) => r.id));
+      const rows = all.filter((r) => !coverOf(covers.get(r.id), r.author_id === x.me).hide);
+      return translated(reply, x.me, req.body?.to, [...(await newsOf(db, x.g.id, ctx.now())).map((n) => words(n.id, n.made_by, n.body)), ...rows.map((r) => words(r.id, r.author_id, r.body))]);
     });
     app.post<{ Params: { id: string; pid: string }; Body: { to?: unknown } }>('/v1/kin/:id/posts/:pid/translate', async (req, reply) => {
       const x = await at(req, reply);
       if (!x) return reply;
       // The post too: one a notice opened can be older than the page.
-      const post = x.p!.gone ? [] : [words(x.p!.id, x.p!.author_id, x.p!.body)];
-      return said(reply, x.me, req.body?.to, [...post, ...(await repliesOf(x.me, x.p!.id, x.blocked, null)).rows.map((r) => words(r.id, r.author_id, r.body))]);
+      const held = await coversOf(db, 'kin-post', [x.p!.id]);
+      const rows = (await repliesOf(x.me, x.p!.id, x.blocked, null)).rows;
+      const covers = await coversOf(db, 'kin-reply', rows.map((r) => r.id));
+      const post = x.p!.gone || coverOf(held.get(x.p!.id), x.p!.author_id === x.me).hide ? [] : [words(x.p!.id, x.p!.author_id, x.p!.body)];
+      return translated(reply, x.me, req.body?.to, [...post, ...rows.filter((r) => !coverOf(covers.get(r.id), r.author_id === x.me).hide).map((r) => words(r.id, r.author_id, r.body))]);
     });
 
     // Staff: the content team writes what YuhShi announces, someone else of it approves; the safety team hides a reply.

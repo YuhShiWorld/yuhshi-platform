@@ -586,7 +586,7 @@ def moments(st):
     party = None
     if st.startswith('m4-party-') and x != 'choose':
         party = {'id': 'vid_p1', 'title': 'Kente from thread to cloth: a morning with the weavers of Bonwire', 'seconds': 540, 'wide': True, 'by': 'Kofi Boateng', 'may': x != 'cannot', 'aspect': 16 / 9, 'copies': {'main': {'bytes': 42_000_000, 'height': 720}, 'small': None}, 'captions': None, 'loudness': None, 'playing': False, 'at': 1.5}
-    return {'ok': True, 'youAreHost': host, 'ask': ask, 'party': party}
+    return {'ok': True, 'youAreHost': host, 'ask': ask, 'party': party, 'reactions': {'on': True, 'list': []}}
 
 
 def live_answer(st, path):
@@ -803,7 +803,7 @@ def kin(page, tid, x):
 def answer(api, method, path, req):
     if path.startswith('/v1/live/space/'):
         st = getattr(api, 'setup', None) or ''
-        return 200, {'ok': True, 'youAreHost': st == 'space-room-host', 'ask': None, 'party': None}
+        return 200, {'ok': True, 'youAreHost': st == 'space-room-host', 'ask': None, 'party': None, 'reactions': {'on': True, 'list': []}}
     st = getattr(api, 'setup', None) or ''
     if st.startswith(('m4-ask-', 'm4-party-')):
         api.age = 'done'
@@ -811,7 +811,7 @@ def answer(api, method, path, req):
         if got:
             return got
     elif path.startswith('/v1/live/'):
-        return 200, {'ok': True, 'youAreHost': False, 'ask': None, 'party': None}
+        return 200, {'ok': True, 'youAreHost': False, 'ask': None, 'party': None, 'reactions': {'on': True, 'list': []}}
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
     if st.startswith('m4-') and st not in ('m4-learn-teaching', 'm4-invite-age', 'm4-group-age'):
         api.age = 'done'
@@ -1017,7 +1017,10 @@ def prepare(page, setup):
         path, _said, there = DOORS[setup[len('m4-door-'):]]
         # l20.py has loaded the page again by now, and a shared address opens its thing once: opened afresh, as a tap on the link does.
         if setup in ('m4-door-gone', 'm4-door-failed', 'm4-door-person'):
-            page.goto('/'.join(page.url.split('/')[:3]) + path)
+            home = '/'.join(page.url.split('/')[:3])
+            # From a plain file first: WebKit dropped the new address once while the old page was still writing its own.
+            page.goto(home + '/metadata.json')
+            page.goto(home + path)
         at = tid(there).first
         at.wait_for()
         return at.scroll_into_view_if_needed()

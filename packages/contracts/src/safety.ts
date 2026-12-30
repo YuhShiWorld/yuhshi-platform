@@ -64,4 +64,40 @@ export interface DecisionAboutMe {
   until?: string | undefined;
   appealUntil: string;
   appeal?: AppealView | undefined;
+  /** Which count it is part of and its number there; none when it doesn't count (registers/violations.v1.json). */
+  track?: string | undefined;
+  number?: number | undefined;
+  /** Counts now: not reversed, not cleared by the lesson, within 12 months. */
+  counting?: boolean | undefined;
+  /** The kind of thing it was: a comment, a post, an ad. */
+  what?: string | undefined;
+  /** The person's own words or title, to know which thing it is. */
+  its?: string | undefined;
+  /** It was taken away. */
+  taken?: boolean | undefined;
+  /** What is switched off, and a serious rule's own things for their own time. */
+  limits?: string[] | undefined;
+  more?: { limits: string[]; until: string } | undefined;
+  /** The business it belongs to, for ads. */
+  org?: string | undefined;
+  /** A second person is looking at closing the account. */
+  closing?: boolean | undefined;
+  reversed?: boolean | undefined;
+  seen?: boolean | undefined;
+  learned?: boolean | undefined;
+  /** The short lesson can clear it. */
+  lesson?: boolean | undefined;
+  /** What another violation on the same count would bring. */
+  next?: { outcome: string; days: number | null; limits: string[] | null; closing: boolean } | undefined;
+}
+
+/** How someone's account stands: only they see it. */
+export interface AccountStatus {
+  standing: 'good' | 'warned' | 'limited' | 'risk' | 'paused' | 'closed';
+  decisions: DecisionAboutMe[];
+  /** What is switched off now and until when (null: until an appeal). */
+  off: Array<{ feature: string; until: string | null; org?: string | undefined; decisionId: string }>;
+  counts: Record<string, number>;
+  /** The whole account is stopped. */
+  limit: { outcome: string; until: string | null } | null;
 }

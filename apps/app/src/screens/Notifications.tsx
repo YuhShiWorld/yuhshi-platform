@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { PluralKey, WordKey } from '@yuhshi/i18n';
 import { watchPub } from '../calls/pub';
-import { notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
+import { alwaysTold, notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
 import type { AlertAction } from '@yuhshi/registers/push';
 import { borderWidth, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, IconButton, NewSpark, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
@@ -22,6 +22,7 @@ import { heardNotices, onUnread, setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
+import { QuietHour } from '../components/QuietHour';
 import { NoticeTop } from '../components/NoticeTop';
 import { groupOf, type NoticeGroup } from '@yuhshi/registers/notice';
 import { NoticeMore } from '../components/NoticeMore';
@@ -52,7 +53,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; /** What waits because of one cause. */ held?: Note[]; link: { part?: string; back?: string; needs?: boolean; chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null; /** It comes back on Wi-Fi. */ remindWifi?: boolean };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { 'licence-moved': 'pay-receipt', 'keep-ask': 'add', 'keep-yes': 'check', 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { violation: 'safety', 'appeal-answered': 'mutual-yes', 'limit-over': 'check', 'words-cleared': 'check', 'licence-moved': 'pay-receipt', 'keep-ask': 'add', 'keep-yes': 'check', 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
@@ -124,6 +125,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if ((n.kind === 'support' || n.kind === 'support-joined') && n.link.supportId) openCase(nav, n.link.supportId);
     // A new sign-in or a recovery: where that device can be signed out.
     else if (n.kind === 'new-sign-in' || n.kind === 'account-recovered') nav.open('settings.security');
+    // A decision about something of theirs, an appeal answered or a limit over: Account status has all of it.
+    else if (n.kind === 'violation' || n.kind === 'appeal-answered' || n.kind === 'limit-over') nav.open('settings.safety.decisions');
     else if (n.kind === 'country-open') nav.open('world.days');
     else if (n.kind === 'quilt-finished') nav.open('discover.quilt');
     else if (n.kind === 'welcome-ask' || n.kind === 'welcome-answered') nav.open('world.welcome');
@@ -260,6 +263,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             <Button size="sm" variant="ghost" icon="settings" label={w.t('notifications.choose')} onPress={() => nav.open('settings.notifications')} testID="notifications-settings" />
           </View>
         </Padded>
+        <QuietHour nav={nav} />
         <NoticeTop<Note> nav={nav} items={items} at={items} group={group} onGroup={setGroup} go={go} />
         {items === null ? (
           error ? (
@@ -355,7 +359,8 @@ export function NotificationSettings({ nav }: { nav?: Navigate }) {
         {settings === null ? (
           note ? <Padded><CouldntLoad onRetry={load} message={note} testID="notification-settings-problem" /></Padded> : <Skeleton shape="list" />
         ) : (
-          N.kinds.map((k) => (
+          // What someone must know about their own account has no switch.
+          N.kinds.filter((k) => !alwaysTold(k.id)).map((k) => (
             <View key={k.id}>
               <Check label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />
               {calm.includes(k.id) && (settings[k.id] ?? k.default) ? <Row title={w.t('notice.calm')} trailing={<Button size="sm" variant="secondary" label={w.t('notice.calmOff')} accessibilityLabel={w.t('notice.calmOffFor', { what: w.t(`notifications.setting.${k.id}` as WordKey) })} onPress={() => void alertAgain(k.id)} testID={`calm-off-${k.id}`} />} testID={`calm-${k.id}`} /> : null}
