@@ -1029,7 +1029,11 @@ def check(page, name):
         if any(x > 48 for x in empty):
             problems.append(f'store: a card with empty room under its words {empty}')
     if name.startswith('m3-market') and name not in ('m3-market-empty', 'm3-market-offline', 'm3-market-elsewhere'):
-        # Cards in a row are one width, and no card runs past the page.
+        # Cards in a row are one width, and no card runs past the page. On a busy machine they come a moment later.
+        try:
+            page.locator('[data-part="market-card"]').first.wait_for(timeout=15000)
+        except Exception:
+            pass
         widths = page.eval_on_selector_all('[data-part="market-card"]', 'els => els.map(e => Math.round(e.getBoundingClientRect().width))')
         if not widths:
             problems.append('market: no cards on the page')

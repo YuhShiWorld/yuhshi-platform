@@ -7,7 +7,7 @@
     "portable": {
       "web": "apps/edge/Dockerfile runs on the same container services: one image, started once with YUHSHI_SERVE=app and once with YUHSHI_SERVE=site, with YUHSHI_API_ORIGIN.",
       "api": "apps/api/Dockerfile runs on any container service (Cloud Run, AWS App Runner or ECS, Azure Container Apps, Fly.io, Render, Railway, DigitalOcean App Platform, any server with Docker).",
-      "database": "Any PostgreSQL 17 (DATABASE_URL): Cloud SQL, Amazon RDS, Azure Database, Neon, Supabase, DigitalOcean, or a server of our own.",
+      "database": "Any PostgreSQL 17 or newer (DATABASE_URL): Cloud SQL, Amazon RDS, Azure Database, Neon, Supabase, DigitalOcean, or a server of our own.",
       "media": "Cloud Storage (YUHSHI_FILES_BUCKET) or any S3-compatible storage (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY): Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO.",
       "vault": "Google Secret Manager (YUHSHI_VAULT=google) or, on any provider, keys sealed in the database with AES-256-GCM under a master key from the environment (YUHSHI_VAULT=sealed, YUHSHI_VAULT_KEY).",
       "servers": "infra/servers/rooms-startup.sh, relay-startup.sh and scan-startup.sh run on any Debian 12 server with a fixed public address (Compute Engine, EC2, Azure, Hetzner, OVH, DigitalOcean, Vultr), reading /etc/yuhshi/server.env when not on Google Cloud."
@@ -133,7 +133,7 @@
     },
     {
       "id": "database",
-      "what": "PostgreSQL 17 for the API",
+      "what": "PostgreSQL for the API",
       "runsOn": "a rented server (infra/anywhere)",
       "tier": {
         "staging": "db-f1-micro",
@@ -270,7 +270,7 @@
       "name": "PostgreSQL",
       "licence": "PostgreSQL",
       "where": "database",
-      "version": "17, newest at each update"
+      "version": "19, newest at each update"
     },
     {
       "name": "SeaweedFS",
