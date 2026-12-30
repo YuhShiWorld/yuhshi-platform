@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only until YuhShi has been opened once; then its own words, in the person's language, are kept on the phone. -->
+<resources>
+  <string name="yuh_calls_channel" translatable="false">YuhGo</string>
+</resources>

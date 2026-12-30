@@ -2,6 +2,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import { part } from '../part';
 import { onPubRequest } from './pub';
+import { waitsInApp } from './here';
+import { NotInAppSheet } from './NotInApp';
 import { DropHost } from './DropHost';
 
 const PubStage = part('PubStage.PubStage', () => import('./PubStage').then((m) => m.PubStage), { over: true });
@@ -12,7 +14,7 @@ export function PubHost() {
   useEffect(() => onPubRequest(setId), []);
   return (
     <>
-      {id ? <Suspense fallback={null}><PubStage key={id} pubId={id} onDone={() => setId(null)} /></Suspense> : null}
+      {id && waitsInApp('yuhpub') ? <NotInAppSheet onClose={() => setId(null)} /> : id ? <Suspense fallback={null}><PubStage key={id} pubId={id} onDone={() => setId(null)} /></Suspense> : null}
       {/* YuhDrop after a recorded call: the starter's offer and everyone else's ask (open build list B8). */}
       <DropHost />
     </>

@@ -161,4 +161,14 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX alarms_near ON alarms (starts_at);
     `,
   },
+  {
+    id: 'notice_013_locked_calls',
+    sql: `
+      -- A call on a locked phone. The iPhone has an address of its own for calls; and each ring has a ticket (kept as a
+      -- fingerprint) with which a phone that isn't opened can ask whether it still rings, and decline it. Nothing else.
+      ALTER TABLE push_devices ADD COLUMN call_address text;
+      ALTER TABLE call_rings ADD COLUMN ticket text;
+      CREATE UNIQUE INDEX call_rings_ticket ON call_rings (ticket) WHERE ticket IS NOT NULL;
+    `,
+  },
 ];

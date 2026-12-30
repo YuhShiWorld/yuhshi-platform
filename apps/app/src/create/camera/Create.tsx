@@ -23,6 +23,7 @@ import { Banner, Button, Check, Choice, Flag, gestureEnd, gestureStarts, GlassPi
 import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
 import { KeyboardHides } from '@yuhshi/ui';
+import { waitsInApp } from '../../calls/here';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { LivePlace } from '../../components/LivePlace';
 import { chosenCount, LiveElsewhereRow, NOTHING, type Chosen } from '../../components/LiveElsewhere';
@@ -1281,6 +1282,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
   const [outside, setOutside] = useState<Chosen>(NOTHING);
   const goLive = async () => {
     if (!pubMe) return;
+    if (waitsInApp('yuhpub')) return setLocked(`${w.t('phone.notHere')}. ${w.t('phone.notHereLine')}`);
     if (pubMe.live) return watchPub(pubMe.live);
     if (pubMe.plan !== 'ok') return setLocked(w.t('create.live.plus'));
     if (!pubMe.ageChecked) return onAge();
@@ -1310,6 +1312,10 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
   const [ad, setAd] = useState(false);
   useEffect(() => {
     if (!finding) return;
+    if (waitsInApp('yuhhop')) {
+      setFinding(false);
+      return setHopNote(`${w.t('phone.notHere')}. ${w.t('phone.notHereLine')}`);
+    }
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {

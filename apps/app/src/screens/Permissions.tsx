@@ -12,6 +12,7 @@ import { Banner, Button, IconTile, Row, Text, type IconName } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useSteps } from '../components/PermissionsHost';
+import { mayFillLock, openFillLock } from '../calls/phone';
 import { useApp } from '../context';
 import { canOpenSettings, keptSafe, onSystemChange, openSettings, smallWindow, systemSays } from '../media-door';
 import { keepOffline } from '../permissions';
@@ -19,7 +20,7 @@ import { pushState, type PushState } from '../push';
 import type { Navigate } from './Shell';
 
 /** In the boards' order; what this device doesn't have is left out. */
-const SHOWN = ['camera', 'microphone', 'notifications', 'small-window', 'face', 'keep-offline', 'photos'] as const satisfies readonly PermissionId[];
+const SHOWN = ['camera', 'microphone', 'notifications', 'locked-calls', 'small-window', 'face', 'keep-offline', 'photos'] as const satisfies readonly PermissionId[];
 type Id = (typeof SHOWN)[number];
 type Is = 'allowed' | 'blocked' | 'later' | 'on' | 'off' | 'pick' | 'safe' | 'unsafe' | 'no' | 'checking';
 type Now = Record<Id, Is>;
@@ -29,14 +30,14 @@ const alerts: Record<PushState, Is> = { on: 'allowed', off: 'off', blocked: 'blo
 export function Permissions({ nav }: { nav: Navigate }) {
   const { w, session, platform, lite } = useApp();
   const steps = useSteps();
-  const [now, setNow] = useState<Now>({ camera: 'checking', microphone: 'checking', notifications: 'checking', 'small-window': smallWindow() ? 'on' : 'no', face: 'checking', 'keep-offline': 'checking', photos: 'pick' });
+  const [now, setNow] = useState<Now>({ camera: 'checking', microphone: 'checking', notifications: 'checking', 'locked-calls': 'checking', 'small-window': smallWindow() ? 'on' : 'no', face: 'checking', 'keep-offline': 'checking', photos: 'pick' });
   const [open, setOpen] = useState<Id | null>(null);
   const [last, setLast] = useState<Id>('camera');
   const [refused, setRefused] = useState(false);
   const web = platform.kind === 'web';
   const look = useCallback(async () => {
     const [camera, microphone, push, safe] = await Promise.all([systemSays('camera'), systemSays('microphone'), pushState(), keptSafe()]);
-    setNow((n) => ({ ...n, camera: media[camera], microphone: media[microphone], notifications: alerts[push], 'keep-offline': safe === null ? 'no' : safe ? 'safe' : 'unsafe' }));
+    setNow((n) => ({ ...n, camera: media[camera], microphone: media[microphone], notifications: alerts[push], 'locked-calls': mayFillLock() === false ? 'off' : 'on', 'keep-offline': safe === null ? 'no' : safe ? 'safe' : 'unsafe' }));
   }, []);
   useEffect(() => {
     void look();
@@ -45,7 +46,7 @@ export function Permissions({ nav }: { nav: Navigate }) {
   useEffect(() => {
     void session.api.get<{ passkeys?: unknown[] }>('/v1/passkeys').then((r) => setNow((n) => ({ ...n, face: r.ok ? (r.data.passkeys?.length ? 'on' : 'off') : 'off' })));
   }, [session]);
-  const shown = SHOWN.filter((id) => (permission(id).only !== 'web' || web) && !(lite && permission(id).lite === false));
+  const shown = SHOWN.filter((id) => (permission(id).only !== 'web' || web) && (permission(id).only !== 'android' || mayFillLock() !== null) && !(lite && permission(id).lite === false));
   const show = (id: Id) => {
     setLast(id);
     setRefused(false);
@@ -88,6 +89,7 @@ export function Permissions({ nav }: { nav: Navigate }) {
           ) : null}
           {refused ? <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite">{w.t('perm.keep-offline.refused')}</Text> : null}
           {canOpenSettings && ['camera', 'microphone', 'small-window'].includes(last) ? <Button fullWidth icon="settings" label={w.t('perm.settings')} onPress={openSettings} testID="permission-settings" />
+            : last === 'locked-calls' ? <Button fullWidth icon="settings" label={w.t('perm.settings')} onPress={openFillLock} testID="permission-locked-open" />
             : last === 'notifications' && !blockedNow && now.notifications !== 'no' ? <Button fullWidth label={w.t('perm.notifications.open')} onPress={() => { setOpen(null); nav.open('settings.notifications'); }} testID="permission-notifications-open" />
             : last === 'face' ? <Button fullWidth label={w.t('perm.face.open')} onPress={() => { setOpen(null); nav.open('settings.security'); }} testID="permission-face-open" />
             : last === 'keep-offline' && now['keep-offline'] === 'unsafe' ? <Button fullWidth label={w.t('perm.keep-offline.do')} onPress={() => void keepOffline({ again: true }).then((ok) => { setRefused(!ok); void look(); })} testID="permission-keep" /> : null}

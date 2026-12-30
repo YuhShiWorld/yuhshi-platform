@@ -8,7 +8,7 @@ import { comingUrl } from './coming';
 import { NoAlertService } from './no-service';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
-export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
+export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string; callAddress?: string };
 export type Tapped = { id: string; url: string };
 
 const WORKER = '/alerts.js';

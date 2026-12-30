@@ -35,7 +35,9 @@ import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
 import { sendBlock, sendReport as sendCallReport } from './keep-safety';
-import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
+import { callsHere } from './here';
+import { VideoTile } from './VideoTile';
+import { SelfCameraOff, WrapNote } from '../screens/Now';
 import { roomSender } from './peer-media';
 import { useCallMedia } from './use-media';
 import { MediaDot } from '../components/PermissionsHost';
@@ -188,7 +190,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
 
   // YuhShi's room server: the host and guests send (720p and 360p); everyone receives at the size this screen shows.
   useEffect(() => {
-    if (PREVIEW || !live || typeof RTCPeerConnection === 'undefined' || (sends && !settled)) return;
+    if (PREVIEW || !live || !callsHere('yuhpub') || (sends && !settled)) return;
     let on = true;
     let leave = () => undefined as void;
     void (async () => {

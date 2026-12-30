@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, brand, callColors, control, iconSize, neutral, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Avatar, Button, Flag, gestureEnd, handleText, Icon, KeyboardRoom, KeyboardScroll, move, Text, threadHue, useInputKind, useReducedMotion, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { VideoTile } from '../screens/Now';
+import { VideoTile } from './VideoTile';
 import { Glow, Notes, type Coming, type Doing } from './IncomingParts';
 import { useCallMedia } from './use-media';
 

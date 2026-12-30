@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+
+  <application>
+    <!-- One service hears YuhShi's alerts: a call rings here, everything else goes on to expo-notifications as before. -->
+    <service android:name="expo.modules.notifications.service.ExpoFirebaseMessagingService" tools:node="remove" />
+    <service android:name=".AlertsService" android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+    <!-- Keeps the call that is on when the screen goes off or another app is opened. -->
+    <service android:name=".OnCallService" android:exported="false" android:foregroundServiceType="microphone|camera" />
+    <receiver android:name=".RingReceiver" android:exported="false" />
+  </application>
+</manifest>

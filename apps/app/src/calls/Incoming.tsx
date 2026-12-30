@@ -8,6 +8,9 @@
 import { part } from '../part';
 import { endHeldGroup, endHeldHop, endHeldRoom, holdGroup, useHeldGroup, useHeldHop, useHeldRoom } from './held';
 import { isRoom, useAnswer } from './answer';
+import { waitsInApp } from './here';
+import { NotInAppSheet } from './NotInApp';
+import { leaveLock, onPhone, PHONE_SHOWS, phoneCall, phoneQuiet, phoneStop, usePhoneNow } from './phone';
 import { GoodbyeCard, useGoodbye } from './Goodbye';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, View } from 'react-native';
@@ -74,6 +77,9 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
   // Every G-YuhGo on now, answered here or started in ＋, is held by the app (rule 63).
   const room = useHeldGroup();
   const on = useCallOn();
+  // The ring a phone gives by itself, also locked (phone.ts); in a browser there is none.
+  const phone = usePhoneNow();
+  const look = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     if (snap.status !== 'signed-in' || snap.connection === 'offline') return;
@@ -91,6 +97,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
       setInvite(i);
       setMoving(r.data.moving ? { id: r.data.moving.id, other: r.data.moving.other } : r.data.movingRoom ? { id: r.data.movingRoom.roomId, other: null } : null);
     };
+    look.current = () => void check();
     void check();
     const t = setInterval(() => void check(), CALLS.yuhgo.incomingCheckMs);
     const off = onCame(() => void check());
@@ -124,6 +131,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
   const answerNow = useCallback(async (id: string, camera: boolean) => {
     setBusy(true);
     done.current.add(id);
+    phoneStop(id);
     // One call at a time: the one that is on is left first, as the button says.
     if (last.current) await last.current.end();
     const r = await session.api.post<{ call?: HopCallView; room?: RoomView }>(isRoom(id) ? `/v1/go/rooms/${id}/join` : `/v1/now/calls/${id}/answer`);
@@ -136,6 +144,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     else {
       // Answered on another device, over, or no connection: said, never a blank screen.
       if (!r.ok && r.kind === 'offline') done.current.delete(id);
+      phoneCall(false);
       tell(w.t(!r.ok && r.status === 409 ? 'ring.over' : 'ring.failed'));
     }
   }, [session, tell, w]);
@@ -146,6 +155,32 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
   }, [answerNow]);
   useAnswer(byAlert);
   const signedIn = snap.status === 'signed-in';
+  // What was pressed on the phone's own call notice or screen. Answer there ends the call that is on, as it says.
+  useEffect(() => (signedIn ? onPhone({
+    ring: () => look.current(),
+    answer: (id) => void answerNow(id, true),
+    declined: (id) => {
+      done.current.add(id);
+      setRinging((c) => (c?.id === id ? null : c));
+      setInvite((i) => (i?.roomId === id ? null : i));
+    },
+    quiet: setQuiet,
+    end: () => void last.current?.end(),
+  }) : undefined), [signedIn, answerNow]);
+  // The phone knows a call is on, so it goes on with the screen off; and gives its lock screen back when there is none.
+  const calling = on !== null;
+  const was = useRef(false);
+  useEffect(() => {
+    if (calling !== was.current) phoneCall(calling);
+    was.current = calling;
+  }, [calling]);
+  const idle = !calling && !busy && call === null && room === null && phone.ringing === null;
+  useEffect(() => {
+    if (!idle) return;
+    // A moment for the next thing to come: an answer on its way, or a call that is only changing hands.
+    const t = setTimeout(leaveLock, promptMs);
+    return () => clearTimeout(t);
+  }, [idle, phone.locked]);
   useEffect(() => {
     if (!signedIn) return;
     const id = platform.location.takeQuery('answer');
@@ -160,17 +195,21 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
   const mine = usePopUp('call', rings || goesOn !== null);
   useBusy('call', call !== null || room !== null || hop !== null || heldRoom !== null);
   const isQuiet = quiet === id;
+  // Once the phone rang for it, YuhShi never starts a ring of its own, also not in the moment it is being answered.
+  const byPhone = useRef<string | null>(null);
+  if (phone.ringing) byPhone.current = phone.ringing;
+  const phoneRings = id !== null && byPhone.current === id;
   // It rings with what the person chose for calls, or for this person, until it is answered, declined or over.
   const me = snap.me?.userId ?? '';
   const from = other?.userId ?? null;
   const inCall = on !== null;
   useEffect(() => {
     // In a call, the ring would be heard by the other person: the banner and a short buzz say it.
-    if (!rings || isQuiet) return;
+    if (!rings || isQuiet || phoneRings) return;
     if (inCall) return buzzPattern([200]);
     void ringFor(me, 'calls', { onScreen: true, sounds: soundsOn(), from });
     return stopTone;
-  }, [rings, me, from, isQuiet, inCall]);
+  }, [rings, me, from, isQuiet, inCall, phoneRings]);
   // Easier to notice: this device's own voice says who it is.
   const says = rings && !isQuiet && !inCall && prefs.callSay === true;
   useEffect(() => {
@@ -190,6 +229,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     if (!id) return;
     setBusy(true);
     done.current.add(id);
+    phoneStop(id);
     const r = await session.api.post(isRoom(id) ? `/v1/go/rooms/${id}/decline` : `/v1/now/calls/${id}/decline`, how.later ? { later: how.later, zone: zone() } : how.words ? { wrote: true } : {});
     setBusy(false);
     if (how.words && other) sendChat(session, other.userId, { words: how.words });
@@ -217,9 +257,11 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     line: invite ? w.tn('group.incomingLine', invite.others) : null,
     about: (invite ? invite.about : ringing?.about) ?? null, weak, quiet: isQuiet, ends: inCall,
   } : null;
-  const doing = { onAnswer: (camera: boolean) => void (id && answerNow(id, camera)), onDecline: () => void decline(), onReply: () => setReply(true), onQuiet: () => setQuiet(id), busy };
+  const doing = { onAnswer: (camera: boolean) => void (id && answerNow(id, camera)), onDecline: () => void decline(), onReply: () => setReply(true), onQuiet: () => { setQuiet(id); if (phoneRings) phoneQuiet(); }, busy };
   const movingWords = goesOn && isRoom(goesOn.id) ? w.t('ring.movingGroup') : w.t('ring.moving', { name: goesOn?.other?.displayName ?? w.t('video.someone') });
-  const over = mine && coming && !full && !reply ? (
+  // The iPhone shows it on its own screen; over a locked phone it is always the whole screen, answered with a swipe.
+  const shows = mine && coming !== null && !(PHONE_SHOWS && phoneRings);
+  const over = shows && coming && !full && !reply && !phone.locked ? (
     <IncomingBanner key={coming.id} c={coming} d={doing} inCall={on?.slot === true} onFull={() => setFull(true)} />
   ) : mine && goesOn ? (
     <BannerFrame inCall={false} label={movingWords} testID="go-moving" foot={(
@@ -247,13 +289,13 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     <>
       {slot || !over ? null : (
         <OverPage>
-          {mine && coming && prefs.callGlow && !isQuiet ? <Glow /> : null}
+          {shows && prefs.callGlow && !isQuiet ? <Glow /> : null}
           {over}
         </OverPage>
       )}
-      {mine && coming && full && !reply ? (
+      {shows && coming && (full || phone.locked) && !reply ? (
         <Suspense fallback={null}>
-          <IncomingFull c={coming} d={doing} glow={prefs.callGlow === true && !isQuiet} onSmall={() => setFull(false)} />
+          <IncomingFull c={coming} d={doing} glow={prefs.callGlow === true && !isQuiet} {...(phone.locked ? { locked: true, names: phone.named } : { onSmall: () => setFull(false) })} />
         </Suspense>
       ) : null}
       <AppSheet open={mine && coming !== null && reply} title={w.t('ring.replyTitle', { name })} onClose={() => setReply(false)} testID="go-reply-sheet">
@@ -280,7 +322,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
         </Suspense>
       ) : null}
       {/* The YuhEvent or YuhSpace room on now, held here the same way. */}
-      {heldRoom ? (
+      {heldRoom && waitsInApp('room') ? <NotInAppSheet onClose={() => endHeldRoom('left')} /> : heldRoom ? (
         <Suspense fallback={null}>
           <EventStage key={`${heldRoom.base ?? ''}${heldRoom.eventId}`} eventId={heldRoom.eventId} title={heldRoom.title} {...(heldRoom.base ? { base: heldRoom.base } : {})} {...(heldRoom.kind ? { kind: heldRoom.kind } : {})} onDone={endHeldRoom} />
         </Suspense>

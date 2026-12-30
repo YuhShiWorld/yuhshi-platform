@@ -11,7 +11,7 @@ import { cinemaDark, iconSize, parts, space } from '@yuhshi/tokens';
 import { FloatingPlayer, Icon, OnVideo, RailButton, Text, useKeyboardTop, useTheme, type FloatPlace } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useFloatFoot, useFloatPictureOk } from '../mini-player';
-import { VideoTile } from '../screens/Now';
+import { VideoTile } from './VideoTile';
 
 const F = parts.floating;
 /** Calls are upright pictures. */

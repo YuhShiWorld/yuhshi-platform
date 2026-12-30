@@ -105,12 +105,14 @@
    "icon": "sound",
    "ask": "optional",
    "for": "Ringing like a phone call, and calls that keep going in other apps",
-   "when": "The first time someone calls",
-   "without": "Calls ring only while YuhShi is open",
-   "android": [],
+   "when": "The phone allows it by itself; it can be switched off in the phone's settings",
+   "without": "Calls ring as an alert at the top of the screen",
+   "android": [
+    "android.permission.USE_FULL_SCREEN_INTENT"
+   ],
    "ios": {},
    "web": [],
-   "waitsFor": "the phone builds: the phone's own call screen"
+   "only": "android"
   },
   {
    "id": "small-window",
@@ -265,9 +267,33 @@
    {
     "name": "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
     "why": "Sound that goes on while the screen is off"
+   },
+   {
+    "name": "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+    "why": "A call goes on with the screen off"
+   },
+   {
+    "name": "android.permission.FOREGROUND_SERVICE_CAMERA",
+    "why": "A call goes on while another app is open"
+   },
+   {
+    "name": "android.permission.ACCESS_NETWORK_STATE",
+    "why": "A call changes from Wi-Fi to mobile data without ending"
+   },
+   {
+    "name": "android.permission.WAKE_LOCK",
+    "why": "A call isn't cut off when the screen goes dark"
+   },
+   {
+    "name": "android.permission.BLUETOOTH",
+    "why": "The sound of a call in a Bluetooth headset, on Android 11 and older"
    }
   ],
   "iosBackground": [
+   {
+    "name": "voip",
+    "why": "A call rings on a locked iPhone"
+   },
    {
     "name": "remote-notification",
     "why": "An alert opened on another device goes from this phone too"
@@ -297,6 +323,7 @@
    "android.permission.READ_MEDIA_AUDIO",
    "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
    "android.permission.SYSTEM_ALERT_WINDOW",
+   "android.permission.BLUETOOTH_ADMIN",
    "com.google.android.gms.permission.AD_ID"
   ]
  },

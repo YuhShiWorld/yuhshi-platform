@@ -115,6 +115,68 @@ describe('calls', () => {
     expect(reads(phone)[1]).toMatchObject({ tag: `missed-call:${c.id}`, ring: 'off', silent: true, title: 'Answered on another device' });
     expect(await sendRings(ctx)).toEqual({ rang: 0, stopped: 0 });
   });
+  it('ring a locked phone with a ticket that can ask and decline, and nothing else', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await both(ama, kofi);
+    const key = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } }).privateKey;
+    await ctx.vault.put('push/fcm', JSON.stringify({ project_id: 'yuhshi', client_email: 'a@yuhshi.iam', private_key: key }));
+    const fetchWas = ctx.httpFetch;
+    const sent: { ring?: string; call?: { id: string; name: string; named: boolean; group: boolean; ticket: string; until: number; sound: string | null } }[] = [];
+    ctx.httpFetch = (async (url: string, init?: RequestInit) => {
+      if (!String(url).includes('messages:send')) return new Response(JSON.stringify({ access_token: 'x', expires_in: 3600 }), { status: 200 });
+      sent.push(JSON.parse((JSON.parse(String(init?.body)) as { message: { data: { body: string } } }).message.data.body));
+      return new Response('{}', { status: 200 });
+    }) as typeof ctx.httpFetch;
+    try {
+      expect((await call('POST', '/v1/me/push/devices', ama.token, { kind: 'android', address: 'a'.repeat(60), lang: 'en' })).statusCode).toBe(201);
+      const door = async (what: string, ticket: unknown) => (await call('POST', `/v1/ring/${what}`, undefined, { ticket })).json();
+      const { call: c } = await ring(kofi, ama);
+      await sendRings(ctx);
+      const got = sent[0]!.call!;
+      expect(sent[0]!.ring).toBe('on');
+      expect(got).toMatchObject({ id: c.id, name: 'Kofi', named: true, group: false, until: clock.getTime() + 30_000 });
+      // Kept only as a fingerprint.
+      expect(JSON.stringify(await db.query('SELECT ticket FROM call_rings'))).not.toContain(got.ticket);
+      expect(await door('state', got.ticket)).toEqual({ ok: true, ringing: true, answered: false });
+      // Anything else reads the same as a ring that is over, and changes nothing.
+      for (const wrong of ['x'.repeat(43), '', null, 7]) expect(await door('state', wrong)).toEqual({ ok: true, ringing: false, answered: false });
+      expect(await door('decline', 'x'.repeat(43))).toEqual({ ok: true });
+      expect(await door('state', got.ticket)).toMatchObject({ ringing: true });
+      // It opens no other door.
+      expect((await call('GET', '/v1/now/call', got.ticket)).statusCode).toBe(401);
+      expect(await door('decline', got.ticket)).toEqual({ ok: true });
+      expect(await door('state', got.ticket)).toEqual({ ok: true, ringing: false, answered: false });
+      // The caller is told nothing.
+      expect((await call('GET', '/v1/now/call', kofi.token)).json().call).toMatchObject({ id: c.id, ringing: true });
+      await call('POST', `/v1/now/calls/${c.id}/end`, kofi.token);
+      await sendRings(ctx);
+      // Names hidden on a locked phone, and a G-YuhGo; a late decline doesn't leave a call that was answered.
+      await call('POST', '/v1/me/push/prefs', ama.token, { names: false });
+      sent.length = 0;
+      const r = (await call('POST', '/v1/go/rooms', kofi.token, { people: [ama.id] })).json() as { room: { id: string } };
+      await sendRings(ctx);
+      const room = sent[0]!.call!;
+      expect(room).toMatchObject({ id: r.room.id, name: '', named: false, group: true });
+      expect((await call('POST', `/v1/go/rooms/${r.room.id}/join`, ama.token)).statusCode).toBe(200);
+      expect(await door('state', room.ticket)).toEqual({ ok: true, ringing: false, answered: true });
+      await door('decline', room.ticket);
+      expect(await db.query("SELECT state FROM go_room_people WHERE room_id = $1 AND user_id = $2", [r.room.id, ama.id])).toEqual([{ state: 'in' }]);
+    } finally {
+      ctx.httpFetch = fetchWas;
+    }
+  });
+  it('reach an iPhone on its address for calls, never late', async () => {
+    const seen: { headers: Record<string, string>; body: { call?: unknown; aps: object } }[] = [];
+    const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } }).privateKey;
+    const send = apns({ keyId: 'K', teamId: 'T', key } as never, () => clock, (async (_o: string, headers: Record<string, string>, body: string) => { seen.push({ headers, body: JSON.parse(body) }); return { status: 200 }; }) as never);
+    const a = { id: 'ring:nwc_1', title: 'Kofi', tag: 'x', url: '/', lang: 'en', live: true, ring: 'on' as const, call: { id: 'nwc_1', name: '', named: false, group: false, ticket: 't', until: 1 } };
+    expect(await send('ab', a, true)).toBe('ok');
+    expect(seen[0]!.headers).toMatchObject({ 'apns-topic': expect.stringMatching(/\.voip$/), 'apns-push-type': 'voip', 'apns-priority': '10', 'apns-expiration': '0' });
+    // Nothing in it but the call; a hidden name isn't in it at all.
+    expect(seen[0]!.body).toEqual({ aps: {}, call: a.call });
+    await send('ab', a);
+    expect(seen[1]!.headers['apns-push-type']).toBe('alert');
+  });
   it('leave one missed call in the ringing one’s place', async () => {
     const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
     await both(ama, kofi);

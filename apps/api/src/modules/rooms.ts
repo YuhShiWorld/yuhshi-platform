@@ -76,7 +76,7 @@ const movedAway = (s: Seat | undefined, session: string): boolean => s?.state ==
 const seenAs = (s: Seat, now: Date): Seat['state'] => (s.state !== 'declined' ? s.state : now.getTime() - new Date(s.invited_at).getTime() < G.ringSeconds * 1000 ? 'ringing' : 'no-answer');
 
 /** Ends the room when fewer than 2 are in it and nobody is still being rung. */
-async function settle(ctx: AppContext, room: Room): Promise<Room> {
+export async function settle(ctx: AppContext, room: Room): Promise<Room> {
   if (room.ended_at) return room;
   const t = ctx.now();
   // End for everyone was pressed and its Undo time is over.

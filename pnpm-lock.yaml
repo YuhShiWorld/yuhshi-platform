@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  expo-quick-actions@6.0.2: a869faf3d09e969b4de178398f505b1edab25d09050f9be6de6f0bebf2a5c06c
+
 importers:
 
   .:
@@ -362,7 +365,7 @@ importers:
         version: 58.1.12(expo@58.1.5)(react-native@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.1.2)
       expo-quick-actions:
         specifier: ^6.0.2
-        version: 6.0.2(expo@58.1.5)(supports-color@8.1.1)(typescript@7.1.2)
+        version: 6.0.2(patch_hash=a869faf3d09e969b4de178398f505b1edab25d09050f9be6de6f0bebf2a5c06c)(expo@58.1.5)(supports-color@8.1.1)(typescript@7.1.2)
       expo-secure-store:
         specifier: ~58.0.3
         version: 58.0.4(expo@58.1.5)
@@ -8607,7 +8610,7 @@ snapshots:
       - supports-color
       - typescript
 
-  expo-quick-actions@6.0.2(expo@58.1.5)(supports-color@8.1.1)(typescript@7.1.2):
+  expo-quick-actions@6.0.2(patch_hash=a869faf3d09e969b4de178398f505b1edab25d09050f9be6de6f0bebf2a5c06c)(expo@58.1.5)(supports-color@8.1.1)(typescript@7.1.2):
     dependencies:
       '@expo/image-utils': 0.8.17(supports-color@8.1.1)(typescript@7.1.2)
       expo: 58.1.5(@babel/core@7.29.21(supports-color@8.1.1))(@expo/metro-runtime@58.0.19)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.22.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native-webview@17.2.0(react-native@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.1.2)

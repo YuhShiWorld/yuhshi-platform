@@ -17,10 +17,9 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { cinemaFor, iconSize, parts, promptMs, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, NewSpark, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, NewSpark, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup } from '@yuhshi/ui';
 import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
-import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { SaidPhrase } from '../components/Phrases';
@@ -39,6 +38,11 @@ import { MediaDot } from '../components/PermissionsHost';
 import { KeepUpPill } from '../components/KeepUp';
 import { hopCountries, useHopCountry } from '../calls/meet-now';
 import type { Later } from '@yuhshi/registers/calls';
+import { callsHere, waitsInApp } from '../calls/here';
+import { NotInAppPage } from '../calls/NotInApp';
+import { LockedCall } from '../calls/LockedCall';
+import { onPhoneMute, unlockPhone, usePhoneNow } from '../calls/phone';
+import { VideoTile } from '../calls/VideoTile';
 import { OverCall, useOnCall } from '../calls/over';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
@@ -84,7 +88,12 @@ export function handOverHopEnd(how: HopEnd) {
   handedOver = how;
 }
 
+/** YuhHop, or in the phone apps where it works for now. */
 export function Now({ nav }: { nav: Navigate }) {
+  return waitsInApp('yuhhop') ? <NotInAppPage /> : <Hop nav={nav} />;
+}
+
+function Hop({ nav }: { nav: Navigate }) {
   // Whether this phone can run YuhHop's on-phone nudity check (about 21 MB once, then kept by the browser): loaded
   // quietly as YuhHop opens on Wi-Fi; on mobile data only once Start is tapped.
   const { platform: device } = useApp();
@@ -351,66 +360,6 @@ export function BetweenAd({ nav, onDone }: { nav: Pick<Navigate, 'open'>; onDone
   );
 }
 
-/** A video element placed inside a View (the web build draws Views as elements). */
-export function VideoTile({ stream, src, muted, mirror, soft, label, testID, whole }: { stream?: MediaStream | null; src?: string; muted: boolean; mirror?: boolean; soft: boolean; label: string; testID: string; /** A shown screen: whole, never cropped. */ whole?: boolean }) {
-  const host = useRef<unknown>(null);
-  const el = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    const h = host.current as unknown as HTMLElement | null;
-    if (!h || typeof document === 'undefined') return;
-    const v = document.createElement('video');
-    v.muted = muted;
-    v.playsInline = true;
-    v.autoplay = true;
-    v.loop = Boolean(src);
-    v.setAttribute('aria-hidden', 'true');
-    v.dataset.nowTile = testID;
-    Object.assign(v.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover', transition: `filter ${moveCss('small')}` });
-    h.appendChild(v);
-    el.current = v;
-    return () => {
-      v.srcObject = null;
-      v.remove();
-      el.current = null;
-    };
-  }, [src, testID]);  // eslint-disable-line react-hooks/exhaustive-deps
-  // A shown screen is seen whole (nothing cut off its edges); a face fills the picture.
-  useEffect(() => {
-    if (el.current) el.current.style.objectFit = whole ? 'contain' : 'cover';
-  }, [whole]);
-  // Sound on or off for you (the call's Sound button): the same element, so the picture never blinks.
-  const firstMute = useRef(true);
-  useEffect(() => {
-    if (firstMute.current) return void (firstMute.current = false);
-    if (el.current) el.current.muted = muted;
-  }, [muted]);
-  useEffect(() => {
-    const v = el.current;
-    if (!v) return;
-    if (src) v.src = src;
-    else v.srcObject = stream ?? null;
-    // The other person is heard at once (owner, 2026-12-10, sound first). Where a browser refuses sound before a
-    // first tap, the picture plays muted and the sound comes back at the first tap or key.
-    let cancel = () => undefined as void;
-    void Promise.resolve(v.play?.()).catch(() => {
-      if (v.muted) return;
-      v.muted = true;
-      void Promise.resolve(v.play?.()).catch(() => undefined);
-      cancel = onSoundAllowed(() => {
-        v.muted = false;
-      });
-    });
-    return () => cancel();
-  }, [stream, src]);
-  useEffect(() => {
-    if (!el.current) return;
-    // Softened until both have tapped Ready: blurred enough that nothing can be made out.
-    el.current.style.filter = soft ? 'blur(28px) saturate(0.6)' : 'none';
-    el.current.style.transform = mirror ? 'scaleX(-1)' : 'none';
-  }, [soft, mirror]);
-  return <View ref={host as never} accessible accessibilityLabel={label} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, overflow: 'hidden' }} testID={testID} />;
-}
-
 /**
  * The call. When both people ring each other at the same moment the two become one, so what is on can become the other
  * person's call (`onMet`). `camera` false: answered with sound only, and the camera stays shut until it is turned on.
@@ -485,6 +434,9 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
   localNow.current = outgoing;
   // Always one tap away (MVP2 10.3): your microphone, your camera and the call's sound, plus a short break.
   const [micOn, setMicOn] = useState(withMic);
+  useEffect(() => onPhoneMute((muted) => setMicOn(!muted)), []);
+  // Over a locked phone only the call itself shows (registers/calls.v1.json incoming.locked).
+  const lock = usePhoneNow();
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
   const floatSince = useRef(Date.now()).current;
@@ -577,7 +529,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
   const line = view.line ?? 0;
   // The connection: through the relay only. The preview has nobody on the other end, so a sample picture stands in.
   useEffect(() => {
-    if (PREVIEW || typeof RTCPeerConnection === 'undefined' || !settled || ringing) return;
+    if (PREVIEW || !callsHere(go ? 'yuhgo' : 'yuhhop') || !settled || ringing) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const waiting: RTCIceCandidateInit[] = [];
@@ -779,6 +731,21 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true, mic: with
   const callTip = useCallTip(heard, assistTips.on && captionsOn, (k) => w.t(k as WordKey));
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
 
+  if (lock.locked) {
+    // What opens a sheet waits for the phone to be unlocked, which is asked at once.
+    const lockedChoice = (c: CheckChoice) => {
+      if (c === 'report' || c === 'pass-host-leave') unlockPhone();
+      checkChoice(c);
+    };
+    return (
+      <LockedCall
+        title={lock.named ? name : null} kind={go ? 'YuhGo' : 'YuhHop'} since={since} soundOn={soundOn} micOn={micOn} camOn={camOn && !videoOut} self={outgoing} mirror={lens.mirror}
+        people={[{ id: other?.userId ?? 'them', name, stream: ringing || !both ? null : remote }]}
+        onMic={() => setMicOn((v) => !v)} onCamera={toggleCamera} onSound={() => setSoundOn((v) => !v)} onLeave={() => void leave('end')}
+        check={<CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={!both || ringing || onBreak || camera === 'asking'} onChoice={lockedChoice} />}
+      />
+    );
+  }
   if (floated) {
     return <CallWindow title={w.t('now.theirPicture', { name })} stream={remote} src={sampleSrc} soundOn={soundOn} micOn={micOn} onMic={() => setMicOn((v) => !v)} onLeave={() => void leave('end')} onOpen={() => setFloated(false)} since={floatSince} testID="now-window" />;
   }

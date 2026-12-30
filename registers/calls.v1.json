@@ -416,8 +416,23 @@
       "offerSeconds": 120,
       "rule": "A YuhGo or G-YuhGo goes on on another device of the same person: offered in the call, taken where they are signed in, never on a shared device and never while it is recorded for a YuhDrop. The camera and microphone stay as they were, so nobody is seen or heard who had turned them off. It connects again, which takes a moment; in a G-YuhGo the others see that the person stayed."
     },
+    "locked": {
+      "source": "Owner, 2026-12-30: \"Build\" (the full screen on a locked phone, and face down to silence).",
+      "rule": "The phone apps ring like a phone call, also with YuhShi closed. Android shows YuhShi's own full screen over the lock, answered by swiping up; the iPhone draws its own call screen, as Apple requires, with the name or only YuhShi, and never keeps it among its recent calls. Over a lock nothing of YuhShi shows but the call: the pictures, Mic, Camera, Sound, Leave, the check-ins and Unlock; the lock is back the moment it ends. A name shows only where the person lets names show on a locked phone, and in discreet mode it is an ordinary plain alert.",
+      "faceDown": "Turned over while it rings, an Android phone goes quiet and rings on without a sound; the caller hears nothing of it. A phone that already lay face down rings as usual. An iPhone gives no app a way to do this: its side button silences.",
+      "ticket": "Each ring carries a ticket, kept on YuhShi's server only as a fingerprint. With it a phone that isn't opened can ask whether it still rings, and decline it; nothing else. It ends with the ring and is forgotten after a day.",
+      "notWhere": "Apple allows no app its call screen in mainland China: there an iPhone gets the ordinary alert."
+    }
+  },
+  "phoneApps": {
+    "kinds": [
+      "yuhgo",
+      "g-yuhgo"
+    ],
+    "rule": "The iPhone and Android apps carry the calls between people who keep up with each other. A YuhHop, a YuhPub, YuhEvent and YuhSpace rooms wait there and say so: the check that covers nudity and the picture that goes with a report run only in a browser so far.",
     "waitsFor": [
-      "The full screen on a locked phone and turning the phone face down to silence it: the phone builds. iPhone draws its own call screen, with YuhShi's name and picture."
+      "The nudity check and the report picture on the phone itself, for YuhHop, YuhPub and rooms in the phone apps.",
+      "Showing a screen, lenses, live captions and recording for a YuhDrop from the phone apps."
     ]
   },
   "gyuhgo": {

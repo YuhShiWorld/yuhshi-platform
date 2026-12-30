@@ -9,6 +9,8 @@ import type { Alert } from '../push/phones';
 import type { AppContext } from '../server';
 import { devicesOf, sendOne, soundTo, type Device } from './push';
 import { people } from './posts';
+import { newTicket } from './ring-door';
+import { calls as CALLS } from '@yuhshi/registers/calls';
 
 /**
  * A YuhGo or G-YuhGo rings on every device where the person switched alerts on, also while YuhShi is closed, and stops
@@ -23,7 +25,7 @@ const nameOf = (p: { displayName?: string | null; username?: string | null } | u
 /** The missed call takes the ringing one's place on the screen. */
 const tag = (callId: string) => `missed-call:${callId}`;
 
-async function answeredBy(db: Db, r: { call_id: string; user_id: string }): Promise<boolean> {
+export async function answeredBy(db: Db, r: { call_id: string; user_id: string }): Promise<boolean> {
   if ((await db.query('SELECT 1 FROM now_calls WHERE id = $1 AND answered_at IS NOT NULL', [r.call_id])).length) return true;
   return (await db.query("SELECT 1 FROM go_room_people WHERE room_id = $1 AND user_id = $2 AND state = 'in'", [r.call_id, r.user_id])).length > 0;
 }
@@ -52,10 +54,15 @@ export async function sendRings(ctx: AppContext): Promise<{ rang: number; stoppe
         if (!mayRing({ quiet, calls: prefs.callsQuiet, chosen: own?.liveThroughQuiet === true })) continue;
         const name = nameOf(who.get(r.caller));
         await db.query('UPDATE call_rings SET sent = true WHERE call_id = $1 AND user_id = $2', [r.call_id, r.user_id]);
+        // The phone apps ring like a phone call, also locked, and get what they need for it (registers/calls.v1.json incoming.locked).
+        const phone = to.some((d) => d.kind !== 'web');
+        const ticket = phone ? await newTicket(db, r.call_id, r.user_id) : '';
+        const until = now.getTime() + CALLS.yuhgo.ringSeconds * 1000;
         const said = await Promise.all(to.map((d) => tell(ctx, d, r.call_id, {
           title: !prefs.names ? words(d.lang).t('notice.ring.someone' as never) : words(d.lang).t((r.room ? 'group.incoming' : 'go.incoming') as never, { name: name ?? words(d.lang).t('video.someone') } as never),
           sound: soundTo(d, 'calls', prefs.sounds),
           ring: 'on',
+          ...(d.kind === 'web' ? {} : { call: { id: r.call_id, name: prefs.names ? (name ?? '') : '', named: prefs.names && name !== null, group: r.room, ticket, until } }),
           actions: RING_ACTIONS.map((id) => ({ id, title: words(d.lang).t(`notice.do.${id}` as never) })),
         })));
         if (said.includes('ok')) rang += 1;
@@ -76,7 +83,7 @@ export async function sendRings(ctx: AppContext): Promise<{ rang: number; stoppe
   return { rang, stopped };
 }
 
-async function tell(ctx: AppContext, d: Device, callId: string, a: Pick<Alert, 'title' | 'sound' | 'ring' | 'actions'>) {
+async function tell(ctx: AppContext, d: Device, callId: string, a: Pick<Alert, 'title' | 'sound' | 'ring' | 'call' | 'actions'>) {
   const r = await sendOne(ctx, d, { id: `ring:${callId}`, tag: tag(callId), url: '/', lang: d.lang, live: true, keep: N.ring.keepSeconds, group: 'calls', ...a });
   if (r === 'gone') await ctx.db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
   return r;

@@ -25,7 +25,11 @@ import { useCallLens } from './call-lens';
 import { LensRow, LensSheet, LensTile } from './CallLenses';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
-import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
+import { callsHere } from './here';
+import { LockedCall } from './LockedCall';
+import { onPhoneMute, unlockPhone, usePhoneNow } from './phone';
+import { VideoTile } from './VideoTile';
+import { CallCard, SelfCameraOff, SELF_ROOMY, WrapNote } from '../screens/Now';
 import { roomSender } from './peer-media';
 import { useCallMedia } from './use-media';
 import { OverCall, useOnCall } from './over';
@@ -136,6 +140,9 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
   const [micOn, setMicOn] = useState(withMic);
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
+  // Over a locked phone only the call itself shows (registers/calls.v1.json incoming.locked).
+  const lock = usePhoneNow();
+  useEffect(() => onPhoneMute((muted) => setMicOn(!muted)), []);
   const floatSince = useRef(Date.now()).current;
   // In the small player the screen it was started from (＋) steps aside, so the rest of YuhShi can be used (rule 63).
   useEffect(() => {
@@ -280,7 +287,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
 
   // The group server: your picture goes up once; everyone else's comes down at the size this screen shows.
   useEffect(() => {
-    if (PREVIEW || !settled || typeof RTCPeerConnection === 'undefined') return;
+    if (PREVIEW || !settled || !callsHere('g-yuhgo')) return;
     let live = true;
     let leave = () => undefined as void;
     void (async () => {
@@ -561,6 +568,21 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
           : w.t('group.giftNobody');
   const giftTarget = namedTo ? nameOf(namedTo) : hostOther && speakerHeld ? w.t('group.giftAnd', { a: nameOf(hostOther), b: nameOf(speakerHeld) }) : hostOther ? nameOf(hostOther) : speakerHeld ? nameOf(speakerHeld) : null;
 
+  if (lock.locked) {
+    // What opens a sheet waits for the phone to be unlocked, which is asked at once.
+    const lockedChoice = (c: CheckChoice) => {
+      if (c === 'report' || c === 'pass-host-leave') unlockPhone();
+      checkChoice(c);
+    };
+    return (
+      <LockedCall
+        title={lock.named ? nameOf(host ?? others[0]) : null} kind="G-YuhGo" since={since} soundOn={soundOn} micOn={micOn} camOn={camOn && !videoOut} self={outgoing} mirror={lens.mirror}
+        people={others.filter((p) => !hidden.has(p.userId)).map((p) => ({ id: p.userId, name: nameOf(p), stream: p.onBreak ? null : (streams[p.userId] ?? null) }))}
+        onMic={() => setMicOn((v) => !v)} onCamera={() => { setWantsCamera(true); setCamOn((v) => !v); }} onSound={() => setSoundOn((v) => !v)} onLeave={() => void leaveRoom()}
+        check={<CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={alone || onBreak || camera === 'asking'} onChoice={lockedChoice} />}
+      />
+    );
+  }
   if (floated) {
     // Whoever is speaking shows, with their name; otherwise the first person in the room.
     const seen = others.filter((p) => !hidden.has(p.userId));

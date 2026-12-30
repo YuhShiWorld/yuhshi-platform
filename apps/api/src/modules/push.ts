@@ -25,7 +25,7 @@ import { people } from './posts';
  * kind of thing in the device's language, never a message's words, a count or a sum. In quiet hours nothing rings and
  * nothing is saved up to ring later: the list in YuhShi has it all.
  */
-export type Device = { session_id: string; tones: unknown; /** Coming dates this phone rings by itself. */ keeps?: unknown; /** Alerts here never say that they are YuhShi's. */ discreet?: boolean; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
+export type Device = { session_id: string; tones: unknown; /** Coming dates this phone rings by itself. */ keeps?: unknown; /** Alerts here never say that they are YuhShi's. */ discreet?: boolean; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string; /** An iPhone's address for calls. */ call_address?: string | null };
 type Waiting = { id: string; user_id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null };
 const LIVE: readonly string[] = P.liveKinds;
 const URGENT = NOTICE_GROUPS.filter((g) => N.groups[g].level === 'urgent').flatMap((g) => N.groups[g].kinds);
@@ -34,7 +34,7 @@ export const STORM = 'storm';
 const DEVICES = `SELECT d.* FROM push_devices d JOIN sessions s ON s.id = d.session_id AND s.user_id = d.user_id JOIN users u ON u.id = d.user_id
   WHERE s.revoked_at IS NULL AND s.expires_at > $2 AND NOT s.shared AND u.frozen_at IS NULL`;
 
-type Phones = { android?: (to: string, a: Alert) => Promise<Sent>; ios?: (to: string, a: Alert) => Promise<Sent> };
+type Phones = { android?: (to: string, a: Alert) => Promise<Sent>; ios?: (to: string, a: Alert, asCall?: boolean) => Promise<Sent> };
 const phonesOf = new WeakMap<object, Phones>();
 async function phones(ctx: AppContext): Promise<Phones> {
   const kept = phonesOf.get(ctx.vault);
@@ -83,10 +83,18 @@ async function handOver(ctx: AppContext, d: Device, a: Alert & { group?: NoticeG
     // It stopped ringing: the plain line already there stays true, and a second one would say too much.
     if (a.ring === 'off') return 'ok';
     // Discreet mode: one plain line for everything, in one place, with no name, button, picture or sound of YuhShi's own.
-    const { actions: _a, group: _g, kind: _k, ring: _r, ...rest } = a;
+    const { actions: _a, group: _g, kind: _k, ring: _r, call: _c, ...rest } = a;
     a = { ...rest, title: words(a.lang).t('notice.plain' as never), tag: 'new', plain: true, sound: a.sound === null || a.sound === 'vibrate' ? a.sound : 'device' };
   }
   try {
+    // An iPhone that has an address for calls rings on its own call screen, and asks by itself whether it still rings.
+    if (d.kind === 'ios' && d.call_address && a.ring) {
+      if (a.ring === 'off') return 'ok';
+      const rang = a.call ? await (await phones(ctx)).ios?.(d.call_address, a, true) : undefined;
+      if (rang === 'ok') return rang;
+      // That address is no longer good: the ordinary alert, so nobody misses the call.
+      if (rang === 'gone') await ctx.db.query('UPDATE push_devices SET call_address = NULL WHERE id = $1', [d.id]);
+    }
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
@@ -268,6 +276,7 @@ export function pushModule(ctx: AppContext) {
       const kind = (['web', 'android', 'ios'] as const).find((k) => k === b.kind);
       const key = (x: unknown, bytes: number) => typeof x === 'string' && /^[A-Za-z0-9_-]+$/.test(x) && Buffer.from(x, 'base64url').length === bytes;
       const good = kind === 'web' ? isPushAddress(b.address) && key(b.p256dh, 65) && key(b.auth, 16) : !!kind && typeof b.address === 'string' && /^[A-Za-z0-9_:.-]{20,500}$/.test(b.address);
+      const forCalls = kind === 'ios' && typeof b.callAddress === 'string' && /^[0-9a-f]{64,200}$/.test(b.callAddress) ? b.callAddress : null;
       if (!kind || !good) return fail(reply, 'invalid', 'This device can’t get alerts.');
       if ((await db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [s.sessionId]))[0]?.shared) return fail(reply, 'forbidden', 'Alerts stay off on a shared device, so nobody else sees them.');
       await db.transaction(async (tx) => {
@@ -275,7 +284,7 @@ export function pushModule(ctx: AppContext) {
         // Told again for the same sign-in (the address changed, or YuhShi was opened): what rings here stays.
         const was = (await tx.query<{ tones: unknown; keeps: unknown; reached_at: string | Date | null; discreet: boolean }>('SELECT tones, keeps, reached_at, discreet FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
         await tx.query('DELETE FROM push_devices WHERE address = $1 OR session_id = $2', [b.address, s.sessionId]);
-        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps, reached_at, discreet) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? []), was?.reached_at ? new Date(was.reached_at).toISOString() : null, typeof b.discreet === 'boolean' ? b.discreet : was?.discreet === true]);
+        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps, reached_at, discreet, call_address) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? []), was?.reached_at ? new Date(was.reached_at).toISOString() : null, typeof b.discreet === 'boolean' ? b.discreet : was?.discreet === true, forCalls]);
         await tx.query('DELETE FROM push_devices WHERE user_id = $1 AND id NOT IN (SELECT id FROM push_devices WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2)', [s.userId, P.devices.max]);
       });
       return reply.status(201).send(await view(s.userId, s.sessionId));

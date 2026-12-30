@@ -17,7 +17,7 @@ export interface Permission {
   waitsFor?: string;
   /** Not in YuhShi Lite. */
   lite?: false;
-  only?: 'web';
+  only?: 'web' | 'android';
   stores?: { google: StoreLine[]; apple: StoreLine[] };
 }
 export const permissions = { ...data, permissions: data.permissions as unknown as Permission[] };

@@ -18,6 +18,8 @@ on:
       - apps/app/package.json
       - apps/app/plugins/**
       - apps/app/modules/**
+      - apps/app/scripts/try-locked-ring.sh
+      - patches/**
       - pnpm-lock.yaml
       - apps/app/assets/**
       - .github/workflows/phones.yml
@@ -60,6 +62,43 @@ jobs:
         with:
           name: YuhShi-Android
           path: apps/app/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 14
+  # A call on a locked phone, on the real app in an emulator (registers/calls.v1.json incoming.locked).
+  locked:
+    name: A call on a locked phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/app
+      - name: Build
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          for n in 1 2 3 4; do ./gradlew help -q --no-daemon && break; [ $n = 4 ] && exit 1; sleep $((n * 30)); done
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace
+        working-directory: apps/app/android
+      - name: Let the emulator use the machine
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: apps/app/scripts/try-locked-ring.sh apps/app/android/app/build/outputs/apk/release/app-release.apk locked-pictures
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: A-call-on-a-locked-phone
+          path: locked-pictures
           retention-days: 14
   # YuhShi Lite for Android (Master Blueprint P-F): a separate app that opens app.yuhshi.com full screen; under 25 MB.
   lite:
@@ -111,6 +150,21 @@ jobs:
           set -o pipefail
           xcodebuild -workspace YuhShi.xcworkspace -scheme YuhShi -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "$RUNNER_TEMP/xcode.log" | grep -E "error:|warning: .*YuhShi|BUILD" || { grep -nE "error|Error" "$RUNNER_TEMP/xcode.log" | tail -40; exit 1; }
         working-directory: apps/app/ios
+      - name: It opens and stays open
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" apps/app/ios/build/Build/Products/Release-iphonesimulator/YuhShi.app
+          PID=$(xcrun simctl launch "$ID" com.yuhshi.app | awk '{print $2}'); sleep 30
+          mkdir -p iphone-pictures; xcrun simctl io "$ID" screenshot iphone-pictures/open.png
+          kill -0 "$PID" || { echo "YuhShi closed by itself"; ls -t ~/Library/Logs/DiagnosticReports | head; cat "$(ls -t ~/Library/Logs/DiagnosticReports/YuhShi*.ips | head -1)" | head -150; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: YuhShi-iPhone-pictures
+          path: iphone-pictures
+          retention-days: 14
+          if-no-files-found: ignore
       - run: tar -czf YuhShi-simulator.tgz -C apps/app/ios/build/Build/Products/Release-iphonesimulator YuhShi.app
       - uses: actions/upload-artifact@v7
         with:

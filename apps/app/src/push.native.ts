@@ -8,12 +8,13 @@ import { Linking, Platform } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { alarmId, notice, type Alarm, type Coming } from '@yuhshi/registers/notice';
 import { closeAlerts, GONE_TASK } from './alert-task.native';
+import { callAddress, phoneWords } from './calls/phone';
 import { comingUrl } from './coming';
 import { noAlertService, NoAlertService } from './no-service';
 import { ALARM_ACTIONS, ALERT_SOUNDS, isAnswer, readyOf, actionSet, actionSets } from '@yuhshi/registers/push';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
-export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
+export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string; /** An iPhone's own address for calls. */ callAddress?: string };
 export type Tapped = { id: string; url: string };
 
 // Someone looking at YuhShi sees it there: nothing rings on top.
@@ -33,7 +34,8 @@ export async function pushState(): Promise<PushState> {
 async function address(asked = false): Promise<PushAddress | null> {
   try {
     const t = await Notifications.getDevicePushTokenAsync();
-    return typeof t.data === 'string' && (t.type === 'android' || t.type === 'ios') ? { kind: t.type, address: t.data } : null;
+    const forCalls = await callAddress();
+    return typeof t.data === 'string' && (t.type === 'android' || t.type === 'ios') ? { kind: t.type, address: t.data, ...(forCalls ? { callAddress: forCalls } : {}) } : null;
   } catch (e) {
     // A phone without Google's services says so when the person asked; a build without the keys is only a failure.
     if (asked && noAlertService(e)) throw new NoAlertService();
@@ -45,6 +47,7 @@ async function address(asked = false): Promise<PushAddress | null> {
  * phones keep each set of buttons ready. A button opens YuhShi, which does it at once: a closed app can't be sure to.
  */
 export async function preparePush(say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {
+  phoneWords(say);
   // A phone whose build can't work in the background still puts alerts away when YuhShi opens.
   await Notifications.registerTaskAsync(GONE_TASK).catch(() => undefined);
   if (Platform.OS === 'android') {

@@ -1,5 +1,5 @@
 dist/
 .expo/
-# Made by expo prebuild for each phone build (.github/workflows/phones.yml), never kept.
-android/
-ios/
+# Made by expo prebuild for each phone build (.github/workflows/phones.yml), never kept. YuhShi's own modules have folders of the same names.
+/android/
+/ios/

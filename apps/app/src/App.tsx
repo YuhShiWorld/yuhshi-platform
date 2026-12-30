@@ -32,6 +32,8 @@ const Shell = part('Shell.Shell', () => import('./screens/Shell').then((m) => m.
 const SignIn = part('SignIn.SignIn', () => import('./screens/SignIn').then((m) => m.SignIn));
 // Sign-up steps load only while a new account is being set up.
 const SignUp = part('SignUp.SignUp', () => import('./screens/SignUp').then((m) => m.SignUp));
+import { LockCover } from './components/LockCover';
+import { usePhoneNow } from './calls/phone';
 import { ConfirmHost } from './components/Confirm';
 import { DiscreetHost } from './components/Discreet';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
@@ -156,6 +158,7 @@ function Root({ ready }: { ready: boolean }) {
   useHideAgain(snap.status);
   const { colors, scheme } = useTheme();
   const immersive = useImmersive();
+  const { locked } = usePhoneNow();
   // The browser's theme colour (the phone's top bar on the web) follows the mood and the app's own theme, not only the
   // system's light or dark setting (decision 15, 2026-12-08).
   const topColour = immersive ? stage.night : colors.background.canvas;
@@ -187,13 +190,14 @@ function Root({ ready }: { ready: boolean }) {
     <KeyboardRoom style={{ backgroundColor: colors.background.canvas }} {...{ dir: w.dir, lang: w.lang }}>
       <StatusBar style={statusBarStyle(scheme, immersive)} animated />
       {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
-      <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>
+      <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden || locked} importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}>
         {/* Everything is asked for afresh once YuhShi opens again. */}
         {snap.status === 'signed-in' ? <ClosedNotice /> : null}
         <View key={opened} style={{ flex: 1 }}>{body}</View>
         <ClosedHost busy={middle} />
       </View>
       {hidden ? <NeutralScreen /> : null}
+      <LockCover />
       <DiscreetHost />
       {snap.status === 'signed-in' ? <SaveHost /> : null}
       {snap.status === 'signed-in' ? <ConfirmHost /> : null}

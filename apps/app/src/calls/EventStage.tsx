@@ -29,7 +29,9 @@ import { SCREEN_TOPIC, screenAllowed, useScreenShare } from './screen-share';
 import { ScreenLine, ScreenSheet, ScreenTile } from './ScreenShare';
 import { useLiveStill } from './live-still';
 import { CallReactions, pairFlags, ReactSheet, useCallReactions, useServedReactions } from './reactions';
-import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
+import { callsHere } from './here';
+import { VideoTile } from './VideoTile';
+import { SelfCameraOff, WrapNote } from '../screens/Now';
 import { roomSender } from './peer-media';
 import { useCallMedia } from './use-media';
 import { OverCall, useOnCall } from './over';
@@ -194,7 +196,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
 
   // The group server: speakers send once; everyone receives the stage at the size this screen shows.
   useEffect(() => {
-    if (PREVIEW || !room || typeof RTCPeerConnection === 'undefined' || (onStage && !settled)) return;
+    if (PREVIEW || !room || !callsHere('room') || (onStage && !settled)) return;
     let live = true;
     let leave = () => undefined as void;
     void (async () => {

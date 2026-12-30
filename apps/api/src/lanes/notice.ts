@@ -7,11 +7,12 @@ import { sendAnswers } from '../modules/chat';
 import { quietHourModule } from '../modules/quiet-hour';
 import { closeElsewhere } from '../modules/push';
 import { sendRings, sweepRings, tellSignIns } from '../modules/ring';
+import { ringDoorModule } from '../modules/ring-door';
 import { sendCallBacks } from '../modules/now';
 import type { Lane } from './index';
 
 export const noticeLane: Lane = {
-  modules: [alarmsModule, comingModule, kindlyModule, quietHourModule],
+  modules: [alarmsModule, comingModule, kindlyModule, quietHourModule, ringDoorModule],
   jobs: [
     { name: 'ready-answers', every: 1000, run: sendAnswers },
     { name: 'close-elsewhere', every: 3000, run: closeElsewhere },

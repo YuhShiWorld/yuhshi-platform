@@ -8,6 +8,8 @@ allowBuilds:
   esbuild: false
   protobufjs: false
   tesseract.js: false
+patchedDependencies:
+  expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
 permissions:
   expo-sqlite:
     skills: false

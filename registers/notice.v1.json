@@ -811,7 +811,7 @@
   ]
  },
  "waitsFor": [
-  "Own sounds on a closed phone, the full-screen call ring, live lines, widgets, watch and car: the phone builds",
+  "Own sounds on a closed phone, live lines, widgets, watch and car: the phone builds",
   "Android alerts: the owner's Firebase project",
   "iPhone alerts: the owner's Apple developer account"
  ],
