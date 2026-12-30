@@ -1017,7 +1017,10 @@ def prepare(page, setup):
         path, _said, there = DOORS[setup[len('m4-door-'):]]
         # l20.py has loaded the page again by now, and a shared address opens its thing once: opened afresh, as a tap on the link does.
         if setup in ('m4-door-gone', 'm4-door-failed', 'm4-door-person'):
-            page.goto('/'.join(page.url.split('/')[:3]) + path)
+            home = '/'.join(page.url.split('/')[:3])
+            # From an empty page: WebKit dropped the new address once while the old page was still writing its own.
+            page.goto('about:blank')
+            page.goto(home + path)
         at = tid(there).first
         at.wait_for()
         return at.scroll_into_view_if_needed()
