@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
+import { choosePlace, useChosenPlace } from '../lib/chosen-place';
 import { CountryFlag, loadFlagsSoon } from './CountryFlag';
 
 interface Props {
@@ -18,7 +19,8 @@ export function PledgeForm({ countries }: Props) {
   const id = useId();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   // The chosen country's flag sits at the start of the box; a list box itself can only show names.
-  const [chosen, setChosen] = useState('');
+  // Chosen once on the page: the passport's empty place shares it.
+  const chosen = useChosenPlace();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -56,7 +58,7 @@ export function PledgeForm({ countries }: Props) {
         <label htmlFor={`${id}-country`}>Your country</label>
         <div className={chosen ? 'select-flag chosen' : 'select-flag'}>
           {chosen ? <CountryFlag code={chosen} /> : null}
-          <select id={`${id}-country`} name="country" required defaultValue="" aria-invalid={err?.field === 'country'} onPointerDown={loadFlagsSoon} onFocus={loadFlagsSoon} onChange={(e) => setChosen(e.currentTarget.value)}>
+          <select id={`${id}-country`} name="country" required value={chosen} aria-invalid={err?.field === 'country'} onPointerDown={loadFlagsSoon} onFocus={loadFlagsSoon} onChange={(e) => choosePlace(e.currentTarget.value)}>
           <option value="" disabled>
             Choose your country
           </option>

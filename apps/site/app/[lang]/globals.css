@@ -21,8 +21,9 @@ h2 { font-size: var(--yh-type-heading-section-size); font-weight: 600; line-heig
 h3 { font-size: var(--yh-type-heading-card-size); font-weight: 600; line-height: 1.3; }
 p { margin: 0; }
 
-.skip { position: absolute; left: -9999px; }
-.skip:focus { left: var(--yh-space-lg); top: var(--yh-space-lg); padding: var(--yh-space-sm) var(--yh-space-lg); background: var(--yh-background-card); border-radius: var(--yh-control-radius); z-index: 10; }
+/* Above the page until it has the focus: to the side it made pages scroll in right to left. */
+.skip { position: absolute; inset-inline-start: var(--yh-space-lg); top: 0; transform: translateY(-200%); }
+.skip:focus { transform: none; top: var(--yh-space-lg); padding: var(--yh-space-sm) var(--yh-space-lg); background: var(--yh-background-card); border-radius: var(--yh-control-radius); z-index: 10; }
 :focus-visible { outline: var(--yh-focus-width) solid var(--yh-brand-text); outline-offset: var(--yh-focus-offset); }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--yh-space-lg); padding: var(--yh-space-lg) var(--yh-page-edge-fluid); }
