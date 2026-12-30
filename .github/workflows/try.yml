@@ -16,4 +16,10 @@ jobs:
           pip install --quiet playwright==1.66.1
           python3 -m playwright install --with-deps firefox
       - run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
+      - run: |
+          sudo apt-get install -y -q pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=quiet
+          pactl set-default-sink quiet
+          pactl info | grep -i sink
       - run: STREAM_ENGINE=firefox python3 apps/app/checks/zz_listen.py /tmp/x; STREAM_ENGINE=firefox python3 apps/app/checks/stream.py /tmp/y
