@@ -219,6 +219,117 @@
    ]
   }
  },
+ "spaces": {
+  "source": "Owner, 2026-12-30: \"Go\" to a count for a whole YuhSpace. Meta: groups that break rules are not recommended, then their admins approve posts, then they are taken down.",
+  "what": "A YuhSpace has a count of its own, apart from the people in it. Its founder, owner, administrators and moderators see it; members see only what is off now, never why.",
+  "counts": {
+   "itself": "The YuhSpace’s own name, description or rules break a rule.",
+   "runner": "Someone who runs it (moderator and above) broke a rule in it.",
+   "left": "A member’s words were reported, the moderators saw that, and it was still there after leftHours.",
+   "many": "Members broke rules in it manyTimes times within manyDays days; each such group counts once."
+  },
+  "leftHours": 24,
+  "manyTimes": 5,
+  "manyDays": 30,
+  "steps": [
+   {
+    "from": 1,
+    "outcome": "warning",
+    "days": 0,
+    "limits": []
+   },
+   {
+    "from": 2,
+    "outcome": "limit",
+    "days": 7,
+    "limits": [
+     "find"
+    ]
+   },
+   {
+    "from": 3,
+    "outcome": "limit",
+    "days": 14,
+    "limits": [
+     "find",
+     "join",
+     "live"
+    ]
+   },
+   {
+    "from": 4,
+    "outcome": "limit",
+    "days": 30,
+    "limits": [
+     "approve",
+     "find",
+     "join",
+     "live"
+    ]
+   },
+   {
+    "from": 5,
+    "outcome": "removal",
+    "days": null,
+    "limits": []
+   }
+  ],
+  "serious": {
+   "limits": [
+    "find",
+    "join"
+   ],
+   "days": 30,
+   "only": [
+    "itself",
+    "runner"
+   ]
+  },
+  "limits": {
+   "approve": {
+    "what": "A moderator reads new posts and discussions before members see them.",
+    "stops": []
+   },
+   "find": {
+    "what": "It isn’t in lists or search, and shows no ads. Members still have it.",
+    "stops": []
+   },
+   "join": {
+    "what": "Nobody new can join or be invited.",
+    "stops": [
+     "POST /v1/spaces/:id/join",
+     "POST /v1/spaces/:id/invites"
+    ]
+   },
+   "live": {
+    "what": "No new rooms and no new events. What is on goes on.",
+    "stops": [
+     "POST /v1/spaces/:id/rooms"
+    ]
+   },
+   "write": {
+    "what": "Nobody can write while a second person decides about closing it. Reading goes on.",
+    "stops": [
+     "POST /v1/spaces/:id/posts",
+     "POST /v1/spaces/:id/discussions",
+     "POST /v1/spaces/:id/discussions/:did/replies",
+     "POST /v1/spaces/:id/channels/:cid/messages",
+     "POST /v1/spaces/:id/library",
+     "POST /v1/spaces/:id/rooms",
+     "PUT /v1/spaces/:id"
+    ]
+   }
+  },
+  "pausedLimits": [
+   "find",
+   "join",
+   "live",
+   "write"
+  ],
+  "closing": "A YuhSpace is closed only when a second person agrees. Whoever ran it as founder or owner can’t create a new one for newAfterDays days.",
+  "newAfterDays": 30,
+  "never": "Leaving, reading, reporting, contacting the moderators, appealing and downloading your data are never taken away. Members are not punished for it."
+ },
  "rules": {
   "never-allowed": {
    "how": "close"

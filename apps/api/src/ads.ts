@@ -3,6 +3,7 @@
  * runs, which ad a place shows and what that costs, and what the clock does. Nothing about a person is used to choose an
  * ad: only the place, the country, the language and the topic of what is open now.
  */
+import { spaceFindable } from './space-violations';
 import { adLimit, notStopped } from './violations';
 import { countArea, countChance, dayLeft } from './ad-limits';
 import { checkLink } from './check-links';
@@ -413,7 +414,7 @@ async function mayShow(ctx: AppContext, userId: string, ask: Asked): Promise<Cou
   // Health, faith, politics and other private subjects: a search about one shows no ad and isn't counted by it.
   if (ask.query && privateSearch(ask.query)) return null;
   // A YuhSpace feed has ads only when its owner switched them on (off by default).
-  if (ask.place === 'space' && !(ask.space && (await db.query('SELECT 1 FROM yuh_spaces WHERE id = $1 AND ads_on', [ask.space])).length)) return null;
+  if (ask.place === 'space' && !(ask.space && (await db.query(`SELECT 1 FROM yuh_spaces WHERE id = $1 AND ads_on AND ${spaceFindable('yuh_spaces.id', '$2')}`, [ask.space, ctx.now().toISOString()])).length)) return null;
   // In-stream: only in a long video its creator switched ads on for, never a YuhLesson, never their own business's ad.
   let host: { owner: string; topic: string | null } | null = null;
   if (ask.place === 'instream') {

@@ -101,3 +101,18 @@ export interface AccountStatus {
   /** The whole account is stopped. */
   limit: { outcome: string; until: string | null } | null;
 }
+
+/** How a YuhSpace stands (registers/violations.v1.json spaces): seen only by those who run it, never who reported. */
+export interface SpaceStatus {
+  space: { id: string; name: string };
+  standing: 'good' | 'warned' | 'limited' | 'risk' | 'paused' | 'closed';
+  count: number;
+  off: Array<{ limit: string; until: string | null }>;
+  /** Administrators and above. */
+  canAppeal: boolean;
+  decisions: Array<{
+    id: string; rule: string; what: string; why: 'itself' | 'runner' | 'left' | 'many'; its?: string | undefined; decidedAt: string; outcome: string; limits: string[]; until?: string | undefined;
+    counting: boolean; reversed: boolean; closing: boolean; appealUntil: string; appeal?: { status: 'open' | 'decided'; outcome?: string | undefined } | undefined;
+    next?: { days: number | null; limits: string[]; closing: boolean } | undefined;
+  }>;
+}

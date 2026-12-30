@@ -66,7 +66,7 @@ const KINDS: Record<ThingKind, Kind> = {
     feature: 'yuhspace',
     words: 'SELECT id, name, type AS also FROM yuh_spaces WHERE id = ANY($1) AND deleted_at IS NULL',
     // One by invitation only is found by its own members.
-    rows: "SELECT s.id, s.founder_id AS owner, s.name, s.type AS also, NULL AS place, NULL AS at FROM yuh_spaces s WHERE s.id = ANY($1) AND s.deleted_at IS NULL AND (s.access <> 'invitation' OR EXISTS (SELECT 1 FROM yuh_space_members m WHERE m.space_id = s.id AND m.user_id = $2)) AND $3::text IS NOT NULL",
+    rows: "SELECT s.id, s.founder_id AS owner, s.name, s.type AS also, NULL AS place, NULL AS at FROM yuh_spaces s WHERE s.id = ANY($1) AND s.deleted_at IS NULL AND (s.access <> 'invitation' OR EXISTS (SELECT 1 FROM yuh_space_members m WHERE m.space_id = s.id AND m.user_id = $2)) AND (EXISTS (SELECT 1 FROM yuh_space_members m WHERE m.space_id = s.id AND m.user_id = $2) OR NOT EXISTS (SELECT 1 FROM space_violations z WHERE z.space_id = s.id AND z.reversed_at IS NULL AND 'find' = ANY(z.limits) AND (z.until IS NULL OR z.until > $3)))",
   },
 };
 

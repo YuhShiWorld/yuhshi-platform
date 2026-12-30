@@ -1415,6 +1415,25 @@
    "path": "/world/spaces/space"
   },
   {
+   "id": "world.space-status",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "world.spaces",
+   "title": {
+    "en": "YuhSpace status"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/spaces/status"
+  },
+  {
    "id": "world.space-new",
    "kind": "screen",
    "tab": "world",

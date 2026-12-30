@@ -71,3 +71,27 @@ export function standing(o: { closed: boolean; paused: boolean; limited: boolean
   if (o.limited) return 'limited';
   return TRACKS.some((t) => (o.counts[t] ?? 0) > 0) ? 'warned' : 'good';
 }
+
+// ---- A whole YuhSpace (spaces in the register): a count of its own, apart from the people in it ----
+
+export type SpaceLimit = keyof typeof register.spaces.limits;
+export type SpaceWhy = keyof typeof register.spaces.counts;
+export type SpaceConsequence = { outcome: ViolationOutcome; days: number | null; limits: SpaceLimit[]; closing: boolean };
+export const SPACE_LIMITS = (Object.keys(register.spaces.limits) as SpaceLimit[]).sort();
+export const isSpaceLimit = (v: unknown): v is SpaceLimit => typeof v === 'string' && v in register.spaces.limits;
+export const spaceSteps = (): Step[] => register.spaces.steps as Step[];
+
+/** What the violation with this number brings a YuhSpace. A member's words never bring the serious steps. */
+export function spaceConsequence(o: { number: number; rule: string; why: SpaceWhy }): SpaceConsequence {
+  const S = register.spaces;
+  const own = S.serious.only.includes(o.why);
+  const how = ruleHow(o.rule).how;
+  const step = spaceSteps().filter((s) => s.from <= o.number).at(-1)!;
+  if (step.outcome === 'removal' || (own && how === 'close')) return { outcome: 'suspension', days: register.closingAfterDays, limits: S.pausedLimits.filter(isSpaceLimit), closing: true };
+  const limits = new Set([...step.limits, ...(own && how === 'serious' ? S.serious.limits : [])].filter(isSpaceLimit));
+  const days = own && how === 'serious' ? Math.max(step.days ?? 0, S.serious.days) : (step.days ?? 0);
+  return { outcome: limits.size ? 'limit' : 'warning', days, limits: [...limits].sort(), closing: false };
+}
+/** How a YuhSpace stands, in one word. */
+export const spaceStanding = (o: { closed: boolean; paused: boolean; limited: boolean; count: number }): Standing =>
+  o.closed ? 'closed' : o.paused ? 'paused' : o.count + 1 >= spaceSteps().at(-1)!.from ? 'risk' : o.limited ? 'limited' : o.count ? 'warned' : 'good';

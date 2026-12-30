@@ -18,7 +18,7 @@ const TITLES: Record<string, string> = {
   'market-item': 'SELECT title AS words FROM market_listings WHERE id = $1', 'work-service': 'SELECT title AS words FROM work_services WHERE id = $1', app: 'SELECT name AS words FROM store_apps WHERE id = $1', ad: 'SELECT name AS words FROM ads WHERE id = $1',
 };
 /** The person's own words or title, so they know at once which thing it is. */
-async function itsWords(db: Db, r: { what: string | null; subject_id: string | null; taken_words: string | null }): Promise<string | undefined> {
+export async function itsWords(db: Db, r: { what: string | null; subject_id: string | null; taken_words: string | null }): Promise<string | undefined> {
   const sql = r.what && r.subject_id ? TITLES[r.what] : undefined;
   const words = r.taken_words || (sql ? (await db.query<{ words: string | null }>(sql, [r.subject_id]))[0]?.words : null);
   return words ? [...words.replace(/\s+/g, ' ').trim()].slice(0, 200).join('') : undefined;

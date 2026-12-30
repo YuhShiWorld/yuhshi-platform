@@ -6,8 +6,10 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
+import type { SpaceLimit } from '@yuhshi/registers/violations';
+import { openSpaceStatus } from '../space-status';
 import { PublicWords, useKindFirst, useOneLine, type WordsCover } from '../components/KindWords';
-import { OffBar } from '../components/Violation';
+import { dayOf, OffBar } from '../components/Violation';
 import { useOff } from '../account-status';
 import { BeingChanged } from '../components/BeingChanged';
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
@@ -67,6 +69,10 @@ export type SpaceView = {
   invited: boolean;
   banned: boolean;
   notify: { discussions: boolean; events: boolean } | null;
+  /** What is off in the whole YuhSpace now (registers/violations.v1.json spaces). */
+  off?: { limit: string; until: string | null }[];
+  /** Something counts against it; only those who run it are told. */
+  warned?: boolean;
 };
 type ListItem = {
   id: string;
@@ -83,6 +89,7 @@ type Post = {
   body: string;
   at: string;
   hidden: boolean;
+  waits?: boolean;
   yours: boolean;
   kindWords?: WordsCover;
 };
@@ -96,6 +103,7 @@ type Discussion = {
   pinned: boolean;
   locked: boolean;
   hidden: boolean;
+  waits?: boolean;
 };
 type Reply = {
   id: string;
@@ -129,8 +137,12 @@ type Queue = {
     text: string;
     author: Person;
   }[];
+  /** Posts and discussions a moderator reads first (approve). */
+  waiting: { kind: 'post' | 'discussion'; id: string; text: string; author: Person }[];
   messages: { id: string; from: Person; body: string; at: string }[];
 };
+/** Whether something is off in this YuhSpace now, and until when. */
+const offIn = (sp: SpaceView, limit: SpaceLimit) => sp.off?.find((o) => o.limit === limit && (!o.until || o.until > new Date().toISOString()));
 type ReasonId = (typeof safety.reasons)[number]['id'];
 type SectionId = (typeof S.sections)[number] | (typeof S.more)[number];
 
@@ -347,8 +359,10 @@ export function SpacePage({ nav }: { nav: Navigate }) {
     );
   const sections = sectionsFor(sp);
   const shown = sections.includes(section) ? section : 'home';
-  const writing = shown === 'feed' && sp.can.post;
-  const chatting = shown === 'chat' && sp.can.chat && channel !== null;
+  const shut = offIn(sp, 'write');
+  const writing = shown === 'feed' && sp.can.post && !shut;
+  const chatting = shown === 'chat' && sp.can.chat && channel !== null && !shut;
+  const closedDoor = offIn(sp, 'join');
   return (
     <Page testID="screen-world.space" footer={writing ? <PostBar sp={sp} onPosted={() => setNote(null)} /> : chatting ? <ChatBar sp={sp} channel={channel!} /> : undefined}>
       <Padded>
@@ -359,13 +373,14 @@ export function SpacePage({ nav }: { nav: Navigate }) {
           <Text variant="body.secondary" tone="secondary" testID="space-kind">{`${kindName(w, sp.type)} · ${accessName(w, sp.access)}${sp.yourRole ? ` · ${roleName(w, sp.yourRole)}` : ''}`}</Text>
           {problem ? <Banner tone="info" icon="offline" message={problem} testID="space-problem" /> : null}
           {note ? <Banner tone="success" icon="check" message={note} testID="space-note" /> : null}
+          <SpaceOffLine sp={sp} nav={nav} />
           {sp.yourRole ? null : sp.banned ? (
             <Banner tone="info" icon="safety" message={w.t('spaces.banned')} testID="space-banned" />
           ) : sp.requested ? (
             <Text variant="body.secondary" tone="secondary" testID="space-requested">
               {w.t('spaces.requested')}
             </Text>
-          ) : sp.invited ? (
+          ) : closedDoor ? null : sp.invited ? (
             <View style={{ gap: space.sm }}>
               <Text variant="body.secondary" testID="space-invited">
                 {w.t('spaces.invitedLine')}
@@ -420,6 +435,16 @@ export function SpacePage({ nav }: { nav: Navigate }) {
       </AppSheet>
     </Page>
   );
+}
+
+/** One quiet line while something is off in the whole YuhSpace: members read what, those who run it also find why. */
+function SpaceOffLine({ sp, nav }: { sp: SpaceView; nav: Navigate }) {
+  const { w } = useApp();
+  const runs = sp.can.moderate;
+  const off = (runs ? (['write', 'approve', 'live', 'join', 'find'] as const) : sp.yourRole ? (['write', 'approve', 'live'] as const) : (['join'] as const)).map((l) => offIn(sp, l)).find(Boolean);
+  if (!off && !(runs && sp.warned)) return null;
+  const words = off ? w.t(`sst.line.${off.limit}` as WordKey, { date: off.until ? dayOf(w, off.until) : '' }) : w.t('sst.is.warned');
+  return <Banner tone="info" icon={off ? 'lock' : 'safety'} message={words} {...(runs ? { action: { label: w.t('acct.lim.why'), onPress: () => openSpaceStatus(nav, sp.id) } } : {})} testID="space-off-line" />;
 }
 
 /** The docked bar for posting to the feed (rule 24): on the keyboard at the bottom, in place of the bottom bar. */
@@ -712,7 +737,7 @@ function FeedSection({ sp, say, nav }: Body) {
             {sp.adsOn && adSpots('space', data.length).includes(k) ? <Padded><AdSlot nav={nav} place="space" space={sp.id} /></Padded> : null}
             <Row
               title={isolate(oneLine(x.body, x.kindWords, x.yours).text)}
-              detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
+              detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : x.waits ? ` · ${w.t('sst.waits')}` : ''}`}
               accessibilityHint={w.t('spaces.itemHint')}
               onPress={() => setItem(x)}
               testID={`space-post-${x.id}`}
@@ -764,7 +789,7 @@ function DiscussionsSection({ sp, nav, say }: Body) {
   if (!data) return <Loading problem={problem} />;
   return (
     <>
-      {sp.can.post ? (
+      {sp.can.post && !offIn(sp, 'write') ? (
         <Padded>
           <Button fullWidth icon="add" label={w.t('spaces.startDiscussion')} onPress={() => setOpen(true)} testID="space-discussion-new" />
         </Padded>
@@ -776,7 +801,7 @@ function DiscussionsSection({ sp, nav, say }: Body) {
               key={d.id}
               icon={d.pinned ? 'stamp' : d.locked ? 'lock' : 'exchange'}
               title={isolate(oneLine(d.title, d.kindWords, d.author.userId === snap.me?.userId).text)}
-              detail={[nameOf(w, d.author), w.ago(d.lastAt).short, d.pinned ? w.t('spaces.pinnedShort') : null, d.locked ? w.t('spaces.lockedShort') : null, d.hidden ? w.t('spaces.hiddenShort') : null]
+              detail={[nameOf(w, d.author), w.ago(d.lastAt).short, d.pinned ? w.t('spaces.pinnedShort') : null, d.locked ? w.t('spaces.lockedShort') : null, d.hidden ? w.t('spaces.hiddenShort') : d.waits ? w.t('sst.waits') : null]
                 .filter(Boolean)
                 .join(' · ')}
               onPress={() => openDiscussion(nav, sp.id, d.id)}
@@ -1318,17 +1343,26 @@ function MembershipSection({ sp, say }: Body) {
   );
 }
 
-function ModerationSection({ sp, say }: Body) {
+function ModerationSection({ sp, say, nav }: Body) {
   const { w, session } = useApp();
   const { data, problem, reload } = useList<Queue>(`/v1/spaces/${sp.id}/moderation`, (d) => ({
     requests: (d.requests as Queue['requests']) ?? [],
     reported: (d.reported as Queue['reported']) ?? [],
+    waiting: (d.waiting as Queue['waiting']) ?? [],
     messages: (d.messages as Queue['messages']) ?? [],
   }));
   const [msg, setMsg] = useState<Queue['messages'][number] | null>(null);
   const [rep, setRep] = useState<Queue['reported'][number] | null>(null);
+  const [wait, setWait] = useState<Queue['waiting'][number] | null>(null);
+  const approve = async (kind: string, itemId: string) => {
+    setWait(null);
+    const r = await session.api.post(`/v1/spaces/${sp.id}/moderate`, { kind, itemId, action: 'approve' });
+    say(r.ok ? w.t('sst.approved') : problemOf(w, r));
+    reload();
+  };
   const hide = async (kind: string, itemId: string) => {
     setRep(null);
+    setWait(null);
     const r = await session.api.post(`/v1/spaces/${sp.id}/moderate`, {
       kind,
       itemId,
@@ -1350,6 +1384,16 @@ function ModerationSection({ sp, say }: Body) {
           {w.t('spaces.moderationLead')}
         </Text>
       </Padded>
+      <Section>
+        <Row icon="safety" title={w.t('sst.title')} detail={w.t(offIn(sp, 'write') ? 'sst.is.paused' : sp.off?.length ? 'sst.is.limited' : sp.warned ? 'sst.is.warned' : 'sst.is.good')} onPress={() => openSpaceStatus(nav, sp.id)} testID="space-open-status" />
+      </Section>
+      {data.waiting.length ? (
+        <Section title={w.t('sst.waitingTitle')} hint={w.t('sst.waitingHint')}>
+          {data.waiting.map((x) => (
+            <Row key={x.id} icon="show" title={isolate(x.text)} detail={`${nameOf(w, x.author)} · ${w.t(`spaces.item.${x.kind}` as WordKey)}`} onPress={() => setWait(x)} testID={`space-waiting-${x.id}`} />
+          ))}
+        </Section>
+      ) : null}
       <Section title={w.t('spaces.reportedTitle')}>
         {data.reported.length ? (
           data.reported.map((x) => (
@@ -1366,6 +1410,16 @@ function ModerationSection({ sp, say }: Body) {
           <Row title={w.t('spaces.noMessages')} testID="space-no-messages" />
         )}
       </Section>
+      <AppSheet open={wait !== null} title={w.t('sst.waitingTitle')} onClose={() => setWait(null)} testID="space-waiting-sheet">
+        <View style={{ gap: space.md }}>
+          <Text variant="body.primary" {...AUTO_DIR}>
+            {wait?.text ?? ''}
+          </Text>
+          <Text variant="meta.footnote" tone="secondary">{wait ? `${nameOf(w, wait.author)} · ${w.t(`spaces.item.${wait.kind}` as WordKey)}` : ''}</Text>
+          <Button fullWidth icon="check" label={w.t('sst.approve')} onPress={() => wait && void approve(wait.kind, wait.id)} testID="space-approve" />
+          <Button fullWidth variant="secondary" icon="hide" label={w.t('spaces.hide')} onPress={() => wait && void hide(wait.kind, wait.id)} testID="space-waiting-hide" />
+        </View>
+      </AppSheet>
       <AppSheet open={rep !== null} title={w.t('spaces.reportedTitle')} onClose={() => setRep(null)} testID="space-reported-sheet">
         <View style={{ gap: space.md }}>
           <Text variant="body.primary" {...AUTO_DIR}>
@@ -1663,7 +1717,7 @@ function RoomsSection({ sp, say }: Body) {
       <Padded>
         <View style={{ gap: space.sm }}>
           <Text variant="body.secondary" tone="secondary">{w.t('spaces.room.lead')}</Text>
-          {data.canOpen ? <Button fullWidth icon="live" label={w.t('spaces.room.open')} onPress={() => setOpening(true)} testID="space-room-new" /> : null}
+          {data.canOpen && !offIn(sp, 'live') && !offIn(sp, 'write') ? <Button fullWidth icon="live" label={w.t('spaces.room.open')} onPress={() => setOpening(true)} testID="space-room-new" /> : null}
         </View>
       </Padded>
       {data.rooms.length ? (

@@ -53,6 +53,18 @@ STATES = [
     ('m3-vio-rules', '/settings/safety/decisions', True, 'm3-vio-rules'),
     ('m3-vio-chat-off', '/chat', True, 'm3-vio-chat-off'),
     ('m3-vio-kin', '/discover/interests', True, 'm3-vio-kin'),
+    # A whole YuhSpace's own count (registers/violations.v1.json spaces).
+    ('m3-spv-status', '/world/spaces/status?id=spc_1', True, 'm3-spv-status'),
+    ('m3-spv-good', '/world/spaces/status?id=spc_1', True, 'm3-spv-good'),
+    ('m3-spv-one', '/world/spaces/status?id=spc_1', True, 'm3-spv-one'),
+    ('m3-spv-appeal', '/world/spaces/status?id=spc_1', True, 'm3-spv-appeal'),
+    ('m3-spv-how', '/world/spaces/status?id=spc_1', True, 'm3-spv-how'),
+    ('m3-spv-closed', '/world/spaces/status?id=spc_1', True, 'm3-spv-closed'),
+    ('m3-spv-gone', '/world/spaces/status?id=spc_1', True, 'm3-spv-gone'),
+    ('m3-spv-desk', '/world/spaces/space?id=spc_1', True, 'm3-spv-desk'),
+    ('m3-spv-waiting', '/world/spaces/space?id=spc_1', True, 'm3-spv-waiting'),
+    ('m3-spv-member', '/world/spaces/space?id=spc_1', True, 'm3-spv-member'),
+    ('m3-spv-door', '/world/spaces/space?id=spc_1', True, 'm3-spv-door'),
     ('m3-lic', '/market/licensing', True, 'm3-lic'),
     ('m3-lic-only', '/market/licensing', True, 'm3-lic-only'),
     ('m3-lic-none', '/market/licensing', True, 'm3-lic-none'),
@@ -427,8 +439,80 @@ def answer_licences(setup, method, path):
     return None
 
 
+SPACE_NAME = 'Accra Weavers and Friends of Kente from Bonwire'
+LONG_PERSON = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}
+
+
+def space_decision(n, rule, why, outcome, limits, **more):
+    return {'id': f'svi_{n}', 'rule': rule, 'what': 'space-post', 'why': why, 'decidedAt': '2026-12-02T09:00:00.000Z', 'outcome': outcome, 'limits': limits, 'counting': True, 'reversed': False, 'closing': False, 'appealUntil': '2099-01-01T00:00:00.000Z', 'next': {'days': 30, 'limits': ['approve', 'find', 'join', 'live'], 'closing': False}, **more}
+
+
+def answer_space_status(setup, path):
+    how = setup.replace('m3-spv-', '')
+    until = '2098-12-16T09:00:00.000Z'
+    off = [{'limit': x, 'until': until} for x in (['approve', 'find', 'join', 'live'] if how in ('desk', 'waiting') else ['find', 'join', 'live', 'write'] if how == 'member' else ['find', 'join', 'live'])]
+    if path.endswith('/status'):
+        if how == 'gone':
+            return 404, {'ok': False, 'code': 'notFound', 'message': 'This isn’t available.'}
+        three = space_decision(3, 'no-harassment', 'left', 'limit', ['find', 'join', 'live'], until=until, its='You people can’t even weave a straight line, go home')
+        rows = [three, space_decision(2, 'no-spam', 'many', 'limit', ['find'], until='2026-12-01T09:00:00.000Z', appeal={'status': 'open'}), space_decision(1, 'stay-on-yuhshi', 'runner', 'warning', [], counting=False, reversed=True, appeal={'status': 'decided', 'outcome': 'overturned'})]
+        if how == 'closed':
+            rows = [space_decision(5, 'never-allowed', 'runner', 'removal', ['find', 'join', 'live', 'write'], next=None)]
+        good = how in ('good', 'how')
+        return 200, {'ok': True, 'space': {'id': 'spc_1', 'name': SPACE_NAME}, 'standing': 'good' if good else 'closed' if how == 'closed' else 'limited', 'count': 0 if good else len(rows), 'off': [] if good else off, 'canAppeal': True, 'decisions': [] if good else rows}
+    if path.endswith('/moderation'):
+        wait = [] if how == 'desk' else [{'kind': 'post', 'id': 'spp_w1', 'text': 'Does anyone know the name of the pattern with the small golden stool repeated in the middle?', 'author': LONG_PERSON}, {'kind': 'discussion', 'id': 'dsc_w1', 'text': 'Thread from Kumasi\nWhere do you buy yours?', 'author': LONG_PERSON}]
+        return 200, {'ok': True, 'requests': [], 'waiting': wait, 'reported': [], 'messages': []}
+    if path == '/v1/spaces/spc_1':
+        runs, inside = how in ('desk', 'waiting'), how != 'door'
+        can = {a: (runs or (inside and a in ('read', 'post', 'reply', 'chat'))) for a in ('read', 'post', 'reply', 'chat', 'library', 'events', 'rooms', 'moderate', 'channels', 'invite', 'manage', 'delete')}
+        return 200, {'ok': True, 'space': {'id': 'spc_1', 'name': SPACE_NAME, 'about': 'For everyone who weaves kente or wants to learn.', 'type': 'culture', 'access': 'open', 'places': ['GH', 'TG'], 'languages': ['en', 'fr'], 'rules': [], 'kinId': None, 'createdAt': '2026-11-02T09:00:00.000Z', 'founder': LONG_PERSON, 'yourRole': 'founder' if runs else 'member' if inside else None, 'can': can, 'requested': False, 'invited': False, 'banned': False, 'notify': {'discussions': True, 'events': True} if inside else None, 'off': off if inside else [o for o in off if o['limit'] == 'join'], **({'warned': True} if runs else {})}}
+    return None
+
+
+def prepare_space_status(page, setup):
+    see, tap = lambda t: page.get_by_test_id(t).first.wait_for(), lambda t: page.get_by_test_id(t).first.click()
+    how = setup.replace('m3-spv-', '')
+
+    def section(name):
+        tap('space-section-menu')
+        see(f'space-section-{name}')
+        page.wait_for_timeout(400)
+        tap(f'space-section-{name}')
+
+    if how in ('desk', 'waiting', 'member', 'door'):
+        see('space-off-line')
+        if how == 'door' and page.get_by_test_id('space-join').count():
+            raise AssertionError('Join shows while nobody can join')
+        if how == 'member':
+            section('feed')
+            see('space-post-spp_2')
+        elif how != 'door':
+            section('moderation')
+            see('space-open-status')
+        if how == 'waiting':
+            tap('space-waiting-spp_w1')
+            see('space-approve')
+        return page.wait_for_timeout(500)
+    see({'gone': 'space-status-problem', 'good': 'standing-good', 'how': 'standing-good', 'closed': 'standing-closed'}.get(how, 'standing-limited'))
+    if how in ('one', 'appeal'):
+        tap('space-decision-svi_3')
+        see('space-next')
+    if how == 'appeal':
+        tap('space-appeal')
+        page.get_by_test_id('space-appeal-note').fill('The person who wrote this is no longer a member. We hid it the same evening.')
+    if how == 'how':
+        tap('space-status-how')
+        see('space-steps')
+    page.wait_for_timeout(500)
+
+
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if setup.startswith('m3-spv') and path.startswith('/v1/spaces/'):
+        said = answer_space_status(setup, path)
+        if said:
+            return said
     if path.startswith('/v1/market/') and ('licen' in path):
         said = answer_licences(setup, method, path)
         if said:
@@ -894,6 +978,8 @@ def prepare_vio(page, setup):
 
 
 def prepare(page, setup):
+    if (setup or '').startswith('m3-spv'):
+        return prepare_space_status(page, setup)
     if (setup or '').startswith('m3-vio'):
         return prepare_vio(page, setup)
     if (setup or '').startswith('m3-kind'):
@@ -1015,7 +1101,7 @@ def prepare(page, setup):
 def check(page, name):
     if name == 'm3-vio-kin':
         return ['hurtful words show before the reader chose to see them'] if page.locator('body').inner_text().find('Kumasi knows') >= 0 else []
-    if name.startswith('m3-vio'):
+    if name.startswith('m3-vio') or name.startswith('m3-spv'):
         return []
     if name.startswith('m3-kind'):
         out = []

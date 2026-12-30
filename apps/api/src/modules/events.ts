@@ -1,3 +1,4 @@
+import { spaceLimitWords, spaceOff } from '../space-violations';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
@@ -382,6 +383,8 @@ export function eventsModule(ctx: AppContext) {
       if (spaceId) {
         const sp = (await ctx.db.query<{ access: SpaceAccess }>('SELECT access FROM yuh_spaces WHERE id = $1 AND deleted_at IS NULL', [spaceId]))[0];
         if (!sp || !can(await roleIn(ctx.db, spaceId, m.id), 'events', sp.access)) return fail(reply, 'forbidden', 'Hosts and above can create this space’s events.', { field: 'spaceId' });
+        const off = (await spaceOff(ctx.db, spaceId, ctx.now())).find((o) => o.limit === 'live');
+        if (off) return fail(reply, 'forbidden', spaceLimitWords(off), { field: 'space-limited' });
       }
       const f = fields({ ...(req.body ?? {}), ...(spaceId ? { audience: undefined } : {}) }, reply, false);
       if (!f) return reply;

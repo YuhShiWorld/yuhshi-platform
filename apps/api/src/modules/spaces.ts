@@ -1,5 +1,6 @@
 import { coverOf, coversOf, markWords, nameProblem, wordsRefused, type Cover } from '../public-words';
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { mayCreateSpace, spaceCount, spaceFindable, spaceLimitWords, spaceOff } from '../space-violations';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
@@ -103,6 +104,9 @@ export function spacesModule(ctx: AppContext) {
         requested: asks.some((a) => a.kind === 'request'),
         invited: asks.some((a) => a.kind === 'invite'),
         banned,
+        // What is off in the whole space now (registers/violations.v1.json spaces); only those who run it learn why.
+        off: (await spaceOff(ctx.db, sp.id, ctx.now())).filter((o) => role || o.limit === 'join'),
+        warned: can(role, 'moderate', sp.access) ? (await spaceCount(ctx.db, sp.id, ctx.now())) > 0 : undefined,
         notify: mine ? { discussions: mine.notify_discussions, events: mine.notify_events } : null,
       };
     }
@@ -164,9 +168,9 @@ export function spacesModule(ctx: AppContext) {
         ? await ctx.db.query<Space & { role: SpaceRole }>(`SELECT ${SPACE.split(', ').map((c) => 's.' + c).join(', ')}, m.role FROM yuh_spaces s JOIN yuh_space_members m ON m.space_id = s.id AND m.user_id = $1 WHERE s.deleted_at IS NULL ORDER BY s.name LIMIT 200`, [m.id])
         : await ctx.db.query<Space & { role: SpaceRole | null }>(
             `SELECT ${SPACE.split(', ').map((c) => 's.' + c).join(', ')}, m.role FROM yuh_spaces s LEFT JOIN yuh_space_members m ON m.space_id = s.id AND m.user_id = $1
-             WHERE s.deleted_at IS NULL AND s.access <> 'invitation' AND ($2::text IS NULL OR s.type = $2) AND ($3::text IS NULL OR $3 = ANY(s.places))
+             WHERE s.deleted_at IS NULL AND s.access <> 'invitation' AND ($2::text IS NULL OR s.type = $2) AND ($3::text IS NULL OR $3 = ANY(s.places)) AND (m.role IS NOT NULL OR ${spaceFindable('s.id', '$4')})
              ORDER BY s.created_at DESC, s.id LIMIT 200`,
-            [m.id, type, place],
+            [m.id, type, place, ctx.now().toISOString()],
           );
       return reply.send({ ok: true, spaces: rows.map((s) => ({ id: s.id, name: s.name, type: s.type, access: s.access, places: s.places, languages: s.languages, about: s.about, yourRole: s.role })) });
     });
@@ -181,6 +185,7 @@ export function spacesModule(ctx: AppContext) {
       if (unkindName) return fail(reply, 'invalid', unkindName, { field: 'name' });
       const count = Number((await ctx.db.query<{ n: number | string }>('SELECT count(*) AS n FROM yuh_spaces WHERE founder_id = $1 AND deleted_at IS NULL', [m.id]))[0]?.n ?? 0);
       if (count >= S.createPerPerson) return fail(reply, 'rateLimited', `You can create up to ${S.createPerPerson} spaces.`);
+      if (!(await mayCreateSpace(ctx.db, m.id, ctx.now()))) return fail(reply, 'forbidden', 'A space you ran was closed because of broken rules. You can create a new one 30 days after that.');
       const id = newId('space');
       const t = ctx.now().toISOString();
       await ctx.db.transaction(async (tx) => {
@@ -353,6 +358,8 @@ export function spacesModule(ctx: AppContext) {
       if (!r) return reply;
       const open = (await ctx.db.query("SELECT 1 FROM yuh_space_asks WHERE space_id = $1 AND user_id = $2 AND kind = 'request' AND answered_at IS NULL", [r.sp.id, req.params.userId])).length > 0;
       if (!open) return fail(reply, 'conflict', 'This request has been answered.');
+      const shut = req.body?.yes === true ? (await spaceOff(ctx.db, r.sp.id, ctx.now())).find((o) => o.limit === 'join') : undefined;
+      if (shut) return fail(reply, 'forbidden', spaceLimitWords(shut), { field: 'space-limited' });
       if (req.body?.yes === true) await addMember(r.sp, req.params.userId, m.id);
       else await ctx.db.query("UPDATE yuh_space_asks SET answered_at = $3, answer = false WHERE space_id = $1 AND user_id = $2 AND kind = 'request'", [r.sp.id, req.params.userId, ctx.now().toISOString()]);
       return reply.send({ ok: true });
@@ -374,6 +381,8 @@ export function spacesModule(ctx: AppContext) {
       if (why) fail(reply, 'forbidden', why, { field: 'body' });
       return Boolean(why);
     };
+    /** Whether a moderator reads this person's posts first now (registers/violations.v1.json spaces.limits.approve). */
+    const readFirst = async (r: { sp: Space; role: SpaceRole }): Promise<boolean> => !can(r.role, 'moderate', r.sp.access) && (await spaceOff(ctx.db, r.sp.id, ctx.now())).some((o) => o.limit === 'approve');
     /** People's names for a list of authors, and the people this reader must never see. */
     async function authors(ids: string[], readerId: string) {
       const found = await people(ctx.db, [...new Set(ids)], ctx.now());
@@ -392,13 +401,13 @@ export function spacesModule(ctx: AppContext) {
       const r = await allowedTo(req.params.id, m.id, 'read', reply);
       if (!r) return reply;
       const mod = can(r.role, 'moderate', r.sp.access);
-      const rows = await ctx.db.query<{ id: string; author_id: string; body: string; video_id: string | null; created_at: string | Date; hidden_at: string | Date | null }>(
-        `SELECT id, author_id, body, video_id, created_at, hidden_at FROM yuh_space_posts WHERE space_id = $1 AND ($2 OR hidden_at IS NULL) ORDER BY created_at DESC, id DESC LIMIT 100`,
-        [r.sp.id, mod],
+      const rows = await ctx.db.query<{ id: string; author_id: string; body: string; video_id: string | null; created_at: string | Date; hidden_at: string | Date | null; waits: boolean }>(
+        `SELECT id, author_id, body, video_id, created_at, hidden_at, waits FROM yuh_space_posts WHERE space_id = $1 AND ($2 OR (hidden_at IS NULL AND (NOT waits OR author_id = $3))) ORDER BY created_at DESC, id DESC LIMIT 100`,
+        [r.sp.id, mod, m.id],
       );
       const a = await authors(rows.map((x) => x.author_id), m.id);
       const covers = await coversOf(ctx.db, 'space-post', rows.map((x) => x.id));
-      return reply.send({ ok: true, posts: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, author: a.view(x.author_id), ...said(covers, x.id, x.body, x.author_id === m.id), videoId: x.video_id, at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id })) });
+      return reply.send({ ok: true, posts: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, author: a.view(x.author_id), ...said(covers, x.id, x.body, x.author_id === m.id), videoId: x.video_id, at: iso(x.created_at), hidden: Boolean(x.hidden_at), waits: x.waits && !x.hidden_at, yours: x.author_id === m.id })) });
     });
     app.post<{ Params: { id: string }; Body: { body?: unknown; videoId?: unknown } }>('/v1/spaces/:id/posts', async (req, reply) => {
       const m = await who(req, reply);
@@ -412,9 +421,10 @@ export function spacesModule(ctx: AppContext) {
       if (videoId && !(await ctx.db.query("SELECT 1 FROM video_posts WHERE id = $1 AND owner_id = $2 AND status = 'posted' AND deleted_at IS NULL AND removed_at IS NULL", [videoId, m.id])).length) return fail(reply, 'invalid', 'Choose one of your own videos.', { field: 'videoId' });
       if (await unkind(m.id, body, reply)) return reply;
       const id = newId('spacePost');
-      await ctx.db.query('INSERT INTO yuh_space_posts (id, space_id, author_id, body, video_id, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, r.sp.id, m.id, body, videoId, ctx.now().toISOString()]);
+      const waits = await readFirst(r);
+      await ctx.db.query('INSERT INTO yuh_space_posts (id, space_id, author_id, body, video_id, created_at, waits) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, r.sp.id, m.id, body, videoId, ctx.now().toISOString(), waits]);
       await markWords(ctx.db, { kind: 'space-post', id, userId: m.id, words: body, now: ctx.now() });
-      return reply.send({ ok: true, id });
+      return reply.send({ ok: true, id, waits });
     });
 
     // Discussions: newest activity first, pinned on top; replies in the order written.
@@ -424,13 +434,13 @@ export function spacesModule(ctx: AppContext) {
       const r = await allowedTo(req.params.id, m.id, 'read', reply);
       if (!r) return reply;
       const mod = can(r.role, 'moderate', r.sp.access);
-      const rows = await ctx.db.query<{ id: string; author_id: string; title: string; created_at: string | Date; last_at: string | Date; pinned: boolean; locked: boolean; hidden_at: string | Date | null }>(
-        `SELECT id, author_id, title, created_at, last_at, pinned, locked, hidden_at FROM yuh_space_discussions WHERE space_id = $1 AND ($2 OR hidden_at IS NULL) ORDER BY pinned DESC, last_at DESC, id DESC LIMIT 100`,
-        [r.sp.id, mod],
+      const rows = await ctx.db.query<{ id: string; author_id: string; title: string; created_at: string | Date; last_at: string | Date; pinned: boolean; locked: boolean; hidden_at: string | Date | null; waits: boolean }>(
+        `SELECT id, author_id, title, created_at, last_at, pinned, locked, hidden_at, waits FROM yuh_space_discussions WHERE space_id = $1 AND ($2 OR (hidden_at IS NULL AND (NOT waits OR author_id = $3))) ORDER BY pinned DESC, last_at DESC, id DESC LIMIT 100`,
+        [r.sp.id, mod, m.id],
       );
       const a = await authors(rows.map((x) => x.author_id), m.id);
       const covers = await coversOf(ctx.db, 'space-discussion', rows.map((x) => x.id));
-      return reply.send({ ok: true, discussions: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, ...saidTitle(covers, x.id, x.title, x.author_id === m.id), author: a.view(x.author_id), at: iso(x.created_at), lastAt: iso(x.last_at), pinned: x.pinned, locked: x.locked, hidden: Boolean(x.hidden_at) })) });
+      return reply.send({ ok: true, discussions: rows.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, ...saidTitle(covers, x.id, x.title, x.author_id === m.id), author: a.view(x.author_id), at: iso(x.created_at), lastAt: iso(x.last_at), pinned: x.pinned, locked: x.locked, hidden: Boolean(x.hidden_at), waits: x.waits && !x.hidden_at })) });
     });
     app.post<{ Params: { id: string }; Body: { title?: unknown; body?: unknown } }>('/v1/spaces/:id/discussions', async (req, reply) => {
       const m = await who(req, reply);
@@ -445,12 +455,12 @@ export function spacesModule(ctx: AppContext) {
       if (await unkind(m.id, `${title}\n${body}`, reply)) return reply;
       const id = newId('discussion');
       const t = ctx.now().toISOString();
-      await ctx.db.query('INSERT INTO yuh_space_discussions (id, space_id, author_id, title, body, created_at, last_at) VALUES ($1, $2, $3, $4, $5, $6, $6)', [id, r.sp.id, m.id, title, body, t]);
+      await ctx.db.query('INSERT INTO yuh_space_discussions (id, space_id, author_id, title, body, created_at, last_at, waits) VALUES ($1, $2, $3, $4, $5, $6, $6, $7)', [id, r.sp.id, m.id, title, body, t, await readFirst(r)]);
       await markWords(ctx.db, { kind: 'space-discussion', id, userId: m.id, words: `${title}\n${body}`, now: ctx.now() });
       return reply.send({ ok: true, id });
     });
     async function discussionIn(spaceId: string, did: string) {
-      return (await ctx.db.query<{ id: string; author_id: string; title: string; body: string; created_at: string | Date; pinned: boolean; locked: boolean; hidden_at: string | Date | null }>('SELECT id, author_id, title, body, created_at, pinned, locked, hidden_at FROM yuh_space_discussions WHERE id = $1 AND space_id = $2', [did, spaceId]))[0] ?? null;
+      return (await ctx.db.query<{ id: string; author_id: string; title: string; body: string; created_at: string | Date; pinned: boolean; locked: boolean; hidden_at: string | Date | null; waits: boolean }>('SELECT id, author_id, title, body, created_at, pinned, locked, hidden_at, waits FROM yuh_space_discussions WHERE id = $1 AND space_id = $2', [did, spaceId]))[0] ?? null;
     }
     app.get<{ Params: { id: string; did: string } }>('/v1/spaces/:id/discussions/:did', async (req, reply) => {
       const m = await who(req, reply);
@@ -459,14 +469,14 @@ export function spacesModule(ctx: AppContext) {
       if (!r) return reply;
       const mod = can(r.role, 'moderate', r.sp.access);
       const d = await discussionIn(r.sp.id, req.params.did);
-      if (!d || (d.hidden_at && !mod)) return fail(reply, 'notFound', 'This discussion is not available.');
+      if (!d || (d.hidden_at && !mod) || (d.waits && !mod && d.author_id !== m.id)) return fail(reply, 'notFound', 'This discussion is not available.');
       const replies = await ctx.db.query<{ id: string; author_id: string; body: string; created_at: string | Date; hidden_at: string | Date | null }>(`SELECT id, author_id, body, created_at, hidden_at FROM yuh_space_replies WHERE discussion_id = $1 AND ($2 OR hidden_at IS NULL) ORDER BY created_at, id LIMIT 500`, [d.id, mod]);
       const a = await authors([d.author_id, ...replies.map((x) => x.author_id)], m.id);
       const [top, covers] = [await coversOf(ctx.db, 'space-discussion', [d.id]), await coversOf(ctx.db, 'space-reply', replies.map((x) => x.id))];
       if (a.blocked.has(d.author_id)) return fail(reply, 'notFound', 'This discussion is not available.');
       return reply.send({
         ok: true,
-        discussion: { id: d.id, ...saidTitle(top, d.id, d.title, d.author_id === m.id), ...said(top, d.id, d.body, d.author_id === m.id), author: a.view(d.author_id), at: iso(d.created_at), pinned: d.pinned, locked: d.locked, hidden: Boolean(d.hidden_at), yours: d.author_id === m.id },
+        discussion: { id: d.id, ...saidTitle(top, d.id, d.title, d.author_id === m.id), ...said(top, d.id, d.body, d.author_id === m.id), author: a.view(d.author_id), at: iso(d.created_at), pinned: d.pinned, locked: d.locked, hidden: Boolean(d.hidden_at), waits: d.waits && !d.hidden_at, yours: d.author_id === m.id },
         replies: replies.filter((x) => !a.blocked.has(x.author_id)).map((x) => ({ id: x.id, author: a.view(x.author_id), ...said(covers, x.id, x.body, x.author_id === m.id), at: iso(x.created_at), hidden: Boolean(x.hidden_at), yours: x.author_id === m.id })),
       });
     });
@@ -476,7 +486,7 @@ export function spacesModule(ctx: AppContext) {
       const r = await allowedTo(req.params.id, m.id, 'reply', reply);
       if (!r) return reply;
       const d = await discussionIn(r.sp.id, req.params.did);
-      if (!d || d.hidden_at) return fail(reply, 'notFound', 'This discussion is not available.');
+      if (!d || d.hidden_at || (d.waits && d.author_id !== m.id && !can(r.role, 'moderate', r.sp.access))) return fail(reply, 'notFound', 'This discussion is not available.');
       if (d.locked) return fail(reply, 'conflict', 'This discussion is closed to new replies.');
       if (await blockedWith(ctx.db, m.id).then((b) => b.has(d.author_id))) return fail(reply, 'notFound', 'This discussion is not available.');
       const body = cleanText(req.body?.body, L.replyMax);
@@ -504,13 +514,14 @@ export function spacesModule(ctx: AppContext) {
       const action = String(req.body?.action);
       const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId : '';
       const on = req.body?.on !== false;
-      if (!table || !itemId || !['hide', 'pin', 'lock'].includes(action) || (action !== 'hide' && table !== 'yuh_space_discussions')) return fail(reply, 'invalid', 'Choose what to change.');
+      if (!table || !itemId || !['hide', 'pin', 'lock', 'approve'].includes(action) || (action === 'approve' && table !== 'yuh_space_posts' && table !== 'yuh_space_discussions') || (['pin', 'lock'].includes(action) && table !== 'yuh_space_discussions')) return fail(reply, 'invalid', 'Choose what to change.');
       const t = ctx.now().toISOString();
       // What YuhShi took away after a violation isn't a moderator's to put back; an appeal is.
       if (action === 'hide' && !on && (await ctx.db.query('SELECT 1 FROM decisions WHERE subject_id = $1 AND taken IS NOT NULL AND reversed_at IS NULL', [itemId])).length) return fail(reply, 'forbidden', 'YuhShi took this away because it broke a rule. Its writer can appeal.');
       const done =
         action === 'hide'
           ? await ctx.db.query(`UPDATE ${table} SET hidden_at = $3, hidden_by = $4 WHERE id = $1 AND space_id = $2 RETURNING id`, [itemId, r.sp.id, on ? t : null, on ? m.id : null])
+          : action === 'approve' ? await ctx.db.query(`UPDATE ${table} SET waits = false WHERE id = $1 AND space_id = $2 RETURNING id`, [itemId, r.sp.id])
           : await ctx.db.query(`UPDATE yuh_space_discussions SET ${action === 'pin' ? 'pinned' : 'locked'} = $3 WHERE id = $1 AND space_id = $2 RETURNING id`, [itemId, r.sp.id, on]);
       if (!done.length) return fail(reply, 'notFound', 'This item is not in this space.');
       return reply.send({ ok: true });
@@ -621,12 +632,18 @@ export function spacesModule(ctx: AppContext) {
          UNION SELECT DISTINCT 'message', g.id, g.body, g.author_id FROM reports x JOIN yuh_space_messages g ON x.subject_kind = 'space-message' AND x.subject_id = g.id WHERE g.space_id = $1 AND g.hidden_at IS NULL AND g.deleted_at IS NULL`,
         [r.sp.id],
       );
+      const waiting = await ctx.db.query<{ kind: string; id: string; body: string; author_id: string }>(
+        `SELECT * FROM (SELECT 'post' AS kind, id, body, author_id, created_at FROM yuh_space_posts WHERE space_id = $1 AND waits AND hidden_at IS NULL
+          UNION ALL SELECT 'discussion', id, title || E'\\n' || body, author_id, created_at FROM yuh_space_discussions WHERE space_id = $1 AND waits AND hidden_at IS NULL) x ORDER BY created_at LIMIT 100`,
+        [r.sp.id],
+      );
       const contacts = await ctx.db.query<{ id: string; from_id: string; body: string; created_at: string | Date }>('SELECT id, from_id, body, created_at FROM yuh_space_contacts WHERE space_id = $1 AND handled_at IS NULL ORDER BY created_at', [r.sp.id]);
-      const a = await authors([...requests.map((x) => x.user_id), ...reported.map((x) => x.author_id), ...contacts.map((x) => x.from_id)], m.id);
+      const a = await authors([...requests.map((x) => x.user_id), ...reported.map((x) => x.author_id), ...waiting.map((x) => x.author_id), ...contacts.map((x) => x.from_id)], m.id);
       return reply.send({
         ok: true,
         requests: requests.map((x) => ({ person: a.view(x.user_id), at: iso(x.at) })),
         reported: reported.map((x) => ({ kind: x.kind, id: x.id, text: x.body.slice(0, 300), author: a.view(x.author_id) })),
+        waiting: waiting.map((x) => ({ kind: x.kind, id: x.id, text: x.body.slice(0, 2000), author: a.view(x.author_id) })),
         messages: contacts.map((x) => ({ id: x.id, from: a.view(x.from_id), body: x.body, at: iso(x.created_at) })),
       });
     });

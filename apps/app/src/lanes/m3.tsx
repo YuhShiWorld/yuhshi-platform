@@ -6,6 +6,8 @@ import type { LaneScreens } from './index';
 import '../store';
 // Which profile an address names.
 import '../person';
+// Which YuhSpace's status an address names.
+import '../space-status';
 
 const MarketHome = part('MarketHome.MarketHome', () => import('../screens/MarketHome').then((m) => m.MarketHome));
 const MarketLibrary = part('MarketLibrary.MarketLibrary', () => import('../screens/MarketLibrary').then((m) => m.MarketLibrary));
@@ -21,6 +23,7 @@ const ConnectedApps = part('StoreApp.ConnectedApps', () => import('../screens/St
 const BasicPhone = part('BasicPhone.BasicPhone', () => import('../screens/BasicPhone').then((m) => m.BasicPhone));
 const Person = part('Person.Person', () => import('../screens/Person').then((m) => m.Person));
 const ProfileModes = part('ProfileModes.ProfileModes', () => import('../screens/ProfileModes').then((m) => m.ProfileModes));
+const SpaceStatus = part('SpaceStatus.SpaceStatus', () => import('../screens/SpaceStatus').then((m) => m.SpaceStatus));
 const BusinessApps = part('StoreTeam.BusinessApps', () => import('../screens/StoreTeam').then((m) => m.BusinessApps));
 const StoreAllow = part('StoreApp.StoreAllow', () => import('../screens/StoreApp').then((m) => m.StoreAllow));
 const StoreRun = part('StoreRun.StoreRun', () => import('../screens/StoreRun').then((m) => m.StoreRun));
@@ -53,6 +56,7 @@ export const m3: LaneScreens = {
   'discover.store-allow': { title: 'store.allowTitle', show: (nav) => <StoreAllow nav={nav} /> },
   'discover.person': { title: 'person.title', show: (nav) => <Person nav={nav} /> },
   'settings.profile-mode': { title: 'pmode.title', show: (nav) => <ProfileModes nav={nav} /> },
+  'world.space-status': { title: 'sst.title', show: (nav) => <SpaceStatus nav={nav} /> },
   'business.apps': { title: 'store.team.title', show: (nav) => <BusinessApps nav={nav} /> },
   'settings.basic-phone': { title: 'basicPhone.title', show: () => <BasicPhone /> },
   'settings.apps': { title: 'store.connected', show: (nav) => <ConnectedApps nav={nav} /> },

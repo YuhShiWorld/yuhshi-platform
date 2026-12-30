@@ -9,25 +9,19 @@ import type { DecisionAboutMe } from '@yuhshi/contracts';
 import { safety } from '@yuhshi/registers';
 import type { WordKey } from '@yuhshi/i18n';
 import { isFeature } from '@yuhshi/registers/violations';
-import { iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, EmptyState, Icon, Row, Skeleton, Text, Waiting, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { space } from '@yuhshi/tokens';
+import { Banner, Button, EmptyState, Row, Skeleton, Text, Waiting } from '@yuhshi/ui';
 import { useAccountStatus } from '../account-status';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
-import { AppealForm, dayOf, FEATURE_ICONS, featureName, followsOf, HowItWorks, Lesson, RuleCard, ruleWords, titleOf, ViolationView } from '../components/Violation';
+import { AppealForm, dayOf, FEATURE_ICONS, featureName, followsOf, HowItWorks, Lesson, RuleCard, ruleWords, StandingCard, titleOf, ViolationView } from '../components/Violation';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import { CounterNoticeBox } from './Legal';
 import type { Navigate } from './Shell';
 
-const LOOK: Record<string, { icon: IconName; tone: 'success' | 'info' | 'warning' | 'error' }> = {
-  good: { icon: 'check', tone: 'success' }, warned: { icon: 'safety', tone: 'info' }, limited: { icon: 'lock', tone: 'warning' }, risk: { icon: 'failed', tone: 'error' }, paused: { icon: 'pause', tone: 'error' }, closed: { icon: 'lock', tone: 'error' },
-};
-
 export function AccountStatusScreen({ nav }: { nav: Navigate }) {
   const { w } = useApp();
-  const { colors } = useTheme();
-  const { cardPadding } = useSpacing();
   const { status, error, reload } = useAccountStatus(true);
   const [open, setOpen] = useState<string | null>(null);
   const [doing, setDoing] = useState<'read' | 'appeal' | 'lesson'>('read');
@@ -40,7 +34,6 @@ export function AccountStatusScreen({ nav }: { nav: Navigate }) {
     if (error) return <Page testID="decisions"><Padded><Banner tone="warning" icon="failed" message={w.t('common.somethingWrong')} action={{ label: w.t('common.tryAgain'), onPress: () => void reload() }} /></Padded></Page>;
     return <Page testID="decisions"><Skeleton shape="list" rows={3} /><Waiting label={w.t('common.loading')} longerLabel={w.t('common.takingLonger')} /></Page>;
   }
-  const look = LOOK[status.standing]!;
   const pick = (d: DecisionAboutMe, what: typeof doing = 'read') => {
     setDoing(what);
     setOpen(d.id);
@@ -65,13 +58,7 @@ export function AccountStatusScreen({ nav }: { nav: Navigate }) {
   return (
     <Page testID="decisions">
       <Padded>
-        <View accessibilityRole="summary" style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', padding: cardPadding ?? parts.card.padding, borderRadius: parts.card.radius, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }} testID={`standing-${status.standing}`}>
-          <Icon name={look.icon} size={iconSize.lg} color={colors.state[look.tone].bright} />
-          <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-            <Text variant="heading.card" accessibilityRole="header">{w.t(`acct.is.${status.standing}` as WordKey)}</Text>
-            <Text variant="body.secondary" tone="secondary">{[paused ? w.t('acct.until', { date: dayOf(w, paused) }) : null, w.t(`acct.is.${status.standing}.body` as WordKey)].filter(Boolean).join('. ')}</Text>
-          </View>
-        </View>
+        <StandingCard standing={status.standing} title={w.t(`acct.is.${status.standing}` as WordKey)} body={[paused ? w.t('acct.until', { date: dayOf(w, paused) }) : null, w.t(`acct.is.${status.standing}.body` as WordKey)].filter(Boolean).join('. ')} />
         {note ? <View style={{ paddingTop: space.md }}><Banner tone="success" icon="check" message={note} testID="status-note" /></View> : null}
       </Padded>
       {status.off.length ? (
