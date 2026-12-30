@@ -64,6 +64,15 @@
   ],
   "customManagers": [
     {
+      "description": "Gradle for YuhShi Lite's Android app; the Phone apps workflow builds the app with it.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/phones\\.yml$/"],
+      "matchStrings": ["V=(?<currentValue>[0-9.]+) # gradle-version"],
+      "depNameTemplate": "gradle",
+      "datasourceTemplate": "gradle-version",
+      "versioningTemplate": "gradle"
+    },
+    {
       "description": "FFmpeg's release version in the exchanges register (tags n9.1, n9.2, n10.0).",
       "customType": "regex",
       "managerFilePatterns": ["/^registers/exchanges\\.v1\\.json$/"],
