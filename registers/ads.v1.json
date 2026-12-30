@@ -1355,7 +1355,8 @@
   "rule": "A business's ads sit in campaigns; a campaign holds ad sets (who sees it, where, when) and an ad set holds ads (what people see). A campaign's daily budget is shared by all its ads, so the money goes to whichever does best that day; without one, each ad keeps its own.",
   "perBusiness": 50,
   "setsPerCampaign": 10,
-  "adsPerSet": 20
+  "adsPerSet": 20,
+  "total": "The most a whole campaign may use, in all. When it is used, its ads stop showing until the business writes a higher amount; nothing is ever used beyond it."
  },
  "placesAuto": "Automatic places (the start): every place where the ad's kind fits. Or the business chooses places itself; an ad never shows anywhere its kind doesn't fit.",
  "schedule": {
@@ -1386,7 +1387,7 @@
   "minViews": 1000
  },
  "leads": {
-  "rule": "A lead form asks only what the business chose from fields, plus up to ownQuestions of its own; nothing is filled in until the person taps Fill from my account or types it. Before Send it says who gets the answers and links the business's own privacy page (needed). The business keeps answers keepDays and may never sell or share them; the person sees and can delete every form they sent, which deletes it for the business too.",
+  "rule": "A lead form asks only what the business chose from fields, plus up to ownQuestions of its own; nothing is filled in until the person taps Fill from my account or types it. Before Send it says who gets the answers and links the business's own privacy page (needed). The business keeps answers keepDays and may never sell or share them; the person sees and can delete every form they sent, which deletes it for the business too. A question can have ready answers to choose from; the form can open with a few words and end with a thank you.",
   "fields": [
    "name",
    "email",
@@ -1399,7 +1400,13 @@
   "ownQuestions": 3,
   "questionMax": 80,
   "answerMax": 200,
-  "keepDays": 90
+  "keepDays": 90,
+  "options": {
+   "max": 6,
+   "textMax": 40
+  },
+  "introMax": 125,
+  "thanksMax": 125
  },
  "talks": {
   "rule": "Ask the business and message ads open one conversation: the person and the business write back and forth for keepDays, words only, checked by Kind Words, never phone numbers, addresses, other apps or payment details. The business sees the words and the person's country, never who they are; the person sees the business.",
@@ -1982,5 +1989,110 @@
   "notFor": [
    "other"
   ]
+ },
+ "rules": {
+  "rule": "Rules a business writes once and YuhShi keeps every hour: when something is so, tell me, pause the ad, or use less or more a day. A rule only ever looks at totals of an ad, never at a person. It waits while an ad is still learning, and acts on one ad at most once a day. Using more never goes above the most the business wrote down, nor above what a second person agreed to. Everything a rule did is listed.",
+  "whens": [
+   "costOver",
+   "costUnder",
+   "tired",
+   "used"
+  ],
+  "dos": [
+   "tell",
+   "pause",
+   "less",
+   "more"
+  ],
+  "fits": {
+   "costOver": [
+    "tell",
+    "pause",
+    "less"
+   ],
+   "costUnder": [
+    "tell",
+    "more"
+   ],
+   "tired": [
+    "tell",
+    "pause",
+    "less"
+   ],
+   "used": [
+    "tell",
+    "pause"
+   ]
+  },
+  "days": [
+   1,
+   3,
+   7
+  ],
+  "step": 0.2,
+  "costFrom": 3,
+  "tellAgainDays": 7,
+  "centsMin": 1,
+  "perBusiness": 20,
+  "listed": 10,
+  "keepDays": 90
+ },
+ "copy": {
+  "rule": "An ad can be copied with its words, photos, cards, form and choices, into the same campaign or another. A copy is a new draft with its own checks and its own results, and starts today."
+ },
+ "together": {
+  "rule": "Several ads changed in one go: pause, go on, the amount a day, the last day, copy or delete. Each ad keeps its own checks; one that can't be changed says why and the others go on.",
+  "dos": [
+   "pause",
+   "go",
+   "daily",
+   "ends",
+   "copy",
+   "delete"
+  ],
+  "most": 50
+ },
+ "photos": {
+  "rule": "Up to 5 photos in one ad. Each passes the picture checks. They show alike until each has had enough views, then mostly the one people tap most, like the words (moreWords).",
+  "most": 5,
+  "formats": [
+   "photo",
+   "window",
+   "search",
+   "post",
+   "lead",
+   "message",
+   "break"
+  ]
+ },
+ "busy": {
+  "rule": "More on some days: another amount a day between two days, for a market day, a holiday or a sale. After the last day the usual amount comes back by itself. The amount is counted like any other: a second person, the campaign and the money left still limit it.",
+  "mostDays": 14
+ },
+ "worth": {
+  "rule": "A place can be worth less to the business: there the ad offers a quarter, a half or three quarters of its price, never under the lowest price and never more than its own.",
+  "shares": [
+   25,
+   50,
+   75
+  ]
+ },
+ "always": {
+  "rule": "For every ad of a business, now and later, set once: countries and YuhTopics and places its ads are never in, and its privacy page, filled in on every new form."
+ },
+ "readyAnswers": {
+  "rule": "Questions people often ask, with the business's answers, shown in Ask the business. A tap shows the answer at once on the person's screen: nothing is sent, nothing is counted and nothing is paid.",
+  "most": 4,
+  "askMax": 80,
+  "answerMax": 300
+ },
+ "needs": {
+  "rule": "What needs the business now, most important first and at most this many: why ads don't show, what to correct or send, who waits for an answer, and what would bring more. Only what YuhShi knows for sure; never a score.",
+  "most": 3,
+  "fullAt": 0.95
+ },
+ "file": {
+  "rule": "The results of every ad between two days as one table to keep: totals only; sales and places from few on.",
+  "daysMost": 366
  }
 }

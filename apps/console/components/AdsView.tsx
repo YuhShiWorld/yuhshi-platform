@@ -13,7 +13,7 @@ import { Go } from './Go';
  */
 type Check = { id: string; state: 'ok' | 'fix' | 'team'; why?: string; said?: string };
 type Item = {
-  id: string; business: string; maker: string | null; name: string; format: string; headline: string; words: string; more?: string[]; ai?: boolean; rights?: Array<{ what: string; who: string; until: string | null }>; video: string | null; tag: string | null; reward: string; lang: string; subject: string | null; searchWords: string[]; link: string | null; thing: { kind: string; title: string } | null;
+  id: string; business: string; maker: string | null; name: string; format: string; headline: string; words: string; more?: string[]; /** Its photos after the first. */ photos?: Array<{ n: number; held: boolean }>; ai?: boolean; rights?: Array<{ what: string; who: string; until: string | null }>; video: string | null; tag: string | null; reward: string; lang: string; subject: string | null; searchWords: string[]; link: string | null; thing: { kind: string; title: string } | null;
   countries: string[]; /** Left out, whatever was chosen. */ countriesOut?: string[]; towns?: string[]; devices?: string[]; topics: string[]; checks: Check[]; state: 'team' | 'running'; sentAt: string | null; picture: string | null; pictureHeld: boolean; reports: Array<{ reason: string; note: string | null }>; canAct: boolean; /** One ad over several formats: how many of them wait here, this one included. */ together?: number;
   cards: Array<{ id: string; headline: string; link: string | null; thing: { kind: string; title: string } | null; picture: string | null; pictureHeld: boolean }>; button: string | null; fields: string[]; questions: string[]; privacyUrl: string | null;
 };
@@ -237,6 +237,12 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
       {i.video ? <video className="review-video" src={`/internal/v1/ads/${encodeURIComponent(i.id)}/video`} controls muted preload="metadata" aria-label="The video of the ad" /> : null}
       {i.tag ? <p dir="auto">{`Mission on the YuhTopic “${i.tag}”. Reward: ${i.reward}`}</p> : null}
       {i.pictureHeld ? <p className="message attention">The picture check wants a person to look at this picture. Approving the ad shows it.</p> : null}
+      {(i.photos ?? []).map((p) => (
+        <div key={p.n} className="stack">
+          <img src={`/internal/v1/ads/${encodeURIComponent(i.id)}/picture?n=${p.n}`} alt={`Photo ${p.n + 1} of this ad`} style={{ maxWidth: '100%', maxHeight: 240, alignSelf: 'start' }} />
+          {p.held ? <p className="message attention">{`The picture check wants a person to look at photo ${p.n + 1}. Approving the ad shows it.`}</p> : null}
+        </div>
+      ))}
       {i.link ? (
         <p>
           Opens{' '}

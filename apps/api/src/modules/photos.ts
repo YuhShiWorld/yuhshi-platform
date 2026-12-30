@@ -94,7 +94,8 @@ export async function removePictureFiles(ctx: AppContext, row: PhotoRow) {
  * picture belongs to its own turn, comment or post.
  */
 export async function showPicture(ctx: AppContext, row: PhotoRow) {
-  const older = (KINDS as string[]).includes(row.kind)
+  // An ad has several pictures at once, one of each shape and photo; YuhAds takes away the one that is replaced.
+  const older = row.kind === 'ad' ? [] : (KINDS as string[]).includes(row.kind)
     ? await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])
     : await ctx.db.query<PhotoRow>("SELECT p.id, p.user_id, p.kind, p.file_key, p.sizes FROM profile_photos p JOIN profile_photos n ON n.id = $1 AND n.live_id = p.live_id WHERE p.kind = n.kind AND p.status = 'shown' AND p.id <> n.id", [row.id]);
   for (const old of older) await removePhoto(ctx, old);

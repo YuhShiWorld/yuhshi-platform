@@ -629,3 +629,81 @@ export const lessAllows = (less: LessOf, subject: string | null | undefined, now
   const at = subject ? less[subject] : undefined;
   return at === undefined || Math.abs(now - at) >= register.less.everyDays * 86_400_000;
 };
+
+// ---- Rules, busy days, places worth less, more photos, what needs the business (registers/ads.v1.json) ----
+
+export type RuleWhen = 'costOver' | 'costUnder' | 'tired' | 'used';
+export type RuleDo = 'tell' | 'pause' | 'less' | 'more';
+export interface AdRule { when: RuleWhen; /** Null for tired. */ cents: number | null; /** Over the last so many whole days; not for tired and used. */ days: number; does: RuleDo; /** The most a day, for more. */ mostCents: number | null }
+export const ruleWhens = register.rules.whens as RuleWhen[];
+export const ruleDos = (when: RuleWhen): RuleDo[] => register.rules.fits[when] as RuleDo[];
+/** A rule as it is kept, or what is wrong with it. */
+export function readRule(x: unknown): { rule: AdRule } | { wrong: 'when' | 'cents' | 'days' | 'does' | 'mostCents' } {
+  const b = (x ?? {}) as Record<string, unknown>;
+  const cents = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= register.rules.centsMin && (v as number) <= register.money.addMax;
+  if (!ruleWhens.includes(b.when as RuleWhen)) return { wrong: 'when' };
+  const when = b.when as RuleWhen;
+  if (when !== 'tired' && !cents(b.cents)) return { wrong: 'cents' };
+  const timed = when === 'costOver' || when === 'costUnder';
+  if (timed && !register.rules.days.includes(b.days as number)) return { wrong: 'days' };
+  if (!ruleDos(when).includes(b.does as RuleDo)) return { wrong: 'does' };
+  if (b.does === 'more' && (!cents(b.mostCents) || b.mostCents > register.limits.dailyMaxCents)) return { wrong: 'mostCents' };
+  return { rule: { when, cents: when === 'tired' ? null : (b.cents as number), days: timed ? (b.days as number) : register.rules.days[0]!, does: b.does as RuleDo, mostCents: b.does === 'more' ? (b.mostCents as number) : null } };
+}
+/** What a rule looks at: what the ad used and brought in the rule's days, what it used in all, and whether it is tired. A result of views is 1,000 of them. */
+export interface RuleFacts { spentCents: number; results: number; usedCents: number; tired: boolean }
+/** Whether a rule is so now. A cost needs enough money or enough results behind it, so one bad hour never stops an ad. */
+export function ruleHolds(r: Pick<AdRule, 'when' | 'cents'>, f: RuleFacts): boolean {
+  if (r.when === 'tired') return f.tired;
+  const c = r.cents ?? Infinity;
+  if (r.when === 'used') return f.usedCents >= c;
+  if (r.when === 'costOver') return f.spentCents >= c * register.rules.costFrom && f.spentCents > c * f.results;
+  return f.results >= register.few && f.spentCents < c * f.results;
+}
+/** The amount a day after a rule: a step less, never under the least; or a step more, never over the most. The same when there is no room. */
+export function ruleDaily(does: 'less' | 'more', dailyCents: number, leastCents: number, mostCents: number | null): number {
+  const s = register.rules.step;
+  return does === 'less' ? Math.min(dailyCents, Math.max(leastCents, Math.round(dailyCents * (1 - s)))) : Math.max(dailyCents, Math.min(mostCents ?? dailyCents, Math.round(dailyCents * (1 + s))));
+}
+
+export interface AdBusy { from: string; to: string; cents: number }
+/** The amount an ad may use on a day. */
+export const dailyOn = (dailyCents: number, busy: AdBusy | null | undefined, day: string): number => (busy && day >= busy.from && day <= busy.to ? busy.cents : dailyCents);
+/** The most an ad can use from its first to its last day. */
+export function spanCents(dailyCents: number, busy: AdBusy | null | undefined, from: string, to: string): number {
+  const count = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1);
+  const [a, b] = busy ? [busy.from > from ? busy.from : from, busy.to < to ? busy.to : to] : ['', ''];
+  return dailyCents * count(from, to) + (busy ? (busy.cents - dailyCents) * count(a, b) : 0);
+}
+/** The price an ad offers in a place that is worth less to it: never under the lowest price. */
+export const placeCents = (pay: AdPay, cents: number, worth: Readonly<Record<string, number>> | null | undefined, place: string): number => (worth?.[place] ? Math.max(lowestCents(pay), Math.round((cents * worth[place]!) / 100)) : cents);
+export const takesPhotos = (f: AdFormat): boolean => (register.photos.formats as string[]).includes(f);
+/** Where people can ask the business: there it can have ready answers. */
+export const takesReady = (f: AdFormat): boolean => !!adFormat(f).headline && !adFormat(f).form && !['letter', 'today', 'yarn', 'instream', 'glint', 'mission', 'break'].includes(f);
+
+/** What needs the business now (registers/ads.v1.json needs). */
+export type AdNeed = 'money' | 'fix' | 'send' | 'answer' | 'total' | 'soldOut' | 'tired' | 'full' | 'photos' | 'words';
+const NEEDS: readonly AdNeed[] = ['money', 'fix', 'send', 'answer', 'total', 'soldOut', 'tired', 'full', 'photos', 'words'];
+export interface NeedsOf { id: string; format: AdFormat; state: string; paused: boolean; practice?: boolean; ready?: boolean; soldOut?: boolean; tired?: number | null; learning?: unknown; asks: number; dailyCents: number; todayCents: number; views: number; headlines: number; photos: number; video: boolean; campaign: { paused: boolean; dailyCents: number | null; totalCents: number | null; usedCents: number } | null }
+export function needsNow(ads: readonly NeedsOf[], o: { leftCents: number; manages: boolean }): Array<{ need: AdNeed; id: string | null }> {
+  const out: Array<{ need: AdNeed; id: string | null }> = [];
+  const on = ads.filter((a) => a.state === 'running' && !a.paused && !a.practice && !a.campaign?.paused);
+  if (o.manages && on.length && o.leftCents <= 0) out.push({ need: 'money', id: null });
+  for (const a of ads) {
+    if (a.practice) continue;
+    const c = a.campaign;
+    const running = on.includes(a);
+    if (a.state === 'fix' || a.state === 'declined') out.push({ need: 'fix', id: a.id });
+    else if (a.ready && a.state === 'draft' && o.manages) out.push({ need: 'send', id: a.id });
+    if (o.manages && a.asks) out.push({ need: 'answer', id: a.id });
+    if (!running) continue;
+    if (c?.totalCents && c.usedCents >= c.totalCents) { out.push({ need: 'total', id: a.id }); continue; }
+    if (a.soldOut) out.push({ need: 'soldOut', id: a.id });
+    else if (a.tired) out.push({ need: 'tired', id: a.id });
+    else if (!a.learning && a.todayCents >= (c?.dailyCents ? Math.min(c.dailyCents, a.dailyCents) : a.dailyCents) * register.needs.fullAt) out.push({ need: 'full', id: a.id });
+    // Said only once an ad has learned, so there is something to compare a new photo or line with.
+    else if (!a.learning && a.views >= register.moreWords.pairViews && takesPhotos(a.format) && !a.video && a.photos < 2) out.push({ need: 'photos', id: a.id });
+    else if (!a.learning && a.views >= register.moreWords.pairViews && adFormat(a.format).headline && a.headlines < 1) out.push({ need: 'words', id: a.id });
+  }
+  return out.map((x, i) => ({ x, i })).sort((a, b) => NEEDS.indexOf(a.x.need) - NEEDS.indexOf(b.x.need) || a.i - b.i).map((y) => y.x);
+}

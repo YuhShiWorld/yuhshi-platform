@@ -1962,4 +1962,63 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pub_people_reacted ON pub_people (stream_id, reacted_at) WHERE reacted_at IS NOT NULL;
     `,
   },
+  {
+    // YuhAds: rules, whole campaigns, more photos, busy days, places worth less, choices for every ad, ready answers and fuller forms (registers/ads.v1.json).
+    id: 'm5_046_ads_all',
+    sql: `
+      ALTER TABLE ad_campaigns ADD COLUMN total_cents integer CHECK (total_cents > 0);
+      ALTER TABLE ads
+        -- Another amount a day between two days: {from, to, cents}.
+        ADD COLUMN busy        jsonb,
+        -- A share of its price in some places: {place: 25 | 50 | 75}.
+        ADD COLUMN worth       jsonb NOT NULL DEFAULT '{}',
+        -- Questions people often ask, with answers: [{q, a}].
+        ADD COLUMN ready       jsonb NOT NULL DEFAULT '[]',
+        ADD COLUMN form_intro  text  NOT NULL DEFAULT '',
+        ADD COLUMN form_thanks text  NOT NULL DEFAULT '';
+      -- Which of an ad's photos: 0 is its first.
+      ALTER TABLE ad_pictures ADD COLUMN n smallint NOT NULL DEFAULT 0;
+      ALTER TABLE ad_shows ADD COLUMN photo smallint;
+      CREATE TABLE ad_photo_days (
+        ad_id  text     NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day    date     NOT NULL,
+        photo  smallint NOT NULL,
+        views  integer  NOT NULL DEFAULT 0,
+        clicks integer  NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, day, photo)
+      );
+      CREATE TABLE ad_always (
+        org_id        text   PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+        countries_out text[] NOT NULL DEFAULT '{}',
+        avoid         text[] NOT NULL DEFAULT '{}',
+        privacy_url   text
+      );
+      CREATE TABLE ad_rules (
+        id          text        PRIMARY KEY,
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        -- One campaign, or every ad.
+        campaign_id text        REFERENCES ad_campaigns (id) ON DELETE CASCADE,
+        whens       text        NOT NULL,
+        cents       integer,
+        days        smallint    NOT NULL,
+        dos         text        NOT NULL,
+        most_cents  integer,
+        is_on       boolean     NOT NULL DEFAULT true,
+        by_id       text,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX ad_rules_org ON ad_rules (org_id);
+      -- What rules did: once for an ad a day.
+      CREATE TABLE ad_rule_done (
+        rule_id text    NOT NULL REFERENCES ad_rules (id) ON DELETE CASCADE,
+        ad_id   text    NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day     date    NOT NULL,
+        did     text    NOT NULL,
+        was     integer,
+        now     integer,
+        PRIMARY KEY (rule_id, ad_id, day)
+      );
+      CREATE INDEX ad_rule_done_ad ON ad_rule_done (ad_id, day);
+    `,
+  },
 ];

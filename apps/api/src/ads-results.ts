@@ -122,9 +122,9 @@ export async function countReturns(ctx: AppContext): Promise<number> {
 // ---- What the business changed ----
 
 const COLS: Record<AdChange, Array<keyof Ad>> = {
-  amount: ['daily_cents', 'bid_cents', 'target_cents'], pay: ['pay_by', 'bid_way'], times: ['days', 'hours', 'starts_on', 'ends_on'], pause: ['paused'], picture: ['video_id', 'cut_from', 'cut_seconds'],
+  amount: ['daily_cents', 'bid_cents', 'target_cents', 'busy', 'worth'], pay: ['pay_by', 'bid_way'], times: ['days', 'hours', 'starts_on', 'ends_on'], pause: ['paused'], picture: ['video_id', 'cut_from', 'cut_seconds'],
   audience: ['countries', 'countries_out', 'languages', 'topics', 'towns', 'devices', 'avoid', 'places', 'cap', 'search_words'],
-  words: ['headline', 'words', 'headlines', 'texts', 'versions', 'lang', 'extra', 'offer', 'button', 'tag', 'reward'],
+  words: ['headline', 'words', 'headlines', 'texts', 'versions', 'lang', 'extra', 'offer', 'button', 'tag', 'reward', 'ready'],
 };
 export const whatChanged = (before: Ad, after: Ad): AdChange[] => (Object.keys(COLS) as AdChange[]).filter((k) => COLS[k].some((c) => JSON.stringify(before[c] ?? null) !== JSON.stringify(after[c] ?? null)));
 /** Kept only for an ad people have seen. */

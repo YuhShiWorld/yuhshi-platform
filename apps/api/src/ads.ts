@@ -9,7 +9,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { accountName, money, newId, type PriceBand } from '@yuhshi/contracts';
 import { priceBands } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { ads as R, adFormat, adMoney, adPlaces, auction, betterOf, creatorPart, evenSplit, formatsAt, houseFor, MILLI, answersOf, type AdExtra, bigChange, cutOf, pairsOf, pickPair, rightsDay, unfairWords, mostCents, offerCents, qualityOf, resultOf, targetKept, targetRoom, scheduleAllows, privateSearch, searchFits, townFits, unitMilli, wordProblems, type AdDevice, type AdCheck, type AdFormat, type AdRight, type AdVersion, type AdGoal, type AdPay, type AdWay, type SinceTarget, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { ads as R, adFormat, dailyOn, placeCents, takesPhotos, type AdBusy, adMoney, adPlaces, auction, betterOf, creatorPart, evenSplit, formatsAt, houseFor, MILLI, answersOf, type AdExtra, bigChange, cutOf, pairsOf, pickPair, rightsDay, unfairWords, mostCents, offerCents, qualityOf, resultOf, targetKept, targetRoom, scheduleAllows, privateSearch, searchFits, townFits, unitMilli, wordProblems, type AdDevice, type AdCheck, type AdFormat, type AdRight, type AdVersion, type AdGoal, type AdPay, type AdWay, type SinceTarget, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
 import { foldForSearch } from '@yuhshi/registers/find';
 import { capacityFor } from '@yuhshi/registers/events';
 import { fromPrice, priceIn, pricesIn, type Prices } from '@yuhshi/registers/market';
@@ -24,6 +24,7 @@ import { chargeOf, giveBack } from './refunds';
 import type { AppContext } from './server';
 import { countBy, countReturns, endHelps, logChange, orderCode } from './ads-results';
 import { stoppedBy, stopsFor, wordsIn } from './ads-running';
+import { endBusy, runRules } from './ads-rules';
 import { featureOnFor } from './switches';
 
 const DAY = 86_400_000;
@@ -37,7 +38,9 @@ export type Ad = {
   sent_at: string | Date | null; decided_at: string | Date | null; created_at: string | Date;
   /** Facebook's ways, YuhShi's rules (owner, 2026-12-25): its campaign and ad set, where and when, how often, what to avoid, its test, its button and form. */
   campaign_id: string | null; set_id: string | null; places: string[]; days: number[]; hours: number[]; cap: number; avoid: string[]; test_of: string | null; test_keep: boolean; test_won: string | null;
-  button: string | null; fields: string[]; questions: Array<{ id: string; q: string }>; privacy_url: string | null;
+  button: string | null; fields: string[]; questions: AdQuestion[]; privacy_url: string | null;
+  /** More on some days, places worth less to it, ready answers, and what a form opens and ends with (registers/ads.v1.json busy, worth, readyAnswers, leads). */
+  busy: AdBusy | null; worth: Record<string, number>; ready: Array<{ q: string; a: string }>; form_intro: string; form_thanks: string;
   /** Where and when (registers/ads.v1.json where): countries left out, towns by subject, kinds of device, and the saved choices it uses. */
   countries_out: string[]; towns: string[]; devices: string[]; choice_id: string | null;
   /** The way it pays, its target and what it had when that was set; changes that wait; what a result costs and brings in (registers/ads.v1.json ways, gather, left). */
@@ -49,6 +52,8 @@ export type Ad = {
   /** One ad over several formats (registers/ads.v1.json bring): the campaign its formats share. */ bring_id: string | null;
   /** Practice, finished by someone who makes ads, and a page that didn't open (registers/ads.v1.json running). */ practice: boolean; practice_at: string | Date | null; ready_at: string | Date | null; link_fails: number;
 };
+/** A form's own question; with ready answers to choose from where the business gave some. */
+export type AdQuestion = { id: string; q: string; options?: string[] };
 export type Card = { id: string; ad_id: string; n: number; headline: string; thing_kind: AdThing | null; thing_id: string | null; link: string | null };
 export const cardsOf = async (db: Db, adId: string): Promise<Card[]> => db.query<Card>('SELECT id, ad_id, n, headline, thing_kind, thing_id, link FROM ad_cards WHERE ad_id = $1 ORDER BY n', [adId]);
 const UNITS: Record<AdPay, string> = { views: 'views', clicks: 'clicks', done: 'done', leads: 'leads', messages: 'messages' };
@@ -279,11 +284,17 @@ export async function landing(ctx: AppContext, url: string): Promise<{ host: str
 // ---- Every check before an ad runs ----
 
 /** An ad's picture: of one shape (one photo is every shape), or of one card; the newest, else the ad's first. */
-export const adPicture = async (db: Db, adId: string, o: { shape?: string | null; card?: string | null } = {}) =>
+export const adPicture = async (db: Db, adId: string, o: { shape?: string | null; card?: string | null; /** Which of its photos (registers/ads.v1.json photos). */ n?: number } = {}) =>
   (await db.query<{ id: string; user_id: string; status: string; file_key: string | null; sizes: string | null; shape: string | null }>(
     `SELECT p.id, p.user_id, p.status, p.file_key, p.sizes, x.shape FROM profile_photos p LEFT JOIN ad_pictures x ON x.photo_id = p.id
-      WHERE p.live_id = $1 AND p.kind = 'ad' ORDER BY (x.shape IS NOT DISTINCT FROM $2::text) DESC, p.created_at DESC, p.id DESC LIMIT 1`,
-    [o.card ?? adId, o.shape ?? null]))[0] ?? null;
+      WHERE p.live_id = $1 AND p.kind = 'ad' AND coalesce(x.n, 0) = $3 ORDER BY (x.shape IS NOT DISTINCT FROM $2::text) DESC, p.created_at DESC, p.id DESC LIMIT 1`,
+    [o.card ?? adId, o.shape ?? null, o.n ?? 0]))[0] ?? null;
+/** The photos of an ad after its first, each with where it stands: shown once every shape of it passed. */
+export const morePhotos = async (db: Db, adId: string): Promise<Array<{ n: number; id: string; status: 'shown' | 'waits' | 'held' }>> =>
+  (await db.query<{ n: number; id: string; checking: boolean; held: boolean; shown: boolean }>(
+    `SELECT x.n, max(p.id) AS id, bool_or(p.status = 'checking') AS checking, bool_or(p.status IN ('held', 'escalated')) AS held, bool_and(p.status = 'shown') AS shown
+       FROM ad_pictures x JOIN profile_photos p ON p.id = x.photo_id WHERE x.ad_id = $1 AND x.card_id IS NULL AND x.n > 0 AND p.status <> 'refused' GROUP BY x.n ORDER BY x.n`, [adId]))
+    .map((r) => ({ n: r.n, id: r.id, status: r.shown ? 'shown' : r.held ? 'held' : 'waits' }));
 
 /** What is missing before an ad can be checked at all: the step it is on. */
 export type Missing = 'thing' | 'headline' | 'words' | 'picture' | 'video' | 'subject' | 'searchWords' | 'tag' | 'reward' | 'cards' | 'items' | 'photos' | 'form' | 'privacy';
@@ -320,6 +331,7 @@ export async function checkAd(ctx: AppContext, a: Ad): Promise<{ checks: Said[];
   const cardPages = await Promise.all([...new Set([...cards.map((c) => c.link).filter((x): x is string => !!x), ...(a.privacy_url ? [a.privacy_url] : [])])].map((u) => landing(ctx, u)));
   const cardThings = await Promise.all(cards.filter((c) => c.thing_kind && c.thing_kind !== 'link' && c.thing_id).map((c) => thingOf(db, c.thing_kind!, c.thing_id!, ctx.now())));
   const pic = f.headline && f.video !== 'needed' && !a.video_id ? await adPicture(db, a.id) : null;
+  const more = pic ? await morePhotos(db, a.id) : [];
   const moving = a.video_id ? await videoOf(db, a, a.video_id, ctx.now()) : null;
   const found = wordProblems(text);
   // Every pair of headline and text is read together, as people would (registers/ads.v1.json moreWords).
@@ -343,7 +355,7 @@ export async function checkAd(ctx: AppContext, a: Ad): Promise<{ checks: Said[];
     one('words',
       /yuh\s*shi|cruxomni/i.test(text) && { state: 'fix', why: 'brand' },
       pic?.status === 'refused' && { state: 'fix', why: 'picture' },
-      (pic?.status === 'held' || pic?.status === 'escalated') && { state: 'team', why: 'picture' },
+      (pic?.status === 'held' || pic?.status === 'escalated' || more.some((p) => p.status === 'held')) && { state: 'team', why: 'picture' },
       [a.lang, ...a.versions.map((v) => v.lang)].some((l) => !(R.phrases.languages as string[]).includes(l)) && { state: 'team', why: 'language' },
       a.ai_picture && !!a.thing_kind && a.thing_kind !== 'link' && { state: 'team', why: 'aiPicture' }),
     one('label'),
@@ -362,7 +374,7 @@ export async function checkAd(ctx: AppContext, a: Ad): Promise<{ checks: Said[];
     one('countries', closed.length > 0 && { state: 'fix', why: 'closed', said: closed.join(',') }),
     one('audience', before === 0 && { state: 'team', why: 'first' }),
   ];
-  return { checks, host: page?.host || null, waiting: pic?.status === 'checking' };
+  return { checks, host: page?.host || null, waiting: pic?.status === 'checking' || more.some((p) => p.status === 'waits') };
 }
 
 /** Checks an ad that was sent and moves it on: it runs, needs changes, or waits for a person. */
@@ -392,7 +404,7 @@ export type Asked = {
   /** In-stream: the long video the ad comes in, whose creator switched ads on and earns their share. */ video?: string | null;
 };
 
-export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promise<{ show: string; ad: Ad; org: string } | null> {
+export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promise<{ show: string; ad: Ad; org: string; photo: number } | null> {
   const could = await mayShow(ctx, userId, ask);
   if (!could) return null;
   const got = await choose(ctx, userId, ask, could);
@@ -421,17 +433,17 @@ async function mayShow(ctx: AppContext, userId: string, ask: Asked): Promise<Cou
   }
   return { country: u.country, host };
 }
-async function choose(ctx: AppContext, userId: string, ask: Asked, { country, host }: Could): Promise<{ show: string; ad: Ad; org: string } | null> {
+async function choose(ctx: AppContext, userId: string, ask: Asked, { country, host }: Could): Promise<{ show: string; ad: Ad; org: string; photo: number } | null> {
   const { db } = ctx;
   const now = ctx.now();
   const today = dayOf(now);
   const u = { country };
   const where = ask.place === 'country' ? ask.country : u.country;
   const share = priceBands[bandOf(u.country) as PriceBand];
-  type Row = Ad & { org: string; views: string | number; clicks: string | number; today: string | number; left: string | number; hides: string | number; reports: string | number; views_today: string | number; camp_daily: number | null; camp_today: string | number; camp_paused: boolean | null };
+  type Row = Ad & { org: string; views: string | number; clicks: string | number; today: string | number; left: string | number; hides: string | number; reports: string | number; views_today: string | number; camp_daily: number | null; camp_today: string | number; camp_paused: boolean | null; camp_total: number | null; camp_used: string | number; never: string[] };
   let rows = await db.query<Row>(
     `SELECT ${AD}, o.name AS org, coalesce(d.views, 0) AS views, coalesce(d.clicks, 0) AS clicks, coalesce(d.today, 0) AS today, coalesce(m.n, 0) AS left, coalesce(d.views_today, 0) AS views_today,
-            c.daily_cents AS camp_daily, c.paused AS camp_paused, coalesce(ct.n, 0) AS camp_today,
+            c.daily_cents AS camp_daily, c.paused AS camp_paused, coalesce(ct.n, 0) AS camp_today, c.total_cents AS camp_total, coalesce(cu.n, 0) AS camp_used, coalesce(e.avoid, '{}') AS never,
             (SELECT count(*) FROM hidden_items h WHERE h.subject_kind = 'ad' AND h.subject_id = a.id) AS hides,
             (SELECT count(DISTINCT r.reporter_id) FROM reports r WHERE r.subject_kind = 'ad' AND r.subject_id = a.id) AS reports
        FROM ads a JOIN orgs o ON o.id = a.org_id
@@ -439,9 +451,11 @@ async function choose(ctx: AppContext, userId: string, ask: Asked, { country, ho
        LEFT JOIN LATERAL (SELECT sum(left_milli) AS n FROM ad_money WHERE org_id = a.org_id) m ON true
        LEFT JOIN ad_campaigns c ON c.id = a.campaign_id
        LEFT JOIN LATERAL (SELECT sum(x.milli) AS n FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE y.campaign_id = a.campaign_id AND x.day = $4::date) ct ON c.daily_cents IS NOT NULL
+       LEFT JOIN LATERAL (SELECT sum(x.milli) AS n FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE y.campaign_id = a.campaign_id) cu ON c.total_cents IS NOT NULL
+       LEFT JOIN ad_always e ON e.org_id = a.org_id
       WHERE a.state = 'running' AND NOT a.paused AND NOT coalesce(c.paused, false) AND a.format = ANY($1) AND (a.countries = '{}' OR $2::text = ANY(a.countries)) AND (a.countries_out = '{}' OR ($2::text IS NOT NULL AND NOT $2::text = ANY(a.countries_out))) AND (a.languages = '{}' OR $3 = ANY(a.languages))
         AND (a.devices = '{}' OR $8::text = ANY(a.devices)) AND (a.topics = '{}' OR $5::text = ANY(a.topics)) AND a.starts_on <= $4::date AND (a.ends_on IS NULL OR a.ends_on >= $4::date) AND (a.rights_until IS NULL OR a.rights_until >= $9::date)
-        AND (a.places = '{}' OR $7 = ANY(a.places)) AND ($5::text IS NULL OR NOT lower($5::text) IN (SELECT lower(v) FROM unnest(a.avoid) v)) AND NOT $7 = ANY(a.avoid) AND (a.test_won IS NULL OR a.test_won = a.id OR NOT a.test_keep)
+        AND (a.places = '{}' OR $7 = ANY(a.places)) AND ($5::text IS NULL OR NOT lower($5::text) IN (SELECT lower(v) FROM unnest(a.avoid) v)) AND NOT $7 = ANY(a.avoid) AND (coalesce(cardinality(e.countries_out), 0) = 0 OR ($2::text IS NOT NULL AND NOT $2::text = ANY(e.countries_out))) AND (a.test_won IS NULL OR a.test_won = a.id OR NOT a.test_keep)
         AND NOT a.practice AND NOT EXISTS (SELECT 1 FROM ad_holds z WHERE z.org_id = a.org_id)
         AND NOT EXISTS (SELECT 1 FROM ad_helps e WHERE e.org_id = a.org_id AND e.ended_at IS NULL AND e.to_at > $10::timestamptz AND e.thing_kind = a.thing_kind AND e.thing_id = a.thing_id AND ($11::text IS NULL OR $11 = ANY(e.out)))
         AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = a.org_id AND p.user_id = $6)
@@ -451,6 +465,11 @@ async function choose(ctx: AppContext, userId: string, ask: Asked, { country, ho
     [formatsAt(ask.place), where, ask.lang, today, ask.topic ?? host?.topic ?? null, userId, ask.place, ask.device ?? null, rightsDay(now), now.toISOString(), u.country],
   );
   rows = await withOffers(db, rows);
+  // What the business said for every ad: places and YuhTopics its ads are never in.
+  const topic = (ask.topic ?? host?.topic ?? null)?.toLowerCase();
+  rows = rows.filter((r) => !r.never.some((x) => x === ask.place || x.toLowerCase() === topic));
+  // A place that is worth less to the business: it offers less there.
+  rows = rows.map((r) => (r.pay_by === 'done' ? r : { ...r, bid_cents: placeCents(r.pay_by, r.bid_cents, r.worth, ask.place) }));
   // An ad about a town shows only beside something whose title names it, or while someone searches for it.
   rows = rows.filter((r) => !r.towns?.length || townFits(ask.near ?? null, r.towns) || townFits(ask.query, r.towns));
   // The days and hours an ad set runs, by the person's own clock; a campaign's shared budget for the day.
@@ -468,7 +487,7 @@ async function choose(ctx: AppContext, userId: string, ask: Asked, { country, ho
     const q = foldForSearch(ask.query).split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 2);
     rows = rows.filter((r) => r.format === 'search' || foldForSearch(r.headline).split(/[^\p{L}\p{N}]+/u).some((x) => q.some((y) => x.startsWith(y))));
   }
-  rows = rows.filter((r) => r.key && Number(r.left) >= unitMilli(r.pay_by, r.bid_cents, share) && Number(r.today) + unitMilli(r.pay_by, r.bid_cents, share) <= r.daily_cents * MILLI && (r.camp_daily === null || Number(r.camp_today) + unitMilli(r.pay_by, r.bid_cents, share) <= r.camp_daily * MILLI));
+  rows = rows.filter((r) => r.key && Number(r.left) >= unitMilli(r.pay_by, r.bid_cents, share) && Number(r.today) + unitMilli(r.pay_by, r.bid_cents, share) <= dailyOn(r.daily_cents, r.busy, today) * MILLI && (r.camp_total === null || Number(r.camp_used) + unitMilli(r.pay_by, r.bid_cents, share) <= r.camp_total * MILLI) && (r.camp_daily === null || Number(r.camp_today) + unitMilli(r.pay_by, r.bid_cents, share) <= r.camp_daily * MILLI));
   // A business that wants a second person for a big daily amount: all its ads together stop at what was agreed.
   const agreed = await dayLeft(db, rows.map((r) => r.org_id!), today);
   rows = rows.filter((r) => (agreed.get(r.org_id!) ?? Infinity) >= unitMilli(r.pay_by, r.bid_cents, share));
@@ -514,10 +533,11 @@ async function choose(ctx: AppContext, userId: string, ask: Asked, { country, ho
       continue;
     }
     const { pair, ad: said } = await wordsFor(db, a, ask.lang);
+    const photo = await photoFor(db, a);
     const show = newId('adShow', now.getTime());
-    await db.query('INSERT INTO ad_shows (id, ad_id, who, pay_by, milli, at, place, host_video, creator_id, pair) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [show, a.id, whoCode(a.key!, userId), a.pay_by, won.milli, now.toISOString(), ask.place, host ? ask.video : null, host?.owner ?? null, pair]);
+    await db.query('INSERT INTO ad_shows (id, ad_id, who, pay_by, milli, at, place, host_video, creator_id, pair, photo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)', [show, a.id, whoCode(a.key!, userId), a.pay_by, won.milli, now.toISOString(), ask.place, host ? ask.video : null, host?.owner ?? null, pair, photo]);
     if (ask.place === 'today') await db.query('INSERT INTO ad_today (country, day, ad_id) VALUES ($1, $2::date, $3) ON CONFLICT DO NOTHING', [where ?? '', today, a.id]);
-    return { show, ad: said, org: a.org };
+    return { show, ad: said, org: a.org, photo: photo ?? 0 };
   }
   return null;
 }
@@ -534,6 +554,15 @@ async function wordsFor<T extends Ad>(db: Db, a: T, lang: string): Promise<{ pai
   return { pair, ad: { ...a, headline: heads[all[pair]!.h]!, words: texts[all[pair]!.t] ?? '' } };
 }
 
+/** Which of an ad's photos this screen shows; null where it has one (registers/ads.v1.json photos). */
+async function photoFor(db: Db, a: Ad): Promise<number | null> {
+  if (!takesPhotos(a.format) || a.video_id) return null;
+  const all = [0, ...(await morePhotos(db, a.id)).filter((p) => p.status === 'shown').map((p) => p.n)];
+  if (all.length < 2) return null;
+  const had = await db.query<{ photo: number; views: string | number; clicks: string | number }>('SELECT photo, sum(views) AS views, sum(clicks) AS clicks FROM ad_photo_days WHERE ad_id = $1 GROUP BY photo', [a.id]);
+  return all[pickPair(all.length, had.filter((x) => all.includes(x.photo)).map((x) => ({ pair: all.indexOf(x.photo), views: Number(x.views), clicks: Number(x.clicks) })), Math.random(), Math.random())]!;
+}
+
 /**
  * YuhLetter's one sponsor block (registers/ads.v1.json places.letter): chosen once for an issue, a country and a
  * language, by the topics the issue carries, never by anything about a reader. Each issue sent with it counts as one
@@ -546,17 +575,23 @@ export async function letterSponsor(ctx: AppContext, o: { country: string | null
   const today = dayOf(now);
   if (!(await featureOnFor(ctx, 'yuhads', o.country))) return null;
   const share = priceBands[bandOf(o.country) as PriceBand];
-  type Row = Ad & { org: string; views: string | number; clicks: string | number; today: string | number; left: string | number };
+  type Row = Ad & { org: string; views: string | number; clicks: string | number; today: string | number; left: string | number; camp_daily: number | null; camp_total: number | null; camp_today: string | number; camp_used: string | number };
   const rows = (await withOffers(db, await db.query<Row>(
-    `SELECT ${AD}, o.name AS org, coalesce(d.views, 0) AS views, coalesce(d.clicks, 0) AS clicks, coalesce(d.today, 0) AS today, coalesce(m.n, 0) AS left
+    `SELECT ${AD}, o.name AS org, coalesce(d.views, 0) AS views, coalesce(d.clicks, 0) AS clicks, coalesce(d.today, 0) AS today, coalesce(m.n, 0) AS left, c.daily_cents AS camp_daily, c.total_cents AS camp_total, coalesce(cu.today, 0) AS camp_today, coalesce(cu.used, 0) AS camp_used
        FROM ads a JOIN orgs o ON o.id = a.org_id
+       LEFT JOIN ad_campaigns c ON c.id = a.campaign_id
+       LEFT JOIN ad_always w ON w.org_id = a.org_id
+       LEFT JOIN LATERAL (SELECT sum(x.milli) AS used, sum(x.milli) FILTER (WHERE x.day = $3::date) AS today FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE y.campaign_id = a.campaign_id) cu ON true
        LEFT JOIN LATERAL (SELECT sum(views) AS views, sum(clicks) AS clicks, sum(milli) FILTER (WHERE day = $3::date) AS today FROM ad_days WHERE ad_id = a.id) d ON true
        LEFT JOIN LATERAL (SELECT sum(left_milli) AS n FROM ad_money WHERE org_id = a.org_id) m ON true
-      WHERE a.state = 'running' AND NOT a.paused AND a.format = 'letter' AND (a.countries = '{}' OR $1::text = ANY(a.countries)) AND (a.countries_out = '{}' OR ($1::text IS NOT NULL AND NOT $1::text = ANY(a.countries_out))) AND (a.languages = '{}' OR $2 = ANY(a.languages))
+      WHERE a.state = 'running' AND NOT a.paused AND NOT coalesce(c.paused, false) AND NOT 'letter' = ANY(coalesce(w.avoid, '{}')) AND (coalesce(cardinality(w.countries_out), 0) = 0 OR ($1::text IS NOT NULL AND NOT $1::text = ANY(w.countries_out))) AND a.format = 'letter' AND (a.countries = '{}' OR $1::text = ANY(a.countries)) AND (a.countries_out = '{}' OR ($1::text IS NOT NULL AND NOT $1::text = ANY(a.countries_out))) AND (a.languages = '{}' OR $2 = ANY(a.languages))
         AND a.starts_on <= $3::date AND (a.ends_on IS NULL OR a.ends_on >= $3::date) AND (a.rights_until IS NULL OR a.rights_until >= $4::date) AND NOT EXISTS (SELECT 1 FROM ad_holds z WHERE z.org_id = a.org_id)
         AND NOT EXISTS (SELECT 1 FROM ad_helps e WHERE e.org_id = a.org_id AND e.ended_at IS NULL AND e.to_at > $5::timestamptz AND e.thing_kind = a.thing_kind AND e.thing_id = a.thing_id AND ($1::text IS NULL OR $1 = ANY(e.out))) LIMIT 100`,
     [o.country, o.lang, today, rightsDay(now), now.toISOString()],
-  ))).filter((r) => Number(r.left) >= unitMilli('views', r.bid_cents, share) && Number(r.today) + unitMilli('views', r.bid_cents, share) <= r.daily_cents * MILLI);
+  ))).filter((r) => {
+    const one = unitMilli('views', r.bid_cents, share);
+    return Number(r.left) >= one && Number(r.today) + one <= dailyOn(r.daily_cents, r.busy, today) * MILLI && (r.camp_daily === null || Number(r.camp_today) + one <= r.camp_daily * MILLI) && (r.camp_total === null || Number(r.camp_used) + one <= r.camp_total * MILLI);
+  });
   const won = auction(rows.map((r) => ({ row: r, id: r.id, org: r.org_id, pay: 'views' as const, cents: r.bid_cents, views: Number(r.views), clicks: Number(r.clicks) })), share, Math.random());
   if (!won) return null;
   const a = won.ad.row;
@@ -741,15 +776,17 @@ async function takeMoney(tx: Db, a: Ad, milli: number, today: string, now: Date,
   const spent = Number((await tx.query<{ milli: string | number }>('SELECT milli FROM ad_days WHERE ad_id = $1 AND day = $2::date', [a.id, today]))[0]?.milli ?? 0);
   const lots = await tx.query<{ order_id: string; user_id: string; paid_cents: number; left_milli: string | number; told: boolean }>('SELECT order_id, user_id, paid_cents, left_milli, told FROM ad_money WHERE org_id = $1 AND left_milli > 0 ORDER BY at, order_id FOR UPDATE', [a.org_id]);
   const have = lots.reduce((n, l) => n + Number(l.left_milli), 0);
-  if (!milli || milli > have || spent + milli > a.daily_cents * MILLI || a.state !== 'running') return 0;
+  if (!milli || milli > have || spent + milli > dailyOn(a.daily_cents, a.busy, today) * MILLI || a.state !== 'running') return 0;
   // Spending stopped after a strange sign-in: what is still on a screen uses nothing either.
   if ((await tx.query('SELECT 1 FROM ad_holds WHERE org_id = $1', [a.org_id])).length) return 0;
   // A second person hasn't agreed to more than this a day for the whole business.
   if ((await dayLeft(tx, [a.org_id!], today)).get(a.org_id!)! < milli) return 0;
   // A campaign's daily budget is shared by all its ads.
   if (a.campaign_id) {
-    const c = (await tx.query<{ daily: number | null; n: string | number }>('SELECT c.daily_cents AS daily, coalesce((SELECT sum(x.milli) FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE y.campaign_id = c.id AND x.day = $2::date), 0) AS n FROM ad_campaigns c WHERE c.id = $1', [a.campaign_id, today]))[0];
+    const c = (await tx.query<{ daily: number | null; total: number | null; used: string | number; n: string | number }>('SELECT c.daily_cents AS daily, c.total_cents AS total, coalesce((SELECT sum(x.milli) FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE c.total_cents IS NOT NULL AND y.campaign_id = c.id), 0) AS used, coalesce((SELECT sum(x.milli) FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE y.campaign_id = c.id AND x.day = $2::date), 0) AS n FROM ad_campaigns c WHERE c.id = $1', [a.campaign_id, today]))[0];
     if (c?.daily && Number(c.n) + milli > c.daily * MILLI) return 0;
+    // Nor does it ever go over what the whole campaign may use.
+    if (c?.total && Number(c.used) + milli > c.total * MILLI) return 0;
   }
   let need = milli;
   for (const l of lots) {
@@ -776,13 +813,13 @@ export async function countMissions(ctx: AppContext): Promise<number> {
   const now = ctx.now();
   const today = dayOf(now);
   let n = 0;
-  for (const a of await ctx.db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.state = 'running' AND a.format = 'mission' AND NOT a.paused AND a.starts_on <= $1::date LIMIT 500`, [today])) {
+  for (const a of await ctx.db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.state = 'running' AND a.format = 'mission' AND NOT a.paused AND NOT EXISTS (SELECT 1 FROM ad_campaigns c WHERE c.id = a.campaign_id AND c.paused) AND a.starts_on <= $1::date LIMIT 500`, [today])) {
     const who = await ctx.db.query<{ id: string; country: string | null }>(
       `SELECT DISTINCT u.id, u.country FROM video_posts v JOIN users u ON u.id = v.owner_id
         WHERE lower(v.topic) = lower($1) AND v.format IN ('glints', 'yarns') AND v.status = 'posted' AND v.visibility = 'everyone' AND v.removed_at IS NULL AND v.deleted_at IS NULL AND v.posted_at >= $2 AND v.posted_at < $3
           AND (cardinality($4::text[]) = 0 OR u.country = ANY($4)) AND (cardinality($6::text[]) = 0 OR (u.country IS NOT NULL AND NOT u.country = ANY($6))) AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = $5 AND p.user_id = u.id)
         LIMIT 1000`,
-      [a.tag, new Date(a.decided_at ?? a.created_at).toISOString(), a.ends_on ? new Date(Date.parse(dayOf(a.ends_on)) + DAY).toISOString() : new Date(now.getTime() + 1000).toISOString(), a.countries, a.org_id, a.countries_out]);
+      [a.tag, new Date(a.decided_at ?? a.created_at).toISOString(), a.ends_on ? new Date(Date.parse(dayOf(a.ends_on)) + DAY).toISOString() : new Date(now.getTime() + 1000).toISOString(), a.countries, a.org_id, [...a.countries_out, ...((await ctx.db.query<{ countries_out: string[] }>('SELECT countries_out FROM ad_always WHERE org_id = $1', [a.org_id]))[0]?.countries_out ?? [])]]);
     for (const p of who) {
       const price = unitMilli('done', a.bid_cents, priceBands[bandOf(p.country) as PriceBand]);
       const counted = await ctx.db.transaction(async (tx) => {
@@ -877,7 +914,7 @@ export async function countShow(ctx: AppContext, userId: string, showId: string,
   const now = ctx.now();
   const today = dayOf(now);
   return ctx.db.transaction(async (tx) => {
-    const s = (await tx.query<{ ad_id: string; who: string; pay_by: AdPay; milli: number; at: string | Date; seen_at: unknown; tapped_at: unknown; place: string | null; creator_id: string | null; host_video: string | null; pair: number | null }>('SELECT * FROM ad_shows WHERE id = $1 FOR UPDATE', [showId]))[0];
+    const s = (await tx.query<{ ad_id: string; who: string; pay_by: AdPay; milli: number; at: string | Date; seen_at: unknown; tapped_at: unknown; place: string | null; creator_id: string | null; host_video: string | null; pair: number | null; photo: number | null }>('SELECT * FROM ad_shows WHERE id = $1 FOR UPDATE', [showId]))[0];
     if (!s) return null;
     const a = (await tx.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.id = $1 FOR UPDATE`, [s.ad_id]))[0];
     if (!a?.key || !a.org_id || whoCode(a.key, userId) !== s.who) return null;
@@ -893,6 +930,7 @@ export async function countShow(ctx: AppContext, userId: string, showId: string,
     // Results by place, so a business sees where its ad does best.
     if (s.place) await tx.query('INSERT INTO ad_place_days (ad_id, day, place, views, clicks) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (ad_id, day, place) DO UPDATE SET views = ad_place_days.views + $4, clicks = ad_place_days.clicks + $5', [a.id, today, s.place, views, clicks]);
     if (s.pair !== null) await tx.query('INSERT INTO ad_pair_days (ad_id, day, pair, views, clicks) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (ad_id, day, pair) DO UPDATE SET views = ad_pair_days.views + $4, clicks = ad_pair_days.clicks + $5', [a.id, today, s.pair, views, clicks]);
+    if (s.photo !== null) await tx.query('INSERT INTO ad_photo_days (ad_id, day, photo, views, clicks) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (ad_id, day, photo) DO UPDATE SET views = ad_photo_days.views + $4, clicks = ad_photo_days.clicks + $5', [a.id, today, s.photo, views, clicks]);
     // In-stream: the creator's share of what this view or tap earned, from each payment it came from.
     if (s.creator_id) await earn(tx, s.creator_id, parts, now);
     await countBy(tx, a.id, s.who, userId, today, { views, clicks }, { ...of, topic: of.topic ?? (s.host_video ? ((await tx.query<{ topic: string | null }>('SELECT topic FROM video_posts WHERE id = $1', [s.host_video]))[0]?.topic ?? null) : null) });
@@ -939,12 +977,14 @@ export async function sweepAds(ctx: AppContext): Promise<{ checked: number; clea
     if (bad && a.maker_id) await notify(db, { userId: a.maker_id, kind: 'ad-answered', subject: `ad:${a.id}:${now.getTime()}`, now });
   }
   await applyLater(ctx);
+  await endBusy(ctx);
   await countSales(ctx);
   await countPlaces(ctx);
   await countInstalls(ctx);
   await countReturns(ctx);
   await endHelps(ctx);
   await decideTests(ctx);
+  await runRules(ctx);
   await creditCreators(ctx);
   // Lead forms go after leads.keepDays, for the business too (registers/ads.v1.json leads).
   await db.query('DELETE FROM ad_leads WHERE at < $1', [ago(R.leads.keepDays)]);

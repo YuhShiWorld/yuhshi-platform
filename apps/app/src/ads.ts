@@ -4,7 +4,7 @@ import { idPrefixes } from '@yuhshi/contracts';
 import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import { canSeeLess, lessAllows, readLess, visitAllows, visitApart, type AdDevice, type AdExtra, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdRole, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
+import { canSeeLess, needsNow, resultOf, type AdBusy, type AdNeed, lessAllows, readLess, visitAllows, visitApart, type AdDevice, type AdExtra, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdRole, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -25,13 +25,18 @@ export type AdView = {
   /** Looking after it (registers/ads.v1.json running): what this person may do, practice, finished by a maker, sent before, how far its taps fell, far more taps than usual. */ may?: AdRole | null; practice?: boolean; ready?: boolean; sent?: boolean; tired?: number | null; odd?: boolean;
   pairs?: Array<{ pair: number; views: number; clicks: number }>; /** Nothing left to take of what it opens: it waits. */ soldOut?: boolean;
   /** What is left, for the owner alone. */ left?: { costCents: number | null; worthCents: number | null; results: number | null; cents: number | null };
-  campaign?: { id: string; name: string; goal: AdGoal; dailyCents: number | null } | null; setId?: string | null;
-  places?: string[]; days?: number[]; hours?: number[]; cap?: number; avoid?: string[]; countriesOut?: string[]; towns?: string[]; devices?: string[]; /** The saved choices it uses, and whether it was changed by hand since. */ choice?: { id: string; name: string; changed: boolean } | null; button?: string | null; fields?: string[]; questions?: Array<{ id: string; q: string }>; privacyUrl?: string | null;
+  campaign?: { id: string; name: string; goal: AdGoal; dailyCents: number | null; totalCents?: number | null } | null; /** One of the formats of an ad over several. */ bring?: string | null; setId?: string | null;
+  places?: string[]; days?: number[]; hours?: number[]; cap?: number; avoid?: string[]; countriesOut?: string[]; towns?: string[]; devices?: string[]; /** The saved choices it uses, and whether it was changed by hand since. */ choice?: { id: string; name: string; changed: boolean } | null; button?: string | null; fields?: string[]; questions?: AdQuestion[]; privacyUrl?: string | null;
+  /** What a form opens and ends with, ready answers, another amount on some days, places worth less to it, and its photos (registers/ads.v1.json). */ formIntro?: string; formThanks?: string; answersReady?: ReadyAnswer[]; busy?: AdBusy | null; worth?: Record<string, number>;
+  photos?: { first: { views: number; clicks: number }; more: Array<{ n: number; id: string; status: 'shown' | 'waits' | 'held'; views: number; clicks: number }> };
   cards?: Array<{ id: string; n: number; headline: string; thing: { kind: AdThing; id: string | null } | null; link: string | null; picture: string | null; /** False while it is sold out or paused: it left the ad by itself. */ here?: boolean }>;
   /** One photo in every shape: the shapes that have their own picture. */ shapes?: Record<string, string>;
   test?: { other: string; isB: boolean; keep: boolean; won: string | null } | null;
 };
-export type Campaign = { id: string; name: string; goal: AdGoal; dailyCents: number | null; paused: boolean; /** One ad over several formats (bring.ts): what it brings to people. */ bring?: { kind: string; id: string } | null; sets: Array<{ id: string; name: string }> };
+/** A form's own question, with answers to choose from where the business gave some. */
+export type AdQuestion = { id: string; q: string; options?: string[] };
+export type ReadyAnswer = { q: string; a: string };
+export type Campaign = { id: string; name: string; goal: AdGoal; dailyCents: number | null; /** The most it uses in all, and what it has used. */ totalCents?: number | null; usedCents?: number; paused: boolean; /** One ad over several formats (bring.ts): what it brings to people. */ bring?: { kind: string; id: string } | null; sets: Array<{ id: string; name: string }> };
 export type AdsHome = {
   orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; /** What this person may do. */ may?: AdRole; /** Spending stopped after a new sign-in raised it to this a day. */ hold?: { cents: number; at: string } | null; ads: AdView[]; campaigns?: Campaign[];
 };
@@ -45,7 +50,7 @@ export type ShownAd = {
   /** A carousel's cards, a collection's items, a slideshow's photos. */ cards?: Array<{ id: string; headline: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; picture: string | null; /** Its price now, in US cents; 0 is free. */ priceCents?: number }>;
   /** A shop's YuhMarket items. */ items?: string[]; secondsEach?: number;
   /** A boosted post: the maker's own video. */ boosted?: { id: string; title: string; seconds: number; aspect: number; copies: Copies };
-  button?: string; form?: { fields: string[]; questions: Array<{ id: string; q: string }>; privacy: string | null; sent: boolean }; skipAfter?: number; saved?: boolean;
+  button?: string; form?: { fields: string[]; questions: AdQuestion[]; privacy: string | null; sent: boolean; intro?: string; thanks?: string }; /** Questions people often ask, answered at once. */ ready?: ReadyAnswer[]; skipAfter?: number; saved?: boolean;
 };
 
 /**
@@ -150,4 +155,18 @@ export function deviceKind(): AdDevice {
   if (!touch) return 'computer';
   const { width, height } = Dimensions.get('screen');
   return Math.min(width, height) >= 600 ? 'tablet' : 'phone';
+}
+
+/** How many results an ad had, as its goal counts them; null while there are too few to say. Views are counted in thousands. */
+export function resultsOf(a: AdView): number | null {
+  const n = (a.results as unknown as Record<string, number | null | undefined>)[resultOf(a.campaign?.goal ?? 'traffic')];
+  return n === null || n === undefined ? null : resultOf(a.campaign?.goal ?? 'traffic') === 'views' ? n / 1000 : n;
+}
+/** What needs this person now, the most important first (registers/ads.v1.json needs). */
+export function needsOf(d: AdsHome): Array<{ need: AdNeed; id: string | null }> {
+  if (d.may === 'look') return [];
+  return needsNow(d.ads.map((a) => {
+    const c = d.campaigns?.find((x) => x.id === a.campaign?.id);
+    return { id: a.id, format: a.format, state: a.state, paused: a.paused, practice: a.practice === true, ready: a.ready === true, soldOut: a.soldOut === true, tired: a.tired ?? null, learning: a.learning ?? null, asks: a.results.asks ?? 0, dailyCents: a.busy && a.busy.from <= new Date().toISOString().slice(0, 10) ? a.busy.cents : a.dailyCents, todayCents: a.results.todayCents, views: a.results.views, headlines: a.headlines?.length ?? 0, photos: 1 + (a.photos?.more.length ?? 0), video: !!a.video, campaign: c ? { paused: c.paused, dailyCents: c.dailyCents, totalCents: c.totalCents ?? null, usedCents: c.usedCents ?? 0 } : null };
+  }), { leftCents: d.money.leftCents, manages: d.may !== 'make' });
 }

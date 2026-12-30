@@ -6,11 +6,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { ads as R, adFormat, placesOf, shapeAt, shapesOf, type AdPlace } from '@yuhshi/registers/ads';
-import { borderWidth, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { ads as R, adFormat, takesPhotos, placesOf, shapeAt, shapesOf, type AdPlace } from '@yuhshi/registers/ads';
+import { borderWidth, parts, space } from '@yuhshi/tokens';
+import { Banner, Button, Card, Check, Choice, FoldField, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { adProblem, keepAd, type AdView, type ShownAd } from '../ads';
 import { useApp } from '../context';
+import { PictureImage } from './Still';
 import { pickEveryShape, pickPicture, shapeUse } from '../pick-picture';
 import { saveFile } from '../save/save-file';
 import { isolate } from '../text-breaks';
@@ -138,20 +139,111 @@ export function ShapesEditor({ ad, onAd, onProblem }: { ad: AdView; onAd: (a: Ad
   );
 }
 
+/** The side of a small photo in a list. */
+const PHOTO = 64;
+/** More photos of the same ad (registers/ads.v1.json photos): each added in every shape, with where it stands. */
+export function MorePhotos({ ad, onAd, onProblem }: { ad: AdView; onAd: (a: AdView) => void; onProblem: (m: string | null) => void }) {
+  const { w, session } = useApp();
+  const [busy, setBusy] = useState<string | null>(null);
+  const more = ad.photos?.more ?? [];
+  if (!takesPhotos(ad.format) || ad.video || !ad.picture) return null;
+  const spec = adFormat(ad.format);
+  const shapes = spec.shapes ? shapesOf(ad.format) : [spec.shape];
+  const free = Array.from({ length: R.photos.most - 1 }, (_, i) => i + 1).find((n) => !more.some((p) => p.n === n));
+  const reload = async () => {
+    const r = await session.api.get<{ ad: AdView }>(`/v1/ads/${ad.id}`);
+    if (r.ok) onAd(r.data.ad);
+  };
+  const add = async () => {
+    setBusy('add');
+    onProblem(null);
+    const got = await pickEveryShape(shapes, () => onProblem(w.t('comments.filesBlocked')));
+    if (got && 'wrong' in got) onProblem(w.t('turn.photoWrongType'));
+    else if (got) for (const shape of shapes) {
+      const r = await session.api.post<{ status: string }>(`/v1/ads/${ad.id}/picture`, { data: got[shape], shape, n: free });
+      const bad = !r.ok ? adProblem(w, r) : r.data.status === 'refused' ? w.t('ads.why.picture') : null;
+      if (!bad) continue;
+      // Half a photo is none: the shapes that went are taken back.
+      onProblem(bad);
+      await session.api.del(`/v1/ads/${ad.id}/photos/${free}`);
+      break;
+    }
+    await reload();
+    setBusy(null);
+  };
+  const remove = async (n: number) => {
+    setBusy(String(n));
+    const r = await session.api.del<{ ad: AdView }>(`/v1/ads/${ad.id}/photos/${n}`);
+    if (r.ok) onAd(r.data.ad);
+    else onProblem(adProblem(w, r));
+    setBusy(null);
+  };
+  return (
+    <View style={{ gap: space.sm }} testID="ad-photos">
+      <Text variant="label.control" accessibilityRole="header">{w.t('ads.photos.title')}</Text>
+      {more.map((p) => (
+        <View key={p.n} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }} testID={`ad-photo-${p.n}`}>
+          <View style={{ width: PHOTO, height: PHOTO, borderRadius: parts.ads.squareRadius, overflow: 'hidden' }}><PictureImage path={`/v1/ads/${ad.id}/picture?n=${p.n}&w=360&v=${p.id}`} /></View>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: PHOTO * 2, minWidth: 0 }}>
+            <Text variant="body.primary">{w.t('ads.photos.n', { n: w.number(p.n + 1) })}</Text>
+            {p.status === 'shown' ? null : <Text variant="body.secondary" tone="secondary">{w.t(p.status === 'waits' ? 'ads.photos.waits' : 'ads.photos.held')}</Text>}
+          </View>
+          <Button size="sm" variant="ghost" icon="delete" label={w.t('common.remove')} accessibilityLabel={`${w.t('common.remove')}: ${w.t('ads.photos.n', { n: w.number(p.n + 1) })}`} loading={busy === String(p.n)} onPress={() => void remove(p.n)} testID={`ad-photo-remove-${p.n}`} />
+        </View>
+      ))}
+      {free ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('ads.photos.add')} loading={busy === 'add'} onPress={() => void add()} testID="ad-photo-add" /></View> : null}
+      <Text variant="meta.footnote" tone="secondary">{w.t('ads.photos.hint', { n: w.number(R.photos.most) })}</Text>
+    </View>
+  );
+}
+/** Which photo does best, said once two have had enough views. */
+export function PhotoResults({ ad }: { ad: AdView }) {
+  const { w } = useApp();
+  const all = ad.photos ? [{ n: 0, ...ad.photos.first }, ...ad.photos.more] : [];
+  const had = all.filter((p) => p.views >= R.moreWords.pairViews).sort((a, b) => b.clicks / b.views - a.clicks / a.views);
+  if (had.length < 2) return null;
+  return (
+    <Card testID="ad-photo-results">
+      <View style={{ gap: space.sm }}>
+        <Text variant="heading.card" accessibilityRole="header">{w.t('ads.photos.best')}</Text>
+        {had.map((p) => {
+          const says = `${w.tn('ads.views', p.views, { count: w.number(p.views) })} · ${w.tn('ads.taps', p.clicks, { count: w.number(p.clicks) })}`;
+          return (
+            <View key={p.n} accessible accessibilityLabel={`${w.t('ads.photos.n', { n: w.number(p.n + 1) })}: ${says}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+              <View style={{ width: PHOTO, height: PHOTO, borderRadius: parts.ads.squareRadius, overflow: 'hidden' }}><PictureImage path={`/v1/ads/${ad.id}/picture?n=${p.n}&w=360`} /></View>
+              <Text variant="body.secondary" style={{ flexGrow: 1, flexShrink: 1, flexBasis: PHOTO * 2, minWidth: 0 }}>{says}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
 /** The lead form: what it asks (only what the business chose), up to three questions of its own, and its privacy page. */
 export function FormEditor({ ad, onChange, err }: { ad: AdView; onChange: (body: object) => void; err: (k: string) => { error?: string } }) {
   const { w } = useApp();
   const [qs, setQs] = useState<string[]>(() => [...(ad.questions ?? []).map((q) => q.q), '', '', ''].slice(0, R.leads.ownQuestions));
+  const [picks, setPicks] = useState<string[]>(() => [...(ad.questions ?? []).map((q) => (q.options ?? []).join('\n')), '', '', ''].slice(0, R.leads.ownQuestions));
+  const [words, setWords] = useState({ intro: ad.formIntro ?? '', thanks: ad.formThanks ?? '' });
+  const [more, setMore] = useState(false);
   const [privacy, setPrivacy] = useState(ad.privacyUrl ?? '');
   const fields = ad.fields ?? [];
-  const saveQs = () => onChange({ questions: qs.map((q) => q.trim()).filter(Boolean) });
+  const saveQs = () => onChange({ questions: qs.map((q, i) => ({ q: q.trim(), options: picks[i]!.split('\n').map((x) => x.trim()).filter(Boolean) })).filter((x) => x.q) });
   return (
     <View style={{ gap: space.md }} testID="ad-form">
       <Text variant="label.control" accessibilityRole="header">{w.t('ads.formFields')}</Text>
       {(R.leads.fields as string[]).map((k) => <Check key={k} flush label={w.t(`ads.field.${k}` as WordKey)} checked={fields.includes(k)} onChange={(on) => onChange({ fields: on ? [...fields, k] : fields.filter((x) => x !== k) })} testID={`ad-form-field-${k}`} />)}
       {err('fields').error ? <Text variant="meta.footnote" accessibilityRole="alert">{err('fields').error}</Text> : null}
       <Text variant="label.control" accessibilityRole="header">{w.t('ads.formQuestions')}</Text>
-      {qs.map((q, i) => <TextField key={i} label={w.t('ads.formQuestion', { n: w.number(i + 1) })} value={q} onChangeText={(t) => setQs((x) => x.map((y, j) => (j === i ? t : y)))} onBlur={saveQs} maxLength={R.leads.questionMax} {...(i === 0 ? err('questions') : {})} testID={`ad-form-q-${i}`} />)}
+      {qs.map((q, i) => <TextField key={i} label={w.t('ads.formQuestion', { n: w.number(i + 1) })} value={q} onChangeText={(t) => setQs((x) => x.map((y, j) => (j === i ? t : y)))} onBlur={saveQs} maxLength={R.leads.questionMax} {...(i === 0 ? err('questions') : {})} testID={`ad-form-q-${i}`} />).flatMap((box, i) => (qs[i]!.trim() ? [box, <TextField key={`o${i}`} label={`${w.t('ads.form.options')} (${w.number(i + 1)})`} hint={w.t('ads.form.optionsHint', { n: w.number(R.leads.options.max) })} value={picks[i]!} onChangeText={(t) => setPicks((x) => x.map((y, j) => (j === i ? t : y)))} onBlur={saveQs} multiline maxLength={R.leads.options.max * (R.leads.options.textMax + 2)} testID={`ad-form-options-${i}`} />] : [box]))}
+      <FoldField label={w.t('ads.form.words')} text={words.intro || words.thanks ? isolate(words.intro || words.thanks) : w.t('ads.nothingYet')} open={more} onPress={() => setMore(!more)} testID="ad-form-words" />
+      {more ? (
+        <>
+          <TextField label={w.t('ads.form.intro')} value={words.intro} onChangeText={(intro) => setWords({ ...words, intro })} onBlur={() => onChange({ formIntro: words.intro })} multiline maxLength={R.leads.introMax} counter {...err('formIntro')} testID="ad-form-intro" />
+          <TextField label={w.t('ads.form.thanks')} value={words.thanks} onChangeText={(thanks) => setWords({ ...words, thanks })} onBlur={() => onChange({ formThanks: words.thanks })} multiline maxLength={R.leads.thanksMax} counter {...err('formThanks')} testID="ad-form-thanks" />
+        </>
+      ) : null}
       <TextField label={w.t('ads.privacy')} hint={w.t('ads.privacyHint')} value={privacy} onChangeText={setPrivacy} onBlur={() => privacy.trim() && privacy !== ad.privacyUrl && onChange({ privacyUrl: privacy.trim() })} autoCapitalize="none" autoCorrect={false} keyboardType="url" inputMode="url" {...err('privacy')} testID="ad-form-privacy" />
       <Text variant="meta.footnote" tone="secondary">{w.t('ads.formRule', { days: w.number(R.leads.keepDays) })}</Text>
     </View>

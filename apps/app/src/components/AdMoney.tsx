@@ -5,15 +5,17 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { ads as R, adWays, bigChange, highestCents, lowestCents, mostCents, resultOf, targetKept, type AdPay, type AdWay } from '@yuhshi/registers/ads';
+import { ads as R, adWays, placesOf, type AdBusy, type AdPlace, bigChange, highestCents, lowestCents, mostCents, resultOf, targetKept, type AdPay, type AdWay } from '@yuhshi/registers/ads';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Text, TextField } from '@yuhshi/ui';
-import { usd, type AdView } from '../ads';
+import { Banner, Button, Card, Choice, FoldField, Text, TextField } from '@yuhshi/ui';
+import { dayWords, usd, type AdView } from '../ads';
 import { useApp } from '../context';
 import { centsOf, plain } from '../money-field';
 import { useOwnMoney } from '../show-hide';
 import { PickCards } from './AdParts';
+import { need } from '../needs';
 import { AppSheet } from './AppSheet';
+import { DayField, dayHere } from './DayField';
 
 const goalOf = (ad: AdView) => ad.campaign?.goal ?? 'traffic';
 export const wayOf = (ad: AdView): AdWay => ad.bidWay ?? 'cap';
@@ -124,4 +126,66 @@ export function bringsWords(w: ReturnType<typeof useApp>['w'], ad: AdView, x: { 
   const price = ad.payBy === 'done' ? lowestCents('done') : way === 'cap' ? x.bid : way === 'most' ? (x.daily ? mostCents(ad.payBy, x.daily) : 0) : targetKept(ad.payBy, goalOf(ad)) ? x.target : 0;
   const n = price ? Math.floor(ad.payBy === 'views' ? (x.daily / price) * 1000 : x.daily / price) : 0;
   return n > 0 ? w.tn(ad.payBy === 'views' ? 'ads.b.mostViews' : ad.payBy === 'done' ? 'ads.b.mostDone' : ad.payBy === 'leads' ? 'ads.b.mostLeads' : ad.payBy === 'messages' ? 'ads.b.mostMessages' : 'ads.b.mostTaps', n, { count: w.number(n) }) : null;
+}
+
+type Change = (body: object) => void;
+/** More on some days, and less in some places: one line each, that most ads leave as they are. */
+export function MoreOnDays({ ad, least, onChange, err }: { ad: AdView; least: number; onChange: Change; err: (k: string) => { error?: string } }) {
+  const { w } = useApp();
+  const busy = ad.busy ?? null;
+  const day = dayHere();
+  const far = (from: string, n: number) => new Date(Date.parse(from) + n * 86_400_000).toISOString().slice(0, 10);
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(busy?.from ?? day);
+  const [to, setTo] = useState(busy?.to ?? day);
+  const [price, setPrice] = useState(busy ? plain(w, busy.cents) : '');
+  const cents = centsOf(price);
+  return (
+    <>
+      <FoldField label={w.t('ads.busy.title')} text={busy ? w.t('ads.busy.says', { price: usd(w, busy.cents), from: dayWords(w, busy.from), to: dayWords(w, busy.to) }) : w.t('ads.busy.none')} open={open} onPress={() => setOpen(true)} error={open ? undefined : err('busy').error} testID="ad-busy" />
+      <AppSheet open={open} title={w.t('ads.busy.title')} onClose={() => setOpen(false)} closesWithKeyboard={false} testID="ad-busy-sheet" footer={
+        <View style={{ gap: space.sm }}>
+          <Button fullWidth label={w.t('ads.left.save')} needs={[need(cents !== null && cents >= least, cents === null ? w.t('need.amount') : w.t('ads.b.dailyHint', { low: usd(w, least) }), 'ad-busy-daily')]} onPress={() => { onChange({ busy: { from, to, cents } satisfies { from: string; to: string; cents: number | null } as AdBusy }); setOpen(false); }} testID="ad-busy-save" />
+          {busy ? <Button fullWidth variant="ghost" label={w.t('ads.busy.remove')} onPress={() => { onChange({ busy: null }); setOpen(false); }} testID="ad-busy-remove" /> : null}
+        </View>
+      }>
+        <View style={{ gap: space.md }}>
+          <Text variant="body.secondary" tone="secondary">{w.t('ads.busy.hint')}</Text>
+          <DayField today={day} fields={[
+            { label: w.t('ads.b.start'), value: from, onChange: (d) => { setFrom(d); if (to < d) setTo(d); else if (to > far(d, R.busy.mostDays - 1)) setTo(far(d, R.busy.mostDays - 1)); }, min: day, max: far(day, R.limits.aheadDays), testID: 'ad-busy-from' },
+            { label: w.t('ads.b.end'), value: to, onChange: setTo, min: from, max: far(from, R.busy.mostDays - 1), testID: 'ad-busy-to' },
+          ]} />
+          <TextField label={w.t('ads.busy.daily')} hint={w.t('ads.b.dailyHint', { low: usd(w, least) })} value={price} onChangeText={setPrice} keyboardType="decimal-pad" maxLength={8} testID="ad-busy-daily" />
+        </View>
+      </AppSheet>
+    </>
+  );
+}
+export function LessInPlaces({ ad, onChange, err }: { ad: AdView; onChange: Change; err: (k: string) => { error?: string } }) {
+  const { w } = useApp();
+  const worth = ad.worth ?? {};
+  const [open, setOpen] = useState(false);
+  const all = (ad.places?.length ? ad.places : placesOf(ad.format)).filter((p) => !(ad.avoid ?? []).includes(p)) as AdPlace[];
+  const mine = Object.keys(worth) as AdPlace[];
+  // With one place there is nothing to pay less beside.
+  if (all.length < 2 && !mine.length) return null;
+  const name = (p: string) => w.t(`ads.place.${p}` as WordKey);
+  const share = (n: number) => w.number(n / 100, { style: 'percent' });
+  return (
+    <>
+      <FoldField label={w.t('ads.worth.title')} text={mine.length ? mine.map((p) => `${name(p)} ${share(worth[p]!)}`).join(' · ') : w.t('ads.worth.none')} open={open} onPress={() => setOpen(true)} error={err('worth').error} testID="ad-worth" />
+      <AppSheet open={open} title={w.t('ads.worth.title')} onClose={() => setOpen(false)} testID="ad-worth-sheet">
+        <View style={{ gap: space.md }}>
+          <Text variant="body.secondary" tone="secondary">{w.t('ads.worth.hint')}</Text>
+          {mine.map((p) => (
+            <View key={p} style={{ gap: space.sm }}>
+              <Text variant="label.control" aria-hidden>{name(p)}</Text>
+              <Choice<string> flush label={name(p)} layout="menu" order={{ fixed: 'scale' }} value={String(worth[p])} onChange={(v) => onChange({ worth: v === '100' ? Object.fromEntries(Object.entries(worth).filter(([k]) => k !== p)) : { ...worth, [p]: Number(v) } })} options={[...(R.worth.shares as number[]).map((n) => ({ value: String(n), label: w.t('ads.worth.share', { share: share(n) }) })), { value: '100', label: w.t('ads.worth.full') }]} testID={`ad-worth-${p}`} />
+            </View>
+          ))}
+          {all.some((p) => !mine.includes(p)) ? <Choice<string> flush label={w.t('ads.worth.add')} layout="menu" value={null} onChange={(p) => onChange({ worth: { ...worth, [p]: 50 } })} options={all.filter((p) => !mine.includes(p)).map((p) => ({ value: p, label: name(p) }))} testID="ad-worth-add" /> : null}
+        </View>
+      </AppSheet>
+    </>
+  );
 }

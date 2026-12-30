@@ -438,6 +438,11 @@
    "what": "Your business's ads stopped using money, because a new sign-in raised what they use"
   },
   {
+   "id": "ad-rule",
+   "default": true,
+   "what": "A rule of your business paused an ad, changed what it uses a day, or tells you something about it"
+  },
+  {
    "id": "campaign-answered",
    "default": true,
    "what": "A brief of your business was checked"

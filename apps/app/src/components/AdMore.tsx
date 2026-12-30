@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { menuSort } from '@yuhshi/registers/menu-order';
-import { ads as R, adFormat, rightsDay, takesExtra, takesOffer, type AdCountdown, type AdExtra, type AdRight, type AdVersion } from '@yuhshi/registers/ads';
+import { ads as R, adFormat, rightsDay, takesExtra, takesOffer, spanCents, takesReady, type AdCountdown, type AdExtra, type AdRight, type AdVersion } from '@yuhshi/registers/ads';
 import { space } from '@yuhshi/tokens';
 import { Button, Card, Check, Choice, FoldField, Row, Slider, Text, TextField, useSpacing } from '@yuhshi/ui';
 import { dayWords, usd, type AdView } from '../ads';
@@ -19,7 +19,7 @@ import { DayField } from './DayField';
 
 type Save = (body: object) => Promise<boolean>;
 type Err = (k: string) => { error?: string };
-type Which = 'name' | 'button' | 'words' | 'langs' | 'rights' | 'extra' | 'offer';
+type Which = 'name' | 'button' | 'words' | 'langs' | 'rights' | 'extra' | 'offer' | 'ready';
 
 export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** The language of the words, as chosen now. */ lang: string; onLang: (lang: string) => void; save: Save; err: Err }) {
   const { w } = useApp();
@@ -38,6 +38,7 @@ export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** T
       { id: 'rights' as const, title: w.t('ads.more.rights'), detail: [ad.aiPicture ? w.t('ads.ai') : null, until ? w.t('ads.more.until', { day: dayWords(w, until) }) : null].filter(Boolean).join(' · ') || w.t('ads.nothingYet') },
       ...(takesExtra(ad.format) ? [{ id: 'extra' as const, title: w.t('ads.x.title'), detail: ad.extra ? w.t(`ads.x.${ad.extra.kind}` as WordKey) : w.t('ads.nothingYet') }] : []),
     ] : []),
+    ...(takesReady(ad.format) ? [{ id: 'ready' as const, title: w.t('ads.ready.title'), detail: ad.answersReady?.length ? w.number(ad.answersReady.length) : w.t('ads.nothingYet') }] : []),
     // A code for the business's own shop: only where the ad leads out of YuhShi.
     ...(takesOffer(ad.format) && (ad.offer || ad.thing?.kind === 'link' || (ad.cards ?? []).some((c) => c.link)) ? [{ id: 'offer' as const, title: w.t('ads.more.offer'), detail: ad.offer ? isolate(ad.offer) : w.t('ads.nothingYet') }] : []),
   ];
@@ -55,6 +56,7 @@ export function MoreOptions({ ad, lang, onLang, save, err }: { ad: AdView; /** T
       {sheet === 'words' ? <WordsSheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'langs' ? <LanguagesSheet ad={ad} lang={lang} onLang={onLang} save={save} err={err} onClose={close} /> : null}
       {sheet === 'offer' ? <OfferCodeSheet ad={ad} save={save} err={err} onClose={close} /> : null}
+      {sheet === 'ready' ? <ReadySheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'extra' ? <ExtraSheet ad={ad} save={save} err={err} onClose={close} /> : null}
       {sheet === 'rights' ? <RightsSheet ad={ad} save={save} err={err} onClose={close} /> : null}
     </View>
@@ -100,6 +102,26 @@ function OfferCodeSheet({ ad, save, err, onClose }: { ad: AdView; save: Save; er
   return (
     <SaveSheet title={w.t('ads.more.offer')} body={() => ({ offer: offer.trim() || null })} save={save} onClose={onClose}>
       <TextField label={w.t('ads.more.offer')} hint={w.t('ads.more.offerHint', { min: w.number(R.results.offer.min), max: w.number(R.results.offer.max) })} value={offer} onChangeText={(t) => setOffer(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={R.results.offer.max} {...err('offer')} testID="ad-offer-code" />
+    </SaveSheet>
+  );
+}
+
+/** What people often ask, with the answers: always one empty pair after the written ones until there are enough. */
+function ReadySheet({ ad, save, err, onClose }: { ad: AdView; save: Save; err: Err; onClose: () => void }) {
+  const { w } = useApp();
+  const Q = R.readyAnswers;
+  const [all, setAll] = useState(ad.answersReady ?? []);
+  const boxes = [...all, ...(all.length < Q.most && all.every((x) => x.q.trim() && x.a.trim()) ? [{ q: '', a: '' }] : [])];
+  const change = (i: number, x: Partial<{ q: string; a: string }>) => setAll(boxes.map((b, k) => (k === i ? { ...b, ...x } : b)).filter((b, k) => b.q || b.a || k < all.length));
+  return (
+    <SaveSheet title={w.t('ads.ready.title')} body={() => ({ ready: all.filter((x) => x.q.trim() || x.a.trim()) })} save={save} onClose={onClose} error={err('ready').error}>
+      <Text variant="body.secondary" tone="secondary">{w.t('ads.ready.hint')}</Text>
+      {boxes.map((b, i) => (
+        <View key={i} style={{ gap: space.sm }}>
+          <TextField label={w.t('ads.ready.q', { n: w.number(i + 1) })} value={b.q} onChangeText={(q) => change(i, { q })} maxLength={Q.askMax} testID={`ad-ready-q-${i}`} />
+          {b.q.trim() || b.a.trim() ? <TextField label={w.t('ads.ready.a', { n: w.number(i + 1) })} value={b.a} onChangeText={(a) => change(i, { a })} multiline maxLength={Q.answerMax} testID={`ad-ready-a-${i}`} /> : null}
+        </View>
+      ))}
     </SaveSheet>
   );
 }
@@ -255,7 +277,7 @@ export function saySentence(w: Words, ad: AdView, brings: string | null): string
   const days = ad.endsOn ? Math.round((Date.parse(ad.endsOn) - Date.parse(ad.startsOn)) / 86_400_000) + 1 : null;
   const span = ad.endsOn ? w.t('ads.say.span', { from: dayWords(w, ad.startsOn), to: dayWords(w, ad.endsOn) }) : w.t('ads.say.open', { from: dayWords(w, ad.startsOn) });
   const day = ad.campaign?.dailyCents ? Math.min(ad.campaign.dailyCents, ad.dailyCents) : ad.dailyCents;
-  return [w.t('ads.say.shows', { where, when, span }), days ? w.t('ads.say.total', { total: usd(w, day * days), day: usd(w, day) }) : w.t('ads.say.day', { day: usd(w, day) }), brings ? `${brings}.` : null].filter(Boolean).join(' ');
+  return [w.t('ads.say.shows', { where, when, span }), days ? w.t('ads.say.total', { total: usd(w, Math.min(ad.campaign?.dailyCents ? ad.campaign.dailyCents * days : Infinity, ad.campaign?.totalCents ?? Infinity, spanCents(ad.dailyCents, ad.busy, ad.startsOn, ad.endsOn!))), day: usd(w, day) }) : w.t('ads.say.day', { day: usd(w, day) }), brings ? `${brings}.` : null].filter(Boolean).join(' ');
 }
 export function Sentence({ ad, brings }: { ad: AdView; brings: string | null }) {
   const { w } = useApp();

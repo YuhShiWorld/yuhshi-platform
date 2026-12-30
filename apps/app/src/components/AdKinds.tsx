@@ -5,11 +5,11 @@
  * the long-video player), always with the "Ad" mark and why it is shown.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { ads as ADS } from '@yuhshi/registers/ads';
-import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Check, Icon, Skeleton, Text, TextField, useInputKind, useReducedMotion, useTheme } from '@yuhshi/ui';
+import { borderWidth, parts, radius, space, touchTarget } from '@yuhshi/tokens';
+import { Banner, Button, Check, Choice, Icon, OnVideo, PassThroughScrims, Skeleton, Text, TextField, useInputKind, useReducedMotion, useTheme } from '@yuhshi/ui';
 import type { ShownAd } from '../ads';
 import { useApp } from '../context';
 import { useLocalPrice } from '../local-price';
@@ -303,8 +303,9 @@ export function LeadSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; o
   return (
     <AppSheet open={open} title={w.t('ads.leadTitle', { business: isolate(ad.by) })} onClose={onClose} closesWithKeyboard={false} testID="ad-lead-sheet"
       footer={sent ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="ad-lead-close" /> : <Button fullWidth label={w.t('ads.leadSend')} loading={busy} needs={[needWords(w, Object.values(answers).find((x) => x.trim()))]} onPress={() => void send()} testID="ad-lead-send" />}>
-      {sent ? <Text variant="body.primary" testID="ad-lead-sent">{w.t('ads.leadSent', { business: isolate(ad.by) })}</Text> : (
+      {sent ? <View style={{ gap: space.sm }}>{f.thanks ? <Text variant="heading.card" {...dirOf(ad.lang)} testID="ad-lead-thanks">{f.thanks}</Text> : null}<Text variant="body.primary" testID="ad-lead-sent">{w.t('ads.leadSent', { business: isolate(ad.by) })}</Text></View> : (
         <View style={{ gap: space.md }}>
+          {f.intro ? <Text variant="body.primary" {...dirOf(ad.lang)} testID="ad-lead-intro">{f.intro}</Text> : null}
           {f.fields.some((x) => x === 'name' || x === 'email') ? <View style={{ alignItems: 'flex-start', gap: space.xxs }}>
             <Button size="sm" variant="secondary" icon="profile" label={w.t('ads.leadFill')} onPress={fill} testID="ad-lead-fill" />
             <Text variant="meta.footnote" tone="secondary">{w.t('ads.leadFillHint')}</Text>
@@ -313,7 +314,7 @@ export function LeadSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; o
             <TextField key={k} label={w.t(`ads.field.${k}` as WordKey)} value={answers[k] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [k]: t }))} maxLength={ADS.leads.answerMax}
               {...(k === 'email' ? { keyboardType: 'email-address' as const, autoCapitalize: 'none' as const, autoComplete: 'email' as const } : k === 'phone' ? { keyboardType: 'phone-pad' as const, autoComplete: 'tel' as const } : k === 'name' ? { autoComplete: 'name' as const } : {})} {...err(k)} testID={`ad-lead-${k}`} />
           ))}
-          {f.questions.map((q) => <TextField key={q.id} label={isolate(q.q)} value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} maxLength={ADS.leads.answerMax} {...err(q.id)} testID={`ad-lead-${q.id}`} />)}
+          {f.questions.map((q) => q.options ? <View key={q.id} style={{ gap: space.sm }}><Text variant="label.control" aria-hidden {...dirOf(ad.lang)}>{q.q}</Text><Choice<string> flush label={q.q} order={{ fixed: 'scale' }} value={answers[q.id] ?? null} onChange={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} options={q.options.map((o) => ({ value: o, label: o }))} testID={`ad-lead-${q.id}`} />{err(q.id).error ? <Text variant="meta.footnote" accessibilityRole="alert">{err(q.id).error}</Text> : null}</View> : <TextField key={q.id} label={isolate(q.q)} value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} maxLength={ADS.leads.answerMax} {...err(q.id)} testID={`ad-lead-${q.id}`} />)}
           <Text variant="body.secondary" tone="secondary" testID="ad-lead-sends">{w.t('ads.leadSends', { business: isolate(ad.by), days: w.number(ADS.leads.keepDays) })}</Text>
           {f.privacy ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="link" label={w.t('ads.leadPrivacy', { business: isolate(ad.by) })} onPress={() => openOutside(f.privacy!, 'page')} testID="ad-lead-privacy" /></View> : null}
           {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ad-lead-problem" /> : null}
@@ -367,35 +368,48 @@ export function AdTalk({ id, onOpen }: { id: string; onOpen?: (by: string) => vo
   );
 }
 
-/**
- * A YuhYarn ad (registers/ads.v1.json places.yarns): full screen between people's YuhYarns, 9:16, saying Ad, Skip at
- * once. Its picture or video, its words and its button sit on it the way a YuhYarn's do.
- */
+/** "Ad" on a stage, which opens why it is shown. */
+function StageMark({ onWhy }: { onWhy: () => void }) {
+  const { w } = useApp();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onWhy} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-mark">
+      <View style={{ backgroundColor: A.mark, borderRadius: A.markRadius, borderWidth: borderWidth.hairline, borderColor: A.markLine, paddingHorizontal: space.sm, paddingVertical: space.xxs }}><Text variant="meta.footnote" color={A.markText} style={{ fontWeight: '700' }}>{w.t('ads.mark')}</Text></View>
+    </Pressable>
+  );
+}
+const COVER = { position: 'absolute', top: 0, start: 0, end: 0, bottom: 0 } as const;
+
+/** A full-screen ad between two people's YuhYarns: its words on the picture's own shade, Skip always there. */
 export function YarnAdStage({ ad, onOpen, onSkip, onWhy }: { ad: ShownAd; onOpen: () => void; onSkip: () => void; onWhy: () => void }) {
   const { w } = useApp();
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }} testID="yarn-ad">
-      <View style={{ flex: 1 }}>
-        {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} cut={ad.video} /> : ad.picture ? <PictureImage path={`${ad.picture}&w=720`} testID="ad-picture" /> : null}
+    <OnVideo>
+      <View style={{ flex: 1, backgroundColor: '#000' }} testID="yarn-ad">
+        <View style={{ flex: 1 }}>
+          {ad.video ? <AdVideo stage id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} cut={ad.video} /> : ad.picture ? <PictureImage path={`${ad.picture}&w=720`} testID="ad-picture" /> : null}
+        </View>
+        <PassThroughScrims />
+        <View pointerEvents="box-none" style={[COVER, { padding: space.lg, justifyContent: 'space-between', gap: space.md }]}>
+          <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <StageMark onWhy={onWhy} />
+            <Text variant="body.secondary" color="#fff" style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{isolate(ad.by)}</Text>
+            <View style={{ backgroundColor: A.mark, borderRadius: radius.full }}><Button size="sm" variant="secondary" label={w.t('ads.skip')} onPress={onSkip} testID="yarn-ad-skip" /></View>
+          </View>
+          <View pointerEvents="box-none" style={{ gap: space.sm }}>
+            {ad.headline ? <Text variant="heading.card" color="#fff" numberOfLines={2} {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
+            {ad.words ? <Text variant="body.secondary" color="#fff" numberOfLines={3} {...dirOf(ad.lang)}>{ad.words}</Text> : null}
+            <AdCreator ad={ad} color="#fff" />
+            {ad.ai ? <Text variant="meta.footnote" color="#fff" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
+            <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="yarn-ad-open" /></View>
+          </View>
+        </View>
       </View>
-      <View style={{ position: 'absolute', top: space.lg, start: space.lg, end: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onWhy} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-mark">
-          <View style={{ backgroundColor: A.mark, borderRadius: A.markRadius, borderWidth: borderWidth.hairline, borderColor: A.markLine, paddingHorizontal: space.sm, paddingVertical: space.xxs }}><Text variant="meta.footnote" color={A.markText} style={{ fontWeight: '700' }}>{w.t('ads.mark')}</Text></View>
-        </Pressable>
-        <Text variant="body.secondary" color="#fff" style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{isolate(ad.by)}</Text>
-        <Button size="sm" variant="secondary" label={w.t('ads.skip')} onPress={onSkip} testID="yarn-ad-skip" />
-      </View>
-      <View style={{ position: 'absolute', bottom: space.xl, start: space.lg, end: space.lg, gap: space.sm }}>
-        {ad.headline ? <Text variant="heading.card" color="#fff" {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
-        {ad.words ? <Text variant="body.secondary" color="#fff" {...dirOf(ad.lang)}>{ad.words}</Text> : null}
-        <AdCreator ad={ad} color="#fff" />
-        {ad.ai ? <Text variant="meta.footnote" color="#fff" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
-        <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="yarn-ad-open" /></View>
-      </View>
-    </View>
+    </OnVideo>
   );
 }
 
+/** Under this height for each step of text size, a stage keeps only what has to be said: the mark, who paid, the buttons. */
+const TIGHT = 240;
 /**
  * An in-stream ad at a break in a long video (registers/ads.v1.json places.instream): it plays with its sound, Skip after
  * a few seconds, and the video goes on after it. A screen reader hears that it is an ad and that Skip is there.
@@ -404,6 +418,7 @@ export function InstreamAdStage({ ad, onOpen, onDone, onWhy }: { ad: ShownAd; on
   const { w } = useApp();
   const wait = ad.skipAfter ?? 5;
   const [left, setLeft] = useState(wait);
+  const [tall, setTall] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
     const end = setTimeout(onDone, Math.max(wait, Math.round(ad.video?.seconds ?? wait)) * 1000 + 500);
@@ -413,21 +428,28 @@ export function InstreamAdStage({ ad, onOpen, onDone, onWhy }: { ad: ShownAd; on
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const tight = tall > 0 && tall < TIGHT * PixelRatio.getFontScale();
+  // Little room at large text: the seconds alone; the whole sentence is read out.
+  const waits = tight && PixelRatio.getFontScale() > 1.4 ? w.number(left) : w.t('ads.skipIn', { n: w.number(left) });
   return (
-    <View style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, backgroundColor: '#000' }} accessibilityLabel={w.t('ads.afterAd')} testID="instream-ad">
-      {ad.video ? <AdVideo id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} cut={ad.video} /> : null}
-      <View style={{ position: 'absolute', top: space.md, start: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onWhy} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-mark">
-          <View style={{ backgroundColor: A.mark, borderRadius: A.markRadius, borderWidth: borderWidth.hairline, borderColor: A.markLine, paddingHorizontal: space.sm, paddingVertical: space.xxs }}><Text variant="meta.footnote" color={A.markText} style={{ fontWeight: '700' }}>{w.t('ads.mark')}</Text></View>
-        </Pressable>
-        <Text variant="meta.footnote" color="#fff">{w.t('ads.afterAd')}</Text>
+    <OnVideo>
+      <View onLayout={(e) => setTall(Math.round(e.nativeEvent.layout.height))} style={[COVER, { backgroundColor: '#000' }]} accessibilityLabel={w.t('ads.afterAd')} testID="instream-ad">
+        {ad.video ? <AdVideo stage id={ad.video.id} copies={ad.video.copies} label={ad.headline ?? ad.by} show={ad.show} cut={ad.video} /> : null}
+        <PassThroughScrims />
+        <View pointerEvents="box-none" style={[COVER, { padding: tight ? space.sm : space.md, justifyContent: 'space-between', gap: space.xs }]}>
+          <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <StageMark onWhy={onWhy} />
+            <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}>
+              {ad.paidLabel ? <AdCreator ad={tight ? { ...ad, creator: null } : ad} color="#fff" /> : <Text variant="meta.footnote" color="#fff">{w.t('ads.afterAd')}</Text>}
+            </View>
+          </View>
+          <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+            <Button size="sm" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="instream-ad-open" />
+            <View style={{ backgroundColor: A.mark, borderRadius: radius.full }}><Button size="sm" variant="secondary" disabled={left > 0} label={left > 0 ? waits : w.t('ads.skip')} accessibilityLabel={left > 0 ? w.t('ads.skipIn', { n: w.number(left) }) : w.t('ads.skip')} onPress={onDone} testID="instream-ad-skip" /></View>
+          </View>
+        </View>
       </View>
-      <View style={{ position: 'absolute', bottom: space.lg, start: space.md, end: space.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-        {ad.paidLabel ? <View style={{ flexBasis: '100%' }}><AdCreator ad={ad} color="#fff" /></View> : null}
-        <Button size="sm" variant="secondary" label={w.t(`ads.button.${ad.button ?? 'learnMore'}` as WordKey)} onPress={onOpen} testID="instream-ad-open" />
-        <Button size="sm" variant="secondary" disabled={left > 0} label={left > 0 ? w.t('ads.skipIn', { n: w.number(left) }) : w.t('ads.skip')} onPress={onDone} testID="instream-ad-skip" />
-      </View>
-    </View>
+    </OnVideo>
   );
 }
 

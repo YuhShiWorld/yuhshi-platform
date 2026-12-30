@@ -1037,6 +1037,21 @@
    "reason": "scale"
   },
   {
+   "id": "ad-rule-days",
+   "where": "app: components/AdAll.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-worth",
+   "where": "app: components/AdMoney.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ad-lead-answers",
+   "where": "app: components/AdKinds.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "profile-who",
    "where": "app: screens/ProfileModes.tsx",
    "reason": "scale",

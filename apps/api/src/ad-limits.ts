@@ -74,7 +74,7 @@ export async function dayTotal(db: Db, orgId: string): Promise<number> {
   const on = "a.org_id = $1 AND a.state IN ('running', 'team', 'checking') AND NOT a.paused";
   const r = (await db.query<{ shared: string | number; own: string | number }>(
     `SELECT (SELECT coalesce(sum(c.daily_cents), 0) FROM ad_campaigns c WHERE c.org_id = $1 AND c.daily_cents IS NOT NULL AND NOT c.paused AND EXISTS (SELECT 1 FROM ads a WHERE a.campaign_id = c.id AND ${on})) AS shared,
-            (SELECT coalesce(sum(a.daily_cents), 0) FROM ads a LEFT JOIN ad_campaigns c ON c.id = a.campaign_id WHERE ${on} AND c.daily_cents IS NULL AND NOT coalesce(c.paused, false)) AS own`, [orgId]))[0]!;
+            (SELECT coalesce(sum(greatest(a.daily_cents, (a.busy->>'cents')::int)), 0) FROM ads a LEFT JOIN ad_campaigns c ON c.id = a.campaign_id WHERE ${on} AND c.daily_cents IS NULL AND NOT coalesce(c.paused, false)) AS own`, [orgId]))[0]!;
   return Number(r.shared) + Number(r.own);
 }
 /** Someone raised what the ads may use: remembered while the choice is on, so they can't be the second person too. */

@@ -16,11 +16,13 @@ import { needChoice, needOnline, needWords } from '../needs';
 import type { Navigate } from '../screens/Shell';
 import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
+import { AlwaysSheet, FileSheet, ManySheet, RulesSheet } from './AdAll';
+import { AnswersSheet } from './AdAnswers';
 import { withConfirm } from './Confirm';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
 import { dayHere, useNarrow, weekStartOf } from './DayField';
 
-type Which = 'calendar' | 'out' | 'team';
+type Which = 'calendar' | 'out' | 'team' | 'rules' | 'always' | 'answers' | 'many' | 'file';
 export function MoreForAds({ data, open, onClose, nav, onChanged }: { data: AdsHome; open: boolean; onClose: () => void; nav: Navigate; onChanged: () => void }) {
   const { w } = useApp();
   const [sheet, setSheet] = useState<Which | null>(null);
@@ -33,6 +35,11 @@ export function MoreForAds({ data, open, onClose, nav, onChanged }: { data: AdsH
     { id: 'calendar', title: w.t('ads.run.calendar'), detail: w.t('ads.run.calendarHint'), press: () => go('calendar') },
     ...(data.may === 'look' ? [] : [{ id: 'practice', title: w.t('ads.run.practice'), detail: w.t('ads.run.practiceHint'), press: () => { onClose(); openAd(nav, data.orgId, null, null, true); } }]),
     ...(runs ? [
+      { id: 'rules', title: w.t('ads.rule.title'), detail: w.t('ads.rule.hint'), press: () => go('rules') },
+      { id: 'always', title: w.t('ads.always.title'), detail: w.t('ads.always.hint'), press: () => go('always') },
+      { id: 'answers', title: w.t('ads.inbox.title'), detail: w.t('ads.inbox.hint'), press: () => go('answers') },
+      { id: 'many', title: w.t('ads.many.title'), detail: w.t('ads.many.hint'), press: () => go('many') },
+      { id: 'file', title: w.t('ads.file.title'), detail: w.t('ads.file.hint'), press: () => go('file') },
       { id: 'out', title: w.t('ads.run.out'), detail: w.t('ads.run.outHint'), press: () => go('out') },
       { id: 'team', title: w.t('ads.run.team'), detail: w.t('ads.run.teamHint'), press: () => go('team') },
     ] : []),
@@ -44,6 +51,11 @@ export function MoreForAds({ data, open, onClose, nav, onChanged }: { data: AdsH
       </AppSheet>
       {sheet === 'calendar' ? <CalendarSheet data={data} nav={nav} onClose={() => setSheet(null)} /> : null}
       {sheet === 'out' ? <OutSheet data={data} onClose={() => setSheet(null)} onChanged={onChanged} /> : null}
+      {sheet === 'rules' ? <RulesSheet data={data} nav={nav} onClose={() => { setSheet(null); onChanged(); }} /> : null}
+      {sheet === 'always' ? <AlwaysSheet orgId={data.orgId} onClose={() => setSheet(null)} /> : null}
+      {sheet === 'answers' ? <AnswersSheet orgId={data.orgId} nav={nav} onClose={() => { setSheet(null); onChanged(); }} /> : null}
+      {sheet === 'many' ? <ManySheet data={data} onClose={() => setSheet(null)} onChanged={onChanged} /> : null}
+      {sheet === 'file' ? <FileSheet orgId={data.orgId} onClose={() => setSheet(null)} /> : null}
       {sheet === 'team' ? <TeamSheet orgId={data.orgId} nav={nav} onClose={() => setSheet(null)} /> : null}
     </>
   );

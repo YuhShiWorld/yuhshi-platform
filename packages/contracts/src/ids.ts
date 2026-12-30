@@ -53,7 +53,7 @@ export const idPrefixes = {
   adSet: 'ads',
   adCard: 'acd',
   adChoice: 'awc',
-  adStop: 'ast', adNote: 'ano', adReport: 'arp',
+  adStop: 'ast', adNote: 'ano', adReport: 'arp', adRule: 'aru',
   adLead: 'ald',
   adLine: 'aln',
   /** YuhCampaign: a business's brief, one creator's place in it, and one line of its story. */

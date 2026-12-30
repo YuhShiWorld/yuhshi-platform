@@ -8,7 +8,10 @@ import type { WordKey } from '@yuhshi/i18n';
 import { ads as R, adGoals, adMoneyId, type AdGoal } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
-import { adProblem, adsOrg, dayWords, openAd, stateKey, usd, type AdsHome, type AdState, type AdView, type Campaign } from '../ads';
+import { findMatches } from '@yuhshi/registers/find';
+import { adProblem, adsOrg, dayWords, openAd, resultsOf, stateKey, usd, type AdsHome, type AdState, type AdView, type Campaign } from '../ads';
+import { WhatNeedsYou } from '../components/AdAll';
+import { AnswersSheet } from '../components/AdAnswers';
 import { PickCards } from '../components/AdParts';
 import { HeldBanner, MoreForAds } from '../components/AdRunning';
 import { BringCampaign, SecondPart } from '../components/BringAds';
@@ -25,6 +28,15 @@ import { need } from '../needs';
 
 const today = () => new Date().toISOString().slice(0, 10);
 type Show = 'all' | AdState;
+type Sort = 'campaign' | 'used' | 'cheap' | 'views';
+/** From how many ads on there is a box to find one. */
+const FIND_FROM = 8;
+const sorted = (list: AdView[], by: Sort): AdView[] => {
+  // One without results yet has no price for one: it comes last.
+  const each = (a: AdView) => { const n = resultsOf(a); return n ? a.results.spentCents / n : Infinity; };
+  const of = (a: AdView) => (by === 'used' ? -a.results.spentCents : by === 'views' ? -a.results.views : each(a));
+  return by === 'campaign' ? list : [...list].sort((a, b) => { const [x, y] = [of(a), of(b)]; return x === y ? 0 : x - y; });
+};
 
 export function Ads({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
@@ -32,7 +44,9 @@ export function Ads({ nav }: { nav: Navigate }) {
   const [data, setData] = useState<AdsHome | null>(null);
   const [none, setNone] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'money' | 'filter' | 'campaign' | 'more' | null>(null);
+  const [sheet, setSheet] = useState<'money' | 'filter' | 'campaign' | 'more' | 'answers' | null>(null);
+  const [sort, setSort] = useState<Sort>('campaign');
+  const [find, setFind] = useState('');
   const [camp, setCamp] = useState<Campaign | null>(null);
   const [show, setShow] = useState<Show>('all');
   const load = useCallback(async () => {
@@ -72,7 +86,7 @@ export function Ads({ nav }: { nav: Navigate }) {
   const runs = !looks && data.may !== 'make';
   const t = data.totals;
   const few = w.t('ads.few', { n: w.number(R.few) });
-  const list = data.ads.filter((a) => show === 'all' || a.state === show);
+  const list = sorted(findMatches(data.ads.filter((a) => show === 'all' || a.state === show), find, { name: (a) => a.name }), sort);
   const states = [...new Set(data.ads.map((a) => a.state))];
   const roomy = PixelRatio.getFontScale() <= 1.4;
   const table = width >= parts.ads.tableFrom && roomy;
@@ -89,7 +103,7 @@ export function Ads({ nav }: { nav: Navigate }) {
           </View>
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="ads-problem" /> : null}
           <HeldBanner data={data} onChanged={() => void load()} />
-          {runs && data.ads.some((a) => a.state === 'running' && !a.practice) && !data.money.leftCents ? <Banner tone="info" icon="wallet" message={w.t('ads.noMoney')} action={{ label: w.t('ads.addMoney'), onPress: () => setSheet('money') }} testID="ads-no-money" /> : null}
+          <WhatNeedsYou data={data} nav={nav} onMoney={() => setSheet('money')} onAnswers={() => setSheet('answers')} onCampaign={(id) => { setCamp(data.campaigns?.find((c) => c.id === id) ?? null); setSheet('campaign'); }} />
           <Facts all={[
             [w.t('ads.spent'), usd(w, t.spentCents)],
             [w.t('ads.reached'), t.reached === null ? few : w.number(t.reached)],
@@ -98,21 +112,23 @@ export function Ads({ nav }: { nav: Navigate }) {
           ]} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
             <Text variant="heading.section" accessibilityRole="header">{w.t('ads.campaigns')}</Text>
-            {states.length > 1 ? <Button size="sm" variant="ghost" icon="filters" label={show === 'all' ? w.t('ads.filter') : w.t(`ads.state.${show}` as WordKey)} onPress={() => setSheet('filter')} testID="ads-filter" /> : null}
+            {data.ads.length > 1 ? <Button size="sm" variant="ghost" icon="filters" label={[show === 'all' ? null : w.t(`ads.state.${show}` as WordKey), sort === 'campaign' ? null : w.t(`ads.sort.${sort}`)].filter(Boolean).join(' · ') || w.t('ads.filter')} onPress={() => setSheet('filter')} testID="ads-filter" /> : null}
           </View>
+          {data.ads.length >= FIND_FROM ? <TextField label={w.t('ads.find')} value={find} onChangeText={setFind} autoCorrect={false} testID="ads-find" /> : null}
+          {find.trim() && !list.length ? <Text variant="body.primary" accessibilityLiveRegion="polite" testID="ads-find-none">{w.t('ads.findNone', { query: find.trim() })}</Text> : null}
         </View>
       </Padded>
-      {!list.length ? looks ? <Padded><Text variant="body.primary">{w.t('ads.run.noAds')}</Text></Padded> : <Section><Row icon="add" title={w.t('ads.noneYet')} detail={w.t('ads.noneYetHint')} onPress={() => { if (!runs) return openAd(nav, data.orgId, null); setCamp(null); setSheet('campaign'); }} testID="ads-empty" /></Section> : (data.campaigns?.length ? data.campaigns : [null]).map((c) => {
+      {find.trim() && !list.length ? null : !list.length ? looks ? <Padded><Text variant="body.primary">{w.t('ads.run.noAds')}</Text></Padded> : <Section><Row icon="add" title={w.t('ads.noneYet')} detail={w.t('ads.noneYetHint')} onPress={() => { if (!runs) return openAd(nav, data.orgId, null); setCamp(null); setSheet('campaign'); }} testID="ads-empty" /></Section> : (data.campaigns?.length && sort === 'campaign' ? data.campaigns : [null]).map((c) => {
         // Facebook's structure: each campaign with its goal and budget, then its ads.
         const mine = list.filter((a) => (c ? a.campaign?.id === c.id : true));
-        if (c && !mine.length && (show !== 'all' || c.bring)) return null;
+        if (c && !mine.length && (show !== 'all' || c.bring || find.trim())) return null;
         if (c?.bring) return <BringCampaign key={c.id} c={c} ads={mine} today={today()} nav={nav} orgId={data.orgId} onSettings={() => { setCamp(c); setSheet('campaign'); }} onChanged={() => void load()} />;
         return (
           <View key={c?.id ?? 'all'}>
             {c ? <Padded><View style={{ gap: space.sm, paddingVertical: space.md }} testID={`ads-campaign-${c.id}`}>
               <View style={{ gap: space.xxs }}>
                 <Text variant="heading.card" accessibilityRole="header">{isolate(c.name)}</Text>
-                <Text variant="meta.footnote" tone="secondary">{[w.t(`ads.goal.${c.goal}` as WordKey), c.dailyCents ? w.t('ads.campaignADay', { price: usd(w, c.dailyCents) }) : w.t('ads.campaignEach'), c.paused ? w.t('ads.state.paused') : null].filter(Boolean).join(' · ')}</Text>
+                <Text variant="meta.footnote" tone="secondary">{[w.t(`ads.goal.${c.goal}` as WordKey), c.dailyCents ? w.t('ads.campaignADay', { price: usd(w, c.dailyCents) }) : w.t('ads.campaignEach'), c.totalCents ? w.t('ads.total.used', { used: usd(w, c.usedCents ?? 0), total: usd(w, c.totalCents) }) : null, c.paused ? w.t('ads.state.paused') : null].filter(Boolean).join(' · ')}</Text>
               </View>
               {looks ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 <Button size="sm" variant="secondary" icon="add" label={w.t('ads.addAd')} onPress={() => openAd(nav, data.orgId, null, { id: c.sets[0]!.id, goal: c.goal })} testID={`ads-campaign-add-${c.id}`} />
@@ -138,6 +154,7 @@ export function Ads({ nav }: { nav: Navigate }) {
         </Card>
       </Padded>
       <MoreForAds data={data} open={sheet === 'more'} onClose={() => setSheet(null)} nav={nav} onChanged={() => void load()} />
+      {sheet === 'answers' ? <AnswersSheet orgId={data.orgId} nav={nav} onClose={() => { setSheet(null); void load(); }} /> : null}
       <MoneySheet data={data} open={sheet === 'money'} onClose={() => setSheet(null)} onChanged={() => void load()} />
       <CampaignSheet data={data} camp={camp} open={sheet === 'campaign'} onClose={() => setSheet(null)} onDone={(made) => {
         setSheet(null);
@@ -145,7 +162,13 @@ export function Ads({ nav }: { nav: Navigate }) {
         if (made) openAd(nav, data.orgId, null, made);
       }} />
       <AppSheet open={sheet === 'filter'} title={w.t('ads.filter')} onClose={() => setSheet(null)} testID="ads-filter-sheet">
-        <Choice<Show> flush label={w.t('ads.filter')} layout="list" order={{ fixed: 'steps' }} value={show} onChange={(s) => { setShow(s); setSheet(null); }} options={[{ value: 'all', label: w.t('ads.all') }, ...(['running', 'team', 'checking', 'fix', 'declined', 'draft', 'ended'] as const).filter((s) => states.includes(s)).map((s) => ({ value: s as Show, label: w.t(`ads.state.${s}`) }))]} testID="ads-filter-choice" />
+        <View style={{ gap: space.lg }}>
+        <View style={{ gap: space.sm }}>
+        <Text variant="label.control" aria-hidden>{w.t('ads.sort.title')}</Text>
+        <Choice<Sort> flush label={w.t('ads.sort.title')} layout="menu" first={['campaign']} value={sort} onChange={(s) => { setSort(s); setSheet(null); }} options={(['campaign', 'used', 'cheap', 'views'] as const).map((s) => ({ value: s, label: w.t(`ads.sort.${s}`) }))} testID="ads-sort" />
+        </View>
+        {states.length > 1 ? <Choice<Show> flush label={w.t('ads.filter')} layout="list" order={{ fixed: 'steps' }} value={show} onChange={(s) => { setShow(s); setSheet(null); }} options={[{ value: 'all', label: w.t('ads.all') }, ...(['running', 'team', 'checking', 'fix', 'declined', 'draft', 'ended'] as const).filter((s) => states.includes(s)).map((s) => ({ value: s as Show, label: w.t(`ads.state.${s}`) }))]} testID="ads-filter-choice" /> : null}
+        </View>
       </AppSheet>
     </Page>
   );
@@ -263,6 +286,8 @@ function CampaignSheet({ data, camp, open, onClose, onDone }: { data: AdsHome; c
   const [goal, setGoal] = useState<AdGoal | null>(camp?.goal ?? null);
   const [name, setName] = useState(camp?.name ?? '');
   const [daily, setDaily] = useState(camp?.dailyCents ? String(camp.dailyCents / 100) : '');
+  const plain = (c: number | null | undefined) => (c ? String(c / 100) : '');
+  const [total, setTotal] = useState(plain(camp?.totalCents));
   const [problem, setProblem] = useState<{ field?: string; message: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
@@ -270,14 +295,17 @@ function CampaignSheet({ data, camp, open, onClose, onDone }: { data: AdsHome; c
     setGoal(camp?.goal ?? null);
     setName(camp?.name ?? '');
     setDaily(camp?.dailyCents ? String(camp.dailyCents / 100) : '');
+    setTotal(plain(camp?.totalCents));
     setProblem(null);
     setSure(false);
   }, [camp, open]);
   const cents = daily.trim() ? centsOf(daily) : null;
   const go = async () => {
     if (daily.trim() && cents === null) return setProblem({ field: 'dailyCents', message: w.t('market.notAPrice') });
+    const most = total.trim() ? centsOf(total) : null;
+    if (total.trim() && most === null) return setProblem({ field: 'totalCents', message: w.t('market.notAPrice') });
     setBusy('save');
-    const r = camp ? await session.api.put(`/v1/ads/campaigns/${camp.id}`, { name, dailyCents: cents }) : await session.api.post<{ id: string; set: string }>('/v1/ads/campaigns', { org: data.orgId, goal, name, ...(cents ? { dailyCents: cents } : {}) });
+    const r = camp ? await session.api.put(`/v1/ads/campaigns/${camp.id}`, { name, dailyCents: cents, totalCents: most }) : await session.api.post<{ id: string; set: string }>('/v1/ads/campaigns', { org: data.orgId, goal, name, ...(cents ? { dailyCents: cents } : {}), ...(most ? { totalCents: most } : {}) });
     setBusy(null);
     if (!r.ok) return setProblem({ field: r.field, message: adProblem(w, r)! });
     onDone(camp ? null : { id: (r.data as { set: string }).set, goal: goal! });
@@ -303,6 +331,7 @@ function CampaignSheet({ data, camp, open, onClose, onDone }: { data: AdsHome; c
           {camp ? <Text variant="body.secondary" tone="secondary">{w.t(`ads.goal.${camp.goal}` as WordKey)}</Text> : <PickCards<AdGoal> label={w.t('ads.goalTitle')} value={goal} onChange={setGoal} options={adGoals.map((g) => ({ value: g, label: w.t(`ads.goal.${g}` as WordKey), hint: w.t(`ads.goalHint.${g}` as WordKey) }))} testID="ads-campaign-goal" />}
           <TextField label={w.t('ads.campaignName')} value={name} onChangeText={setName} maxLength={R.limits.nameMax} {...(problem?.field === 'name' ? { error: problem.message } : {})} testID="ads-campaign-name" />
           <TextField label={w.t(camp?.bring ? 'bring.shared' : 'ads.campaignBudget')} hint={camp?.bring ? w.t('bring.sharedHint', { low: usd(w, data.leastDaily) }) : w.t('ads.campaignBudgetHint', { low: usd(w, data.leastDaily) })} value={daily} onChangeText={setDaily} keyboardType="decimal-pad" maxLength={8} {...(problem?.field === 'dailyCents' ? { error: problem.message } : {})} testID="ads-campaign-budget" />
+          <TextField label={w.t('ads.total.label')} hint={[camp?.totalCents ? w.t('ads.total.used', { used: usd(w, camp.usedCents ?? 0), total: usd(w, camp.totalCents) }) : null, w.t('ads.total.hint')].filter(Boolean).join('. ')} value={total} onChangeText={setTotal} keyboardType="decimal-pad" maxLength={8} {...(problem?.field === 'totalCents' ? { error: problem.message } : {})} testID="ads-campaign-total" />
           {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ads-campaign-problem" /> : null}
           {camp ? (
             <View>

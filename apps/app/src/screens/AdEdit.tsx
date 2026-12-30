@@ -12,8 +12,10 @@ import { ads as R, missionFrom, adFormat, adGoals, adStarts, adPlaces, formatsAt
 import { borderWidth, iconSize, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, FoldField, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { adProblem, adsOrg, chosenAd, chosenSet, keepAd, practising, stateKey, usd, type AdSaid, type AdsHome, type AdView } from '../ads';
-import { CardsEditor, FormEditor, LeadsCard, PlaceResults, PlacesPreview, ShapesEditor, TestCard } from '../components/AdEditParts';
-import { amountsStartAgain, bringsWords, LearnAgain, StillLearning, Waiting, wayOf, WayToPay, WhatIsLeft } from '../components/AdMoney';
+import { CopyAd } from '../components/AdAll';
+import { Asks } from '../components/AdAnswers';
+import { CardsEditor, FormEditor, LeadsCard, MorePhotos, PhotoResults, PlaceResults, PlacesPreview, ShapesEditor, TestCard } from '../components/AdEditParts';
+import { amountsStartAgain, bringsWords, LessInPlaces, MoreOnDays, LearnAgain, StillLearning, Waiting, wayOf, WayToPay, WhatIsLeft } from '../components/AdMoney';
 import { CutVideo, MoreOptions, PairResults, Sentence, useDrafts } from '../components/AdMore';
 import { AdWhere } from '../components/AdWhere';
 import type { ApiResult } from '../api';
@@ -311,6 +313,7 @@ export function AdEdit({ nav }: { nav: Navigate }) {
               ) : null}
               <View>
                 {ad.state === 'running' && !ad.practice && !makes ? <Row icon={ad.paused ? 'play' : 'pause'} action title={w.t(ad.paused ? 'ads.goOn' : 'ads.pause')} onPress={() => void run('pause', async () => took(await session.api.post<{ ad: AdView }>(`/v1/ads/${ad.id}/pause`, { on: !ad.paused })))} testID="ad-pause" /> : null}
+                <CopyAd ad={ad} campaigns={(home.campaigns ?? []).filter((c) => !c.bring)} onDone={(a) => { keepAd(a.id); fill(a); setStep('content'); }} />
                 {makes && ['running', 'team', 'checking'].includes(ad.state) && !ad.practice ? null : <Row icon="delete" danger action title={w.t('ads.delete')} onPress={() => setSure(true)} testID="ad-delete" />}
               </View>
             </View>
@@ -407,6 +410,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onSave, onChoose, onP
         <View style={{ gap: space.sm }}>
           {spec.video === 'needed' || ad.video || spec.cards || spec.photos ? null : spec.shapes ? <ShapesEditor ad={ad} onAd={onAd} onProblem={onProblem} /> : <><View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="photo" label={w.t(ad.picture ? 'ads.changePicture' : 'ads.addPicture')} loading={busy === 'picture'} onPress={onPicture} testID="ad-picture-choose" /></View>
           <Text variant="meta.footnote" tone="secondary">{w.t('ads.pictureHint', { shape: isolate(spec.shape), n: w.number(R.picture.minWidth) })}</Text></>}
+          <MorePhotos ad={ad} onAd={onAd} onProblem={onProblem} />
           {bad('picture')}
           <MoreOptions ad={ad} lang={f.lang} onLang={(lang) => set({ lang })} save={(b) => onSave(b)} err={err} />
           <Text variant="heading.card" accessibilityRole="header">{w.t('ads.preview')}</Text>
@@ -469,8 +473,10 @@ function Budget({ ad, f, set, err, least, left, onChange, country }: { ad: AdVie
           </View> : null}
           <WayToPay ad={ad} bid={f.bid} target={f.target} daily={daily} err={err} onBid={(t) => set({ bid: t })} onTarget={(t) => set({ target: t })} onWay={(bidWay) =>
             onChange({ bidWay, ...(bidWay === 'cap' ? { bidCents: ad.bidCents } : bidWay === 'target' ? { targetCents: Math.max(centsOf(f.target) ?? 0, ad.payBy === 'views' || ad.payBy === 'clicks' ? ad.bidCents : lowestCents(ad.payBy)) } : {}), ...typedDaily })} />
+          <LessInPlaces ad={ad} onChange={onChange} err={err} />
         </View>
       ) : null}
+      {ad.payBy === 'done' || ad.bring ? null : <MoreOnDays key={`busy-${ad.busy?.from ?? ''}`} ad={ad} least={least} onChange={onChange} err={err} />}
     </View>
   );
 }
@@ -538,52 +544,12 @@ function Checks({ ad, fresh, freshBusy, busy, err, onChange, onFix, onOpen }: { 
       <WhatIsLeft key={ad.id} ad={ad} busy={busy} onChange={onChange} err={err} />
       <AnswerResults ad={ad} />
       <PairResults ad={ad} />
+      <PhotoResults ad={ad} />
       {ad.practice ? <PlaceResults ad={ad} /> : null}
       {adFormat(ad.format).form && !ad.practice && ad.may !== 'look' && ad.may !== 'make' && (ad.state === 'running' || ad.state === 'ended') ? <LeadsCard ad={ad} /> : null}
       {ad.state !== 'draft' && !ad.practice && ad.may !== 'look' && ad.may !== 'make' && ad.format !== 'mission' && ad.format !== 'today' && ad.format !== 'letter' ? <TestCard ad={ad} onOpen={onOpen} /> : null}
-      {(ad.state === 'running' || ad.state === 'ended') && !ad.practice && ad.may !== 'look' && ad.may !== 'make' ? <Asks ad={ad} /> : null}
+      {(ad.state === 'running' || ad.state === 'ended') && !ad.practice && ad.may !== 'look' && ad.may !== 'make' ? <Asks key={`asks-${ad.id}`} adId={ad.id} /> : null}
     </View>
   );
 }
 
-/** Questions people asked from this ad: the words only, never who; an answer reaches them as a notice. */
-function Asks({ ad }: { ad: AdView }) {
-  const { w, session } = useApp();
-  const { colors } = useTheme();
-  type Ask = { id: string; words: string; lang: string; answer: string | null; askedAt: string };
-  const { data: asks, failed, again: load } = useLoaded(useCallback(() => session.api.get<{ asks: Ask[] }>(`/v1/ads/${ad.id}/asks`), [session, ad.id]), (d) => d.asks);
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const answer = async (k: Ask) => {
-    setBusy(k.id);
-    const r = await session.api.post(`/v1/ads/${ad.id}/asks/${k.id}`, { answer: draft[k.id] ?? '' });
-    setBusy(null);
-    if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
-    setProblem(null);
-    load();
-  };
-  return (
-    <Card testID="ad-asks">
-      <View style={{ gap: space.sm }}>
-        <Text variant="heading.card" accessibilityRole="header">{w.t('ads.asks')}</Text>
-        {asks ? <Text variant="body.secondary" tone="secondary">{w.t(asks.length ? 'ads.asksHint' : 'ads.asksNone')}</Text> : null}
-        {failed ? <CouldntLoad onRetry={load} testID="ad-asks-no-load" /> : asks === null ? <Skeleton shape="list" rows={2} /> : null}
-        {(asks ?? []).map((k, i) => (
-          <View key={k.id} style={{ gap: space.xs, paddingTop: space.sm, borderTopWidth: i ? borderWidth.hairline : 0, borderTopColor: colors.border.subtle }} testID={`ad-ask-${k.id}`}>
-            <Text variant="body.primary" {...({ dir: 'auto', lang: k.lang } as object)}>{k.words}</Text>
-            {k.answer ? (
-              <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{`${w.t('ads.answered')}: ${k.answer}`}</Text>
-            ) : (
-              <>
-                <TextField label={w.t('ads.answer')} value={draft[k.id] ?? ''} onChangeText={(t) => setDraft((d) => ({ ...d, [k.id]: t }))} multiline maxLength={R.ask.answerMax} testID={`ad-answer-${k.id}`} />
-                <View><Button size="sm" label={w.t('ads.answerSend')} needs={[needWords(w, draft[k.id])]} loading={busy === k.id} onPress={() => void answer(k)} testID={`ad-answer-send-${k.id}`} /></View>
-              </>
-            )}
-          </View>
-        ))}
-        {problem ? <Banner tone="warning" icon="failed" message={problem} testID="ad-asks-problem" /> : null}
-      </View>
-    </Card>
-  );
-}

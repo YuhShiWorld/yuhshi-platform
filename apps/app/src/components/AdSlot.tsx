@@ -432,6 +432,27 @@ function RemindMe({ ad }: { ad: ShownAd }) {
 }
 
 /** Ask the business (registers/ads.v1.json ask): words only, checked here and on the server; never who asked. */
+/** What people often ask: a tap opens the answer here at once; nothing is sent (registers/ads.v1.json readyAnswers). */
+function ReadyAnswers({ ad }: { ad: ShownAd }) {
+  const { w } = useApp();
+  const [open, setOpen] = useState<number | null>(null);
+  const as = { dir: 'auto', lang: ad.lang } as object;
+  return (
+    <View style={{ gap: space.sm }} testID="ad-ready">
+      <Text variant="heading.card" accessibilityRole="header">{w.t('ads.ready.often')}</Text>
+      {ad.ready!.map((x, i) => (
+        <View key={i} style={{ gap: space.xs }}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === i }} aria-expanded={open === i} onPress={() => setOpen(open === i ? null : i)} style={{ minHeight: touchTarget.min, flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID={`ad-ready-${i}`}>
+            <Text variant="body.primary" style={{ flex: 1, minWidth: 0, fontWeight: '700' }} {...as}>{x.q}</Text>
+            <Icon name={open === i ? 'collapse' : 'expand'} />
+          </Pressable>
+          {open === i ? <Text variant="body.primary" accessibilityLiveRegion="polite" {...as} testID={`ad-ready-answer-${i}`}>{x.a}</Text> : null}
+        </View>
+      ))}
+      <Text variant="heading.card" accessibilityRole="header">{w.t('ads.ready.own')}</Text>
+    </View>
+  );
+}
 export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; onClose: () => void }) {
   const { w, session } = useApp();
   const [words, setWords] = useState('');
@@ -460,6 +481,7 @@ export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; on
         </View>
       ) : (
         <View style={{ gap: space.md }}>
+          {ad.ready?.length ? <ReadyAnswers ad={ad} /> : null}
           {/* The hint goes with the field, so nothing above it is scrolled under the title when the keyboard takes the room. */}
           <TextField label={w.t('ads.askLabel')} hint={w.t('ads.askHint')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
           <Button fullWidth label={w.t('ads.askSend')} needs={[needWords(w, words, { label: w.t('ads.askLabel'), field: 'ad-ask-words' }, 2)]} loading={busy} onPress={() => void send()} testID="ad-ask-send" />

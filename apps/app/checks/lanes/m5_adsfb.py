@@ -5,15 +5,19 @@ forms received, A/B), every new kind of ad where it shows (carousel, collection,
 and Ads and you.
 """
 import datetime
+import json
 
 C = 'm5-fb'
 ADS = '/profile/business/ads'
 EVENTS = '/world/events'
 MINE = '/profile/ads'
-OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-make', '-make-more', '-make-words', '-make-langs', '-make-rights', '-make-cut', '-make-poll', '-make-countdown', '-make-say', '-make-start', '-money', '-money-most', '-money-target', '-money-again', '-money-days', '-money-learn', '-money-left', '-results', '-results-foot', '-results-answers', '-run-more', '-run-calendar', '-run-out', '-run-out-touches', '-run-team', '-run-held', '-run-looks', '-run-tired', '-run-practice', '-run-ready', '-run-refused', '-run-say', '-see', '-see-best', '-see-hours', '-see-video', '-see-changed', '-see-help', '-see-offer', '-see-notes', '-see-reports', '-see-report', '-make-offer', '-make-worked']
-SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo', '-show-remind', '-show-poll', '-show-answered', '-show-countdown', '-show-creator', '-show-code', '-show-why', '-show-less']
+OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-make', '-make-more', '-make-words', '-make-langs', '-make-rights', '-make-cut', '-make-poll', '-make-countdown', '-make-say', '-make-start', '-money', '-money-most', '-money-target', '-money-again', '-money-days', '-money-learn', '-money-left', '-results', '-results-foot', '-results-answers', '-run-more', '-run-calendar', '-run-out', '-run-out-touches', '-run-team', '-run-held', '-run-looks', '-run-tired', '-run-practice', '-run-ready', '-run-refused', '-run-say', '-see', '-see-best', '-see-hours', '-see-video', '-see-changed', '-see-help', '-see-offer', '-see-notes', '-see-reports', '-see-report', '-make-offer', '-make-worked',
+         '-all-needs', '-all-more', '-all-rules', '-all-rule-add', '-all-always', '-all-answers', '-all-many', '-all-many-sure', '-all-file', '-all-sort', '-all-campaign', '-all-busy', '-all-worth', '-all-photos', '-all-best', '-all-copy', '-all-ready', '-all-form']
+SHOWN = ['-show-ready', '-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo', '-show-remind', '-show-poll', '-show-answered', '-show-countdown', '-show-creator', '-show-code', '-show-why', '-show-less']
 MINE_S = ['-mine', '-mine-forms', '-mine-talks', '-mine-less']
-STATES = [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
+# Full screen ads with a creator's video lent to the business: between people's YuhYarns, and at a break in a long video.
+STAGES = ['-stage-yarn', '-stage-instream']
+STATES = [(C + '-stage-yarn', '/home', True, C + '-stage-yarn'), (C + '-stage-instream', '/discover', True, C + '-stage-instream')] + [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
 
 BUSINESS = 'Okafor and Daughters Textile Studio'
 CHECKS = ['words', 'label', 'sizes', 'scams', 'landing', 'claims', 'countries', 'audience']
@@ -42,7 +46,18 @@ AREA = {'all': 640000, 'country': {'GH': 96000, 'NG': 180000, 'DE': 22000, 'CM':
 POLL = {'kind': 'poll', 'question': 'Which workshop would you join first?', 'options': ['Indigo dye', 'Weaving for two, with tea', 'Adire scarves']}
 
 
+READY = [{'q': 'Do you send the cloth to Ghana?', 'a': 'Yes, to Accra and Kumasi within a week, and to other towns in about ten days.'}, {'q': 'Is the indigo workshop good for children?', 'a': 'From 10 years old, with a grown-up beside them.'}]
+PHOTOS = {'first': {'views': 2410, 'clicks': 96}, 'more': [{'n': 1, 'id': 'pho_l3', 'status': 'shown', 'views': 2380, 'clicks': 164}, {'n': 2, 'id': 'pho_l4', 'status': 'held', 'views': 0, 'clicks': 0}]}
+ALL_PHOTO = dict(format='photo', cards=[], picture='pho_l1', shapes={'1:1': 'pho_l1', '9:16': 'pho_l2'}, button='shopNow', link='https://okafordaughters.example/indigo', thing={'kind': 'link', 'id': None, 'title': None, 'live': True}, photos=PHOTOS, answersReady=READY, busy=None, worth={'home': 50, 'kin': 25}, may='owner')
+
+
 def the_ad(st):
+    if st in (C + '-all-best', C + '-all-copy'):
+        return ad('1', 'Workshop sign-ups, photo', **ALL_PHOTO, state='running', sent=True, checks=[{'id': c, 'state': 'ok'} for c in CHECKS], results={**NOTHING, 'views': 4790, 'clicks': 260, 'reached': 3900, 'spentCents': 4120, 'todayCents': 310})
+    if st == C + '-all-form':
+        return {**the_ad(C + '-lead-edit'), 'questions': [{'id': 'q1', 'q': 'Which workshop would you like first?', 'options': ['Indigo dye', 'Weaving for two, with tea', 'Adire scarves']}], 'formIntro': 'Three short questions, then we keep a place for you.', 'formThanks': 'Thank you! We write to you before Friday.'}
+    if st.startswith(C + '-all'):
+        return ad('1', 'Workshop sign-ups, photo', **{**ALL_PHOTO, **({'busy': {'from': '2027-01-02', 'to': '2027-01-04', 'cents': 2500}} if st == C + '-all-busy' else {})}, **({'state': 'fix', 'sent': True, 'results': {**NOTHING, 'asks': 2}} if st == C + '-all-needs' else {}))
     if st.startswith(C + '-lead-edit'):
         return ad('1', 'Workshop sign-ups, form', format='lead', cards=[], picture='pho_l1', thing={'kind': 'form', 'id': None, 'title': None, 'live': True}, payBy='leads', bidCents=150, fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy', button='signUp', shapes={'1:1': 'pho_l1', '9:16': 'pho_l2'})
     if st == C + '-audience-narrow':
@@ -111,12 +126,14 @@ def home(st):
     two = {**ad('2', 'Kente and kitenge patterns, shop', format='shop', state='running', cards=[], checks=[{'id': c, 'state': 'ok'} for c in CHECKS], results={**NOTHING, 'views': 9120, 'clicks': 229}, dailyCents=2500, payBy='clicks'),
            'campaign': {k: CAMPAIGN2[k] for k in ('id', 'name', 'goal', 'dailyCents')}, 'setId': 'ads_2'}
     three = {**ad('3', 'Harmattan sale, slideshow', format='slideshow', state='ended', results={**NOTHING, 'views': 4210, 'clicks': 61}, startsOn='2026-12-01', endsOn='2026-12-10'), 'campaign': {k: CAMPAIGN2[k] for k in ('id', 'name', 'goal', 'dailyCents')}, 'setId': 'ads_2'}
+    if st.startswith(C + '-all'):
+        two.update(results={**two['results'], 'todayCents': 2480, 'spentCents': 9120})
     if st.startswith(C + '-run'):
         two.update(startsOn='2026-12-01', where=None, countries=['NG', 'GH'], format='photo')
         two.pop('where')
         three.update(state='running', startsOn='2026-12-10', endsOn=None, countries=['DE'])
     return {'ok': True, 'may': 'look' if st == C + '-run-looks' else 'owner', 'hold': {'cents': 80000, 'at': '2026-12-26T10:00:00.000Z'} if st == C + '-run-held' else None, 'orgId': 'org_1', 'name': BUSINESS, 'totals': {'spentCents': 6210, 'reached': 12480, 'clicks': 541, 'costPerResultCents': 11}, 'money': {'leftCents': 2350, 'backCents': 2350}, 'leastDaily': 500, 'test': True,
-            'ads': [first, two, three], 'campaigns': [CAMPAIGN, CAMPAIGN2]}
+            'ads': [first, two, three], 'campaigns': [{**CAMPAIGN, 'totalCents': 50000, 'usedCents': 32840}, CAMPAIGN2] if st.startswith(C + '-all') else [CAMPAIGN, CAMPAIGN2]}
 
 
 SHOW = {'subject': 'clothes', 'show': 'ash_1', 'id': 'adv_1', 'by': BUSINESS, 'lang': 'en', 'why': {'country': True, 'language': True, 'topic': None, 'search': False, 'hour': True}, 'host': None, 'thing': {'kind': None, 'id': None}, 'saved': False}
@@ -133,7 +150,9 @@ def shown(st):
         return {**SHOW, **words, 'format': 'slideshow', 'secondsEach': 3, 'button': 'learnMore', 'host': 'okafordaughters.example', 'thing': {'kind': 'link', 'id': None}, 'cards': [c for c in SHOWN_CARDS if c['picture']] * 2}
     if '-show-lead' in st:
         return {**SHOW, **words, 'format': 'lead', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'thing': {'kind': 'form', 'id': None},
-                'form': {'fields': ['name', 'email', 'country'], 'questions': [{'id': 'q1', 'q': 'Which workshop would you like first?'}], 'privacy': 'https://okafordaughters.example/privacy', 'sent': False}}
+                'form': {'fields': ['name', 'email', 'country'], 'questions': [{'id': 'q1', 'q': 'Which workshop would you like first?', 'options': ['Indigo dye', 'Weaving for two, with tea', 'Adire scarves']}, {'id': 'q2', 'q': 'What have you made before?'}], 'intro': 'Three short questions, then we keep a place for you.', 'thanks': 'Thank you! We write to you before Friday.', 'privacy': 'https://okafordaughters.example/privacy', 'sent': False}}
+    if st.endswith('-show-ready'):
+        return {**SHOW, **words, 'format': 'message', 'button': 'sendMessage', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'thing': {'kind': 'talk', 'id': None}, 'ready': READY}
     if st.endswith('-show-message'):
         return {**SHOW, **words, 'format': 'message', 'button': 'sendMessage', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'thing': {'kind': 'talk', 'id': None}}
     if st.endswith('-show-remind'):
@@ -150,7 +169,37 @@ def shown(st):
     return {**SHOW, **words, 'format': 'photo', 'button': 'learnMore', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'host': 'okafordaughters.example', 'thing': {'kind': 'link', 'id': None}}
 
 
+def someone(n):
+    name, user, country = [('Ana Souza', 'ana.souza', 'BR'), ('Kofi Boateng', 'kofi.b', 'GH'), ('Priya Nair', 'priya.k', 'IN'), ('Sofía Ramírez', 'sofia.r', 'MX'), ('Chioma Mercy', 'chiomamercy', 'NG'), ('Lena Vogt', 'lena.vogt', 'DE'), ('Amara Ngozi', 'amara.ngozi', 'NG')][n]
+    return {'userId': f'usr_01JD3Z8K7Q2M4N5P6R7S8T9VS{n}', 'displayName': name, 'username': user, 'country': country}
+
+
+COPIES = {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}
+
+
+def clip(i, who, **more):
+    return {'id': f'vid_{i}', 'format': 'glints', 'seconds': 12, 'aspect': 0.563, 'title': None, 'description': None, 'language': 'en', 'country': who['country'], 'creator': who, 'copies': COPIES, 'comments': 'everyone', 'engagement': None, 'mine': {'reaction': None, 'keepingUp': True, 'listed': False}, 'loudness': None,
+            'captions': None, 'saveable': True, 'still': {'bytes': 20000}, 'postedAt': '2026-12-02T08:00:00.000Z', 'link': f'https://yuhshi.com/yarn/{i}', 'seen': False, 'translations': {}, 'place': None, 'replyable': False, **more}
+
+
+def staged(st, path):
+    yarn = st == C + '-stage-yarn'
+    if path == '/v1/ads/one':
+        lent = {'creator': 'amara.ngozi.ada.okafor.eze', 'paidLabel': BUSINESS, 'ai': yarn, 'headline': 'Learn adire from our weavers in Lagos', 'words': 'Three online workshops, cloth and dye sent to you before each one starts.', 'button': 'signUp'}
+        return 200, {'ok': True, 'ad': {**SHOW, **lent, 'format': 'yarn' if yarn else 'instream', 'thing': {'kind': 'link', 'id': None}, 'host': 'okafordaughters.example', 'skipAfter': 5, 'video': {'id': 'vid_AD', 'seconds': 18, 'aspect': 0.563 if yarn else 1.778, 'copies': COPIES}}}
+    if path == '/v1/yarns':
+        return 200, {'ok': True, 'yarns': [clip(f'Y{n}', someone(n), format='yarns') for n in range(7)], 'links': {}, 'paused': []}
+    if path == '/v1/videos/sets':
+        items = [clip(f'Y{n}', someone(n), format='yarns') for n in range(7)] if yarn else [clip('V1', someone(1), aspect=1.778, seconds=754, title='Lagos to Accra by road: every border, every stop, every meal on the way'), clip('V2', someone(3), aspect=1.778, seconds=312, title='Day of the Dead, explained')]
+        return 200, {'ok': True, 'set': {'format': 'yarns' if yarn else 'glints', 'kind': 'keep-up' if yarn else 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': items}}
+    if path.endswith('/ad-breaks'):
+        return 200, {'ok': True, 'breaks': [0]}
+    return None
+
+
 def said(st, method, path):
+    if st.startswith(C + '-stage'):
+        return staged(st, path)
     if path == '/v1/ads/one':
         return 200, {'ok': True, 'ad': shown(st) if '-show-' in st else None}
     if path == '/v1/ads/shows/ash_1/lead':
@@ -177,6 +226,17 @@ def said(st, method, path):
         return 200, {'ok': True, 'notes': [NOTE, NOTE2] if st == C + '-make-worked' else []}
     if path == '/v1/ads/team':
         return 200, {'ok': True, 'team': [{'userId': 'usr_a', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH', 'role': 'owner'}, {'userId': 'usr_b', 'username': 'chukwuemeka.oluwaseun.adebayo', 'displayName': 'Chukwuemeka Oluwaseun Adebayo', 'country': 'NG', 'role': 'make'}, {'userId': 'usr_c', 'username': 'lena.k', 'displayName': 'Lena Kowalska', 'country': 'PL', 'role': None}]}
+    if path == '/v1/ads/rules':
+        return 200, {'ok': True, 'rules': [{'id': 'aru_1', 'campaign': None, 'when': 'costOver', 'cents': 250, 'days': 3, 'does': 'pause', 'mostCents': None, 'on': True}, {'id': 'aru_2', 'campaign': {'id': 'acm_1', 'name': 'Workshops in January'}, 'when': 'costUnder', 'cents': 80, 'days': 7, 'does': 'more', 'mostCents': 5000, 'on': False}],
+                     'done': [{'adId': 'adv_2', 'name': 'Kente and kitenge patterns, shop', 'day': '2026-12-28', 'did': 'more', 'wasCents': 2000, 'nowCents': 2400}, {'adId': 'adv_3', 'name': 'Harmattan sale, slideshow', 'day': '2026-12-09', 'did': 'pause', 'wasCents': None, 'nowCents': None}]}
+    if path == '/v1/ads/always':
+        return 200, {'ok': True, 'always': {'countriesOut': ['SN', 'CI'], 'avoid': ['home', 'clothes'], 'privacyUrl': 'https://okafordaughters.example/privacy'}}
+    if path == '/v1/ads/inbox':
+        t = {'adId': 'adv_1', 'ad': 'Workshop sign-ups, photo', 'lang': 'en', 'askedAt': '2026-12-28T10:00:00.000Z'}
+        return 200, {'ok': True, 'talks': [
+            {**t, 'id': 'aak_1', 'country': 'GH', 'words': 'Do you send the cloth to Ghana?', 'answer': 'Yes, to Accra and Kumasi within a week.', 'waits': True, 'lines': [{'id': 'aln_1', 'business': False, 'words': 'And to Tamale, before the second workshop starts?', 'at': '2026-12-29T10:00:00.000Z'}]},
+            {**t, 'id': 'aak_2', 'country': None, 'words': 'Is the indigo workshop good for children?', 'answer': 'From 10 years old, with a grown-up beside them.', 'waits': False, 'lines': []}],
+            'forms': [{'adId': 'adv_1', 'ad': 'Workshop sign-ups, photo', 'count': 37}]}
     if path == '/v1/ads/stops':
         if method == 'POST':
             return 200, {'ok': True, 'count': 3, 'touches': [{'id': 'adv_1', 'name': 'Workshop sign-ups, photo'}, {'id': 'adv_2', 'name': 'Kente and kitenge patterns, shop'}, {'id': 'adv_3', 'name': 'Harmattan sale, slideshow'}]}
@@ -203,6 +263,23 @@ def said(st, method, path):
 def prepare(page, setup):
     tid = page.get_by_test_id
     s = setup[len(C):]
+    if s in STAGES:
+        # One ad in any few minutes: only the place looked at gets one here.
+        want = 'yarns' if s == '-stage-yarn' else 'instream'
+        page.route('**/v1/ads/one', lambda r: r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps(staged(setup, '/v1/ads/one')[1] if json.loads(r.request.post_data or '{}').get('place') == want else {'ok': True, 'ad': None})))
+        page.reload()
+        if s == '-stage-yarn':
+            page.get_by_role('button', name='Ana Souza').first.click()
+            tid('yarn-card').wait_for()
+            for _ in range(5):
+                page.keyboard.press('n')
+                page.wait_for_timeout(500)
+            tid('yarn-ad').wait_for(timeout=6000)
+        else:
+            tid('instream-ad').wait_for(timeout=9000)
+        tid('ad-creator').first.wait_for()
+        page.wait_for_timeout(400)
+        return
     if s in ('-home', '-campaign', '-goal', '-make-start'):
         tid('ads-new-campaign').wait_for()
         if s == '-campaign':
@@ -218,6 +295,35 @@ def prepare(page, setup):
             tid('ad-goal-menu').click()
             tid('ad-goal').get_by_role('radio').nth(3).click()
             tid('ad-place-menu').click()
+    elif s in ('-all-needs', '-all-more', '-all-rules', '-all-rule-add', '-all-always', '-all-answers', '-all-many', '-all-many-sure', '-all-file', '-all-sort', '-all-campaign'):
+        tid('ads-more').wait_for()
+        if s == '-all-needs':
+            tid('ads-needs').scroll_into_view_if_needed()
+        elif s == '-all-sort':
+            tid('ads-filter').click()
+            tid('ads-sort-menu').wait_for()
+        elif s == '-all-campaign':
+            tid('ads-campaign-edit-acm_1').click()
+            tid('ads-campaign-total').scroll_into_view_if_needed()
+        else:
+            tid('ads-more').click()
+            tid('ads-more-rules').wait_for()
+            page.wait_for_timeout(300)
+            if s != '-all-more':
+                tid('ads-more-' + {'-all-rule-add': 'rules', '-all-many-sure': 'many'}.get(s, s[len('-all-'):])).click()
+                tid({'-all-rules': 'ads-rules-did', '-all-rule-add': 'ads-rules-did', '-all-always': 'ads-always-privacy', '-all-answers': 'ads-inbox-waits', '-all-file': 'ads-file-get'}.get(s, 'ads-many-all')).wait_for()
+            if s == '-all-rule-add':
+                tid('ads-rule-add').click()
+                tid('ads-rule-when-menu').click()
+                tid('ads-rule-when-costUnder').click()
+                tid('ads-rule-does-menu').click()
+                tid('ads-rule-does-more').click()
+            if s == '-all-many-sure':
+                tid('ads-many-all').click()
+                tid('ads-many-what-menu').click()
+                tid('ads-many-what-delete').click()
+                tid('ads-many-do').click()
+                tid('ads-many-sure').wait_for()
     elif s in ('-run-more', '-run-calendar', '-run-out', '-run-out-touches', '-run-team', '-run-held', '-run-looks'):
         tid('ads-more').wait_for()
         if s not in ('-run-held', '-run-looks'):
@@ -243,6 +349,28 @@ def prepare(page, setup):
         for step in {**{a: ['ad-next'] for a in OWNER if a.startswith('-audience')}, '-budget': ['ad-step-budget'], **{'-money' + a: ['ad-step-budget'] for a in ('', '-most', '-target', '-again', '-days')}}.get(s, []):
             tid(step).click()
             page.wait_for_timeout(300)
+        if s in ('-all-busy', '-all-worth'):
+            tid('ad-step-budget').click()
+            if s == '-all-busy':
+                tid('ad-busy-menu').click()
+            else:
+                tid('ad-how-menu').click()
+                tid('ad-worth-menu').click()
+            page.wait_for_timeout(300)
+        if s == '-all-photos':
+            tid('ad-photo-2').scroll_into_view_if_needed()
+        if s == '-all-best':
+            tid('ad-photo-results').scroll_into_view_if_needed()
+        if s == '-all-copy':
+            tid('ad-copy').click()
+            tid('ad-copy-go').wait_for()
+        if s == '-all-ready':
+            tid('ad-more-options-menu').click()
+            tid('ad-more-ready').click()
+            tid('ad-ready-q-0').wait_for()
+        if s == '-all-form':
+            tid('ad-form-words-menu').click()
+            tid('ad-form-options-0').scroll_into_view_if_needed()
         if s == '-audience-more':
             tid('ad-more').scroll_into_view_if_needed()
         if s == '-audience-menu':
@@ -329,8 +457,13 @@ def prepare(page, setup):
             tid('ad-lead-sheet').wait_for()
             if s == '-show-lead-sent':
                 tid('ad-lead-fill').click()
+                tid('ad-lead-q1').get_by_role('radio').first.click()
                 tid('ad-lead-send').click()
                 tid('ad-lead-sent').wait_for()
+        if s == '-show-ready':
+            tid('ad-button').click()
+            tid('ad-ready-0').click()
+            tid('ad-ready-answer-0').wait_for()
         if s == '-show-message':
             tid('ad-button').click()
             tid('ad-ask-words').wait_for()
