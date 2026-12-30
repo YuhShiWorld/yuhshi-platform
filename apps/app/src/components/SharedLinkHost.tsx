@@ -15,7 +15,11 @@ export function SharedLinkHost() {
   const { w, session } = useApp();
   const [link, setLink] = useState<SharedLink | null>(sharedWaiting);
   const [state, setState] = useState<'opening' | 'gone' | 'failed'>('opening');
-  useEffect(() => onShared(() => setLink(sharedWaiting())), []);
+  useEffect(() => {
+    // One handed over between the first drawing and now is not missed.
+    setLink(sharedWaiting());
+    return onShared(() => setLink(sharedWaiting()));
+  }, []);
   const close = useCallback(() => {
     sharedDone();
     setLink(null);

@@ -101,8 +101,28 @@ export function useFeed(id: string, player: VideoPlayer, o: { feed: string | nul
       : null;
     let last = at ?? 0;
     const watch = setInterval(() => (last = player.currentTime || last), 500);
+    // In browsers the video library loads a changed source twice, the second time a moment later when its view is drawn
+    // again: that stops a video that plays and lets one that only waits begin, with its sound. So whenever the element was
+    // emptied, what should be going on is put right once there is a picture.
+    const el = Platform.OS === 'web' ? document.querySelector<HTMLVideoElement>(`[data-testid="video-player-${id}"] video, video[data-testid="video-player-${id}"]`) : null;
+    let emptied = false;
+    const gone = () => void (emptied = true);
+    const back = () => {
+      if (!emptied) return;
+      emptied = false;
+      if (last > 1 && Math.abs(player.currentTime - last) > 1) player.currentTime = last;
+      if (wants.current) player.play();
+      else {
+        player.pause();
+        player.currentTime = 0;
+      }
+    };
+    el?.addEventListener('emptied', gone);
+    el?.addEventListener('loadeddata', back);
     return () => {
       seek?.remove();
+      el?.removeEventListener('emptied', gone);
+      el?.removeEventListener('loadeddata', back);
       clearInterval(watch);
       stood.set(id, last > 0.5 ? last : 0);
       // Kept only for the player that takes over at once, never for the next visit to this video.

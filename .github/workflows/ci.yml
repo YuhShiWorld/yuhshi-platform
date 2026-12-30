@@ -191,7 +191,14 @@ jobs:
           run
       - name: Video that follows the connection, in Firefox too (rule "video-stream")
         if: matrix.browser == 'firefox' && matrix.part == 9
-        run: STREAM_ENGINE=firefox python3 apps/app/checks/stream.py /tmp/l20-firefox
+        # GitHub's computers have no sound output, and Firefox stops a stream of sound alone when there is nowhere to play it:
+        # a silent sound card is what every real computer has.
+        run: |
+          sudo apt-get install -y -q pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=quiet
+          pactl set-default-sink quiet
+          STREAM_ENGINE=firefox python3 apps/app/checks/stream.py /tmp/l20-firefox
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7
