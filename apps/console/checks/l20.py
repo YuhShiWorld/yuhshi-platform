@@ -220,6 +220,9 @@ def handler(state):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'review-video.mp4'), 'rb').read())
         if '/decide' in url:
             return send(200, {'ok': True})
+        if url.endswith(('/internal/v1/safety/words', '/internal/v1/safety/closings')):
+            # Accounts to close and words that may hurt: their own states are in m3.py; here there are none waiting.
+            return send(200, {'ok': True, 'items': []})
         return send(404, {'ok': False, 'code': 'notFound', 'message': 'There is nothing here.'})
     return handle
 
