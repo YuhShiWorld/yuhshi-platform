@@ -328,6 +328,8 @@
   ],
   "closing": "A YuhSpace is closed only when a second person agrees. Whoever ran it as founder or owner can’t create a new one for newAfterDays days.",
   "newAfterDays": 30,
+  "members": "When it closes, everyone in it is told once, only in YuhShi and never on the phone: that it broke the rules and that nothing counts against them. Never who or what it was. If an appeal opens it again, the same people are told.",
+  "tellAtOnce": 500,
   "never": "Leaving, reading, reporting, contacting the moderators, appealing and downloading your data are never taken away. Members are not punished for it."
  },
  "rules": {

@@ -149,6 +149,8 @@
    "kinds": [
     "space-invite",
     "space-approved",
+    "space-closed",
+    "space-open-again",
     "space-request",
     "kin-answered",
     "family-invite",

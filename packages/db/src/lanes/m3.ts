@@ -792,8 +792,12 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
         appeal_note  text,
         appeal_outcome text      CHECK (appeal_outcome IN ('upheld', 'overturned')),
         appeal_reviewer text     REFERENCES users (id),
-        appeal_decided_at timestamptz
+        appeal_decided_at timestamptz,
+        -- Members still to be told that it closed or opened again, and how far that got.
+        tell         text        CHECK (tell IN ('closed', 'open')),
+        tell_after   text        NOT NULL DEFAULT ''
       );
+      CREATE INDEX space_violations_tell ON space_violations (id) WHERE tell IS NOT NULL;
       CREATE INDEX space_violations_space ON space_violations (space_id, decided_at);
       CREATE INDEX space_violations_open ON space_violations (decided_at) WHERE closing = 'asked' OR (appeal_at IS NOT NULL AND appeal_outcome IS NULL);
     `,

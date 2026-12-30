@@ -1751,4 +1751,13 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'notifications.open.space-limit-over': "يفتح حالة YuhSpace",
   'notifications.setting.space-limit-over': "عند انتهاء تقييد YuhSpace",
   'notifications.settingHint.space-limit-over': "عندما يعود ما أُوقف في YuhSpace تديره.",
+  'sst.aSpace': "YuhSpace أنت فيه",
+  'notifications.space-closed': "أُغلق {name} لأنه خالف قواعد YuhShi. لا شيء محتسب عليك.",
+  'notifications.open.space-closed': "يفتح قائمة YuhSpace",
+  'notifications.setting.space-closed': "عند إغلاق YuhSpace أنت فيه",
+  'notifications.settingHint.space-closed': "داخل YuhShi فقط، وليس على هاتفك أبدًا.",
+  'notifications.space-open-again': "عاد {name} مفتوحًا. ما زلت عضوًا فيه.",
+  'notifications.open.space-open-again': "يفتح YuhSpace",
+  'notifications.setting.space-open-again': "عندما يعود YuhSpace مغلق إلى العمل",
+  'notifications.settingHint.space-open-again': "داخل YuhShi فقط، وليس على هاتفك أبدًا.",
 };

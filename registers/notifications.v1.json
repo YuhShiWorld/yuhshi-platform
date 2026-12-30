@@ -247,6 +247,16 @@
    "what": "Everything that was off in a YuhSpace you run is on again"
   },
   {
+   "id": "space-closed",
+   "default": true,
+   "what": "A YuhSpace you were in was closed because it broke the rules: that nothing counts against you, never who or what it was. Only in YuhShi, never on the phone"
+  },
+  {
+   "id": "space-open-again",
+   "default": true,
+   "what": "A YuhSpace that was closed is open again, and you are still in it. Only in YuhShi, never on the phone"
+  },
+  {
    "id": "words-cleared",
    "default": true,
    "what": "A person looked at your words that were held: everyone can read them now"

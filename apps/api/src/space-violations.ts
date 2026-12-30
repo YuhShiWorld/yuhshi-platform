@@ -118,10 +118,11 @@ export async function countForSpace(tx: Db, o: { decisionId: string; userId: str
 
 /** Takes one back: it no longer counts and what it switched off is on; a YuhSpace it closed is there again. */
 export async function undoSpaceViolation(tx: Db, id: string, now: Date): Promise<string | null> {
-  const v = (await tx.query<{ space_id: string; closing: string | null }>('UPDATE space_violations SET reversed_at = $2 WHERE id = $1 AND reversed_at IS NULL RETURNING space_id, closing', [id, now.toISOString()]))[0];
+  const v = (await tx.query<{ space_id: string; closing: string | null; decided_at: string | Date }>('UPDATE space_violations SET reversed_at = $2, tell = NULL WHERE id = $1 AND reversed_at IS NULL RETURNING space_id, closing, decided_at', [id, now.toISOString()]))[0];
   if (!v) return null;
   const closed = await tx.query("SELECT 1 FROM space_violations WHERE space_id = $1 AND closing = 'agreed' AND reversed_at IS NULL", [v.space_id]);
-  if (v.closing === 'agreed' && !closed.length) await tx.query('UPDATE yuh_spaces SET deleted_at = NULL WHERE id = $1', [v.space_id]);
+  // Only what YuhShi closed comes back: one its owner deleted themselves stays deleted.
+  if (v.closing === 'agreed' && !closed.length && (await tx.query('UPDATE yuh_spaces SET deleted_at = NULL WHERE id = $1 AND deleted_at = $2 RETURNING id', [v.space_id, iso(v.decided_at)])).length) await tx.query("UPDATE space_violations SET tell = 'open', tell_after = '' WHERE id = $1", [id]);
   return v.space_id;
 }
 /** A person's decision was wrong: what it brought the YuhSpace goes with it, also when it was one of the many. */
@@ -162,7 +163,8 @@ export async function answerSpaceClosing(tx: Db, id: string, by: string, yes: bo
   const t = now.toISOString();
   // Appeals are counted from the day it really closed.
   await tx.query("UPDATE space_violations SET closing = 'agreed', outcome = 'removal', until = NULL, second_by = $2, decided_at = $3 WHERE id = $1", [id, by, t]);
-  await tx.query('UPDATE yuh_spaces SET deleted_at = coalesce(deleted_at, $2) WHERE id = $1', [v.space_id, t]);
+  // One its owner had already deleted is no news to its members.
+  if ((await tx.query('UPDATE yuh_spaces SET deleted_at = $2 WHERE id = $1 AND deleted_at IS NULL RETURNING id', [v.space_id, t])).length) await tx.query("UPDATE space_violations SET tell = 'closed' WHERE id = $1", [id]);
   await tx.query('UPDATE yuh_space_rooms SET closed_at = $2 WHERE space_id = $1 AND closed_at IS NULL', [v.space_id, t]);
   await tx.query('UPDATE yuh_events SET cancelled_at = $2 WHERE space_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL', [v.space_id, t]);
   await tellRunners(tx, v.space_id, 'space-violation', `${id}:closed`, now);
@@ -180,6 +182,29 @@ export async function answerSpaceAppeal(tx: Db, id: string, by: string, outcome:
 /** Someone whose YuhSpace was closed can't start again with a new one at once. */
 export async function mayCreateSpace(db: Db, userId: string, now: Date): Promise<boolean> {
   return !(await db.query("SELECT 1 FROM space_violations v JOIN yuh_space_members m ON m.space_id = v.space_id AND m.user_id = $1 AND m.role IN ('founder', 'owner') WHERE v.closing = 'agreed' AND v.reversed_at IS NULL AND v.decided_at > $2", [userId, new Date(now.getTime() - S.newAfterDays * DAY).toISOString()])).length;
+}
+
+/**
+ * By the clock, some at a time however many are in it: members hear once that their YuhSpace closed, and those who heard
+ * that hear when it is open again. Only in YuhShi. Those who run it have their own notice, with the reason.
+ */
+export async function tellMembers(db: Db, now: Date): Promise<number> {
+  const v = (await db.query<{ id: string; space_id: string; what: string; tell: 'closed' | 'open'; tell_after: string; name: string }>('SELECT v.id, v.space_id, v.what, v.tell, v.tell_after, s.name FROM space_violations v JOIN yuh_spaces s ON s.id = v.space_id WHERE v.tell IS NOT NULL ORDER BY v.id LIMIT 1'))[0];
+  if (!v) return 0;
+  const runners = await runnersOf(db, v.space_id);
+  const people = v.tell === 'closed'
+    ? await db.query<{ user_id: string }>('SELECT user_id FROM yuh_space_members WHERE space_id = $1 AND user_id > $2 ORDER BY user_id LIMIT $3', [v.space_id, v.tell_after, S.tellAtOnce])
+    : await db.query<{ user_id: string }>("SELECT m.user_id FROM yuh_space_members m WHERE m.space_id = $1 AND m.user_id > $2 AND EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = m.user_id AND n.kind = 'space-closed' AND n.subject = $4) ORDER BY m.user_id LIMIT $3", [v.space_id, v.tell_after, S.tellAtOnce, `${v.id}:closed`]);
+  let told = 0;
+  for (const { user_id: userId } of people) {
+    // A name that broke the rule itself isn't said again.
+    const thing = { target: 'space', id: v.space_id, name: v.what === 'space' ? null : v.name };
+    if (!runners.includes(userId) && (await notify(db, { userId, kind: v.tell === 'closed' ? 'space-closed' : 'space-open-again', subject: `${v.id}:${v.tell}`, link: { spaceId: v.space_id, thing }, where: ['app'], now }))) told += 1;
+  }
+  const last = people.at(-1)?.user_id;
+  // Decided otherwise meanwhile: what waits now is another message, and it starts from the first person.
+  await db.query('UPDATE space_violations SET tell = CASE WHEN $3 THEN tell ELSE NULL END, tell_after = coalesce($4, tell_after) WHERE id = $1 AND tell = $2', [v.id, v.tell, people.length === S.tellAtOnce, last ?? null]);
+  return told;
 }
 
 /** By the clock: once nothing is off in a YuhSpace any more, those who run it are told, once. */

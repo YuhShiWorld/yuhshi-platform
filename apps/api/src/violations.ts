@@ -10,7 +10,7 @@ import { appendToStream, type Db } from '@yuhshi/db';
 import { safety } from '@yuhshi/registers';
 import { consequence, isFeature, ruleHow, trackFor, violations as V, type Consequence, type Feature, type Track } from '@yuhshi/registers/violations';
 import { hashToken, requestToken } from './auth';
-import { countForSpace, spaceRefusal, sweepSpaceViolations, undoSpaceFor } from './space-violations';
+import { countForSpace, spaceRefusal, sweepSpaceViolations, tellMembers, undoSpaceFor } from './space-violations';
 import { notify } from './modules/notifications';
 import type { AppContext } from './server';
 
@@ -261,7 +261,7 @@ export async function sweepViolations(ctx: AppContext): Promise<{ told: number; 
     `UPDATE decisions SET over_told = true WHERE NOT over_told AND number IS NOT NULL AND reversed_at IS NULL AND outcome IN ('limit', 'suspension') AND until <= $1 AND (more_until IS NULL OR more_until <= $1) AND target_id IS NOT NULL RETURNING id, target_id`,
     [now.toISOString()],
   );
-  let told = await sweepSpaceViolations(ctx.db, now);
+  let told = (await sweepSpaceViolations(ctx.db, now)) + (await tellMembers(ctx.db, now));
   for (const d of ended) {
     // Something else still switched off: nothing is over yet.
     if ((await limitsOf(ctx.db, d.target_id, now)).length) continue;

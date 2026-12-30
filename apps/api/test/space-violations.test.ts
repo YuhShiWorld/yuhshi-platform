@@ -148,6 +148,16 @@ describe('a YuhSpace’s own count', () => {
     expect((await get<{ items: object[] }>(second, '/internal/v1/safety/spaces')).items).toMatchObject([{ id, name: 'Highlife nights', ask: 'close', why: 'runner' }]);
     expect((await post(second, `/internal/v1/safety/spaces/${id}`, { close: true })).json()).toEqual({ ok: true });
     expect((await app.inject({ url: `/v1/spaces/${space}`, headers: kofi.h })).statusCode).toBe(404);
+    // Members hear it once, only in YuhShi, without who or what; those who ran it have their own notice.
+    const sweep = () => sweepViolations({ db, now: () => clock } as unknown as AppContext);
+    await sweep();
+    await sweep();
+    expect(await told(kofi)).toEqual(['space-closed']);
+    expect(await told(ama)).not.toContain('space-closed');
+    const n = (await get<{ items: Array<{ kind: string; link: { thing: object }; person: unknown }> }>(kofi, '/v1/notifications')).items[0]!;
+    expect(n).toMatchObject({ kind: 'space-closed', person: null, link: { thing: { name: 'Highlife nights' } } });
+    expect(JSON.stringify(n)).not.toMatch(/never-allowed|ama/);
+    expect((await db.query<{ push: unknown }>("SELECT push FROM notifications WHERE kind = 'space-closed'"))[0]!.push).toBe('none');
     // The founder still reads why, can't start again at once, and may appeal to a third person.
     await db.query('UPDATE decisions SET reversed_at = decided_at WHERE target_id = $1', [ama.id]);
     expect((await how()).standing).toBe('closed');
@@ -160,6 +170,22 @@ describe('a YuhSpace’s own count', () => {
     expect((await post(eve, `/internal/v1/safety/spaces/${id}`, { appeal: 'overturned' })).json()).toEqual({ ok: true });
     expect(await how()).toMatchObject({ standing: 'good', count: 0, off: [], decisions: [{ reversed: true, appeal: { status: 'decided', outcome: 'overturned' } }] });
     expect((await app.inject({ url: `/v1/spaces/${space}`, headers: kofi.h })).statusCode).toBe(200);
+    await sweep();
+    await sweep();
+    expect(await told(kofi)).toEqual(['space-closed', 'space-open-again']);
+  });
+  it('leaves a YuhSpace its owner deleted deleted, and tells nobody', async () => {
+    await breaks(ama, { rule: 'never-allowed' });
+    const id = (await how()).decisions[0]!.id;
+    expect((await app.inject({ method: 'DELETE', url: `/v1/spaces/${space}`, headers: ama.h })).statusCode).toBe(200);
+    later(1);
+    await post(second, `/internal/v1/safety/spaces/${id}`, { close: true });
+    await post(ama, `/v1/spaces/${space}/status/${id}/appeal`);
+    await reviewer(eve);
+    await post(eve, `/internal/v1/safety/spaces/${id}`, { appeal: 'overturned' });
+    await sweepViolations({ db, now: () => clock } as unknown as AppContext);
+    expect(await told(kofi)).toEqual([]);
+    expect((await app.inject({ url: `/v1/spaces/${space}`, headers: kofi.h })).statusCode).toBe(404);
   });
   it('goes with the decision it came from', async () => {
     const d = await breaks(ama);

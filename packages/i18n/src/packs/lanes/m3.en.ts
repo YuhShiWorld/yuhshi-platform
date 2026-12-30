@@ -1698,4 +1698,13 @@ export const m3En = {
   'notifications.open.space-limit-over': "Opens the YuhSpace’s status",
   'notifications.setting.space-limit-over': "When a YuhSpace’s limit ends",
   'notifications.settingHint.space-limit-over': "When what was off in a YuhSpace you run is on again.",
+  'sst.aSpace': "A YuhSpace you are in",
+  'notifications.space-closed': "{name} was closed because it broke YuhShi’s rules. Nothing counts against you.",
+  'notifications.open.space-closed': "Opens every YuhSpace",
+  'notifications.setting.space-closed': "When a YuhSpace you are in closes",
+  'notifications.settingHint.space-closed': "Only in YuhShi, never on your phone.",
+  'notifications.space-open-again': "{name} is open again. You are still in it.",
+  'notifications.open.space-open-again': "Opens the YuhSpace",
+  'notifications.setting.space-open-again': "When a closed YuhSpace opens again",
+  'notifications.settingHint.space-open-again': "Only in YuhShi, never on your phone.",
 } as const;

@@ -64,6 +64,7 @@ STATES = [
     ('m3-spv-desk', '/world/spaces/space?id=spc_1', True, 'm3-spv-desk'),
     ('m3-spv-waiting', '/world/spaces/space?id=spc_1', True, 'm3-spv-waiting'),
     ('m3-spv-member', '/world/spaces/space?id=spc_1', True, 'm3-spv-member'),
+    ('m3-spv-told', '/notifications', True, 'm3-spv-told'),
     ('m3-spv-door', '/world/spaces/space?id=spc_1', True, 'm3-spv-door'),
     ('m3-lic', '/market/licensing', True, 'm3-lic'),
     ('m3-lic-only', '/market/licensing', True, 'm3-lic-only'),
@@ -473,6 +474,9 @@ def answer_space_status(setup, path):
 def prepare_space_status(page, setup):
     see, tap = lambda t: page.get_by_test_id(t).first.wait_for(), lambda t: page.get_by_test_id(t).first.click()
     how = setup.replace('m3-spv-', '')
+    if how == 'told':
+        see('note-evt_t3')
+        return page.wait_for_timeout(500)
 
     def section(name):
         tap('space-section-menu')
@@ -507,8 +511,20 @@ def prepare_space_status(page, setup):
     page.wait_for_timeout(500)
 
 
+def answer_told(path):
+    """What members read when their YuhSpace closes, opens again, or had a name that isn't said."""
+    if path != '/v1/notifications':
+        return None
+    one = lambda n, kind, name, unread: {'id': f'evt_t{n}', 'kind': kind, 'subject': f'svi_{n}:x', 'at': f'2026-12-02T0{9 - n}:00:00.000Z', 'unread': unread, 'others': 0, 'link': {'spaceId': 'spc_1', 'thing': {'target': 'space', 'id': 'spc_1', 'name': name}}, 'person': None, 'actions': [], 'why': None, 'remindAt': None}
+    return 200, {'ok': True, 'unread': 2, 'gone': [], 'items': [one(1, 'space-open-again', SPACE_NAME, True), one(2, 'space-closed', SPACE_NAME, True), one(3, 'space-closed', None, False)]}
+
+
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if setup == 'm3-spv-told':
+        said = answer_told(path)
+        if said:
+            return said
     if setup.startswith('m3-spv') and path.startswith('/v1/spaces/'):
         said = answer_space_status(setup, path)
         if said:
