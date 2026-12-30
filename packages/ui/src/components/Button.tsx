@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { goToField, markNeeds, type Need } from '../needs';
 import { Needs } from './Needs';
 import { floatClearFor } from './FloatingPlayer';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
 import { control, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { buttonColors, buttonHeight, buttonReach, selectedColors, type ButtonSize, type ButtonVariant } from '../logic';
@@ -10,6 +10,7 @@ import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
 import { pressStyle, useReducedMotion } from '../motion';
 import { useKeyboardAction } from '../keyboard';
+import { useSpacing } from '../spacing';
 
 export interface ButtonProps {
   label: string;
@@ -94,6 +95,9 @@ function PlainButton({
   const reduced = useReducedMotion();
   // The button right after a field comes up above the keyboard with it (rule "keyboard").
   const keep = useKeyboardAction<ComponentRef<typeof View>>();
+  // On very small screens and at large text the icon goes above words that need the whole line, so no word breaks in two.
+  const { compact } = useSpacing();
+  const above = compact || useWindowDimensions().fontScale > 1.3;
   return (
     <Pressable
       ref={keep}
@@ -126,6 +130,7 @@ function PlainButton({
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'row',
+        flexWrap: above ? 'wrap' : 'nowrap',
         gap: size === 'md' ? space.sm : space.xs,
         opacity: disabled ? 0.45 : pressed ? 0.9 : 1,
         ...pressStyle(pressed, reduced, !inactive),
