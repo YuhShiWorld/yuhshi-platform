@@ -40,6 +40,7 @@
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.BLUETOOTH_ADMIN",
         "com.google.android.gms.permission.AD_ID"
       ],
       "adaptiveIcon": {
@@ -132,6 +133,7 @@
       ],
       ["expo-quick-actions", { "androidIcons": { "yuhshi_menu": { "foregroundImage": "./assets/brand/yuhshi-android-foreground-light.png", "backgroundColor": "#FFFFFF" } } }],
       "./plugins/app-links.js",
+      "./plugins/locked-calls.js",
       "./plugins/newest-native.js"
     ],
     "icon": "./assets/brand/yuhshi-ios-icon-light-1024.png",
