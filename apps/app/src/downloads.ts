@@ -79,8 +79,9 @@ export async function addDownload(meta: Download, sealed: Uint8Array): Promise<v
     t.objectStore('files').put(sealed, meta.id);
     t.objectStore('meta').put(meta, meta.id);
   });
-  // The browser is asked to keep what is saved here, once (rule "permissions").
-  void keepOffline().catch(() => undefined);
+  // The browser is asked to keep what is saved here, once (rule "permissions"). What YuhShi keeps ready by itself never
+  // brings up a question: nobody asked for anything, and a video may be playing.
+  void keepOffline({ quiet: Boolean(meta.from) }).catch(() => undefined);
 }
 
 /** The sealed file, and the time it was opened (the 30 days start again). */
