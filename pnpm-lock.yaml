@@ -655,14 +655,14 @@ importers:
         specifier: 6.0.1
         version: 6.0.1
       '@fontsource-variable/noto-sans-jp':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource-variable/noto-sans-khmer':
         specifier: 6.0.0
         version: 6.0.0
       '@fontsource-variable/noto-sans-kr':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource-variable/noto-sans-lao':
         specifier: 6.0.0
         version: 6.0.0
@@ -670,8 +670,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
       '@fontsource-variable/noto-sans-sc':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource-variable/noto-sans-sinhala':
         specifier: 6.0.0
         version: 6.0.0
@@ -679,8 +679,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
       '@fontsource-variable/noto-sans-tc':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource-variable/noto-sans-thaana':
         specifier: 6.0.0
         version: 6.0.0
@@ -1769,14 +1769,14 @@ packages:
   '@fontsource-variable/noto-sans-hebrew@6.0.1':
     resolution: {integrity: sha512-0q1pldeRAAUaXjLRO6GGg4XwLbA1DNaGe4A7viSY2vTuKYGSqhU1XQxAZrB+5SqUiUz3xFbm2lZQMX5s7CpuYw==}
 
-  '@fontsource-variable/noto-sans-jp@6.0.0':
-    resolution: {integrity: sha512-REF7DsBPeqQQQTVAngz/1Bg16+aPirMq9KcZogW1hdYk3tRHJXpSPl3h+xOQmtN7LDmV9hRVfZA1yUQBfwbiuw==}
+  '@fontsource-variable/noto-sans-jp@6.0.1':
+    resolution: {integrity: sha512-kb9740Yiw2GVmFrVT9wXOgDYWzOdd2MvpFECIf4QoY7e7SxZi0re1Txdz5ZESQ6+qw4O15auxJgV0V2tsddpUw==}
 
   '@fontsource-variable/noto-sans-khmer@6.0.0':
     resolution: {integrity: sha512-tBxMP/8peRFtjZqazUsP8G/NK0eVaqELndz+LJKSytGjZfHpVDUSLRHvY4QURZrprGYGKlTsPFXfiZvkXmoS1Q==}
 
-  '@fontsource-variable/noto-sans-kr@6.0.0':
-    resolution: {integrity: sha512-VSIR5HusAQnnUwDJNTP1ZwSo4D5Imot8/m5mp1hxnThLCuhVPgACty6VXLI6iaAPh+io2YZE7h6ayfE3aB4Nmg==}
+  '@fontsource-variable/noto-sans-kr@6.0.1':
+    resolution: {integrity: sha512-3U3lBUeFy3w2PycqRPh1vr9SmTpQKADqUyclvgFyqZJDY7Ut5Er1S6Q8Ko3u7C8RvAU1/xvGtUh9JKA5q+scBQ==}
 
   '@fontsource-variable/noto-sans-lao@6.0.0':
     resolution: {integrity: sha512-YxAPW0MwrcohqIzAdRnrbL9NcG48xCDvBUKjW0gLfuf//lqIh0J+gKHBc29DI8F5u8O6sqoLOgJKnbYy5X5k1A==}
@@ -1784,8 +1784,8 @@ packages:
   '@fontsource-variable/noto-sans-myanmar@6.0.0':
     resolution: {integrity: sha512-FctfyHDxgSvzn0JMIKvxgGgg5hTDi8kGxylSwNNI5Fa+B8Qcnk8c/BWZzc/mWLP5LmLMjuP8VPIHsVtC4BvEWQ==}
 
-  '@fontsource-variable/noto-sans-sc@6.0.0':
-    resolution: {integrity: sha512-7ukq47X81+lp2uwxGYx6dETci1sVB0NifOSPudREu93I00wl4BWDehfxy9s3PKLniLbu/xQefFqWTbbMC8mZrg==}
+  '@fontsource-variable/noto-sans-sc@6.0.1':
+    resolution: {integrity: sha512-r0MRzKz3oF4+Owc1/Pc5mI6H/gMBL/TW8qWmdqhiSPuXmS1F+t4lAz5VpuXD9y/F7BOvqAglnDIK8JY+KOrJlA==}
 
   '@fontsource-variable/noto-sans-sinhala@6.0.0':
     resolution: {integrity: sha512-L+0HO3iBBYOriFfYTlqGK4g4e07DCRQpvBcvoqoR0UXnxwTqlzsDWshXIMCdB3g7i4p+KkLVMDvvK2ntu0iJwQ==}
@@ -1793,8 +1793,8 @@ packages:
   '@fontsource-variable/noto-sans-tamil@6.0.0':
     resolution: {integrity: sha512-Kh+BHEHlcTjwae6GJ9NB1v9J2VDk6igrnpxAlXVVOig/bUlsjrOawqT9+Z9nn8iwfPYt6XEjc+H5lsAniv6E6g==}
 
-  '@fontsource-variable/noto-sans-tc@6.0.0':
-    resolution: {integrity: sha512-Y0QVinX6hqwY0rfvG7i1P7STAGylEu654PUwlkNHoCTuUJNVGuIivsUHoeQxiw+/TD1FuJt4CN9QBPO1QctcRQ==}
+  '@fontsource-variable/noto-sans-tc@6.0.1':
+    resolution: {integrity: sha512-pDNV7diO8PqXNRLb49rSJHUjh7AHoSGLdfp1oFWicUnNlnWDnPX1Ob9bpBkr3SFAcoR72igISm3LZMfwHDA5cQ==}
 
   '@fontsource-variable/noto-sans-thaana@6.0.0':
     resolution: {integrity: sha512-GzqtZQuVvC8XhTzDDrcyaRaTDxtIT23h9wWVYY3JY8SV3mWvK4146Njy9fk8qEbu7zYEZpegewSJS/Tpr9ykEA==}
@@ -6220,23 +6220,23 @@ snapshots:
 
   '@fontsource-variable/noto-sans-hebrew@6.0.1': {}
 
-  '@fontsource-variable/noto-sans-jp@6.0.0': {}
+  '@fontsource-variable/noto-sans-jp@6.0.1': {}
 
   '@fontsource-variable/noto-sans-khmer@6.0.0': {}
 
-  '@fontsource-variable/noto-sans-kr@6.0.0': {}
+  '@fontsource-variable/noto-sans-kr@6.0.1': {}
 
   '@fontsource-variable/noto-sans-lao@6.0.0': {}
 
   '@fontsource-variable/noto-sans-myanmar@6.0.0': {}
 
-  '@fontsource-variable/noto-sans-sc@6.0.0': {}
+  '@fontsource-variable/noto-sans-sc@6.0.1': {}
 
   '@fontsource-variable/noto-sans-sinhala@6.0.0': {}
 
   '@fontsource-variable/noto-sans-tamil@6.0.0': {}
 
-  '@fontsource-variable/noto-sans-tc@6.0.0': {}
+  '@fontsource-variable/noto-sans-tc@6.0.1': {}
 
   '@fontsource-variable/noto-sans-thaana@6.0.0': {}
 
