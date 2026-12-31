@@ -15,7 +15,7 @@
     "@yuhshi/i18n": "workspace:*",
     "@yuhshi/registers": "workspace:*",
     "@yuhshi/tokens": "workspace:*",
-    "tsx": "4.23.16"
+    "tsx": "4.23.18"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

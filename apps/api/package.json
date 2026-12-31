@@ -30,7 +30,7 @@
     "hash-wasm": "4.13.0",
     "jose": "^6.2.19",
     "libphonenumber-js": "1.13.19",
-    "tsx": "4.23.16"
+    "tsx": "4.23.18"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
