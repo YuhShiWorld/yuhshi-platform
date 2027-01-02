@@ -808,8 +808,8 @@ importers:
         specifier: 1.6.1
         version: 1.6.1
       '@jsquash/png':
-        specifier: 3.1.1
-        version: 3.1.1
+        specifier: 3.1.2
+        version: 3.1.2
       '@jsquash/resize':
         specifier: 2.1.1
         version: 2.1.1
@@ -2010,8 +2010,8 @@ packages:
   '@jsquash/jpeg@1.6.1':
     resolution: {integrity: sha512-/t10ixEx7jIz4EHDunSjf6q2GPOt8y2g1WPNZYJ2pjOnXZtZjFKOIlR0+iaMD8+LeZQLYV7CctEEsrkzljxZKg==}
 
-  '@jsquash/png@3.1.1':
-    resolution: {integrity: sha512-C10pc+0H6j0h8fENOfnGOvkXCmvpSQTDGlfGd0sHphZhPSGTyLjIrHba0FaZZdsKqA/wlmhYicUHb92vfZphaw==}
+  '@jsquash/png@3.1.2':
+    resolution: {integrity: sha512-H+YLjbw4p85iGlDjQKhTHY9bcob4lIACnveyiLieNh9sn6YekmvGhbC9+JdILcRvxaZxe9+KjWwIMQLh0sxQnw==}
 
   '@jsquash/resize@2.1.1':
     resolution: {integrity: sha512-0R5UL1ZLHUT+carjVikcE1QfA+kfNQ2YamYyGVRmhfh4zttU5EY3bQBGxPIPtY2xIAw1P4Kgyxm2xrceRw1r2w==}
@@ -6398,7 +6398,7 @@ snapshots:
 
   '@jsquash/jpeg@1.6.1': {}
 
-  '@jsquash/png@3.1.1': {}
+  '@jsquash/png@3.1.2': {}
 
   '@jsquash/resize@2.1.1': {}
 
