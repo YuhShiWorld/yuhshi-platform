@@ -10,7 +10,7 @@ x-settings: &settings { yuhshi.settings: "${SETTINGS:-}" }
 services:
   database:
     <<: *logs
-    image: postgres:17
+    image: postgres:19
     environment: { POSTGRES_USER: yuhshi, POSTGRES_DB: yuhshi, POSTGRES_PASSWORD: "${DATABASE_PASSWORD:?}" }
     volumes: ["database:/var/lib/postgresql/data"]
     healthcheck: { test: [CMD, pg_isready, -U, yuhshi], interval: 5s, timeout: 5s, retries: 30 }
