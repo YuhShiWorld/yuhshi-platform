@@ -1,6 +1,6 @@
 # YuhShi's own virus check beside the rest: ClamAV unchanged from Debian (the one exception to G10; owner, 2026-12-24),
 # with the settings and the door of infra/servers/scan-startup.sh, so there is one of each.
-FROM debian:12-slim
+FROM debian:13-slim
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends clamav-daemon clamav-freshclam python3 ca-certificates procps && rm -rf /var/lib/apt/lists/*
 COPY infra/servers/scan-startup.sh /tmp/s
 RUN sed -n "/^cat > \/etc\/clamav\/clamd.conf/,/^CONF$/p" /tmp/s | sed '1d;$d' > /etc/clamav/clamd.conf \
